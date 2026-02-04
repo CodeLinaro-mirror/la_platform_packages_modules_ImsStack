@@ -660,6 +660,29 @@ public class MtcAppTest extends ImsStackTest {
     }
 
     @Test
+    public void testOnMessageWithNullData() {
+        // Get the native listener from the MtcApp instance.
+        JniImsListener listener = mTestMtcApp.getNativeListener();
+
+        // Create a parcel and immediately recycle it. This will cause `marshall()` to return null.
+        Parcel parcel = Parcel.obtain();
+        parcel.recycle();
+
+        // Call onMessage with the recycled parcel.
+        // The implementation should handle the null data from marshall() gracefully and return.
+        listener.onMessage(parcel);
+
+        // Process any potential messages posted to the looper.
+        processAllMessages();
+
+        // Verify that no further processing occurs, as no message should have been sent to the
+        // handler.
+        verifyNoMoreInteractions(mCM);
+        verifyNoMoreInteractions(mCallListener);
+        verifyNoMoreInteractions(mServiceStateListener);
+    }
+
+    @Test
     public void testOnMessageForRegApp() {
         Parcel parcel = Parcel.obtain();
         parcel.writeInt(IUMtcService.SERVICE_CHANGED);
