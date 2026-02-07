@@ -158,6 +158,13 @@ public class ImsMmTelServiceTest extends ImsStackTest {
 
     @Test
     public void testBinderDied() {
+        // Do not call start(), so the service is not ready.
+        mMmTelFeature.binderDied();
+
+        // Verify that no cleanup actions are taken because the service is not ready.
+        verify(mMockServiceRegistry, never()).setMmTelFeature(any());
+        verify(mMockImsCallApp, never()).onBinderDied();
+
         mMockImsCallApp = null;
         mMmTelFeature = createMmTelService(null);
         mMmTelFeature.start();
@@ -181,7 +188,11 @@ public class ImsMmTelServiceTest extends ImsStackTest {
         mMmTelFeature = createMmTelService(mMockServiceRecord);
         when(mMockServiceRecord.isServiceUp()).thenReturn(true);
         mMmTelFeature.onServiceRecordStateChanged();
-        verify(mMockServiceRegistry).setMmTelFeature(any(ImsMmTelService.class));
+        verify(mMockServiceRegistry, times(1)).setMmTelFeature(any(ImsMmTelService.class));
+
+        mMmTelFeature.onServiceRecordStateChanged();
+        // Verify the method was not called again.
+        verify(mMockServiceRegistry, times(1)).setMmTelFeature(any(ImsMmTelService.class));
 
         when(mMockServiceRecord.isServiceUp()).thenReturn(false);
         mMmTelFeature.onServiceRecordStateChanged();
@@ -465,7 +476,11 @@ public class ImsMmTelServiceTest extends ImsStackTest {
         when(mMockImsCallApp.getMultiEndpointInterface()).thenReturn(mockMultiEndpointImpl);
         List<ImsExternalCallState> states = new ArrayList<ImsExternalCallState>();
         mMmTelFeature.onStateChange(states);
-        verify(mockMultiEndpointImpl).updateDialogState(states);
+        verify(mockMultiEndpointImpl, times(1)).updateDialogState(states);
+
+        mMmTelFeature.setCallApp(null);
+        mMmTelFeature.onStateChange(states);
+        verify(mockMultiEndpointImpl, times(1)).updateDialogState(states);
     }
 
     @Test
@@ -680,6 +695,10 @@ public class ImsMmTelServiceTest extends ImsStackTest {
 
         protected ImsCallApp getCallApp() {
             return mMockImsCallApp;
+        }
+
+        public void setCallApp(ImsCallApp callApp) {
+            mMockImsCallApp = callApp;
         }
     }
 }
