@@ -2597,3 +2597,61 @@ TEST_F(MtcCallTest, DeleteUpdatingInfoDoesNotClearGlareInfo)
     objCall.DeleteUpdatingInfo();
     EXPECT_NE(IMS_NULL, objCall.GetStashedUpdatingInfoInGlare());
 }
+
+TEST_F(MtcCallTest, GetRatAtTerminationInitial)
+{
+    MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
+
+    std::optional<IMS_SINT32> eRatType = objCall.GetRatAtTermination();
+    EXPECT_FALSE(eRatType.has_value());
+}
+
+TEST_F(MtcCallTest, SetAndGetRatAtTermination)
+{
+    MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
+    const IMS_SINT32 eTerminationRatType = INetworkWatcher::RADIOTECH_TYPE_NR;
+    objCall.SetRatAtTermination(eTerminationRatType);
+
+    std::optional<IMS_SINT32> eRatType = objCall.GetRatAtTermination();
+    EXPECT_TRUE(eRatType.has_value());
+    EXPECT_EQ(eTerminationRatType, *eRatType);
+}
+
+TEST_F(MtcCallTest, CreateJniCallInfoUsesCurrentRatWhenNotSet)
+{
+    MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
+    const IMS_SINT32 eCurrentRatType = INetworkWatcher::RADIOTECH_TYPE_LTE;
+    EXPECT_CALL(objService, GetRatType()).WillRepeatedly(Return(eCurrentRatType));
+
+    JniCallInfo objJniCallInfo = objCall.CreateJniCallInfo();
+
+    EXPECT_EQ(eCurrentRatType, objJniCallInfo.eRatType);
+}
+
+TEST_F(MtcCallTest, CreateJniCallInfoUsesRatAtTerminationWhenSet)
+{
+    MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
+    const IMS_SINT32 eTerminationRatType = INetworkWatcher::RADIOTECH_TYPE_NR;
+    const IMS_SINT32 eCurrentRatType = INetworkWatcher::RADIOTECH_TYPE_LTE;
+
+    objCall.SetRatAtTermination(eTerminationRatType);
+    EXPECT_CALL(objService, GetRatType()).WillRepeatedly(Return(eCurrentRatType));
+
+    JniCallInfo objJniCallInfo = objCall.CreateJniCallInfo();
+
+    EXPECT_EQ(eTerminationRatType, objJniCallInfo.eRatType);
+}
+
+TEST_F(MtcCallTest, CreateJniCallInfoUsesRatAtTerminationEvenIfInvalid)
+{
+    MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
+    const IMS_SINT32 eTerminationRatType = INetworkWatcher::RADIOTECH_TYPE_INVALID;
+    const IMS_SINT32 eCurrentRatType = INetworkWatcher::RADIOTECH_TYPE_LTE;
+
+    objCall.SetRatAtTermination(eTerminationRatType);
+    EXPECT_CALL(objService, GetRatType()).WillRepeatedly(Return(eCurrentRatType));
+
+    JniCallInfo objJniCallInfo = objCall.CreateJniCallInfo();
+
+    EXPECT_EQ(eTerminationRatType, objJniCallInfo.eRatType);
+}

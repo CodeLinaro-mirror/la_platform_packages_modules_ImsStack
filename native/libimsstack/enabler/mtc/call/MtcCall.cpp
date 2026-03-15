@@ -88,6 +88,7 @@ MtcCall::MtcCall(IN IMtcContext& objContext, IN IMtcService& objService,
         m_pUssiController(IMS_NULL),
         m_pEpsFallbackTrigger(IMS_NULL),
         m_pCurrentLocationDiscoveryController(IMS_NULL),
+        m_eRatAtTermination(std::nullopt),
         m_objStateMachine(
                 MtcCallStateMachine(*this, CallStateName::IDLE, std::move(pStateFactory), this))
 {
@@ -464,6 +465,11 @@ PUBLIC VIRTUAL IMtcSession* MtcCall::GetSession() const
     return m_lstSessions.GetAt(nLastIndex);
 }
 
+PUBLIC VIRTUAL std::optional<IMS_SINT32> MtcCall::GetRatAtTermination()
+{
+    return m_eRatAtTermination;
+}
+
 PUBLIC VIRTUAL UpdatingInfo& MtcCall::GetUpdatingInfo()
 {
     if (m_pUpdatingInfo == IMS_NULL)
@@ -552,7 +558,8 @@ PUBLIC VIRTUAL JniCallInfo MtcCall::CreateJniCallInfo()
     objJniCallInfo.bRttCapable = GetSession() ? GetSession()->IsRttCapable() : IMS_FALSE;
     objJniCallInfo.bVideoCapable = GetSession() ? GetSession()->IsVideoCapable() : IMS_FALSE;
     objJniCallInfo.bCrossSim = GetService().IsCrossSimConnected();
-    objJniCallInfo.eRatType = GetService().GetRatType();
+    objJniCallInfo.eRatType =
+            m_eRatAtTermination.has_value() ? *m_eRatAtTermination : GetService().GetRatType();
 
     return objJniCallInfo;
 }
@@ -618,6 +625,11 @@ PUBLIC VIRTUAL void MtcCall::RunPendingOperationIfPossible()
         IMS_TRACE_I("%s - RunPendingOperationIfPossible", ToString().GetStr(), 0, 0);
         m_objStateMachine.RunStateOperation(m_objPendingOperationHolder.PopPendingOperation());
     }
+}
+
+PUBLIC VIRTUAL void MtcCall::SetRatAtTermination(IN IMS_SINT32 eRatType)
+{
+    m_eRatAtTermination = eRatType;
 }
 
 PUBLIC VIRTUAL void MtcCall::SessionAlerting(IN ISession* piSession)

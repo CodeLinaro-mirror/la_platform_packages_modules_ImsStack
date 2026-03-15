@@ -258,6 +258,14 @@ public:
     virtual ImsList<IMtcCall*> GetOtherCalls() = 0;
 
     /**
+     * @brief Gets the cached Radio Access Technology (RAT) that was present when the call entered
+     *        a TerminaingState.
+     *
+     * @return An std::optional containing the cached RAT value if set, std::nullopt otherwise.
+     */
+    virtual std::optional<IMS_SINT32> GetRatAtTermination() = 0;
+
+    /**
      * @brief Sets the held status of the call from the local user's perspective.
      *
      * @param bHeldByMe {@code IMS_TRUE} to indicate the call is held by the local user,
@@ -273,6 +281,16 @@ public:
      * @see IsOnUnconfirmedRemoteHold
      */
     virtual void SetUnconfirmedRemoteHold(IN IMS_BOOL bUnconfirmedRemoteHold) = 0;
+
+    /**
+     * @brief Sets the Radio Access Technology (RAT) at the moment the call enters a
+     *        TerminaingState.
+     *
+     * This is used to cache the RAT value before potential network detachment.
+     *
+     * @param eRatType The RAT value to cache.
+     */
+    virtual void SetRatAtTermination(IN IMS_SINT32 eRatType) = 0;
 
     /**
      * @brief Sets whether the call had an INVITE transaction timeout.
