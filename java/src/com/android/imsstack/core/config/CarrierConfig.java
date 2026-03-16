@@ -689,8 +689,7 @@ public class CarrierConfig {
         // Indicates the policy of USAT Registration event download.
         public static final int USAT_REG_EVENT_NOT_DOWNLOAD = 0;
         public static final int USAT_REG_EVENT_UNCONDITIONAL_DOWNLOAD = 1;
-        public static final int USAT_REG_EVENT_SETUP_EVENT_LIST_CONDITIONAL_DOWNLOAD = 2;
-        public static final int USAT_REG_EVENT_ALL_CONDITIONAL_DOWNLOAD = 3;
+        public static final int USAT_REG_EVENT_CONDITIONAL_DOWNLOAD = 2;
 
         private Ims() {}
     }
@@ -713,8 +712,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "ipcan_release_emergency_pdn_upon_emergency_call_end_int";
         public static final String KEY_PREFERRED_EMERGENCY_REGISTRATION_INT =
                 KEY_PREFIX + "preferred_emergency_registration_int";
-        public static final String KEY_DELAY_EPDN_RELEASE_WHEN_ECALL_FAILURE_BOOL =
-                KEY_PREFIX + "delay_epdn_release_when_ecall_failure_bool";
+        public static final String KEY_WAIT_TIME_MILLIS_FOR_RELEASE_EPDN_AFTER_ECALL_END_INT =
+                KEY_PREFIX + "wait_time_millis_for_release_epdn_after_ecall_end_int";
         public static final String KEY_ECALL_BASED_ON_P_ASSOCIATED_URI_OF_NORMAL_REG_BOOL =
                 KEY_PREFIX + "ecall_based_on_p_associated_uri_of_normal_reg_bool";
         public static final String KEY_EREG_ON_RANDOM_PCSCF_BOOL =
@@ -723,6 +722,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "ereg_set_tcp_only_in_roaming_bool";
         public static final String KEY_EREG_USING_FIRST_IMPU_IN_ISIM_BOOL =
                 KEY_PREFIX + "ereg_using_first_impu_in_isim_bool";
+        public static final String KEY_KEEP_EPDN_UPON_PCSCF_UNAVAILABLE_BOOL =
+                KEY_PREFIX + "keep_epdn_upon_pcscf_unavailable_bool";
         public static final String KEY_KEEP_EREG_RETRY_ON_WLAN_BOOL =
                 KEY_PREFIX + "keep_ereg_retry_on_wlan_bool";
         public static final String KEY_REG_TIMER_FOR_ECALL_TIMEOUT_AS_FAILURE_BOOL =
@@ -755,8 +756,6 @@ public class CarrierConfig {
                 KEY_PREFIX + "reg_timer_for_ecall_millis_int";
         public static final String KEY_ROAMING_PREFERRED_EREG_INT =
                 KEY_PREFIX + "roaming_preferred_ereg_int";
-        public static final String KEY_WAIT_TIME_MILLIS_FOR_RELEASE_EPDN_AFTER_EMC_MODE_EXIT_IN_FAKE_MODE_WITH_UICC_INT =
-                KEY_PREFIX + "wait_time_millis_for_release_epdn_after_emc_mode_exit_in_fake_mode_with_uicc_int";
         public static final String KEY_EPDN_REJECT_CAUSES_FOR_CROSS_STACK_REDIAL_INT_ARRAY =
                 KEY_PREFIX + "epdn_reject_causes_for_cross_stack_redial_int_array";
         public static final String KEY_EREG_ERR_CODE_NOT_SUPPORTED_COMMON_POLICY_INT_ARRAY =
@@ -1080,8 +1079,6 @@ public class CarrierConfig {
                 KEY_PREFIX + "support_conference_refer_subscribe_bool";
         public static final String KEY_ENABLE_CONFERENCE_SUBSCRIBE_BY_PARTICIPANT_BOOL =
                 KEY_PREFIX + "enable_conference_subscribe_by_participant_bool";
-        public static final String KEY_CONFERENCE_CALL_SETUP_WATCHDOG_TIMER_MILLIS_INT =
-                KEY_PREFIX + "conference_call_setup_watchdog_timer_millis_int";
         public static final String KEY_CONFERENCE_SIP_FLOW_ORDER_INT =
                 KEY_PREFIX + "conference_sip_flow_order_int";
         public static final String KEY_CONFERENCE_INVITING_REFER_TYPE_INT =
@@ -1102,8 +1099,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "registration_restoration_mode_on_504_for_invite_int";
         public static final String KEY_REGISTRATION_RESTORATION_FOR_INVITE_REQUIRE_HEADER_VALIDATION_BOOL =
                 KEY_PREFIX + "registration_restoration_for_invite_require_header_validation_bool";
-        public static final String KEY_RELEASE_CALL_ON_QOS_LOST_DURING_SETUP_BOOL =
-                KEY_PREFIX + "release_call_on_qos_lost_during_setup_bool";
+        public static final String KEY_RELEASE_CALL_ON_DEDICATED_BEARER_WAIT_TIMEOUT_BOOL =
+                KEY_PREFIX + "release_call_on_dedicated_bearer_wait_timeout_bool";
         public static final String KEY_POLICY_ON_AUDIO_QOS_DEACTIVATION_INT =
                 KEY_PREFIX + "policy_on_audio_qos_deactivation_int";
         public static final String KEY_ENABLE_SEND_REINVITE_ON_RAT_CHANGE_BOOL =
@@ -1799,9 +1796,14 @@ public class CarrierConfig {
                     case "MANUFACTURE":
                         sb.append(Build.MANUFACTURER.replaceAll("\\s", ""));
                         break;
-                    case "MODEL":
-                        sb.append(Build.MODEL.replaceAll("\\s", ""));
+                    case "MODEL": {
+                        String model = Build.MODEL.replaceAll("\\s", "");
+                        if (model.contains("eepspace") || model.contains("pacecraft")) {
+                            model = "Pixel9";
+                        }
+                        sb.append(model);
                         break;
+                    }
                     case "AV":
                         sb.append(Build.VERSION.RELEASE.replaceAll("\\s", ""));
                         break;

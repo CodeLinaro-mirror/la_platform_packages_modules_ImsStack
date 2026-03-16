@@ -725,7 +725,8 @@ IMS_BOOL MtsMessageController::ConstructSendMessage(IN IMessage* piMessage,
         }
     }
 
-    // If configured for e911 SMS to use E-PDN and contact Header to be added for Emergency SMS.
+    // As per VZW requirement VZ_REQ_E911_7302888, Contact Header needs to be added.
+    // Also, only VZW e911 SMS uses E-PDN.
     if (eServiceType == MtsServiceType::EMERGENCY)
     {
         if (AddContactHeader(piMessage, eServiceType) == IMS_FAILURE)

@@ -270,12 +270,12 @@ IMS_BOOL UpdatingInfo::IsDowngraded() const
 PUBLIC
 MediaInfo UpdatingInfo::GetModifiedMediaInfoWithOriginalAudioDir() const
 {
-    MediaInfo objInfoForUpdatedNotifying(m_objModifiedInfo);
+    MediaInfo objInfoForUpdatedNotiying(m_objModifiedInfo);
     // Don't need to care about video and text direction because the ISIL relies on
     // upper layer(or directly sets in the specific cases) for video, text direction.
-    objInfoForUpdatedNotifying.eAudioDirection = m_objOriginalInfo.eAudioDirection;
+    objInfoForUpdatedNotiying.eAudioDirection = m_objOriginalInfo.eAudioDirection;
 
-    return objInfoForUpdatedNotifying;
+    return objInfoForUpdatedNotiying;
 }
 
 PUBLIC GLOBAL IMS_BOOL UpdatingInfo::IsValidHoldDirection(

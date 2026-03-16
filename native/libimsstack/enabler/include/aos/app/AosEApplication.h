@@ -38,8 +38,10 @@ public:
 
 protected:
     void InitEmergencyVariable();
+    void SetKeepEPdnWhenNoPcscf(IN IMS_BOOL bEnable);
     void SetRegBlockInCbm(IN IMS_BOOL bBlock);
     void ProcessFakeRegRequest(IN IMS_UINT32 nReason);
+    IMS_BOOL IsKeepEPdnWhenNoPcscf() const;
     IMS_BOOL IsRegBlockInCbm() const;
     IMS_BOOL IsReleaseEmergencyPdnUponEmergencyCallEnd();
     IMS_BOOL MaybeRedialOverCrossStack();
@@ -115,6 +117,7 @@ protected:
 
     static const IMS_UINT32 EPDN_RELEASE_DELAY_TIME_MILLIS = 2000;
 
+    IMS_BOOL m_bKeepEPdnWhenNoPcscf;
     IMS_BOOL m_bRegBlockInCbm;
 };
 #endif  // AOS_E_APPLICATION_H_

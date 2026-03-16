@@ -528,14 +528,8 @@ IMS_BOOL AudioSdpParser::ParseEvsSwitchMode(
         pFmtp->SetEvsModeSwitch((IMS_UINT32)objSplitEqual.GetAt(1).ToInt32());
         pFmtp->SetShowEvsModeSwitch(IMS_TRUE);
 
-        if (pFmtp->GetModeSetList() == 0)
-        {
-            pFmtp->SetModeSetList(CodecAudioConfig::FULL_MODESET_AMRWB);
-        }
-
-        IMS_TRACE_D("ParseEvsSwitchMode(): evs-mode-switch[%d], visible[%d] modeSetList[%d]",
-                pFmtp->GetEvsModeSwitch(), pFmtp->IsEvsModeSwitchVisible(),
-                pFmtp->GetModeSetList());
+        IMS_TRACE_D("ParseEvsSwitchMode(): evs-mode-switch[%d], visible[%d]",
+                pFmtp->GetEvsModeSwitch(), pFmtp->IsEvsModeSwitchVisible(), 0);
 
         return IMS_TRUE;
     }
