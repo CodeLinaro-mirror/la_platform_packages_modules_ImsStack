@@ -967,19 +967,17 @@ public:
          *
          * Possible Values:
          *   {@code USAT_REG_EVENT_NOT_DOWNLOAD} (0)
-         *   {@code :} Not support IMS Registration Event.
          *   {@code USAT_REG_EVENT_UNCONDITIONAL_DOWNLOAD} (1)
-         *   {@code :} Support IMS Registration Event without checking EF-UICCIARI.
-         *   {@code USAT_REG_EVENT_CONDITIONAL_DOWNLOAD} (2)
-         *   {@code :} Support IMS Registration Event if there is EF-UICCIARI.
-         *   {@code (b/279986730)}
+         *   {@code USAT_REG_EVENT_SETUP_EVENT_LIST_CONDITIONAL_DOWNLOAD} (2)
+         *   {@code USAT_REG_EVENT_ALL_CONDITIONAL_DOWNLOAD} (3)
          */
         static const IMS_CHAR KEY_USAT_REG_EVENT_DOWNLOAD_POLICY_INT[];
         enum
         {
             USAT_REG_EVENT_NOT_DOWNLOAD = 0,
             USAT_REG_EVENT_UNCONDITIONAL_DOWNLOAD = 1,
-            USAT_REG_EVENT_CONDITIONAL_DOWNLOAD = 2
+            USAT_REG_EVENT_SETUP_EVENT_LIST_CONDITIONAL_DOWNLOAD = 2,
+            USAT_REG_EVENT_ALL_CONDITIONAL_DOWNLOAD = 3
         };
 
         /**
@@ -1654,24 +1652,16 @@ public:
         };
 
         /**
-         * Specifies the delay time from the end of the call to the start of the emergency
-         * PDN release. If this is set to zero, it means not set the delay time to release
-         * emergency PDN when call ends.
-         *
-         * And this configuration can have a dependency with following configurations.
-         * Those configuration is used to release emergency PDN just after the emergency call ends.
-         * So, if you want to set the emergency PDN to be released after a specific amount of
-         * time after the emergency call ends, you should not set the following configurations.
-         * Because if that is set, it would release the emergency PDN just after the emergency
-         * call ends.
-         *
-         * #KEY_IPCAN_RELEASE_EMERGENCY_PDN_UPON_EMERGENCY_CALL_END_INT
-         * #KEY_RELEASE_EPDN_UPON_ECALL_END_IN_FAKE_MODE_BOOL
+         * Specifies whether to delay EPDN disconnection or not when an emergency call setup fails
+         * and the carrier requires UE to release EPDN after the call ends.
+         * If {@code true}, the EPDN will only be released after Timer T1 expires to avoid
+         * interfering with the domain reselection procedure.
          *
          * Possible Values:
-         *   {@code 240000}
+         *   {@code true}
+         *   {@code false}
          */
-        static const IMS_CHAR KEY_WAIT_TIME_MILLIS_FOR_RELEASE_EPDN_AFTER_ECALL_END_INT[];
+        static const IMS_CHAR KEY_DELAY_EPDN_RELEASE_WHEN_ECALL_FAILURE_BOOL[];
 
         /**
          * Specifies whether the authorized IMPU from P-Associated-URI header in 200 OK for IMS
@@ -1718,16 +1708,6 @@ public:
          *   {@code false}
          */
         static const IMS_CHAR KEY_EREG_USING_FIRST_IMPU_IN_ISIM_BOOL[];
-
-        /**
-         * Specifies whether to keep emergency pdn when there is no pcscf available by
-         * requesting fake registration with the next pcscf.
-         *
-         * Possible Values:
-         *   {@code true}
-         *   {@code false}
-         */
-        static const IMS_CHAR KEY_KEEP_EPDN_UPON_PCSCF_UNAVAILABLE_BOOL[];
 
         /**
          * Specifies whether keep on retrying emergency registration while the emergency PDN is
@@ -1912,6 +1892,18 @@ public:
          *                                                           failed.
          */
         static const IMS_CHAR KEY_ROAMING_PREFERRED_EREG_INT[];
+
+        /**
+         * Specifies the delay time from the exit of the emergency mode to the start of the
+         * emergency PDN release. The time will start only when FAKE mode EIMS registration. If this
+         * is set to zero, it means that the EPDN won't be released when UE exits emergency mode.
+         *
+         * Possible Values:
+         *   {@code 3000}
+         */
+        static const IMS_CHAR
+                KEY_WAIT_TIME_MILLIS_FOR_RELEASE_EPDN_AFTER_EMC_MODE_EXIT_IN_FAKE_MODE_WITH_UICC_INT
+                        [];
 
         /**
          * Specifies the error codes of emergency registration which does not support the
@@ -2742,6 +2734,19 @@ public:
         static const IMS_CHAR KEY_ENABLE_CONFERENCE_SUBSCRIBE_BY_PARTICIPANT_BOOL[];
 
         /**
+         * Specifies the timer value for waiting for the conference session setup.
+         *
+         * Start: When sending an INVITE for a conference call.
+         *        Restarts whenever a SIP message receives.
+         * Stop: A final response received for the INVITE.
+         * Expiry: The call fails with {@code CODE_SIP_SERVER_TIMEOUT}.
+         *
+         * Possible Values:
+         *   An integer value representing the timeout in milliseconds.
+         */
+        static const IMS_CHAR KEY_CONFERENCE_CALL_SETUP_WATCHDOG_TIMER_MILLIS_INT[];
+
+        /**
          * Specifies the order of SIP messages (SUBSCRIBE and REFER) used when inviting a new
          * participant to a conference call.
          *
@@ -2947,23 +2952,17 @@ public:
                 KEY_REGISTRATION_RESTORATION_FOR_INVITE_REQUIRE_HEADER_VALIDATION_BOOL[];
 
         /**
-         * Specifies whether to terminate a call if the wait for a dedicated QoS bearer for audio
-         * times out.
+         * Specifies whether to terminate a call if the dedicated QoS bearer is or not reserved
+         * during call setup.
          *
-         * During call setup, the device may wait for the network to establish a dedicated bearer
-         * to guarantee Quality of Service (QoS) for audio media. The timeout for this wait is
-         * configured by {@code KEY_DEDICATED_BEARER_WAIT_TIMER_MILLIS_INT}.
-         *
-         * If set to {@code true}, and the dedicated bearer is not established before the timer
-         * expires, the call will be immediately terminated.
-         *
-         * If set to {@code false}, the call may not be immediately terminated.
+         * If set to {@code true}, and the dedicated bearer is lost or not reserved during the call
+         * setup phase, the call will be immediately terminated.
          *
          * Possible Values:
-         *   {@code true} - Terminate the call on dedicated bearer timeout.
+         *   {@code true} - Terminate the call on QoS loss during setup.
          *   {@code false} - Do not automatically terminate the call.
          */
-        static const IMS_CHAR KEY_RELEASE_CALL_ON_DEDICATED_BEARER_WAIT_TIMEOUT_BOOL[];
+        static const IMS_CHAR KEY_RELEASE_CALL_ON_QOS_LOST_DURING_SETUP_BOOL[];
 
         /**
          * Specifies the policy for how to handle an ongoing call when the dedicated Quality of
