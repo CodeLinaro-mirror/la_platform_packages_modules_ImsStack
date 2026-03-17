@@ -98,7 +98,8 @@ private:
             IN IMS_SINT32 nAsValueOfNegotiatedCodec, OUT AudioProfile* pNegotiatedProfile);
     void NegotiateRtcpInterval(OUT AudioProfile* pNegotiatedProfile,
             IN IMS_SINT32 nRtcpIntervalOnHold, IN IMS_SINT32 nRtcpIntervalOnActive);
-    IMS_BOOL FindMatchingEvsPayload(IN AudioProfile* pProfile, IN AudioProfile::Payload* pPayload);
+    IMS_BOOL FindMatchingEvsPayload(IN AudioProfile* pProfile, IN AudioProfile::Payload* pPayload,
+            IN AudioProfile::Payload* pNextPayload = IMS_NULL);
     IMS_BOOL FindMatchedEvsFmtp(
             IN AudioProfile::Payload* pComparedPayload, IN AudioProfile::Payload* pPeerPayload);
     IMS_BOOL FindAmrInProfile(IN AudioProfile* pProfile, IN AudioProfile::Payload* pPayload,
