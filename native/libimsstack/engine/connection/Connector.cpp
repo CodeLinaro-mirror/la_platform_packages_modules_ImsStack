@@ -62,8 +62,14 @@ IConnection* Connector::Open(IN const AString& strName)
 
     if (pProtocol == IMS_NULL)
     {
+        // Re-attempting with a lowercase scheme.
+        pProtocol = ProtocolPermission::Lookup(strScheme.MakeLower());
+    }
+
+    if (pProtocol == IMS_NULL)
+    {
         // ConnectionNotFoundException
-        IMS_TRACE_E(0, "Protocol permissioni is not allowed: %s, uri: %s", strName.GetStr(),
+        IMS_TRACE_E(0, "Protocol permission is not allowed: %s, uri: %s", strName.GetStr(),
                 strUri.GetStr(), 0);
         return IMS_NULL;
     }
@@ -82,7 +88,13 @@ IConnection* Connector::Open(
 
     if (pProtocol == IMS_NULL)
     {
-        IMS_TRACE_E(0, "Protocol permissioni is not allowed: %s", strScheme.GetStr(), 0, 0);
+        // Re-attempting with a lowercase scheme.
+        pProtocol = ProtocolPermission::Lookup(strTmpScheme.MakeLower());
+    }
+
+    if (pProtocol == IMS_NULL)
+    {
+        IMS_TRACE_E(0, "Protocol permission is not allowed: %s", strScheme.GetStr(), 0, 0);
         return IMS_NULL;
     }
 
