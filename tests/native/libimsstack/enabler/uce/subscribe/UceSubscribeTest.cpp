@@ -549,6 +549,35 @@ TEST_F(UceSubscribeTest, StateON_SingleSubscribeRequestedWithoutRemoteUri)
     EXPECT_EQ(pUceSubscribe->GetKey(), 0);
 }
 
+TEST_F(UceSubscribeTest, StateON_SingleSubscribeRequested_CaseInsensitive)
+{
+    const IMS_UINT32 nKey = 10;
+
+    // Test with "Sip:"
+    const AString strRemoteUriSip("Sip:+123456789");
+    pUceSubscribe->SetKey(nKey);
+    pUceSubscribe->SetRemoteUser(strRemoteUriSip);
+
+    ON_CALL(objMockICoreService, CreateSubscription(_, _, _))
+            .WillByDefault(Return(&objMockISubscription));
+    ON_CALL(objMockISubscription, GetNextRequest()).WillByDefault(ReturnNull());
+    EXPECT_CALL(objMockIUceJniThread, SubscribeErrorInd(_, _)).Times(1);
+
+    IMSMSG objMsg(TestUceSubscribe::SINGLE_REQUESTED, 0, 0);
+    pUceSubscribe->onSingleSubscribeRequested(objMsg);
+
+    EXPECT_EQ(strRemoteUriSip, pUceSubscribe->GetRemoteUser());
+
+    // Test with "TEL:"
+    const AString strRemoteUriTel("TEL:+123456789");
+    pUceSubscribe->SetKey(nKey);
+    pUceSubscribe->SetRemoteUser(strRemoteUriTel);
+    EXPECT_CALL(objMockIUceJniThread, SubscribeErrorInd(_, _)).Times(1);
+    pUceSubscribe->onSingleSubscribeRequested(objMsg);
+
+    EXPECT_EQ(strRemoteUriTel, pUceSubscribe->GetRemoteUser());
+}
+
 TEST_F(UceSubscribeTest, StateON_ListSubscribeRequested)
 {
     IMS_TRACE_D("StateON_ListSubscribeRequested", 0, 0, 0);

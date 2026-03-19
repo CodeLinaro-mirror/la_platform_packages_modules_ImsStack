@@ -540,6 +540,18 @@ public class SscUtilsTest {
 
     @Test
     @SmallTest
+    public void getNumberFromUri_caseInsensitive() {
+        assertEquals("+1234567890", mSscUtils.getNumberFromUri(SLOT_0, "TEL:+1234567890"));
+        assertEquals("+1234567890",
+                mSscUtils.getNumberFromUri(SLOT_0, "SIP:+1234567890@operator.com"));
+        assertEquals("+1234567890",
+                mSscUtils.getNumberFromUri(SLOT_0, "SIPS:+1234567890@operator.com"));
+        assertEquals("+1234567890",
+                mSscUtils.getNumberFromUri(SLOT_0, "Sip:+1234567890@operator.com"));
+    }
+
+    @Test
+    @SmallTest
     public void convertToImsRadioNetworkType() {
         assertEquals(ImsRadioInterface.ACCESS_NETWORK_TYPE_IWLAN,
                 SscUtils.convertToImsRadioNetworkType(TelephonyManager.NETWORK_TYPE_IWLAN));

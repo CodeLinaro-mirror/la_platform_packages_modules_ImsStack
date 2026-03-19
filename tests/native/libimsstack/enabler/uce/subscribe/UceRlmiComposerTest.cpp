@@ -76,3 +76,32 @@ TEST_F(UceRlmiComposerTest, ComposeRLMIList)
     AString pidfXml = pUceRlmiComposer->ComposeRLMIList(pContactInfoList);
     EXPECT_STREQ(expectedXml.GetStr(), pidfXml.GetStr());
 }
+
+TEST_F(UceRlmiComposerTest, ComposeRLMIList_CaseInsensitive)
+{
+    const AString strUser1("SIP:+12345678901");
+    const AString strUser2("TEL:+12345678902");
+
+    ImsList<AString> objContactInfoList;
+    objContactInfoList.Append(strUser1);
+    objContactInfoList.Append(strUser2);
+
+    AString strExpectedXml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
+    strExpectedXml += "\n";
+    strExpectedXml += "<resource-lists xmlns=\"urn:ietf:params:xml:ns:resource-lists\"";
+    strExpectedXml += " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">";
+    strExpectedXml += "\n";
+    strExpectedXml += "<list name=\"dummy-rfc5367\">";
+    strExpectedXml += "\n";
+    strExpectedXml += "<entry uri=\"" + strUser1 + "\"></entry>";
+    strExpectedXml += "\n";
+    strExpectedXml += "<entry uri=\"" + strUser2 + "\"></entry>";
+    strExpectedXml += "\n";
+    strExpectedXml += "</list>";
+    strExpectedXml += "\n";
+    strExpectedXml += "</resource-lists>";
+    strExpectedXml += "\n";
+
+    const AString strPidfXml = pUceRlmiComposer->ComposeRLMIList(objContactInfoList);
+    EXPECT_STREQ(strExpectedXml.GetStr(), strPidfXml.GetStr());
+}

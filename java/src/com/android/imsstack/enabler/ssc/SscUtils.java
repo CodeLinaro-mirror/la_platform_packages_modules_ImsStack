@@ -147,7 +147,9 @@ public class SscUtils {
         }
 
         String number;
-        if (uri.startsWith("tel:") || uri.startsWith("sip:") || uri.startsWith("sips:")) {
+        String uriLower = uri.toLowerCase(Locale.US);
+        if (uriLower.startsWith("tel:") || uriLower.startsWith("sip:")
+                || uriLower.startsWith("sips:")) {
             number = uri.substring(uri.indexOf(":") + 1);
 
             if (number.contains(";")) {

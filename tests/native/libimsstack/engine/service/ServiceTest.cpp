@@ -20,13 +20,15 @@
 #include "IpAddress.h"
 #include "PlatformContext.h"
 
-#include "TestCoreService.h"
-#include "TestThreadService.h"
-
-#include "Service.h"
+#include "ISipHeader.h"
 #include "Sip.h"
 #include "SipAddress.h"
 
+#include "MockISipMessage.h"
+#include "TestCoreService.h"
+#include "TestThreadService.h"
+
+using ::testing::Eq;
 using ::testing::Return;
 using ::testing::ReturnRef;
 
@@ -151,6 +153,37 @@ TEST_F(ServiceTest, ValidateRequestUri)
     objRequestUri.Create("sip:192.168.0.5:5060");
     bResult = m_pCoreService->ValidateRequestUri(objRequestUri);
     EXPECT_FALSE(bResult);
+}
+
+TEST_F(ServiceTest, SetPPreferredIdentityHeader_CaseInsensitive)
+{
+    const AString strSipUri("SIP:user@test.com");
+    const AString strTelUri("TEL:+12345");
+    m_objAssociatedUris.RemoveAllElements();
+    m_objAssociatedUris.AddElement(strSipUri);
+    m_objAssociatedUris.AddElement(strTelUri);
+
+    SetUpRegBinding();
+
+    SipAddress objAor(m_strImpu1);
+    m_pCoreService->MarkAsRegistrationActive(objAor);
+
+    MockISipMessage objSipMsg;
+    ISipMessage* piSipMsg = &objSipMsg;
+
+    // PREFERRED_ID_SIP_TEL
+    // Should match "SIP:user@test.com" as SIP and "TEL:+12345" as TEL (ignoring case)
+    EXPECT_CALL(objSipMsg,
+            AddHeader(
+                    Eq(ISipHeader::P_PREFERRED_IDENTITY), Eq(strSipUri), Eq(AString::ConstNull())))
+            .WillOnce(Return(IMS_SUCCESS));
+    EXPECT_CALL(objSipMsg,
+            AddHeader(
+                    Eq(ISipHeader::P_PREFERRED_IDENTITY), Eq(strTelUri), Eq(AString::ConstNull())))
+            .WillOnce(Return(IMS_SUCCESS));
+
+    EXPECT_TRUE(m_pCoreService->TestSetPPreferredIdentityHeader(
+            SipConfigV::PREFERRED_ID_SIP_TEL, piSipMsg));
 }
 
 }  // namespace android
