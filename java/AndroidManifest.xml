@@ -68,7 +68,7 @@
         android:allowClearUserData="false"
         android:directBootAware="true"
         android:defaultToDeviceProtectedStorage="true"
-        android:usesCleartextTraffic="true">
+        android:networkSecurityConfig="@xml/network_security_config">
 
         <!-- Engineering hidden menu -->
         <activity

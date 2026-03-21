@@ -51,6 +51,7 @@
         android:directBootAware="true"
         android:defaultToDeviceProtectedStorage="true"
         android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:debuggable="true">
         <service
             android:name="com.android.imsstack.its.imsservice.ImsServiceConnector$TestImsService"
