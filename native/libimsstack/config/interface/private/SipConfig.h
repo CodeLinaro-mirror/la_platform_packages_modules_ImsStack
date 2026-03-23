@@ -181,6 +181,10 @@ public:
     {
         return HasFeature(SIP_FEATURE_CAPS_IGNORE_UDP_TRANSPORT_PARAMETER_FOR_OUTGOING_REQUEST);
     }
+    inline IMS_BOOL IsImplicitRouteUsedForOutgoingRequest() const
+    {
+        return HasFeature(SIP_FEATURE_CAPS_USE_IMPLICIT_ROUTE_FOR_OUTGOING_REQUEST);
+    }
     inline IMS_BOOL IsSessionIdHeaderSupported() const
     {
         return HasFeature(SIP_FEATURE_CAPS_SUPPORT_SESSION_ID_HEADER);
