@@ -376,9 +376,9 @@ IMS_BOOL MtcLocationObject::IsGeolocationBlockedByPlmn(IN IMtcCallContext& objCo
 {
     const INetworkWatcher* pNetworkWatcher =
             PhoneInfoService::GetPhoneInfoService()->GetNetworkWatcher(objContext.GetSlotId());
-    const AString strPlmn = pNetworkWatcher->GetNetworkOperator();
+    const AString strPlmn = pNetworkWatcher->GetAccessNetworkPlmn();
 
-    if (strPlmn.IsEmpty() ||
+    if (!strPlmn.IsEmpty() &&
             objContext.GetConfigurationProxy().Contains(
                     ConfigEmergency::
                             KEY_PLMN_ALLOWING_GEOLOCATION_PIDF_IN_SIP_INVITE_NO_UICC_STRING_ARRAY,

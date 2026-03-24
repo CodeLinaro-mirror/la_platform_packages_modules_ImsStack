@@ -176,7 +176,7 @@ TEST_F(MtcLocationObjectTest, IsGeolocationInfoRequiredReturnsFalseIfNoUiccAndNo
                              KEY_PLMN_ALLOWING_GEOLOCATION_PIDF_IN_SIP_INVITE_NO_UICC_STRING_ARRAY,
                     SafeMatcherCast<const IMS_CHAR*>(StrEq("00101"))))
             .WillByDefault(Return(IMS_FALSE));
-    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), GetNetworkOperator)
+    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), GetAccessNetworkPlmn)
             .WillByDefault(Return(AString("00101")));
     ON_CALL(objAosConnector, GetRegistrationMode)
             .WillByDefault(Return(IImsAosInfo::REG_MODE_NOUICC));
@@ -184,7 +184,7 @@ TEST_F(MtcLocationObjectTest, IsGeolocationInfoRequiredReturnsFalseIfNoUiccAndNo
     EXPECT_FALSE(MtcLocationObject::IsGeolocationInfoRequired(objContext));
 }
 
-TEST_F(MtcLocationObjectTest, IsGeolocationInfoRequiredReturnsTrueIfNoUiccAndPlmnIsEmpty)
+TEST_F(MtcLocationObjectTest, IsGeolocationInfoRequiredReturnsFalseIfNoUiccAndPlmnIsEmpty)
 {
     ON_CALL(objConfigurationProxy,
             Contains(ConfigIms::KEY_GEOLOCATION_PIDF_IN_SIP_INVITE_SUPPORT_INT_ARRAY,
@@ -198,12 +198,12 @@ TEST_F(MtcLocationObjectTest, IsGeolocationInfoRequiredReturnsTrueIfNoUiccAndPlm
                              KEY_PLMN_ALLOWING_GEOLOCATION_PIDF_IN_SIP_INVITE_NO_UICC_STRING_ARRAY,
                     SafeMatcherCast<const IMS_CHAR*>(StrEq("00101"))))
             .WillByDefault(Return(IMS_TRUE));
-    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), GetNetworkOperator)
+    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), GetAccessNetworkPlmn)
             .WillByDefault(Return(AString("")));
     ON_CALL(objAosConnector, GetRegistrationMode)
             .WillByDefault(Return(IImsAosInfo::REG_MODE_NOUICC));
 
-    EXPECT_TRUE(MtcLocationObject::IsGeolocationInfoRequired(objContext));
+    EXPECT_FALSE(MtcLocationObject::IsGeolocationInfoRequired(objContext));
 }
 
 TEST_F(MtcLocationObjectTest, IsGeolocationInfoRequiredReturnsTrueIfNoUiccAndAllowedByPlmn)
@@ -220,7 +220,7 @@ TEST_F(MtcLocationObjectTest, IsGeolocationInfoRequiredReturnsTrueIfNoUiccAndAll
                              KEY_PLMN_ALLOWING_GEOLOCATION_PIDF_IN_SIP_INVITE_NO_UICC_STRING_ARRAY,
                     SafeMatcherCast<const IMS_CHAR*>(StrEq("00101"))))
             .WillByDefault(Return(IMS_TRUE));
-    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), GetNetworkOperator)
+    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), GetAccessNetworkPlmn)
             .WillByDefault(Return(AString("00101")));
     ON_CALL(objAosConnector, GetRegistrationMode)
             .WillByDefault(Return(IImsAosInfo::REG_MODE_NOUICC));
