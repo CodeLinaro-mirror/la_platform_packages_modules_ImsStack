@@ -782,6 +782,9 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
             GetInt(CarrierConfig::ImsEmergency::KEY_EREG_RETRY_TIMER_MILLIS_INT, -1))
             .WillOnce(Return(3000));
     EXPECT_CALL(objCarrierConfig,
+            GetInt(CarrierConfig::ImsEmergency::KEY_EREG_RETRY_WITH_IP_VER_FALLBACK_POLICY_INT, -1))
+            .WillOnce(Return(CarrierConfig::ImsEmergency::IPV_FB_ROAM));
+    EXPECT_CALL(objCarrierConfig,
             GetInt(CarrierConfig::Ims::KEY_GEOLOCATION_PIDF_FORMING_POLICY_INT, -1))
             .WillOnce(Return(1));
     EXPECT_CALL(objCarrierConfig,
@@ -1090,6 +1093,8 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
     EXPECT_EQ(1, m_pAosNConfiguration->GetEmergencyPreferredIpType());
     EXPECT_EQ(2, m_pAosNConfiguration->GetEmcRegRetryMaxCnt());
     EXPECT_EQ(3000, m_pAosNConfiguration->GetEmcRegRetryTimerMillis());
+    EXPECT_EQ(CarrierConfig::ImsEmergency::IPV_FB_ROAM,
+            m_pAosNConfiguration->GetERegRetryWithIpVerFallbackPolicy());
     EXPECT_EQ(1, m_pAosNConfiguration->GetGeolocationPidfFormingPolicy());
     EXPECT_EQ(120, m_pAosNConfiguration->GetImsEstablishmentTimeForLte());
     EXPECT_EQ(180, m_pAosNConfiguration->GetImsEstablishmentTimeForNr());

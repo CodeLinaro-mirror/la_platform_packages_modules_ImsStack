@@ -755,6 +755,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "ereg_retry_max_cnt_int";
         public static final String KEY_EREG_RETRY_TIMER_MILLIS_INT =
                 KEY_PREFIX + "ereg_retry_timer_millis_int";
+        public static final String KEY_EREG_RETRY_WITH_IP_VER_FALLBACK_POLICY_INT =
+                KEY_PREFIX + "ereg_retry_with_ip_ver_fallback_policy_int";
         public static final String KEY_REG_TIMER_FOR_ECALL_MILLIS_INT =
                 KEY_PREFIX + "reg_timer_for_ecall_millis_int";
         public static final String KEY_ROAMING_PREFERRED_EREG_INT =
