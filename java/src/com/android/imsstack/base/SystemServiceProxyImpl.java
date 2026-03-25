@@ -546,7 +546,7 @@ public class SystemServiceProxyImpl implements SystemServiceProxy {
 
             try {
                 mProvisioningManager.unregisterFeatureProvisioningChangedCallback(callback);
-            } catch (RuntimeException e) {
+            } catch (IllegalArgumentException e) {
                 Log.d(this, "unregisterFeatureProvisioningChangedCallback: " + e);
             }
         }

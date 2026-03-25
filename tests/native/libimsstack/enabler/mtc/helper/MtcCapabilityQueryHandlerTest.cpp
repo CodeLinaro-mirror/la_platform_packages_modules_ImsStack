@@ -207,7 +207,7 @@ TEST_F(MtcCapabilityQueryHandlerTest, HandleReturnsSuccessWithoutSdpBodyPartFlag
                     &objMockCoreService, &objMockCapabilities, ImsAosFeature::VIDEO));
 }
 
-TEST_F(MtcCapabilityQueryHandlerTest, HandleReturnsSuccessWithCarrierSpecificContactHeader)
+TEST_F(MtcCapabilityQueryHandlerTest, HandleReturnsSuccessWithVzwConfig)
 {
     ON_CALL(*pConfigurationProxy,
             GetBoolean(
@@ -231,8 +231,7 @@ TEST_F(MtcCapabilityQueryHandlerTest, HandleReturnsSuccessWithCarrierSpecificCon
                     &objMockCoreService, &objMockCapabilities, ImsAosFeature::VIDEO));
 }
 
-TEST_F(MtcCapabilityQueryHandlerTest,
-        HandleReturnsSuccessWithCarrierSpecificContactHeaderWithoutVideo)
+TEST_F(MtcCapabilityQueryHandlerTest, HandleReturnsSuccessWithVzwConfigWithoutVideo)
 {
     ON_CALL(*pConfigurationProxy,
             GetBoolean(
