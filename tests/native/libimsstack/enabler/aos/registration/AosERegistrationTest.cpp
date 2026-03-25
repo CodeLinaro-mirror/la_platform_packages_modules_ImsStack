@@ -72,6 +72,7 @@ using ::testing::ReturnRef;
     using Base::ClearTimers;                                                 \
     using Base::CreateIpsecHelper;                                           \
     using Base::DestroyIpsecHelper;                                          \
+    using Base::DestroyRegistration;                                         \
     using Base::EmergencyModeChanged;                                        \
     using Base::GetPreferredRegScheme;                                       \
     using Base::Init;                                                        \
@@ -79,6 +80,7 @@ using ::testing::ReturnRef;
     using Base::IsFakeRegistration;                                          \
     using Base::IsImsCall;                                                   \
     using Base::IsInCallbackMode;                                            \
+    using Base::IsIpVersionFallbackPerformed;                                \
     using Base::IsRefreshRequiredByCbm;                                      \
     using Base::IsReinitiationRequested;                                     \
     using Base::IsReregFailureReportOnIpcanChangeRequired;                   \
@@ -91,9 +93,11 @@ using ::testing::ReturnRef;
     using Base::ProcessDefaultFlowRecovery_StartWithSpecifiedIntervalPolicy; \
     using Base::ProcessDefaultFlowRecovery_Update;                           \
     using Base::ProcessExitEmergencyModeTimerExpired;                        \
+    using Base::ProcessIpVersionFallback;                                    \
     using Base::ProcessModeTimerExpired;                                     \
     using Base::ProcessNormalDefaultFlowRecovery_Start;                      \
     using Base::ProcessRearrangePcscf;                                       \
+    using Base::ProcessReinitiate;                                           \
     using Base::ProcessReinitiateWithRegState;                               \
     using Base::ProcessScscfRestoration;                                     \
     using Base::ProcessStartFailed_StatusCode;                               \
@@ -111,6 +115,7 @@ using ::testing::ReturnRef;
     using Base::ServicePhone_EmergencyRegistrationStateChanged;              \
     using Base::SetFakeReg;                                                  \
     using Base::SetImsCall;                                                  \
+    using Base::SetIpVersionFallbackPerformed;                               \
     using Base::SetMode;                                                     \
     using Base::SetReinitiationRequested;                                    \
     using Base::SetReregFailureReportOnIpcanChangeRequired;                  \
@@ -189,6 +194,8 @@ public:
     inline void SetFeature(IN IMS_UINT32 nFeature) { m_nFeature = nFeature; }
 
     inline void SetRegContact(IN IRegContact* piRegContact) { m_piRegContact = piRegContact; }
+
+    inline void SetPcscfAddress(IN const AString& strPcscf) { m_strPcscf = strPcscf; }
 
     inline IMS_UINT32 GetTxnPending() { return m_nTxnPending; }
 
@@ -317,6 +324,8 @@ public:
     AString m_strAppId = AString("ims.app.test");
     AString m_strServiceId = AString("ims.service.test");
     SipAddress m_objSipAddress = SipAddress("sip:1111@1.1.1.1");
+    IpAddress m_objLocalAddressIpv4 = IpAddress("192.168.100.1");
+    IpAddress m_objLocalAddressIpv6 = IpAddress("2001:db8::1");
     AosFeatureTagList m_objFeatureTagList;
     AosFeatureTagList m_objBindedFeatureTagList;
     AStringArray m_objImpus;
@@ -2565,4 +2574,269 @@ TEST_F(AosERegistrationTest, ShouldNotStartTimerWhenEmergencyModeChangedExitedDe
     m_pAosERegistration->EmergencyModeChanged(1, IMS_FALSE);
 
     EXPECT_EQ(m_pAosERegistration->GetExitEmergencyModeTimer(), nullptr);
+}
+
+TEST_F(AosERegistrationTest, ProcessIpVersionFallback_ReturnsFalseWhenPolicyIsNone)
+{
+    // GIVEN
+    ON_CALL(m_objMockIAosNConfiguration, GetERegRetryWithIpVerFallbackPolicy())
+            .WillByDefault(Return(CarrierConfig::ImsEmergency::IPV_FB_NONE));
+
+    // WHEN & THEN
+    EXPECT_FALSE(m_pAosERegistration->ProcessIpVersionFallback());
+}
+
+TEST_F(AosERegistrationTest, ProcessIpVersionFallback_ReturnsFalseWhenPolicyIsHomeButRoaming)
+{
+    // GIVEN
+    ON_CALL(m_objMockIAosNConfiguration, GetERegRetryWithIpVerFallbackPolicy())
+            .WillByDefault(Return(CarrierConfig::ImsEmergency::IPV_FB_HOME));
+    ON_CALL(m_objMockIAosNetTracker, IsRoaming()).WillByDefault(Return(IMS_TRUE));
+
+    // WHEN & THEN
+    EXPECT_FALSE(m_pAosERegistration->ProcessIpVersionFallback());
+}
+
+TEST_F(AosERegistrationTest, ProcessIpVersionFallback_ReturnsFalseWhenPolicyIsRoamButNotRoaming)
+{
+    // GIVEN
+    ON_CALL(m_objMockIAosNConfiguration, GetERegRetryWithIpVerFallbackPolicy())
+            .WillByDefault(Return(CarrierConfig::ImsEmergency::IPV_FB_ROAM));
+    ON_CALL(m_objMockIAosNetTracker, IsRoaming()).WillByDefault(Return(IMS_FALSE));
+
+    // WHEN & THEN
+    EXPECT_FALSE(m_pAosERegistration->ProcessIpVersionFallback());
+}
+
+TEST_F(AosERegistrationTest, ProcessIpVersionFallback_ReturnsFalseWhenAlreadyFellback)
+{
+    // GIVEN
+    ON_CALL(m_objMockIAosNConfiguration, GetERegRetryWithIpVerFallbackPolicy())
+            .WillByDefault(Return(CarrierConfig::ImsEmergency::IPV_FB_HOME_ROAM));
+    m_pAosERegistration->SetIpVersionFallbackPerformed(IMS_TRUE);
+
+    // WHEN & THEN
+    EXPECT_FALSE(m_pAosERegistration->ProcessIpVersionFallback());
+}
+
+TEST_F(AosERegistrationTest,
+        ProcessIpVersionFallback_ReturnsTrueWhenPolicyAllowsAndIpVersionChangeSuccess)
+{
+    // GIVEN
+    m_pAosERegistration->SetPcscfAddress(AString("2001:0:0:1::1"));
+
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(m_objLocalAddressIpv4));
+    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(m_objPcscfs));
+    ON_CALL(m_objMockIAosNConfiguration, GetERegRetryWithIpVerFallbackPolicy())
+            .WillByDefault(Return(CarrierConfig::ImsEmergency::IPV_FB_HOME_ROAM));
+
+    // WHEN & THEN
+    EXPECT_TRUE(m_pAosERegistration->ProcessIpVersionFallback());
+    EXPECT_TRUE(m_pAosERegistration->IsIpVersionFallbackPerformed());
+}
+
+TEST_F(AosERegistrationTest, TransactionTimerExpired_TriggersIpVersionFallbackWhenSetNextPcscfFails)
+{
+    // GIVEN
+    m_pAosERegistration->SetState(IAosRegistration::STATE_REGISTERING);
+    m_pAosERegistration->SetPcscfAddress(AString("2001:0:0:1::1"));
+
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(m_objLocalAddressIpv4));
+    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(m_objPcscfs));
+    ON_CALL(m_objMockIAosPcscf, GetNextPcscf(_, _)).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockIAosPcscf, HasNextPcscf()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockIAosNConfiguration, GetERegRetryWithIpVerFallbackPolicy())
+            .WillByDefault(Return(CarrierConfig::ImsEmergency::IPV_FB_HOME_ROAM));
+    ON_CALL(m_objMockIAosNConfiguration, GetEmcRegRetryMaxCnt())
+            .WillByDefault(
+                    Return(CarrierConfig::ImsEmergency::EREG_RETRY_MAX_CNT_EVERY_PCSCF_RETRY));
+
+    // WHEN
+    m_pAosERegistration->ProcessTransactionTimerExpired();
+
+    // THEN
+    EXPECT_TRUE(m_pAosERegistration->IsReinitiationRequested());
+    EXPECT_TRUE(m_pAosERegistration->IsIpVersionFallbackPerformed());
+}
+
+TEST_F(AosERegistrationTest, TransactionTimerExpired_NoTriggersIpVersionFallbackIfNoRetryPolicy)
+{
+    // GIVEN
+    m_pAosERegistration->SetState(IAosRegistration::STATE_REGISTERING);
+    m_pAosERegistration->SetPcscfAddress(AString("2001:0:0:1::1"));
+
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(m_objLocalAddressIpv4));
+    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(m_objPcscfs));
+    ON_CALL(m_objMockIAosPcscf, GetNextPcscf(_, _)).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockIAosNConfiguration, GetERegRetryWithIpVerFallbackPolicy())
+            .WillByDefault(Return(CarrierConfig::ImsEmergency::IPV_FB_HOME_ROAM));
+    ON_CALL(m_objMockIAosNConfiguration, GetEmcRegRetryMaxCnt())
+            .WillByDefault(Return(CarrierConfig::ImsEmergency::EREG_RETRY_MAX_CNT_NO_RETRY));
+
+    // WHEN
+    m_pAosERegistration->ProcessTransactionTimerExpired();
+
+    // THEN
+    EXPECT_FALSE(m_pAosERegistration->IsReinitiationRequested());
+    EXPECT_FALSE(m_pAosERegistration->IsIpVersionFallbackPerformed());
+}
+
+TEST_F(AosERegistrationTest, ProcessScscfRestoration_TriggersIpVersionFallback)
+{
+    // GIVEN
+    m_pAosERegistration->SetPcscfAddress(AString("2001:0:0:1::1"));
+
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(m_objLocalAddressIpv4));
+    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(m_objPcscfs));
+    ON_CALL(m_objMockIAosPcscf, HasNextPcscf()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockIAosNConfiguration, GetERegRetryWithIpVerFallbackPolicy())
+            .WillByDefault(Return(CarrierConfig::ImsEmergency::IPV_FB_HOME_ROAM));
+
+    // WHEN
+    m_pAosERegistration->ProcessScscfRestoration(0);
+
+    // THEN
+    EXPECT_TRUE(m_pAosERegistration->IsReinitiationRequested());
+    EXPECT_TRUE(m_pAosERegistration->IsIpVersionFallbackPerformed());
+}
+
+TEST_F(AosERegistrationTest, HandleFakeMode_TriggersIpVersionFallback)
+{
+    // GIVEN
+    m_pAosERegistration->SetState(IAosRegistration::STATE_REGISTERED);
+    m_pAosERegistration->SetPcscfAddress(AString("2001:0:0:1::1"));
+
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(m_objLocalAddressIpv4));
+    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(m_objPcscfs));
+    ON_CALL(m_objMockIAosPcscf, GetFirstPcscf(_, _)).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockIAosNConfiguration, GetERegRetryWithIpVerFallbackPolicy())
+            .WillByDefault(Return(CarrierConfig::ImsEmergency::IPV_FB_HOME_ROAM));
+
+    // WHEN
+    m_pAosERegistration->RequestCmd(
+            IAosRegistration::CMD_FAKE_MODE, IAosRegistration::REASON_FAKE_MODE_NEXT_PCSCF);
+
+    // THEN
+    EXPECT_TRUE(m_pAosERegistration->IsFakeRegistration());
+    EXPECT_TRUE(m_pAosERegistration->IsReinitiationRequested());
+    EXPECT_TRUE(m_pAosERegistration->IsIpVersionFallbackPerformed());
+}
+
+TEST_F(AosERegistrationTest, ShouldResetIpVersionFallbackPerformedWhenEmergencyModeIsEmpty)
+{
+    // GIVEN
+    m_pAosERegistration->GetEmergencyMode().Add(1);
+    m_pAosERegistration->SetIpVersionFallbackPerformed(IMS_TRUE);
+
+    // WHEN
+    m_pAosERegistration->EmergencyModeChanged(1, IMS_FALSE);
+
+    // THEN
+    EXPECT_FALSE(m_pAosERegistration->IsIpVersionFallbackPerformed());
+}
+
+TEST_F(AosERegistrationTest, ShouldNotResetIpVersionFallbackPerformedWhenEmergencyModeIsNotEmpty)
+{
+    // GIVEN
+    m_pAosERegistration->GetEmergencyMode().Add(1);
+    m_pAosERegistration->GetEmergencyMode().Add(2);
+    m_pAosERegistration->SetIpVersionFallbackPerformed(IMS_TRUE);
+
+    // WHEN
+    m_pAosERegistration->EmergencyModeChanged(1, IMS_FALSE);
+
+    // THEN
+    EXPECT_TRUE(m_pAosERegistration->IsIpVersionFallbackPerformed());
+}
+
+TEST_F(AosERegistrationTest, ShouldNotResetIpVersionFallbackPerformedFlagWhenEmergencyModeIsEntered)
+{
+    // GIVEN
+    m_pAosERegistration->SetIpVersionFallbackPerformed(IMS_TRUE);
+
+    // WHEN
+    m_pAosERegistration->EmergencyModeChanged(1, IMS_TRUE);
+
+    // THEN
+    EXPECT_TRUE(m_pAosERegistration->IsIpVersionFallbackPerformed());
+}
+
+TEST_F(AosERegistrationTest, ShouldStopTrafficWhenDestroyRegistrationIfReInitiationNotRequested)
+{
+    // GIVEN
+    m_pAosERegistration->SetState(IAosRegistration::STATE_REGISTERED);
+    m_pAosERegistration->SetReinitiationRequested(IMS_FALSE);
+
+    // THEN
+    EXPECT_CALL(m_objMockIAosTransaction, StopEmergencyTraffic()).Times(1);
+
+    // WHEN
+    m_pAosERegistration->DestroyRegistration();
+}
+
+TEST_F(AosERegistrationTest, ShouldNotStopTrafficWhenDestroyRegistrationIfReInitiationRequested)
+{
+    // GIVEN
+    m_pAosERegistration->SetState(IAosRegistration::STATE_REGISTERED);
+    m_pAosERegistration->SetReinitiationRequested(IMS_TRUE);
+
+    // THEN
+    EXPECT_CALL(m_objMockIAosTransaction, StopEmergencyTraffic()).Times(0);
+
+    // WHEN
+    m_pAosERegistration->DestroyRegistration();
+}
+
+TEST_F(AosERegistrationTest, ProcessReinitiateClearsReinitiationRequested)
+{
+    // GIVEN
+    m_pAosERegistration->SetReinitiationRequested(IMS_TRUE);
+
+    // WHEN
+    m_pAosERegistration->ProcessReinitiate(IMS_TRUE);
+
+    // THEN
+    EXPECT_FALSE(m_pAosERegistration->IsReinitiationRequested());
+}
+
+TEST_F(AosERegistrationTest, ProcessTransactionTimerExpired_RollbackIpVersionWhenAlreadyFellback)
+{
+    // GIVEN
+    m_pAosERegistration->SetState(IAosRegistration::STATE_REGISTERING);
+    m_pAosERegistration->SetIpVersionFallbackPerformed(IMS_TRUE);
+    m_pAosERegistration->SetPcscfAddress(AString("192.168.1.1"));
+    AStringArray objPcscfsIpv6;
+    objPcscfsIpv6.AddElement(AString("2001:0:0:1::1"));
+
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV6))
+            .WillByDefault(ReturnRef(m_objLocalAddressIpv6));
+    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(IpAddress::IPV6))
+            .WillByDefault(ReturnRef(objPcscfsIpv6));
+    ON_CALL(m_objMockIAosPcscf, GetNextPcscf(_, _)).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockIAosNConfiguration, GetPreferredEmergencyRegistration())
+            .WillByDefault(
+                    Return(CarrierConfig::ImsEmergency::PREFERRED_EMERGENCY_REGISTRATION_FALLBACK));
+    ON_CALL(m_objMockIAosNConfiguration, GetERegRetryWithIpVerFallbackPolicy())
+            .WillByDefault(Return(CarrierConfig::ImsEmergency::IPV_FB_HOME_ROAM));
+    ON_CALL(m_objMockIAosNConfiguration, GetEmcRegRetryMaxCnt())
+            .WillByDefault(
+                    Return(CarrierConfig::ImsEmergency::EREG_RETRY_MAX_CNT_EVERY_PCSCF_RETRY));
+
+    // WHEN
+    m_pAosERegistration->ProcessTransactionTimerExpired();
+
+    // THEN
+    EXPECT_TRUE(m_pAosERegistration->IsFakeRegistration());
+    EXPECT_TRUE(m_pAosERegistration->IsReinitiationRequested());
+    EXPECT_FALSE(m_pAosERegistration->IsIpVersionFallbackPerformed());
 }

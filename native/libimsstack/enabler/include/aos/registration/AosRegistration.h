@@ -119,6 +119,7 @@ protected:
     void SetRetryTime();
     IMS_BOOL SetTraffic(IN IMS_BOOL bStarted);
     IMS_BOOL SetTrafficForDeregister(IN IMS_BOOL bStarted);
+    void SetReinitiationRequested(IN IMS_BOOL bRequest);
     void SetTrafficListener(IN IMS_BOOL bSet);
     void UpdateRegIpcanCategory();
     void ClearPending();
@@ -192,6 +193,7 @@ protected:
 
     virtual IMS_BOOL IsGeolocationInfoRequired();
     virtual IMS_BOOL IsHandlingServerSocketErrorRequired(IN IMS_SINT32 nReason);
+    virtual IMS_BOOL IsReinitiationRequested() const;
 
     /// Notify
     virtual void ReportStateChanged(IN IMS_UINT32 nResult, IN IMS_UINT32 nReason = 0);
@@ -661,6 +663,9 @@ protected:
 
     /// Flag indicating if the registration is triggered by Pcscf restoration procedure
     IMS_BOOL m_bRegByPcscfRestoration;
+
+    /// Flag indicating if Registration reinitiation requested
+    IMS_BOOL m_bReinitiationRequested;
 
     AString m_strTag;
 

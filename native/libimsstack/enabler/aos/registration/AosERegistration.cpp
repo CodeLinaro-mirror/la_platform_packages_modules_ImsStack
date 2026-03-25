@@ -56,7 +56,7 @@ __IMS_TRACE_TAG_AOS__;
 PUBLIC
 AosERegistration::AosERegistration(IN IAosAppContext* piAppContext, IN AString& strRegId) :
         AosRegistration(piAppContext, strRegId),
-        m_bReinitiationRequested(IMS_FALSE),
+        m_bIpVersionFallbackPerformed(IMS_FALSE),
         m_pEModeInfo(IMS_NULL)
 {
     IMS_TRACE_MEM("AOS_MEM", "AOS_M : [%s] AosERegistration = %" PFLS_u "/%" PFLS_x, REGID,
@@ -183,7 +183,6 @@ PROTECTED VIRTUAL IMS_BOOL AosERegistration::OnMessage(IN IMSMSG& objMsg)
     switch (objMsg.nMSG)
     {
         case MSG_REG_REINITIATE:
-            SetReinitiationRequested(IMS_FALSE);
             ProcessReinitiate();
             break;
 
@@ -330,6 +329,7 @@ PROTECTED VIRTUAL void AosERegistration::ProcessDefaultFlowRecovery_Start(IN IMS
         A_IMS_TRACE_I(REGID,
                 "ProcessDefaultFlowRecovery_Start :: Try fake E-REG (Triggerable:%s, Fallback:%s)",
                 _TRACE_B_(bIsAnonymousECallTriggerable), _TRACE_B_(bIsFallbackPreferred), 0);
+
         ProcessFakeMode();
         return;
     }
@@ -606,7 +606,8 @@ PROTECTED VIRTUAL void AosERegistration::ProcessTransactionTimerExpired()
     m_nConsecutiveFailure++;
     ClearAuthChallengedCount();
 
-    if (IsRetryAllowed())
+    IMS_BOOL bIsRetryAllowed = IsRetryAllowed();
+    if (bIsRetryAllowed)
     {
         if (GET_N_CONFIG(m_nSlotId)->IsEmcRegOnRandomPcscf())
         {
@@ -625,6 +626,18 @@ PROTECTED VIRTUAL void AosERegistration::ProcessTransactionTimerExpired()
         }
     }
 
+    if (!bIsRetryAllowed &&
+            GET_N_CONFIG(m_nSlotId)->GetEmcRegRetryMaxCnt() !=
+                    CarrierConfig::ImsEmergency::EREG_RETRY_MAX_CNT_NO_RETRY)
+    {
+        if (ProcessIpVersionFallback())
+        {
+            SetReinitiationRequested(IMS_TRUE);
+            PostMessage(MSG_REG_REINITIATE, 0, 0);
+            return;
+        }
+    }
+
     if (m_eImsReasonCode == AosReasonCode::REG_RESP_NETWORK_TIMEOUT)
     {
         SetCallFailureCauseToProperty(ECALL_FAILURE_CAUSE_EREG_TIMEOUT_DUE_TO_TCP_FAILURE);
@@ -636,6 +649,11 @@ PROTECTED VIRTUAL void AosERegistration::ProcessTransactionTimerExpired()
                         CarrierConfig::ImsEmergency::PREFERRED_EMERGENCY_REGISTRATION_FALLBACK)
         {
             A_IMS_TRACE_I(REGID, "ProcessTransactionTimerExpired :: try the fake E-REG", 0, 0, 0);
+
+            if (IsIpVersionFallbackPerformed())
+            {
+                ProcessIpVersionFallback(IMS_TRUE);
+            }
 
             ProcessFakeMode();
             return;
@@ -685,6 +703,13 @@ PROTECTED VIRTUAL void AosERegistration::ProcessScscfRestoration(
     }
     else
     {
+        if (ProcessIpVersionFallback())
+        {
+            SetReinitiationRequested(IMS_TRUE);
+            PostMessage(MSG_REG_REINITIATE, 0, 0);
+            return;
+        }
+
         ReportStateChanged(RESULT_FAILURE, REASON_FAILURE_INTERNAL);
     }
 }
@@ -871,6 +896,11 @@ PROTECTED VIRTUAL void AosERegistration::Transaction_OnConnectionSetupPrepared()
 
 PROTECTED VIRTUAL void AosERegistration::Transaction_OnTrafficPriorityChanged() {}
 
+PROTECTED VIRTUAL IMS_BOOL AosERegistration::IsReinitiationRequested() const
+{
+    return m_bReinitiationRequested;
+}
+
 PROTECTED void AosERegistration::ProcessGiba()
 {
     A_IMS_TRACE_I(REGID, "ProcessGiba", 0, 0, 0);
@@ -989,6 +1019,11 @@ PROTECTED void AosERegistration::EmergencyModeChanged(IN IMS_UINT32 nType, IN IM
                 StartTimer(TIMER_EXIT_EMERGENCY_MODE, nDelayTime);
             }
         }
+
+        if (m_objEmergencyMode.IsEmpty())
+        {
+            SetIpVersionFallbackPerformed(IMS_FALSE);
+        }
     }
 }
 
@@ -1037,6 +1072,12 @@ PROTECTED void AosERegistration::HandleFakeMode(IN IMS_UINT32 nReason)
 
         if (SetFirstPcscf(IMS_FALSE) == IMS_FALSE)
         {
+            if (ProcessIpVersionFallback())
+            {
+                ProcessFakeModeWithRegState(IsRegistered());
+                return;
+            }
+
             Destroy();
             ReportStateChanged(RESULT_FAILURE,
                     GET_N_CONFIG(m_nSlotId)->IsDelayEPdnReleaseWhenECallFailure()
@@ -1142,11 +1183,6 @@ PROTECTED IMS_BOOL AosERegistration::IsERegRequestedByOnlySms() const
             m_pEModeInfo->IsESms();
 }
 
-PROTECTED IMS_BOOL AosERegistration::IsReinitiationRequested() const
-{
-    return m_bReinitiationRequested;
-}
-
 PROTECTED IMS_BOOL AosERegistration::IsRetryAllowed() const
 {
     if (GetRegIpcanCategory() == IIpcan::CATEGORY_WLAN &&
@@ -1212,6 +1248,11 @@ PROTECTED IMS_BOOL AosERegistration::IsNetworkReady() const
     return (m_piContext->GetNetTracker()->GetMobileServiceState() !=
                     INetworkWatcher::STATE_OUT_OF_SERVICE ||
             m_piContext->GetNetTracker()->IsEmergencyAttach());
+}
+
+PROTECTED IMS_BOOL AosERegistration::IsIpVersionFallbackPerformed() const
+{
+    return m_bIpVersionFallbackPerformed;
 }
 
 PROTECTED void AosERegistration::ProcessReRegStart()
@@ -1346,11 +1387,41 @@ PROTECTED IMS_BOOL AosERegistration::ProcessNormalDefaultFlowRecovery_Start(
     return IMS_FALSE;
 }
 
-PROTECTED void AosERegistration::SetReinitiationRequested(IN IMS_BOOL bRequest)
+PROTECTED IMS_BOOL AosERegistration::ProcessIpVersionFallback(
+        IN IMS_BOOL bIsRollback /* = IMS_FALSE */)
 {
-    A_IMS_TRACE_I(REGID, "SetReinitiationRequested :: (%s)", (bRequest) ? "ON" : "OFF", 0, 0);
+    IMS_UINT32 nPolicy = GET_N_CONFIG(m_nSlotId)->GetERegRetryWithIpVerFallbackPolicy();
+    IMS_BOOL bRoaming = m_piContext->GetNetTracker()->IsRoaming();
 
-    m_bReinitiationRequested = bRequest;
+    if (nPolicy == CarrierConfig::ImsEmergency::IPV_FB_NONE ||
+            (bRoaming && nPolicy == CarrierConfig::ImsEmergency::IPV_FB_HOME) ||
+            (!bRoaming && nPolicy == CarrierConfig::ImsEmergency::IPV_FB_ROAM))
+    {
+        A_IMS_TRACE_D(REGID,
+                "ProcessIpVersionFallback :: Fallback disabled [Policy:%d, Roaming:%s]", nPolicy,
+                _TRACE_B_(bRoaming), 0);
+        return IMS_FALSE;
+    }
+
+    if (!bIsRollback && IsIpVersionFallbackPerformed())
+    {
+        A_IMS_TRACE_D(REGID, "ProcessIpVersionFallback :: Fallback already performed", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
+    if (ProcessIpVersionChange())
+    {
+        if (bIsRollback)
+        {
+            A_IMS_TRACE_D(
+                    REGID, "ProcessIpVersionFallback :: Rollback to original IP version", 0, 0, 0);
+        }
+
+        SetIpVersionFallbackPerformed(!bIsRollback);
+        return IMS_TRUE;
+    }
+
+    return IMS_FALSE;
 }
 
 PROTECTED void AosERegistration::SetCallbackMode(
@@ -1364,6 +1435,12 @@ PROTECTED void AosERegistration::SetCallbackMode(
     {
         m_pEModeInfo->SetScbm(bEnable);
     }
+}
+
+PROTECTED void AosERegistration::SetIpVersionFallbackPerformed(IN IMS_BOOL bPerformed)
+{
+    A_IMS_TRACE_I(REGID, "SetIpVersionFallbackPerformed :: (%s)", _TRACE_B_(bPerformed), 0, 0);
+    m_bIpVersionFallbackPerformed = bPerformed;
 }
 
 PROTECTED void AosERegistration::StartRegRetryTimer()

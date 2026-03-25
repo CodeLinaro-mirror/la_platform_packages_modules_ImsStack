@@ -121,13 +121,14 @@ using ::testing::SetArgReferee;
     using Base::Init;                                               \
     using Base::IsAppReady;                                         \
     using Base::IsBlocked;                                          \
+    using Base::IsConnectionFailureForOfflineRecovery;              \
     using Base::IsGeolocationInfoRequired;                          \
     using Base::IsHeldByCall;                                       \
     using Base::IsImsCall;                                          \
     using Base::IsIpsecSupported;                                   \
     using Base::IsPdnReconnectWithDelayRequiredOnWfcSetupFailure;   \
+    using Base::IsReinitiationRequested;                            \
     using Base::IsReregFailureReportOnIpcanChangeRequired;          \
-    using Base::IsConnectionFailureForOfflineRecovery;              \
     using Base::IsRetryOnSamePcscfRequired;                         \
     using Base::IsTransactionStarted;                               \
     using Base::MessageMediator_AdjustMessage;                      \
@@ -180,6 +181,7 @@ using ::testing::SetArgReferee;
     using Base::SetNextPcscf;                                       \
     using Base::SetPcscf;                                           \
     using Base::SetRadioWaiting;                                    \
+    using Base::SetReinitiationRequested;                           \
     using Base::SetReregFailureReportOnIpcanChangeRequired;         \
     using Base::SetState;                                           \
     using Base::SetTcpCriterionLength;                              \
@@ -8225,4 +8227,13 @@ TEST_F(AosRegistrationTest, UpdateNetworkFeatureRttAvailableWhenRegistrationUpda
 
     // THEN: Verify that TEXT's Unavailable status is cleared as a result of Registration_Updated
     EXPECT_FALSE(objBindedList.HasUnavailableFeature(ImsAosFeature::TEXT));
+}
+
+TEST_F(AosRegistrationTest, IsReinitiationRequestedAlwaysReturnsFalseInBaseClass)
+{
+    // GIVEN
+    m_pAosRegistration->SetReinitiationRequested(IMS_TRUE);
+
+    // WHEN & THEN
+    EXPECT_FALSE(m_pAosRegistration->IsReinitiationRequested());
 }
