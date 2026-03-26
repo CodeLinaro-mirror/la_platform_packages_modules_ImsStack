@@ -159,7 +159,7 @@ public:
 
     ImsMap<IMS_UINT32, IImsTrafficTimer*> m_objTimer;
 
-    static const IMS_UINT32 TIMER_REG_DURATION = 10000;  // 10s
+    static const IMS_UINT32 TIMER_REG_DURATION = 12000;  // 12s
     static const IMS_UINT32 TIMER_SMS_DURATION = 18000;  // 18s
 };
 

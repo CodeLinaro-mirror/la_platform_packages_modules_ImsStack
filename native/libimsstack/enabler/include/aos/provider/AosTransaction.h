@@ -97,10 +97,13 @@ protected:
     IMS_BOOL IsStarted() const;
     IMS_BOOL IsStarted(IN IMS_UINT32 nType) const;
     IMS_BOOL IsStartUpdated() const;
-    IMS_BOOL IsTimerRunning() const;
+    IMS_BOOL IsTimerRunning(IN IMS_UINT32 nType) const;
     IMS_BOOL IsTrafficResponseWaiting() const;
 
     IMS_UINT32 GetAccessNetworkType(IN IMS_UINT32 nRadioType);
+
+    void StartTimer(IN IMS_UINT32 nType, IN IMS_UINT32 nDuration);
+    void StopTimer(IN IMS_UINT32 nType);
 
     // ITimerListener Interface
     void Timer_TimerExpired(IN ITimer* piTimer) override;
@@ -135,12 +138,21 @@ private:
     void AddForWaitingResponse(IN IMS_UINT32 nType);
     void RemoveForWaitingResponse(IN IMS_UINT32 nType);
 
-    void StartTimer(IN IMS_UINT32 nDuration);
-    void StopTimer();
-    void ProcessTimerExpired();
+    void ProcessStartTimerExpired();
+    void ProcessStopTimerExpired();
+
+    static const IMS_CHAR* TimerToString(IN IMS_UINT32 nType);
+
+public:
+    enum
+    {
+        TIMER_START = 0,
+        TIMER_STOP
+    };
 
 protected:
     IImsRadio* m_piImsRadio;
+    ITimer* m_piStartTimer;
     ITimer* m_piStopTimer;
 
 private:
@@ -158,6 +170,7 @@ private:
 
     AString m_strTag;
 
+    static const IMS_UINT32 TIME_START_TIMEOUT = 10000;
     static const IMS_UINT32 TIME_STOP_DELAY = 1000;
 };
 
