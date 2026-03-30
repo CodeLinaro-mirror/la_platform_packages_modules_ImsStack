@@ -444,3 +444,47 @@ TEST_F(AudioConfigurationTest, TestIsCodecBasedDynamicAsEnabled)
     EXPECT_TRUE(m_pConfig->Update(m_pMockICarrierConfig));
     EXPECT_EQ(m_pConfig->IsCodecBasedDynamicAsEnabled(), IMS_TRUE);
 }
+
+TEST_F(AudioConfigurationTest, GetMaxRed_SpecialValues)
+{
+    // Case 1: CarrierConfig value is 255, should be mapped to -1 (NOT_PRESENT)
+    IMS_SINT32 nAudioMaxRed255 = 255;
+    ON_CALL(*m_pMockICarrierConfig,
+            GetInt(CarrierConfig::ImsVoice::KEY_AUDIO_MAXRED_INT, DEFAULT_MAX_RED))
+            .WillByDefault(Return(nAudioMaxRed255));
+
+    GetReadyToCreate();
+    EXPECT_TRUE(m_pConfig->Create(m_pMockICarrierConfig));
+    EXPECT_EQ(m_pConfig->GetMaxRed(), -1);
+
+    // Case 2: CarrierConfig value is not 255 (e.g. 220), should be read normally
+    IMS_SINT32 nAudioMaxRed220 = 220;
+    ON_CALL(*m_pMockICarrierConfig,
+            GetInt(CarrierConfig::ImsVoice::KEY_AUDIO_MAXRED_INT, DEFAULT_MAX_RED))
+            .WillByDefault(Return(nAudioMaxRed220));
+
+    EXPECT_TRUE(m_pConfig->Update(m_pMockICarrierConfig));
+    EXPECT_EQ(m_pConfig->GetMaxRed(), nAudioMaxRed220);
+}
+
+TEST_F(AudioConfigurationTest, GetMaxRed_UpdateSpecialValues)
+{
+    // 1. Initialize with a normal value (e.g. 200)
+    IMS_SINT32 nAudioMaxRedInitial = 200;
+    ON_CALL(*m_pMockICarrierConfig,
+            GetInt(CarrierConfig::ImsVoice::KEY_AUDIO_MAXRED_INT, DEFAULT_MAX_RED))
+            .WillByDefault(Return(nAudioMaxRedInitial));
+
+    GetReadyToCreate();
+    EXPECT_TRUE(m_pConfig->Create(m_pMockICarrierConfig));
+    EXPECT_EQ(m_pConfig->GetMaxRed(), nAudioMaxRedInitial);
+
+    // 2. Call Update() with 255, should be mapped to -1 (NOT_PRESENT)
+    IMS_SINT32 nAudioMaxRedUpdate = 255;
+    ON_CALL(*m_pMockICarrierConfig,
+            GetInt(CarrierConfig::ImsVoice::KEY_AUDIO_MAXRED_INT, DEFAULT_MAX_RED))
+            .WillByDefault(Return(nAudioMaxRedUpdate));
+
+    EXPECT_TRUE(m_pConfig->Update(m_pMockICarrierConfig));
+    EXPECT_EQ(m_pConfig->GetMaxRed(), -1);
+}
