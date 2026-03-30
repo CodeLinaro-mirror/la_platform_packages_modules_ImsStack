@@ -27,6 +27,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.os.Build;
 import android.os.Parcel;
 import android.os.PersistableBundle;
 import android.telephony.CarrierConfigManager;
@@ -154,6 +155,11 @@ public class CarrierConfigTest {
             assertFalse(userAgent.contains("#"));
             assertFalse(userAgent.contains(" "));
             assertTrue(userAgent.endsWith("TEST"));
+            // Verify that the specific Build properties are correctly injected
+            assertTrue(userAgent.contains(Build.MANUFACTURER.replaceAll("\\s", "")));
+            assertTrue(userAgent.contains(Build.MODEL.replaceAll("\\s", "")));
+            assertTrue(userAgent.contains(Build.VERSION.RELEASE.replaceAll("\\s", "")));
+            assertTrue(userAgent.contains(Build.ID.replaceAll("\\s", "")));
 
             // IMEI: empty, SV: empty
             mCarrierConfig.setConfig(b, TestAppContext.SLOT0);
