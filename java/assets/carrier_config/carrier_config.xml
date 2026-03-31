@@ -441,6 +441,7 @@
     <int name="ims.location_tolerable_distance_int" value="0"/>
     <int name="ims.location_gps_searching_duration_sec_int" value="30"/>
     <int name="ims.location_geodetic_shape_int" value="0"/>
+    <string name="ims.location_method_token_for_fused_provider_string">A-GPS</string>
     <boolean name="ims.cellular_network_info_utc_offset_enabled_bool" value="false"/>
     <string name="ims.retransmission_allowed_of_geolocation_pidf_string">no</string>
     <boolean name="imsvoice.ignore_subsequent_sdp_answer_in_preview_mode_bool" value="true"/>

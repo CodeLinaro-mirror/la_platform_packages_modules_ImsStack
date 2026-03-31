@@ -400,6 +400,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "location_gps_searching_duration_sec_int";
         public static final String KEY_LOCATION_GEODETIC_SHAPE_INT =
                 KEY_PREFIX + "location_geodetic_shape_int";
+        public static final String KEY_LOCATION_METHOD_TOKEN_FOR_FUSED_PROVIDER =
+                KEY_PREFIX + "location_method_token_for_fused_provider_string";
         public static final String KEY_CELLULAR_NETWORK_INFO_UTC_OFFSET_ENABLED_BOOL =
                 KEY_PREFIX + "cellular_network_info_utc_offset_enabled_bool";
         public static final String KEY_ALLOW_CELLULAR_NETWORK_INFO_HEADER_BOOL =

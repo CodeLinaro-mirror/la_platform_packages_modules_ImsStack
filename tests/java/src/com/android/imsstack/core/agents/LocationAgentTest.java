@@ -76,6 +76,8 @@ public class LocationAgentTest {
     private static final double TEST_ALTITUDE = 50.0;
     private static final long TEST_TIME = System.currentTimeMillis();
     private static final float TEST_VERTICAL_ACCURACY = 5.0f;
+    private static final String TEST_METHOD_TOKEN_A_GPS = "A-GPS";
+    private static final String TEST_METHOD_TOKEN_CUSTOM = "CUSTOM";
 
     @Before
     public void setUp() throws Exception {
@@ -87,6 +89,10 @@ public class LocationAgentTest {
         AgentFactory.getInstance().setAgent(ConfigInterface.class, mConfigInterface, SLOT0);
         AgentFactory.getInstance().setAgent(SubsInfoInterface.class, mSubsInfoInterface, SLOT0);
         when(mConfigInterface.getCarrierConfig()).thenReturn(mCarrierConfig);
+        when(mCarrierConfig.getString(
+                eq(CarrierConfig.Ims.KEY_LOCATION_METHOD_TOKEN_FOR_FUSED_PROVIDER),
+                eq(TEST_METHOD_TOKEN_A_GPS)))
+                .thenReturn(TEST_METHOD_TOKEN_A_GPS);
 
         mLocationAgent = new LocationAgent(SLOT0);
         mLocationAgent.init(mTestAppContext.getContext());
@@ -329,6 +335,78 @@ public class LocationAgentTest {
         mLocationAgent.requestLocationUpdate(1000);
         verifyLocationRequest(LocationManager.NETWORK_PROVIDER,
                 LocationRequest.QUALITY_BALANCED_POWER_ACCURACY);
+    }
+
+    @Test
+    @SmallTest
+    public void testMethodTokenDefault() {
+        deliverMockLocation();
+        String[] locationInfo =
+                mLocationAgent.getLastKnownLocation(LocationInterface.LOCATION_CATEGORY_ALL);
+
+        assertNotNull(locationInfo);
+        assertEquals(TEST_METHOD_TOKEN_A_GPS, locationInfo[6]);
+    }
+
+    @Test
+    @SmallTest
+    public void testMethodTokenCustom() {
+        when(mCarrierConfig.getString(
+                eq(CarrierConfig.Ims.KEY_LOCATION_METHOD_TOKEN_FOR_FUSED_PROVIDER),
+                eq(TEST_METHOD_TOKEN_A_GPS)))
+                .thenReturn(TEST_METHOD_TOKEN_CUSTOM);
+        ArgumentCaptor<ConfigInterface.Listener> configListenerCaptor =
+                ArgumentCaptor.forClass(ConfigInterface.Listener.class);
+        verify(mConfigInterface).addListener(configListenerCaptor.capture());
+        ConfigInterface.Listener listener = configListenerCaptor.getValue();
+        listener.onCarrierConfigChanged(SLOT0, SUB_ID_1);
+
+        deliverMockLocation();
+        String[] locationInfo =
+                mLocationAgent.getLastKnownLocation(LocationInterface.LOCATION_CATEGORY_ALL);
+
+        assertNotNull(locationInfo);
+        assertEquals(TEST_METHOD_TOKEN_CUSTOM, locationInfo[6]);
+    }
+
+    @Test
+    @SmallTest
+    public void testMethodTokenCarrierConfigReturnsEmpty() {
+        when(mCarrierConfig.getString(
+                eq(CarrierConfig.Ims.KEY_LOCATION_METHOD_TOKEN_FOR_FUSED_PROVIDER),
+                eq(TEST_METHOD_TOKEN_A_GPS)))
+                .thenReturn("");
+        ArgumentCaptor<ConfigInterface.Listener> configListenerCaptor =
+                ArgumentCaptor.forClass(ConfigInterface.Listener.class);
+        verify(mConfigInterface).addListener(configListenerCaptor.capture());
+        ConfigInterface.Listener listener = configListenerCaptor.getValue();
+        listener.onCarrierConfigChanged(SLOT0, SUB_ID_1);
+
+        deliverMockLocation();
+        String[] locationInfo =
+                mLocationAgent.getLastKnownLocation(LocationInterface.LOCATION_CATEGORY_ALL);
+
+        assertNotNull(locationInfo);
+        assertEquals(TEST_METHOD_TOKEN_A_GPS, locationInfo[6]);
+    }
+
+    @Test
+    @SmallTest
+    public void testMethodTokenConfigInterfaceIsNull() {
+        AgentFactory.getInstance().setAgent(ConfigInterface.class, null, SLOT0);
+
+        ArgumentCaptor<ConfigInterface.Listener> configListenerCaptor =
+                ArgumentCaptor.forClass(ConfigInterface.Listener.class);
+        verify(mConfigInterface).addListener(configListenerCaptor.capture());
+        ConfigInterface.Listener listener = configListenerCaptor.getValue();
+        listener.onCarrierConfigChanged(SLOT0, SUB_ID_1);
+
+        deliverMockLocation();
+        String[] locationInfo =
+                mLocationAgent.getLastKnownLocation(LocationInterface.LOCATION_CATEGORY_ALL);
+
+        assertNotNull(locationInfo);
+        assertEquals(TEST_METHOD_TOKEN_A_GPS, locationInfo[6]);
     }
 
     private void setLocationPolicyShape(String shape) {

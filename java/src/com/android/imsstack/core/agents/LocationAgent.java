@@ -125,6 +125,9 @@ public class LocationAgent implements LocationInterface {
     private long mCachedTimeMotionDetected = 0L;
     private String mLastKnownCountryCode = GeocoderProxy.UNKNOWN_COUNTRY;
 
+    private String mMethodTokenForFusedProvider = METHOD_TOKEN_A_GPS;
+    private static final String METHOD_TOKEN_A_GPS = "A-GPS";
+
     private static final String EXTRA_CACHED_TIME = "cachedTime";
 
     // b/362156367 - support confidence of 90% by following scale factors
@@ -264,6 +267,7 @@ public class LocationAgent implements LocationInterface {
         public void onCarrierConfigChanged(int slotId, int subId) {
             ImsLog.d(this, mSlotId, "onCarrierConfigChanged: subId=" + subId);
             boolean policyChanged = initPolicy();
+            updateMethodTokenForFusedProvider();
             readPidfLoConfig();
             startLocationUpdateForEmergencyCall(policyChanged);
             startLocationUpdateForVoWifiCall();
@@ -304,6 +308,7 @@ public class LocationAgent implements LocationInterface {
         }
 
         initPolicy();
+        updateMethodTokenForFusedProvider();
         mLocationApi.start();
         readPidfLoConfig();
         startLocationUpdateForEmergencyCall(false);
@@ -692,7 +697,7 @@ public class LocationAgent implements LocationInterface {
                 }
             }
         } else if (LocationApi.isLocationFromFlp(location)) {
-            method = "Hybrid_A-GPS";
+            method = mMethodTokenForFusedProvider;
         }
 
         if (TextUtils.isEmpty(method)) {
@@ -1635,6 +1640,25 @@ public class LocationAgent implements LocationInterface {
         }
 
         return !Objects.equals(oldLp, newLp);
+    }
+
+    private void updateMethodTokenForFusedProvider() {
+        ConfigInterface config = getConfigInterface();
+        CarrierConfig cc = (config != null) ? config.getCarrierConfig() : null;
+        if (cc == null) {
+            mMethodTokenForFusedProvider = METHOD_TOKEN_A_GPS;
+            return;
+        }
+
+        String methodTokenForFusedProvider =
+                cc.getString(CarrierConfig.Ims.KEY_LOCATION_METHOD_TOKEN_FOR_FUSED_PROVIDER,
+                        METHOD_TOKEN_A_GPS);
+        if (TextUtils.isEmpty(methodTokenForFusedProvider)) {
+            mMethodTokenForFusedProvider = METHOD_TOKEN_A_GPS;
+            return;
+        }
+
+        mMethodTokenForFusedProvider = methodTokenForFusedProvider;
     }
 
     private ConfigInterface getConfigInterface() {
