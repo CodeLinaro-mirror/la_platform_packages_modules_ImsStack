@@ -356,6 +356,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "allow_session_timer_turn_off_bool";
         public static final String KEY_ALLOW_SIP_INSTANCE_PARAM_IN_CONTACT_FOR_NON_REGISTER_REQUEST_BOOL =
                 KEY_PREFIX + "allow_sip_instance_param_in_contact_for_non_register_request_bool";
+        public static final String KEY_IGNORE_TRANSPORT_PARAMETER_FOR_CONTACT_URI_COMPARISON_BOOL =
+                KEY_PREFIX + "ignore_transport_parameter_for_contact_uri_comparison_bool";
         public static final String KEY_IGNORE_UDP_TRANSPORT_PARAMETER_FOR_OUTGOING_REQUEST_BOOL =
                 KEY_PREFIX + "ignore_udp_transport_parameter_for_outgoing_request_bool";
         public static final String KEY_USE_IMPLICIT_ROUTE_FOR_OUTGOING_REQUEST_BOOL =

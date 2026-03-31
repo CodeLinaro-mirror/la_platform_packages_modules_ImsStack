@@ -320,6 +320,7 @@ TEST_F(SipConfigTest, CarrierConfig_NotifyConfigChanged)
 
     EXPECT_FALSE(objSipConfig.IsMultipleRegConfigured());
     EXPECT_TRUE(objSipConfig.IsRegIdParameterConfigured());
+    EXPECT_TRUE(objSipConfig.IsTransportParameterIgnoredForContactUriComparison());
 
     piCarrierConfigListener->CarrierConfig_NotifyConfigChanged(IMS_SLOT_0);
     const AStringArray& objAllowMethodsForRefresh = objSipConfig.GetRegAllowMethods();
@@ -327,6 +328,7 @@ TEST_F(SipConfigTest, CarrierConfig_NotifyConfigChanged)
 
     EXPECT_TRUE(objSipConfig.IsMultipleRegConfigured());
     EXPECT_TRUE(objSipConfig.IsRegIdParameterConfigured());
+    EXPECT_TRUE(objSipConfig.IsTransportParameterIgnoredForContactUriComparison());
 }
 
 }  // namespace android
