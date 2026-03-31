@@ -220,6 +220,7 @@ public:
     ImsVector<IMS_SINT32>& GetKeepRegWithMmtelFeatureTagPolicy() override;
     ImsVector<IMS_SINT32>& GetReregRetryErrCodeForInitRegWithSamePcscf() override;
     ImsVector<IMS_SINT32>& GetRegPermanentErrCode() override;
+    ImsVector<IMS_SINT32>& GetRegInitialOnPcscfUpdateRat() override;
     ImsVector<IMS_SINT32>& GetRegPermanentErrMaxCount() override;
     ImsVector<IMS_SINT32>& GetRegErrCodeWithoutIpsec() override;
     ImsVector<IMS_SINT32>& GetRegTempPlmnBlockRatsOnAllPcscfsFail() override;

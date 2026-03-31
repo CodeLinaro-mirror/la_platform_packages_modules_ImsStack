@@ -511,6 +511,8 @@
     </int-array>
     <int-array name="ims.reg_err_code_for_pcscf_discovery_int_array" num="0">
     </int-array>
+    <int-array name="ims.reg_initial_on_pcscf_update_rat_int_array" num="0">
+    </int-array>
     <int-array name="ims.reg_permanent_err_max_cnt_int_array" num="0">
     </int-array>
     <int-array name="ims.reg_retry_err_code_without_ipsec_int_array" num="0">

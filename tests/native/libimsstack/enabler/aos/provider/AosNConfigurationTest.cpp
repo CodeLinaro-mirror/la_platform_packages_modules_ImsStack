@@ -882,7 +882,12 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
     EXPECT_CALL(objCarrierConfig,
             GetIntArray(CarrierConfig::Ims::KEY_REG_ERR_CODE_FOR_PCSCF_DISCOVERY_INT_ARRAY, _))
             .WillOnce(Return(objRegErrCodeForPcscfDiscovery));
-
+    ImsVector<IMS_SINT32> objRegInitialOnPcscfUpdateRat;
+    objRegInitialOnPcscfUpdateRat.Clear();
+    objRegInitialOnPcscfUpdateRat.Add(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN);
+    EXPECT_CALL(objCarrierConfig,
+            GetIntArray(CarrierConfig::Ims::KEY_REG_INITIAL_ON_PCSCF_UPDATE_RAT_INT_ARRAY, _))
+            .WillOnce(Return(objRegInitialOnPcscfUpdateRat));
     ImsVector<IMS_SINT32> objRegPermanentErrMaxCnt;
     objRegPermanentErrMaxCnt.Clear();
     objRegPermanentErrMaxCnt.Add(2);
@@ -1149,6 +1154,12 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
     EXPECT_EQ(CarrierConfig::Ims::UNAVAILABLE_FEATURE_POLICY_3G, objPolicy.GetAt(0));
     ImsVector<IMS_SINT32> objErrCode = m_pAosNConfiguration->GetRegErrCodeForPcscfDiscovery();
     EXPECT_EQ(408, objErrCode.GetAt(0));
+
+    ImsVector<IMS_SINT32> objRegInitialOnPcscfUpdateRatRes =
+            m_pAosNConfiguration->GetRegInitialOnPcscfUpdateRat();
+    EXPECT_EQ(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN,
+            objRegInitialOnPcscfUpdateRatRes.GetAt(0));
+
     ImsVector<IMS_SINT32> objCount = m_pAosNConfiguration->GetRegPermanentErrMaxCount();
     EXPECT_EQ(1, objCount.GetSize());
     objErrCode.Clear();
