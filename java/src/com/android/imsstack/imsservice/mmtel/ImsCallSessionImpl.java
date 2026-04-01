@@ -1125,12 +1125,10 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
     }
 
     // @Override
-    // @QUALCOMM_API
     public void deflect(String deflectNumber) {
     }
 
     // @Override
-    // @QUALCOMM_API
     public int getCallSubstate() {
         return 0;
     }

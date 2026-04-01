@@ -343,7 +343,6 @@ public class ImsCallMediaUtils {
     }
 
     public static boolean isDefaultMediaProfile(ImsStreamMediaProfile profile) {
-        // AOSP: AMR_WB, QCT: NONE
         return (profile == null) ? true :
                 (((profile.getAudioQuality() == ImsStreamMediaProfile.AUDIO_QUALITY_AMR_WB)
                         || (profile.getAudioQuality() == ImsStreamMediaProfile.AUDIO_QUALITY_NONE))

@@ -522,7 +522,6 @@ public class ImsCallSessionCallback {
         }
     }
 
-    // @QUALCOMM_API
     public void invokeHandover(final ImsCallSessionImplBase session,
             final int srcAccessTech, final int targetAccessTech) {
         try {
@@ -541,7 +540,6 @@ public class ImsCallSessionCallback {
         }
     }
 
-    // @QUALCOMM_API
     public void invokeHandoverFailed(final ImsCallSessionImplBase session,
             final int srcAccessTech, final int targetAccessTech,
             final ImsReasonInfo reasonInfo) {
@@ -558,7 +556,6 @@ public class ImsCallSessionCallback {
         }
     }
 
-    // @QUALCOMM_API
     public void invokeTtyModeReceived(final ImsCallSessionImplBase session,
             final int mode) {
         try {
@@ -573,16 +570,13 @@ public class ImsCallSessionCallback {
         }
     }
 
-    // @QUALCOMM_API
     public void invokeDeflected(final ImsCallSessionImplBase session) {
     }
 
-    // @QUALCOMM_API
     public void invokeDeflectFailed(final ImsCallSessionImplBase session,
             final ImsReasonInfo reasonInfo) {
     }
 
-    // @QUALCOMM_API
     public void invokeSuppServiceReceived(final ImsCallSessionImplBase session,
             final ImsSuppServiceNotification issn) {
 

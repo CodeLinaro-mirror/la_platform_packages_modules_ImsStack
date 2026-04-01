@@ -46,7 +46,7 @@ public:
     /**
      * @brief Returns the string of the modem chipset vendor.
      *
-     * @return A string of the modem chipset vendor - "qct" / "mtk" / ...
+     * @return A string of the modem chipset vendor.
      */
     virtual const AString& GetChipsetVendor() const = 0;
 
