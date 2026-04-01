@@ -100,6 +100,7 @@ public:
 
     IMS_BOOL IsSupportedNetworkType(IN IMS_UINT32 nType) const;
     IMS_BOOL IsSupportedNetworkTypeForCellular(IN IMS_UINT32 nType) const;
+    IMS_BOOL IsRatMatched(IN const ImsVector<IMS_SINT32>& objConfigRats, IN IMS_UINT32 nRat) const;
 
     IMS_BOOL IsWifiTest() const;
 
