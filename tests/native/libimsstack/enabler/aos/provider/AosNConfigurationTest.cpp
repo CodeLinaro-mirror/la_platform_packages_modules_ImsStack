@@ -951,6 +951,14 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
                     _))
             .WillOnce(Return(objReregErrCodeForInitRegWithAvailablePcscf));
 
+    ImsVector<IMS_SINT32> objReregOnPlmnChangeRat;
+    objReregOnPlmnChangeRat.Clear();
+    objReregOnPlmnChangeRat.Add(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN);
+    objReregOnPlmnChangeRat.Add(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_EUTRAN);
+    EXPECT_CALL(objCarrierConfig,
+            GetIntArray(CarrierConfig::Ims::KEY_REREG_ON_PLMN_CHANGE_RAT_INT_ARRAY, _))
+            .WillOnce(Return(objReregOnPlmnChangeRat));
+
     ImsVector<IMS_SINT32> objReregErrCodeForImsPdnReactivation;
     objReregErrCodeForImsPdnReactivation.Clear();
     objReregErrCodeForImsPdnReactivation.Add(408);
@@ -1217,6 +1225,18 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
     objErrCode.Clear();
     objErrCode = m_pAosNConfiguration->GetReregErrCodeForInitRegWithAvailablePcscf();
     EXPECT_EQ(0, objErrCode.GetSize());
+
+    ImsVector<IMS_SINT32> objRats = m_pAosNConfiguration->GetReregOnPlmnChangeRat();
+    IMS_BOOL bLteSupported = IMS_FALSE;
+    for (IMS_UINT32 i = 0; i < objRats.GetSize(); i++)
+    {
+        if (objRats.GetAt(i) == CarrierConfig::Ims::ACCESS_NETWORK_TYPE_EUTRAN)
+        {
+            bLteSupported = IMS_TRUE;
+        }
+    }
+    EXPECT_TRUE(bLteSupported);
+
     objErrCode.Clear();
     objErrCode = m_pAosNConfiguration->GetReregRetryErrCodeForInitRegWithSamePcscf();
     EXPECT_EQ(407, objErrCode.GetAt(0));
@@ -1226,9 +1246,10 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
     objErrCode.Clear();
     objErrCode = m_pAosNConfiguration->GetSubErrorStoppingResub();
     EXPECT_EQ(606, objErrCode.GetAt(0));
-    ImsVector<IMS_SINT32> objRats = m_pAosNConfiguration->GetSupportedRoamingRats();
+    objRats.Clear();
+    objRats = m_pAosNConfiguration->GetSupportedRoamingRats();
     IMS_BOOL bNrSupported = IMS_FALSE;
-    for (IMS_UINT32 i = 0; i < objErrCode.GetSize(); i++)
+    for (IMS_UINT32 i = 0; i < objRats.GetSize(); i++)
     {
         if (objRats.GetAt(i) == CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN)
         {

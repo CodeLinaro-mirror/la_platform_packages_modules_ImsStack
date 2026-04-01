@@ -418,6 +418,8 @@ const IMS_CHAR CarrierConfig::Ims::KEY_REREG_ERR_CODE_FOR_IMS_PDN_REACTIVATION_I
 const IMS_CHAR
         CarrierConfig::Ims::KEY_REREG_ERR_CODE_FOR_INIT_REG_WITH_AVAILABLE_PCSCF_INT_ARRAY[] =
                 KEY_IMS_PREFIX "rereg_err_code_for_init_reg_with_available_pcscf_int_array";
+const IMS_CHAR CarrierConfig::Ims::KEY_REREG_ON_PLMN_CHANGE_RAT_INT_ARRAY[] =
+        KEY_IMS_PREFIX "rereg_on_plmn_change_rat_int_array";
 const IMS_CHAR
         CarrierConfig::Ims::KEY_REREG_RETRY_ERR_CODE_FOR_INIT_REG_WITH_SAME_PCSCF_INT_ARRAY[] =
                 KEY_IMS_PREFIX "rereg_retry_err_code_for_init_reg_with_same_pcscf_int_array";
