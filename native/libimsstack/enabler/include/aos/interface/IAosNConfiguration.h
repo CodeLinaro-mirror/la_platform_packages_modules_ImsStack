@@ -680,7 +680,9 @@ public:
 
     /**
      * @brief Returns whether IMS registration is retried based on IP version fallback
-     *        from IPv6 to IPv4
+     *        between IPv6 and IPv4.
+     *        This will only apply to carriers that follow standard RFC specifications
+     *        and lack specific requirements.
      *
      * @return IMS_BOOL Return whether to be applied or not
      * @see {@code ims.reg_retry_with_ip_ver_fallback_bool}
