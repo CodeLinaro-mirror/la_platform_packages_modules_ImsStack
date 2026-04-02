@@ -998,17 +998,7 @@ IMS_BOOL AosCondition::IsServiceBlockedByMenu() const
 PROTECTED
 IMS_BOOL AosCondition::IsRttSupported() const
 {
-    if (!GET_N_CONFIG(m_nSlotId)->IsRttSupported())
-    {
-        return IMS_FALSE;
-    }
-
-    if (m_pAvailableCellular != IMS_NULL && m_pAvailableCellular->IsRoaming())
-    {
-        return GET_N_CONFIG(m_nSlotId)->IsRttSupportedWhileRoaming();
-    }
-
-    return IMS_TRUE;
+    return GET_N_CONFIG(m_nSlotId)->IsRttSupported();
 }
 
 PROTECTED

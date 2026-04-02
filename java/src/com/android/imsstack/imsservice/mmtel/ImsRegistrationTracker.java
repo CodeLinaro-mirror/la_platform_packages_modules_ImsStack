@@ -589,10 +589,6 @@ public class ImsRegistrationTracker {
             if ((configImpl != null)
                     && (configImpl.getConfigInt(ProvisioningManager.KEY_RTT_ENABLED)
                             == ProvisioningManager.PROVISIONING_VALUE_ENABLED)) {
-                if (isRoaming()) {
-                    return getBooleanCarrierConfig(
-                            CarrierConfigManager.KEY_RTT_SUPPORTED_WHILE_ROAMING_BOOL);
-                }
                 return true;
             }
         }

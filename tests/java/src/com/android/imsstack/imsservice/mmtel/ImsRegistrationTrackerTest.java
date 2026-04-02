@@ -1470,10 +1470,6 @@ public class ImsRegistrationTrackerTest {
             // In Roaming
             when(mMockIDcNetWatcher.isRoaming()).thenReturn(true);
 
-            // In Roaming rtt not enabled
-            when(mMockCarrierConfig.getBoolean(eq(CarrierConfigManager
-                .KEY_RTT_SUPPORTED_WHILE_ROAMING_BOOL))).thenReturn(false);
-
             // Enabled Capabilities from framework
             List<CapabilityPair> enableCapabilities = new ArrayList<>();
             enableCapabilities.add(new CapabilityPair(
@@ -1481,19 +1477,25 @@ public class ImsRegistrationTrackerTest {
                     ImsRegistrationImpl.REGISTRATION_TECH_LTE));
             mRegTracker.changeCapabilities(enableCapabilities, null);
 
-            // Capability : LTE -> Voice no text as rtt enabled but not in roaming
+            // Capability : LTE -> Voice & LTE -> Text as rtt is decoupled from roaming config
             CapabilityPairs capabilityPairs = new CapabilityPairs();
             capabilityPairs.addCapability(IAosRegistrationListener.NetworkType.LTE,
-                    IAosRegistrationListener.Capability.VOICE);
+                    IAosRegistrationListener.Capability.VOICE
+                    | IAosRegistrationListener.Capability.TEXT);
             assertEquals(capabilityPairs, mRegTracker.createCapabilityPairsFromCapabilities());
 
-            // In Roaming rtt enabled
-            when(mMockCarrierConfig.getBoolean(eq(CarrierConfigManager
-                .KEY_RTT_SUPPORTED_WHILE_ROAMING_BOOL))).thenReturn(true);
+            // Rtt disabled generically
+            configImpl.setConfig(
+                    ProvisioningManager.KEY_RTT_ENABLED,
+                    ProvisioningManager.PROVISIONING_VALUE_DISABLED);
 
+            when(mSp.getInt(eq("RTT_ENABLED"), anyInt()))
+                    .thenReturn(ProvisioningManager.PROVISIONING_VALUE_DISABLED);
+
+            // Capability : LTE -> Voice as generic rtt support is false
+            capabilityPairs = new CapabilityPairs();
             capabilityPairs.addCapability(IAosRegistrationListener.NetworkType.LTE,
-                    IAosRegistrationListener.Capability.TEXT);
-            // Capability : LTE -> Voice & LTE -> Text
+                    IAosRegistrationListener.Capability.VOICE);
             assertEquals(capabilityPairs, mRegTracker.createCapabilityPairsFromCapabilities());
         } finally {
             serviceManager.dispose();

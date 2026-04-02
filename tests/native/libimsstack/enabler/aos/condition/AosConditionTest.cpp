@@ -1656,7 +1656,7 @@ TEST_F(AosConditionTest, RttIsSupportedOnHomeNetworkIfTheBaseConfigIsTrue)
     EXPECT_TRUE(m_pAosCondition->IsRttSupported());
 }
 
-TEST_F(AosConditionTest, RttIsNotSupportedOnRoamingNetworkIfRoamingConfigIsFalse)
+TEST_F(AosConditionTest, RttIsSupportedOnRoamingNetworkEvenIfRoamingConfigIsFalse)
 {
     // GIVEN
     m_pAosCondition->Start();
@@ -1667,7 +1667,7 @@ TEST_F(AosConditionTest, RttIsNotSupportedOnRoamingNetworkIfRoamingConfigIsFalse
             .WillByDefault(Return(IMS_FALSE));
 
     // WHEN & THEN
-    EXPECT_FALSE(m_pAosCondition->IsRttSupported());
+    EXPECT_TRUE(m_pAosCondition->IsRttSupported());
 }
 
 TEST_F(AosConditionTest, RttIsSupportedOnRoamingNetworkIfBothBaseAndRoamingConfigsAreTrue)
