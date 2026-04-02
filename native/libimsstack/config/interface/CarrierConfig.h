@@ -3894,6 +3894,21 @@ public:
         };
 
         /**
+         * Specifies whether to use the 'user-entity' matching policy when finding
+         * participants in a conference call.
+         *
+         * If {@code true}, the UE attempts to match participants using the 'user-entity'
+         * SIP URI. If no match is found, it falls back to the 'refer-to' URI and the
+         * participant's order. If {@code false}, the 'user-entity' matching policy is
+         * skipped during partial conference state updates.
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_USE_MATCHING_POLICY_USER_ENTITY_FOR_PARTIAL_UPDATE_BOOL[];
+
+        /**
          * Specifies the media type to be offered when receiving an initial INVITE without an SDP
          * offer.
          *

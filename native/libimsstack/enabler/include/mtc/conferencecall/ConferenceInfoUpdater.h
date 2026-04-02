@@ -32,7 +32,8 @@ enum class MatchingPolicy
     ORDER_LEG_ID = 0,
     ORDER = 1,
     REFER_TO_URI = 2,
-    USERENTITY = 3
+    USERENTITY = 3,
+    USERENTITY_FULL_STRING = 4
 };
 
 class ConferenceInfoUpdater
@@ -71,6 +72,7 @@ private:
     IMS_SINT32 FindParticipantByOrderLegId(IN const ConferenceInfo::User* pUser);
     IMS_SINT32 FindParticipantByReferToUri(IN const ConferenceInfo::User* pUser);
     IMS_SINT32 FindParticipantByUserEntity(IN const ConferenceInfo::User* pUser);
+    IMS_SINT32 FindParticipantByUserEntityFullString(IN const ConferenceInfo::User* pUser);
 
     ImsList<ConferenceInfo::User*> GetSameUserEntities(IN const ConferenceInfo::User* pUser) const;
     void AddNotMatchedUserList(IN ConferenceInfo::User* pUser);
