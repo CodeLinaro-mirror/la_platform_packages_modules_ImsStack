@@ -44,6 +44,7 @@ AosConnector::AosConnector(IN IAosAppContext* piAppContext) :
         m_piPcscf(IMS_NULL),
         m_piIpv6Timer(IMS_NULL),
         m_piStopDelayTimer(IMS_NULL),
+        m_piStartRecoveryTimer(IMS_NULL),
         m_piReadyRecoveryTimer(IMS_NULL),
         m_piPcoWaitingTimer(IMS_NULL),
         m_piListener(IMS_NULL),
@@ -116,7 +117,15 @@ PUBLIC VIRTUAL IMS_BOOL AosConnector::Start()
         return IMS_FALSE;
     }
 
-    m_piConnection->Activate();
+    IMS_BOOL bRequested = m_piConnection->Activate();
+    if (bRequested && !IsEmergencyType())
+    {
+        StartTimer(TIMER_START_RECOVERY, ACTIVATION_RECOVERY_TIMEOUT_SEC * 1000);
+    }
+    else if (!bRequested && !IsEmergencyType())
+    {
+        Stop(ACTIVATION_RECOVERY_TIMEOUT_SEC);
+    }
     return IMS_TRUE;
 }
 
@@ -224,6 +233,7 @@ PROTECTED
 void AosConnector::SetDataConnected(IN IMS_BOOL bConnected)
 {
     m_bDataConnected = bConnected;
+    StopTimer(TIMER_START_RECOVERY);
 }
 
 PROTECTED
@@ -316,6 +326,11 @@ IMS_BOOL AosConnector::IsTimerRunning(IN IMS_UINT32 nType) const
     if (nType == TIMER_STOP_DELAY)
     {
         return (m_piStopDelayTimer != IMS_NULL);
+    }
+
+    if (nType == TIMER_START_RECOVERY)
+    {
+        return (m_piStartRecoveryTimer != IMS_NULL);
     }
 
     if (nType == TIMER_READY_RECOVERY)
@@ -622,6 +637,22 @@ PROTECTED VIRTUAL void AosConnector::ProcessStopDelayTimerExpired()
     Stop();
 }
 
+PROTECTED VIRTUAL void AosConnector::ProcessStartRecoveryTimerExpired()
+{
+    A_IMS_TRACE_I(APPPROFILE,
+            "ProcessStartRecoveryTimerExpired :: IsDataConnected(%d), DataConnectionState(%d)",
+            IsDataConnected(), static_cast<int>(m_ePreciseDataState), 0);
+
+    StopTimer(TIMER_START_RECOVERY);
+    IMS_BOOL bIsAlreadyConnected = (m_ePreciseDataState != DataConnectionState::DATA_UNKNOWN &&
+            m_ePreciseDataState != DataConnectionState::DATA_CONNECTING &&
+            m_ePreciseDataState != DataConnectionState::DATA_DISCONNECTED);
+    if (m_piConnection->GetState() == IAosConnection::STATE_ACTIVATING && bIsAlreadyConnected)
+    {
+        Stop();
+    }
+}
+
 PROTECTED VIRTUAL void AosConnector::ProcessReadyRecoveryTimerExpired()
 {
     A_IMS_TRACE_I(APPPROFILE, "ProcessReadyRecoveryTimerExpired", 0, 0, 0);
@@ -685,6 +716,10 @@ PROTECTED VIRTUAL void AosConnector::StartTimer(IN IMS_UINT32 nType, IN IMS_UINT
             ppiTimer = &m_piStopDelayTimer;
             break;
 
+        case TIMER_START_RECOVERY:
+            ppiTimer = &m_piStartRecoveryTimer;
+            break;
+
         case TIMER_READY_RECOVERY:
             ppiTimer = &m_piReadyRecoveryTimer;
             break;
@@ -719,6 +754,10 @@ PROTECTED VIRTUAL void AosConnector::StopTimer(IN IMS_UINT32 nType)
             ppiTimer = &m_piStopDelayTimer;
             break;
 
+        case TIMER_START_RECOVERY:
+            ppiTimer = &m_piStartRecoveryTimer;
+            break;
+
         case TIMER_READY_RECOVERY:
             ppiTimer = &m_piReadyRecoveryTimer;
             break;
@@ -750,6 +789,7 @@ PROTECTED VIRTUAL void AosConnector::ClearTimers()
         StopTimer(TIMER_STOP_DELAY);
     }
 
+    StopTimer(TIMER_START_RECOVERY);
     StopTimer(TIMER_READY_RECOVERY);
     StopTimer(TIMER_PCO_WAITING);
 }
@@ -1018,6 +1058,12 @@ PROTECTED VIRTUAL void AosConnector::Timer_TimerExpired(IN ITimer* piTimer)
         return;
     }
 
+    if (piTimer == m_piStartRecoveryTimer)
+    {
+        ProcessStartRecoveryTimerExpired();
+        return;
+    }
+
     if (piTimer == m_piReadyRecoveryTimer)
     {
         ProcessReadyRecoveryTimerExpired();
@@ -1064,6 +1110,9 @@ PROTECTED GLOBAL const IMS_CHAR* AosConnector::TimerToString(IN IMS_UINT32 nType
 
         case TIMER_STOP_DELAY:
             return "TIMER_STOP_DELAY";
+
+        case TIMER_START_RECOVERY:
+            return "TIMER_START_RECOVERY";
 
         case TIMER_READY_RECOVERY:
             return "TIMER_READY_RECOVERY";

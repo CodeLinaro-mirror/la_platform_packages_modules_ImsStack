@@ -91,16 +91,21 @@ PUBLIC VIRTUAL IMS_BOOL AosConnection::Activate()
         return IMS_TRUE;
     }
 
-    SetActivationRequested(IMS_TRUE);
-
-    if (m_piConnection->Activate(IMS_TRUE) == INetworkConnection::RESULT_DONE)
+    switch (m_piConnection->Activate(IMS_TRUE))
     {
-        SetState(STATE_ACTIVE);
-        Notify();
-    }
-    else
-    {
-        SetState(STATE_ACTIVATING);
+        case INetworkConnection::RESULT_DONE:
+            SetActivationRequested(IMS_TRUE);
+            SetState(STATE_ACTIVE);
+            Notify();
+            break;
+        case INetworkConnection::RESULT_DOING:
+            SetActivationRequested(IMS_TRUE);
+            SetState(STATE_ACTIVATING);
+            break;
+        default:
+            A_IMS_TRACE_D(CNXID, "AosConnection :: Activation failed", 0, 0, 0);
+            SetState(STATE_IDLE);
+            return IMS_FALSE;
     }
 
     return IMS_TRUE;

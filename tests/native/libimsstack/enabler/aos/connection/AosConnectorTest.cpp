@@ -111,6 +111,10 @@ public:
                 Timer_TimerExpired(m_piStopDelayTimer);
                 break;
 
+            case AosConnector::TIMER_START_RECOVERY:
+                Timer_TimerExpired(m_piStartRecoveryTimer);
+                break;
+
             case AosConnector::TIMER_READY_RECOVERY:
                 Timer_TimerExpired(m_piReadyRecoveryTimer);
                 break;
@@ -128,6 +132,7 @@ public:
     {
         StopTimer(TIMER_IPV6);
         StopTimer(TIMER_STOP_DELAY);
+        StopTimer(TIMER_START_RECOVERY);
         StopTimer(TIMER_READY_RECOVERY);
         StopTimer(TIMER_PCO_WAITING);
     }
@@ -250,12 +255,32 @@ TEST_F(AosConnectorTest, NotInvokeActivateIfPendingOperationExistWhenStart)
     m_pAosConnector->Start();
 }
 
-TEST_F(AosConnectorTest, InvokeActivateWhenStart)
+TEST_F(AosConnectorTest, StopWithDelayIfFailToActivateWhenStart)
 {
-    // invoke Activate normally
-    EXPECT_CALL(m_objMockIAosConnection, Activate());
+    ON_CALL(m_objMockIAosConnection, Activate()).WillByDefault(Return(IMS_FALSE));
 
     m_pAosConnector->Start();
+
+    EXPECT_TRUE(m_pAosConnector->IsTimerRunning(AosConnector::TIMER_STOP_DELAY));
+}
+
+TEST_F(AosConnectorTest, StartTimerForCheckingConnectionStateMismatchWhenStart)
+{
+    ON_CALL(m_objMockIAosConnection, Activate()).WillByDefault(Return(IMS_TRUE));
+
+    m_pAosConnector->Start();
+
+    EXPECT_TRUE(m_pAosConnector->IsTimerRunning(AosConnector::TIMER_START_RECOVERY));
+}
+
+TEST_F(AosConnectorTest, ShouldNotHandleActivateResultForEmergencyTypeWhenStart)
+{
+    m_pAosConnector->SetEmergencyType(IMS_TRUE);
+    ON_CALL(m_objMockIAosConnection, Activate()).WillByDefault(Return(IMS_TRUE));
+
+    m_pAosConnector->Start();
+
+    EXPECT_FALSE(m_pAosConnector->IsTimerRunning(AosConnector::TIMER_START_RECOVERY));
 }
 
 TEST_F(AosConnectorTest, InvokeDeactivateAndCleanAllWhenStop)
@@ -263,6 +288,7 @@ TEST_F(AosConnectorTest, InvokeDeactivateAndCleanAllWhenStop)
     m_pAosConnector->StartTimer(AosConnector::TIMER_STOP_DELAY, TIMER_DURATION_MILLIS);
     m_pAosConnector->StartTimer(AosConnector::TIMER_IPV6, TIMER_DURATION_MILLIS);
     m_pAosConnector->StartTimer(AosConnector::TIMER_READY_RECOVERY, TIMER_DURATION_MILLIS);
+    m_pAosConnector->StartTimer(AosConnector::TIMER_START_RECOVERY, TIMER_DURATION_MILLIS);
     m_pAosConnector->SetPendingFeature(AosConnector::PENDING_IPV6_DELAY);
     m_pAosConnector->SetState(AosConnector::STATE_READY);
 
@@ -277,6 +303,7 @@ TEST_F(AosConnectorTest, InvokeDeactivateAndCleanAllWhenStop)
     EXPECT_FALSE(m_pAosConnector->IsTimerRunning(AosConnector::TIMER_STOP_DELAY));
     EXPECT_FALSE(m_pAosConnector->IsTimerRunning(AosConnector::TIMER_IPV6));
     EXPECT_FALSE(m_pAosConnector->IsTimerRunning(AosConnector::TIMER_READY_RECOVERY));
+    EXPECT_FALSE(m_pAosConnector->IsTimerRunning(AosConnector::TIMER_START_RECOVERY));
     EXPECT_EQ(m_pAosConnector->GetPendingFeature(), AosConnector::PENDING_NONE);
     EXPECT_EQ(m_pAosConnector->GetState(), AosConnector::STATE_IDLE);
 }
@@ -389,6 +416,7 @@ TEST_F(AosConnectorTest, DoNothingIfAlreadyInReadyStateWhenStateChangedToActive)
 TEST_F(AosConnectorTest, WaitForIpv6IfRequiredWhenStateChangedToActive)
 {
     m_objPcscfs.AddElement(AString("2001::1"));
+    m_pAosConnector->StartTimer(AosConnector::TIMER_START_RECOVERY, TIMER_DURATION_MILLIS);
     ON_CALL(m_objMockIAosConnection, GetPcscfAddress(_)).WillByDefault(ReturnRef(m_objPcscfs));
     ON_CALL(m_objMockIAosConnection, IsIpv6Preferred()).WillByDefault(Return(IMS_TRUE));
     ON_CALL(m_objMockIAosConnection, GetLocalAddress(_))
@@ -400,6 +428,7 @@ TEST_F(AosConnectorTest, WaitForIpv6IfRequiredWhenStateChangedToActive)
     // run TIMER_IPV6 and wait for IPv6 address
     EXPECT_EQ(m_pAosConnector->GetPendingFeature(), AosConnector::PENDING_IPV6_DELAY);
     EXPECT_TRUE(m_pAosConnector->IsTimerRunning(AosConnector::TIMER_IPV6));
+    EXPECT_FALSE(m_pAosConnector->IsTimerRunning(AosConnector::TIMER_START_RECOVERY));
 }
 
 TEST_F(AosConnectorTest, DoNotWaitForIpv6IfCanNotOptainIpv6PcscfWhenStateChangedToActive)
@@ -961,6 +990,34 @@ TEST_F(AosConnectorTest, InvokeStopWhenStopDelayTimerExpired)
     m_pAosConnector->NotifyTimerExpired(AosConnector::TIMER_STOP_DELAY);
 
     EXPECT_FALSE(m_pAosConnector->IsTimerRunning(AosConnector::TIMER_STOP_DELAY));
+}
+
+TEST_F(AosConnectorTest, InvokeStopIfConnectionStateIsDifferentWhenStartRecoveryTimerExpired)
+{
+    m_pAosConnector->StartTimer(AosConnector::TIMER_START_RECOVERY, TIMER_DURATION_MILLIS);
+    m_pAosConnector->ServicePhone_PreciseDataConnectionStateChanged(
+            DataConnectionState::DATA_CONNECTED);
+    ON_CALL(m_objMockIAosConnection, GetState())
+            .WillByDefault(Return(IAosConnection::STATE_ACTIVATING));
+
+    // notify Deactivated
+    EXPECT_CALL(m_objMockIAosConnectorListener, Connector_Deactivated(AosConnector::REASON_NONE));
+
+    m_pAosConnector->NotifyTimerExpired(AosConnector::TIMER_START_RECOVERY);
+}
+
+TEST_F(AosConnectorTest, ShouldNotInvokeStopWhenDataIsUnknownOnRecoveryTimerExpired)
+{
+    m_pAosConnector->StartTimer(AosConnector::TIMER_START_RECOVERY, TIMER_DURATION_MILLIS);
+    m_pAosConnector->ServicePhone_PreciseDataConnectionStateChanged(
+            DataConnectionState::DATA_UNKNOWN);
+    ON_CALL(m_objMockIAosConnection, GetState())
+            .WillByDefault(Return(IAosConnection::STATE_ACTIVATING));
+
+    // notify Deactivated
+    EXPECT_CALL(m_objMockIAosConnectorListener, Connector_Deactivated(_)).Times(0);
+
+    m_pAosConnector->NotifyTimerExpired(AosConnector::TIMER_START_RECOVERY);
 }
 
 TEST_F(AosConnectorTest, InvokeStopIfNoDelayTimerExistWhenReadyRecoveryTimerExpired)
