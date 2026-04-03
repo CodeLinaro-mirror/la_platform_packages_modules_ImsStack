@@ -65,14 +65,15 @@ AString UceRlmiComposer::ComposeRLMIList(IN ImsList<AString>& pContactInfoList)
 
         for (IMS_UINT32 n = 0; n < pContactInfoList.GetSize(); n++)
         {
-            AString szUserID = pContactInfoList.GetAt(n);
+            AString strUserId = pContactInfoList.GetAt(n);
+            const AString strUserIdLower = strUserId.MakeLower();
             piWriter->WriteStartElement("entry");
-            if (szUserID.StartsWith("sip:") == IMS_FALSE &&
-                    szUserID.StartsWith("tel:") == IMS_FALSE)
+            if (strUserIdLower.StartsWith("sip:") == IMS_FALSE &&
+                    strUserIdLower.StartsWith("tel:") == IMS_FALSE)
             {
-                szUserID = "tel:" + szUserID;
+                strUserId = "tel:" + strUserId;
             }
-            piWriter->WriteAttribute("uri", szUserID);
+            piWriter->WriteAttribute("uri", strUserId);
             piWriter->WriteEndElement();
             piWriter->WriteCharacters(TextParser::STR_LF);
         }

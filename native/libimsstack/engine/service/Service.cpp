@@ -2142,30 +2142,7 @@ void Service::SetGruuOptionTagInMidDialog(
     }
 }
 
-PRIVATE
-void Service::CreateDefaultPublicUserId()
-{
-    const ConfigurationManager* pConfigMngr = ConfigurationManager::GetInstance();
-
-    // Read a default public user identity
-    if (!m_bProvisionedUserId)
-    {
-        const SubscriberConfig* pSubsConfig =
-                pConfigMngr->GetSubscriberConfig(SubscriberConfig::GetDefaultId(), GetSlotId());
-
-        if (pSubsConfig == IMS_NULL)
-        {
-            return;
-        }
-
-        if (!m_objImpu.Create(pSubsConfig->GetPublicUserId()))
-        {
-            IMS_TRACE_E(0, "Creating a default public user identity of the device failed", 0, 0, 0);
-        }
-    }
-}
-
-PRIVATE
+PROTECTED
 IMS_BOOL Service::SetPPreferredIdentityHeader(
         IN IMS_SINT32 nPreferredId, IN_OUT ISipMessage*& piSipMsg) const
 {
@@ -2223,9 +2200,10 @@ IMS_BOOL Service::SetPPreferredIdentityHeader(
     for (IMS_SINT32 i = 0; i < objAssociatedUris.GetCount(); ++i)
     {
         const AString& strId = objAssociatedUris.GetElementAt(i);
+        const AString strIdLower = strId.MakeLower();
 
-        if ((bTopmostSip && (strId.Contains("sip:") || strId.Contains("sips:"))) ||
-                (!bTopmostSip && strId.Contains("tel:")))
+        if ((bTopmostSip && (strIdLower.Contains("sip:") || strIdLower.Contains("sips:"))) ||
+                (!bTopmostSip && strIdLower.Contains("tel:")))
         {
             if (piSipMsg->AddHeader(ISipHeader::P_PREFERRED_IDENTITY, strId) != IMS_SUCCESS)
             {
@@ -2246,9 +2224,10 @@ IMS_BOOL Service::SetPPreferredIdentityHeader(
         for (IMS_SINT32 i = 0; i < objAssociatedUris.GetCount(); ++i)
         {
             const AString& strId = objAssociatedUris.GetElementAt(i);
+            const AString strIdLower = strId.MakeLower();
 
-            if ((bTopmostSip && strId.Contains("tel:")) ||
-                    (!bTopmostSip && (strId.Contains("sip:") || strId.Contains("sips:"))))
+            if ((bTopmostSip && strIdLower.Contains("tel:")) ||
+                    (!bTopmostSip && (strIdLower.Contains("sip:") || strIdLower.Contains("sips:"))))
             {
                 if (piSipMsg->AddHeader(ISipHeader::P_PREFERRED_IDENTITY, strId) != IMS_SUCCESS)
                 {
@@ -2267,8 +2246,9 @@ IMS_BOOL Service::SetPPreferredIdentityHeader(
             for (IMS_SINT32 i = 0; i < objAssociatedUris.GetCount(); ++i)
             {
                 const AString& strId = objAssociatedUris.GetElementAt(i);
+                const AString strIdLower = strId.MakeLower();
 
-                if (strId.Contains("sip:") || strId.Contains("sips:"))
+                if (strIdLower.Contains("sip:") || strIdLower.Contains("sips:"))
                 {
                     if (piSipMsg->AddHeader(ISipHeader::P_PREFERRED_IDENTITY, strId) != IMS_SUCCESS)
                     {
@@ -2282,6 +2262,29 @@ IMS_BOOL Service::SetPPreferredIdentityHeader(
     }
 
     return IMS_TRUE;
+}
+
+PRIVATE
+void Service::CreateDefaultPublicUserId()
+{
+    const ConfigurationManager* pConfigMngr = ConfigurationManager::GetInstance();
+
+    // Read a default public user identity
+    if (!m_bProvisionedUserId)
+    {
+        const SubscriberConfig* pSubsConfig =
+                pConfigMngr->GetSubscriberConfig(SubscriberConfig::GetDefaultId(), GetSlotId());
+
+        if (pSubsConfig == IMS_NULL)
+        {
+            return;
+        }
+
+        if (!m_objImpu.Create(pSubsConfig->GetPublicUserId()))
+        {
+            IMS_TRACE_E(0, "Creating a default public user identity of the device failed", 0, 0, 0);
+        }
+    }
 }
 
 PRIVATE

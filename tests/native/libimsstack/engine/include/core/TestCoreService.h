@@ -66,6 +66,11 @@ public:
     {
         CoreService::SetImsConnected(bImsConnected);
     }
+    inline IMS_BOOL TestSetPPreferredIdentityHeader(
+            IN IMS_SINT32 nPreferredId, IN_OUT ISipMessage*& piSipMsg) const
+    {
+        return CoreService::SetPPreferredIdentityHeader(nPreferredId, piSipMsg);
+    }
 
     void MarkAsRegistrationActive(IN const SipAddress& objAor);
 

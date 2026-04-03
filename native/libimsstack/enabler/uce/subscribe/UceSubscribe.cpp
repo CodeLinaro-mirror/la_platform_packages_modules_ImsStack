@@ -583,8 +583,9 @@ IMS_BOOL UceSubscribe::StateON_SingleSubscribeRequested(IN IMSMSG& objMsg)
     }
     IMS_TRACE_I("StateON_SingleSubscribeRequested:remote user[%s]", m_strRemoteUser.GetStr(), 0, 0);
 
-    if (m_strRemoteUser.StartsWith("sip:") != IMS_TRUE &&
-            m_strRemoteUser.StartsWith("tel:") != IMS_TRUE)
+    const AString strRemoteUserLower = m_strRemoteUser.MakeLower();
+    if (strRemoteUserLower.StartsWith("sip:") != IMS_TRUE &&
+            strRemoteUserLower.StartsWith("tel:") != IMS_TRUE)
     {
         IMS_TRACE_I("StateON_SingleSubscribeRequested:uri is not SIP or TEL URI type", 0, 0, 0);
         m_strRemoteUser = "tel:" + m_strRemoteUser;
