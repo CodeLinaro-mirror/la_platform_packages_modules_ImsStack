@@ -299,6 +299,10 @@ PUBLIC VIRTUAL IMS_RESULT MtcSession::Terminate(
         m_objExtensionSet.FormatRequest(RequestType::TERMINATE, *m_objSession.GetNextRequest());
         return m_pMessageSender->Terminate(bUseBye, objReason);
     }
+    else
+    {
+        m_bSessionTerminatedOrStartFailed = IMS_TRUE;
+    }
     return IMS_SUCCESS;
 }
 
@@ -334,7 +338,10 @@ PUBLIC VIRTUAL void MtcSession::HandleRequest(IN RequestType eType, IN const IMe
             }
             else
             {
-                SetCallType(GetCallTypeForOfferlessReInvite());
+                if (objRequest.GetMethod().Equals(SipMethod::INVITE))
+                {
+                    SetCallType(GetCallTypeForOfferlessReInvite());
+                }
             }
 
             HandleInConference(objRequest);
@@ -422,9 +429,7 @@ ImsList<IMtcExtension*> MtcSession::GetSupportedExtensions() const
             {RequestType::START, RequestType::UPDATE}, {ResponseType::PROVISIONAL_RESPONSE}));
     lstExtensions.Append(
             new MtcExtension(m_objContext, MtcExtensionSet::OPTION_TAG_SESSION_TIMER, {}, {}));
-
-    if (m_objContext.GetConfigurationProxy().GetBoolean(
-                ConfigVoice::KEY_VOICE_QOS_PRECONDITION_SUPPORTED_BOOL))
+    if (IsPreconditionSupportedInLocal())
     {
         lstExtensions.Append(new PreconditionExtension(m_objContext));
     }
@@ -734,6 +739,21 @@ IMS_BOOL MtcSession::IsAlertInfoRequired(IMS_SINT32 nStatusCode) const
     }
 
     return IMS_FALSE;
+}
+
+PRIVATE
+IMS_BOOL MtcSession::IsPreconditionSupportedInLocal() const
+{
+    if (m_objContext.GetCallInfo().IsEmergency())
+    {
+        return m_objContext.GetConfigurationProxy().GetBoolean(
+                ConfigEmergency::KEY_EMERGENCY_QOS_PRECONDITION_SUPPORTED_BOOL);
+    }
+    else
+    {
+        return m_objContext.GetConfigurationProxy().GetBoolean(
+                ConfigVoice::KEY_VOICE_QOS_PRECONDITION_SUPPORTED_BOOL);
+    }
 }
 
 PRIVATE

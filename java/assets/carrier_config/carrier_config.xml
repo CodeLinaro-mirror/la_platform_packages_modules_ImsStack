@@ -204,6 +204,7 @@
     <string name="imsvoice.call_reject_reason_phrase_user_reject_string"></string>
     <string name="imsvoice.call_reject_reason_phrase_access_class_blocked_string"></string>
     <string name="imsvoice.call_reject_reason_phrase_vops_off_string"></string>
+    <string name="imsemergency.call_terminate_reason_header_user_ends_and_sip_response_timeout_string"></string>
 
     <string-array name="imsemergency.reject_code_and_reason_code_set_string_array" num="0">
     </string-array>
@@ -416,7 +417,8 @@
     <boolean name="ims.request_uri_validation_required_in_mid_dialog_bool" value="true"/>
     <boolean name="ims.session_timer_update_required_in_session_update_by_reinvite_bool" value="true"/>
     <boolean name="ims.allow_sip_instance_param_in_contact_for_non_register_request_bool" value="false"/>
-    <boolean name="ims.ignore_udp_transport_parameter_for_outgoing_request_bool" value="false"/>
+    <boolean name="ims.ignore_udp_transport_parameter_for_outgoing_request_bool" value="true"/>
+    <boolean name="ims.use_implicit_route_for_outgoing_request_bool" value="true"/>
     <int name="ims.sip_timer_100_trying_millis_int" value="200"/>
     <boolean name="ims.use_reset_when_closing_sip_tcp_connection_bool" value="false"/>
     <boolean name="ims.use_tuple_element_in_geolocation_pidf_bool" value="false"/>
@@ -471,6 +473,7 @@
     <boolean name="ims.support_verstat_based_on_network_for_reg_bool" value="false"/>
     <boolean name="ims.support_verstat_for_reg_bool" value="false"/>
     <boolean name="ims.update_ongoing_reg_retry_timer_on_ims_est_timer_expiry_bool" value="true"/>
+    <boolean name="ims.use_last_available_pcscf_on_call_bool" value="false"/>
     <boolean name="ims.use_rcs_telephony_feature_tag_as_available_voice_call_type_bool" value="false"/>
     <boolean name="ims.use_reginfo_contact_without_uri_check_bool" value="false"/>
     <boolean name="ims.use_security_server_port_in_init_reg_bool" value="false"/>
@@ -618,12 +621,12 @@
     <boolean name="imsemergency.reg_timer_for_ecall_with_rat_check_enabled_bool" value="false"/>
     <boolean name="imsemergency.release_epdn_of_unavailable_network_bool" value="true"/>
     <boolean name="imsemergency.stop_ereg_timer_on_epdn_connected_bool" value="false"/>
-    <boolean name="imsemergency.support_anonymous_ecall_action_bool" value="false"/>
     <boolean name="imsemergency.support_ereg_when_eattach_with_valid_sim_bool" value="false"/>
     <boolean name="imsemergency.support_erereg_on_ipcan_change_bool" value="false"/>
     <boolean name="imsemergency.support_giba_for_ereg_in_roaming_bool" value="false"/>
     <boolean name="imsemergency.support_video_for_ereg_bool" value="false"/>
     <boolean name="imsemergency.use_reg_retry_rule_for_ereg_bool" value="false"/>
+    <int name="imsemergency.anonymous_ecall_action_support_mode_int" value="0"/>
     <int name="imsemergency.epdn_preferred_iptype_int" value="1"/>
     <int name="imsemergency.ereg_retry_max_cnt_int" value="0"/>
     <int name="imsemergency.ereg_retry_timer_millis_int" value="0"/>
@@ -835,7 +838,7 @@
         <item value="si,,113"/>
         <item value="ba,,122,123,124"/>
     </string-array>
-    <string-array name="imsemergency.emergency_service_category_per_plmn_string_array" num="17">
+    <string-array name="imsemergency.emergency_service_category_per_plmn_string_array" num="18">
         <item value="hu,,104,2"/>
         <item value="hu,,105,4"/>
         <item value="hu,,107,1"/>
@@ -853,7 +856,9 @@
         <item value="tw,,110,1"/>
         <item value="tw,,119,4"/>
         <item value="sg,05,995,2"/>
+        <item value="be,,100,2"/>
     </string-array>
+    <boolean name="imsemergency.keep_invite_transaction_timeout_during_call_bool" value="false"/>
     <boolean name="imswfc.override_media_inactivity_to_wifi_lost_bool" value="false"/>
     <int name="imsvoice.policy_for_multiple_p_asserted_identity_headers_int" value="0"/>
 
@@ -940,7 +945,6 @@
     <!-- Mts -->
     <int name="imssms.sms_preferred_psi_uri_type_int" value="-1"/>
     <boolean name="imssms.sms_use_dialed_number_for_request_uri_bool" value="false"/>
-    <boolean name="imssms.sms_allow_imsi_based_sip_uri_bool" value="false"/>
     <int-array name="imssms.sms_generic_error_codes_int_array" num="0">
     </int-array>
     <int-array name="imssms.sms_fallback_error_codes_int_array" num="0">

@@ -872,8 +872,54 @@ TEST_F(MtcSessionTest, TerminateWithReasonVccDoesNotInvokeTerminate)
     CreateMtcSession();
     const CallReasonInfo objReason(CODE_LOCAL_CALL_VCC_ON_PROGRESSING);
     EXPECT_CALL(*pMessageSender, Terminate(_, _)).Times(0);
+    EXPECT_CALL(*pSessionInterfaceHolder, ReleaseISession(&objSession, IMS_FALSE, IMS_TRUE));
 
     pMtcSession->Terminate(IMS_TRUE, objReason);
+    // Trigger MtcSession's destructor
+    delete pMtcSession;
+    pMtcSession = IMS_NULL;
+}
+
+TEST_F(MtcSessionTest, TerminateWithReasonNotRegisteredSetsStartFailedFlag)
+{
+    CreateMtcSession();
+    const CallReasonInfo objReason(CODE_LOCAL_NOT_REGISTERED);
+
+    EXPECT_CALL(*pMessageSender, Terminate(_, _)).Times(0);
+    EXPECT_CALL(*pSessionInterfaceHolder, ReleaseISession(&objSession, IMS_FALSE, IMS_TRUE));
+
+    pMtcSession->Terminate(IMS_TRUE, objReason);
+    // Trigger MtcSession's destructor
+    delete pMtcSession;
+    pMtcSession = IMS_NULL;
+}
+
+TEST_F(MtcSessionTest, TerminateWithReasonNoServiceSetsStartFailedFlag)
+{
+    CreateMtcSession();
+    const CallReasonInfo objReason(CODE_LOCAL_NETWORK_NO_SERVICE);
+
+    EXPECT_CALL(*pMessageSender, Terminate(_, _)).Times(0);
+    EXPECT_CALL(*pSessionInterfaceHolder, ReleaseISession(&objSession, IMS_FALSE, IMS_TRUE));
+
+    pMtcSession->Terminate(IMS_TRUE, objReason);
+    // Trigger MtcSession's destructor
+    delete pMtcSession;
+    pMtcSession = IMS_NULL;
+}
+
+TEST_F(MtcSessionTest, TerminateWithReasonNoLteCoverageSetsStartFailedFlag)
+{
+    CreateMtcSession();
+    const CallReasonInfo objReason(CODE_LOCAL_NETWORK_NO_LTE_COVERAGE);
+
+    EXPECT_CALL(*pMessageSender, Terminate(_, _)).Times(0);
+    EXPECT_CALL(*pSessionInterfaceHolder, ReleaseISession(&objSession, IMS_FALSE, IMS_TRUE));
+
+    pMtcSession->Terminate(IMS_TRUE, objReason);
+    // Trigger MtcSession's destructor
+    delete pMtcSession;
+    pMtcSession = IMS_NULL;
 }
 
 TEST_F(MtcSessionTest, TerminateWithReasonLocalServiceUnavailableInvokesTerminate)
@@ -1149,7 +1195,7 @@ TEST_F(MtcSessionTest, GetExtensionSetReturnsMember)
     EXPECT_TRUE(objExtensionSet.IsAvailableOnLocal(MtcExtensionSet::OPTION_TAG_PRECONDITION));
 }
 
-TEST_F(MtcSessionTest, PreconditionExtensionIsNotAvailableByConfig)
+TEST_F(MtcSessionTest, PreconditionExtensionIsNotAvailableForNormalCallByConfig)
 {
     ON_CALL(*pConfigurationProxy,
             GetBoolean(ConfigVoice::KEY_VOICE_QOS_PRECONDITION_SUPPORTED_BOOL))
@@ -1157,6 +1203,38 @@ TEST_F(MtcSessionTest, PreconditionExtensionIsNotAvailableByConfig)
     CreateMtcSession();
     const MtcExtensionSet& objExtensionSet = pMtcSession->GetExtensionSet();
     EXPECT_FALSE(objExtensionSet.IsAvailableOnLocal(MtcExtensionSet::OPTION_TAG_PRECONDITION));
+}
+
+TEST_F(MtcSessionTest, PreconditionExtensionIsNotAvailableForEmergencyCallByConfig)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigEmergency::KEY_EMERGENCY_QOS_PRECONDITION_SUPPORTED_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+    objCallInfo.eEmergencyType = EmergencyType::EMERGENCY_ROUTING;
+    CreateMtcSession();
+    const MtcExtensionSet& objExtensionSet = pMtcSession->GetExtensionSet();
+    EXPECT_FALSE(objExtensionSet.IsAvailableOnLocal(MtcExtensionSet::OPTION_TAG_PRECONDITION));
+}
+
+TEST_F(MtcSessionTest, PreconditionExtensionIsAvailableForNormalCallByConfig)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_VOICE_QOS_PRECONDITION_SUPPORTED_BOOL))
+            .WillByDefault(Return(IMS_TRUE));
+    CreateMtcSession();
+    const MtcExtensionSet& objExtensionSet = pMtcSession->GetExtensionSet();
+    EXPECT_TRUE(objExtensionSet.IsAvailableOnLocal(MtcExtensionSet::OPTION_TAG_PRECONDITION));
+}
+
+TEST_F(MtcSessionTest, PreconditionExtensionIsAvailableForEmergencyCallByConfig)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigEmergency::KEY_EMERGENCY_QOS_PRECONDITION_SUPPORTED_BOOL))
+            .WillByDefault(Return(IMS_TRUE));
+    objCallInfo.eEmergencyType = EmergencyType::EMERGENCY_ROUTING;
+    CreateMtcSession();
+    const MtcExtensionSet& objExtensionSet = pMtcSession->GetExtensionSet();
+    EXPECT_TRUE(objExtensionSet.IsAvailableOnLocal(MtcExtensionSet::OPTION_TAG_PRECONDITION));
 }
 
 TEST_F(MtcSessionTest, PreconditionExtensionIsAvailableForUssi)
@@ -1417,6 +1495,8 @@ TEST_F(MtcSessionTest, HandleUpdateRequestWithSdpInvokesSetCallTypeIfSameCallTyp
                     MessageUtil::STR_P_TTA_VOLTE_INFO))
             .WillByDefault(Return(IMS_FALSE));
 
+    SipMethod objSipMethod(SipMethod::INVITE);
+    ON_CALL(objMessage, GetMethod()).WillByDefault(ReturnRef(objSipMethod));
     ON_CALL(objMessageUtils, IsVideoFeatureIncluded(&objMessage)).WillByDefault(Return(IMS_TRUE));
     ON_CALL(objMessageUtils, IsTextFeatureIncluded(&objMessage)).WillByDefault(Return(IMS_FALSE));
     ON_CALL(objMessageUtils, HasSdp(&objMessage)).WillByDefault(Return(IMS_TRUE));
@@ -1439,6 +1519,8 @@ TEST_F(MtcSessionTest, HandleUpdateRequestWithoutSdpInvokesSetCallTypeByRegister
     ON_CALL(*pConfigurationProxy, GetInt(ConfigVoice::KEY_MEDIA_TYPE_FOR_OFFERLESS_REINVITE_INT))
             .WillByDefault(Return(ConfigVoice::OFFERLESS_REINVITE_MEDIA_TYPE_FULL));
 
+    SipMethod objSipMethod(SipMethod::INVITE);
+    ON_CALL(objMessage, GetMethod()).WillByDefault(ReturnRef(objSipMethod));
     ON_CALL(objMessageUtils, HasSdp(&objMessage)).WillByDefault(Return(IMS_FALSE));
 
     CreateMtcSession(CallType::VT, PeerType::MO, IMS_TRUE, IMS_FALSE, IMS_TRUE);
@@ -1450,11 +1532,31 @@ TEST_F(MtcSessionTest, HandleUpdateRequestWithoutSdpInvokesSetCallTypeByRegister
     EXPECT_EQ(CallType::RTT, pMtcSession->GetCallType());
 }
 
+TEST_F(MtcSessionTest, HandleUpdateRequestWithoutSdpDoesNotInvokeSetCallTypeIfUpdateMethod)
+{
+    ON_CALL(*pConfigurationProxy, GetInt(ConfigVoice::KEY_MEDIA_TYPE_FOR_OFFERLESS_REINVITE_INT))
+            .WillByDefault(Return(ConfigVoice::OFFERLESS_REINVITE_MEDIA_TYPE_AUDIO));
+
+    SipMethod objSipMethod(SipMethod::UPDATE);
+    ON_CALL(objMessage, GetMethod()).WillByDefault(ReturnRef(objSipMethod));
+    ON_CALL(objMessageUtils, HasSdp(&objMessage)).WillByDefault(Return(IMS_FALSE));
+
+    CreateMtcSession(CallType::VT, PeerType::MO, IMS_TRUE, IMS_TRUE, IMS_TRUE);
+    pMtcSession->SetCallType(CallType::VIDEO_RTT);
+    RequestType eType = RequestType::UPDATE;
+
+    pMtcSession->HandleRequest(eType, objMessage);
+
+    EXPECT_EQ(CallType::VIDEO_RTT, pMtcSession->GetCallType());
+}
+
 TEST_F(MtcSessionTest, HandleUpdateRequestWithoutSdpInvokesSetCallTypeWithVoip)
 {
     ON_CALL(*pConfigurationProxy, GetInt(ConfigVoice::KEY_MEDIA_TYPE_FOR_OFFERLESS_REINVITE_INT))
             .WillByDefault(Return(ConfigVoice::OFFERLESS_REINVITE_MEDIA_TYPE_AUDIO));
 
+    SipMethod objSipMethod(SipMethod::INVITE);
+    ON_CALL(objMessage, GetMethod()).WillByDefault(ReturnRef(objSipMethod));
     ON_CALL(objMessageUtils, HasSdp(&objMessage)).WillByDefault(Return(IMS_FALSE));
 
     CreateMtcSession(CallType::VT, PeerType::MO, IMS_TRUE, IMS_TRUE, IMS_TRUE);
@@ -1471,6 +1573,8 @@ TEST_F(MtcSessionTest, HandleUpdateRequestWithoutSdpInvokesSetCallTypeWithCurren
     ON_CALL(*pConfigurationProxy, GetInt(ConfigVoice::KEY_MEDIA_TYPE_FOR_OFFERLESS_REINVITE_INT))
             .WillByDefault(Return(ConfigVoice::OFFERLESS_REINVITE_MEDIA_TYPE_CURRENT));
 
+    SipMethod objSipMethod(SipMethod::INVITE);
+    ON_CALL(objMessage, GetMethod()).WillByDefault(ReturnRef(objSipMethod));
     ON_CALL(objMessageUtils, HasSdp(&objMessage)).WillByDefault(Return(IMS_FALSE));
 
     CreateMtcSession(CallType::VT, PeerType::MO, IMS_TRUE, IMS_TRUE, IMS_TRUE);
@@ -1488,6 +1592,8 @@ TEST_F(MtcSessionTest, HandleUpdateRequestWithoutSdpInvokesSetCallTypeByHistory)
     ON_CALL(*pConfigurationProxy, GetInt(ConfigVoice::KEY_MEDIA_TYPE_FOR_OFFERLESS_REINVITE_INT))
             .WillByDefault(Return(ConfigVoice::OFFERLESS_REINVITE_MEDIA_TYPE_BY_HISTORY));
 
+    SipMethod objSipMethod(SipMethod::INVITE);
+    ON_CALL(objMessage, GetMethod()).WillByDefault(ReturnRef(objSipMethod));
     ON_CALL(objMessageUtils, HasSdp(&objMessage)).WillByDefault(Return(IMS_FALSE));
 
     CreateMtcSession(CallType::VT, PeerType::MO, IMS_TRUE, IMS_TRUE, IMS_TRUE);
@@ -1506,6 +1612,8 @@ TEST_F(MtcSessionTest, HandleUpdateRequestWithoutSdpInvokesSetCallTypeWithInitia
     ON_CALL(*pConfigurationProxy, GetInt(ConfigVoice::KEY_MEDIA_TYPE_FOR_OFFERLESS_REINVITE_INT))
             .WillByDefault(Return(ConfigVoice::OFFERLESS_REINVITE_MEDIA_TYPE_INITIALLY_OFFERED));
 
+    SipMethod objSipMethod(SipMethod::INVITE);
+    ON_CALL(objMessage, GetMethod()).WillByDefault(ReturnRef(objSipMethod));
     ON_CALL(objMessageUtils, HasSdp(&objMessage)).WillByDefault(Return(IMS_FALSE));
 
     CreateMtcSession(CallType::VT, PeerType::MO, IMS_TRUE, IMS_TRUE, IMS_TRUE);
@@ -1525,6 +1633,8 @@ TEST_F(MtcSessionTest, HandleUpdateRequestDoesNotCreateConferenceIfAlreadyExists
 {
     ON_CALL(*pConfigurationProxy, GetInt(ConfigVoice::KEY_MEDIA_TYPE_FOR_OFFERLESS_REINVITE_INT))
             .WillByDefault(Return(ConfigVoice::OFFERLESS_REINVITE_MEDIA_TYPE_INITIALLY_OFFERED));
+    SipMethod objSipMethod(SipMethod::INVITE);
+    ON_CALL(objMessage, GetMethod()).WillByDefault(ReturnRef(objSipMethod));
     ON_CALL(objMessageUtils, HasSdp(&objMessage)).WillByDefault(Return(IMS_FALSE));
 
     CreateMtcSession(CallType::VT, PeerType::MO, IMS_TRUE, IMS_TRUE, IMS_TRUE);
@@ -1545,6 +1655,8 @@ TEST_F(MtcSessionTest, HandleUpdateRequestCreatesConferenceControllerIfIsfocusAn
 {
     ON_CALL(*pConfigurationProxy, GetInt(ConfigVoice::KEY_MEDIA_TYPE_FOR_OFFERLESS_REINVITE_INT))
             .WillByDefault(Return(ConfigVoice::OFFERLESS_REINVITE_MEDIA_TYPE_INITIALLY_OFFERED));
+    SipMethod objSipMethod(SipMethod::INVITE);
+    ON_CALL(objMessage, GetMethod()).WillByDefault(ReturnRef(objSipMethod));
     ON_CALL(objMessageUtils, HasSdp(&objMessage)).WillByDefault(Return(IMS_FALSE));
 
     CreateMtcSession(CallType::VT, PeerType::MO, IMS_TRUE, IMS_TRUE, IMS_TRUE);

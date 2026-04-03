@@ -15,6 +15,7 @@
  */
 #include <gtest/gtest.h>
 
+#include "private/ConfigurationManager.h"
 #include "private/SipConfig.h"
 
 #include "SipConfigProxy.h"
@@ -27,9 +28,9 @@ namespace android
 class SipConfigProxyTest : public ::testing::Test
 {
 protected:
-    virtual void SetUp() override {}
+    void SetUp() override { ConfigurationManager::GetInstance()->Initialize(); }
 
-    virtual void TearDown() override {}
+    void TearDown() override {}
 };
 
 TEST_F(SipConfigProxyTest, GetAndIsConfiguredMethods)
@@ -94,6 +95,7 @@ TEST_F(SipConfigProxyTest, GetAndIsConfiguredMethods)
     EXPECT_FALSE(
             SipConfigProxy::IsSipInstanceParamRequiredInContactForNonRegisterRequest(IMS_SLOT_0));
     EXPECT_FALSE(SipConfigProxy::IsUdpTransportParameterIgnoredForOutgoingRequest(IMS_SLOT_0));
+    EXPECT_FALSE(SipConfigProxy::IsImplicitRouteUsedForOutgoingRequest(IMS_SLOT_0));
     EXPECT_FALSE(SipConfigProxy::IsSessionIdHeaderSupported(IMS_SLOT_0));
     EXPECT_EQ(
             SipConfigProxy::GetHideMacInPaniHeaderPolicy(IMS_SLOT_0), ISipConfig::HIDE_MAC_IN_PANI);
@@ -280,6 +282,7 @@ TEST_F(SipConfigProxyTest, GetAndIsConfiguredMethods)
             IMS_SLOT_0, &objSipProfile));
     EXPECT_TRUE(SipConfigProxy::IsUdpTransportParameterIgnoredForOutgoingRequest(
             IMS_SLOT_0, &objSipProfile));
+    EXPECT_TRUE(SipConfigProxy::IsImplicitRouteUsedForOutgoingRequest(IMS_SLOT_0, &objSipProfile));
     EXPECT_TRUE(SipConfigProxy::IsSessionIdHeaderSupported(IMS_SLOT_0, &objSipProfile));
     EXPECT_EQ(SipConfigProxy::GetHideMacInPaniHeaderPolicy(IMS_SLOT_0, &objSipProfile),
             ISipConfig::HIDE_MAC_IN_PANI);
