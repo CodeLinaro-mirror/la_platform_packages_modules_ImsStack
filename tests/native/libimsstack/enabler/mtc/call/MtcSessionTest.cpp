@@ -1195,7 +1195,7 @@ TEST_F(MtcSessionTest, GetExtensionSetReturnsMember)
     EXPECT_TRUE(objExtensionSet.IsAvailableOnLocal(MtcExtensionSet::OPTION_TAG_PRECONDITION));
 }
 
-TEST_F(MtcSessionTest, PreconditionExtensionIsNotAvailableForNormalCallByConfig)
+TEST_F(MtcSessionTest, PreconditionExtensionIsNotAvailableByConfig)
 {
     ON_CALL(*pConfigurationProxy,
             GetBoolean(ConfigVoice::KEY_VOICE_QOS_PRECONDITION_SUPPORTED_BOOL))
@@ -1203,38 +1203,6 @@ TEST_F(MtcSessionTest, PreconditionExtensionIsNotAvailableForNormalCallByConfig)
     CreateMtcSession();
     const MtcExtensionSet& objExtensionSet = pMtcSession->GetExtensionSet();
     EXPECT_FALSE(objExtensionSet.IsAvailableOnLocal(MtcExtensionSet::OPTION_TAG_PRECONDITION));
-}
-
-TEST_F(MtcSessionTest, PreconditionExtensionIsNotAvailableForEmergencyCallByConfig)
-{
-    ON_CALL(*pConfigurationProxy,
-            GetBoolean(ConfigEmergency::KEY_EMERGENCY_QOS_PRECONDITION_SUPPORTED_BOOL))
-            .WillByDefault(Return(IMS_FALSE));
-    objCallInfo.eEmergencyType = EmergencyType::EMERGENCY_ROUTING;
-    CreateMtcSession();
-    const MtcExtensionSet& objExtensionSet = pMtcSession->GetExtensionSet();
-    EXPECT_FALSE(objExtensionSet.IsAvailableOnLocal(MtcExtensionSet::OPTION_TAG_PRECONDITION));
-}
-
-TEST_F(MtcSessionTest, PreconditionExtensionIsAvailableForNormalCallByConfig)
-{
-    ON_CALL(*pConfigurationProxy,
-            GetBoolean(ConfigVoice::KEY_VOICE_QOS_PRECONDITION_SUPPORTED_BOOL))
-            .WillByDefault(Return(IMS_TRUE));
-    CreateMtcSession();
-    const MtcExtensionSet& objExtensionSet = pMtcSession->GetExtensionSet();
-    EXPECT_TRUE(objExtensionSet.IsAvailableOnLocal(MtcExtensionSet::OPTION_TAG_PRECONDITION));
-}
-
-TEST_F(MtcSessionTest, PreconditionExtensionIsAvailableForEmergencyCallByConfig)
-{
-    ON_CALL(*pConfigurationProxy,
-            GetBoolean(ConfigEmergency::KEY_EMERGENCY_QOS_PRECONDITION_SUPPORTED_BOOL))
-            .WillByDefault(Return(IMS_TRUE));
-    objCallInfo.eEmergencyType = EmergencyType::EMERGENCY_ROUTING;
-    CreateMtcSession();
-    const MtcExtensionSet& objExtensionSet = pMtcSession->GetExtensionSet();
-    EXPECT_TRUE(objExtensionSet.IsAvailableOnLocal(MtcExtensionSet::OPTION_TAG_PRECONDITION));
 }
 
 TEST_F(MtcSessionTest, PreconditionExtensionIsAvailableForUssi)

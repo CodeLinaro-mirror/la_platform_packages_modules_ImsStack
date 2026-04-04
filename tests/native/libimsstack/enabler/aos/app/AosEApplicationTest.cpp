@@ -69,7 +69,6 @@ using ::testing::ReturnRef;
     using Base::ClearConnection;                           \
     using Base::ClearTimers;                               \
     using Base::Condition_RequestCommand;                  \
-    using Base::Connector_Deactivated;                     \
     using Base::GetAppState;                               \
     using Base::GetState;                                  \
     using Base::IsRegWaitingRequired;                      \
@@ -1476,13 +1475,6 @@ TEST_F(AosEApplicationTest, Condition_RequestCommand)
     EXPECT_CALL(m_objMockIAosRegistration, IsRegistered()).WillOnce(Return(IMS_TRUE));
     m_pTestAosEApplication->Condition_RequestCommand(REQUEST_DESTROY);
     EXPECT_EQ(m_pTestAosEApplication->GetState(), IAosApplication::STATE_DISCONNECTING);
-}
-
-TEST_F(AosEApplicationTest, ClearIpsecBlockWhenConnectionDeactivated)
-{
-    EXPECT_CALL(m_objMockIAosRegistration, RequestCmd(IAosRegistration::CMD_CLEAR_IPSEC_BLOCK, 0));
-
-    m_pTestAosEApplication->Connector_Deactivated(1);
 }
 
 TEST_F(AosEApplicationTest, CallTracker_StateChanged)

@@ -94,9 +94,6 @@ protected:
     // IAoSConditionListener
     void Condition_RequestCommand(IN IMS_UINT32 nCommand, IN IMS_UINT32 nReason = 0) override;
 
-    // IAosConnectorListener
-    void Connector_Deactivated(IN IMS_UINT32 nReason) override;
-
     // IAosRegistrationListener
     void Registration_StateChanged(IN IMS_UINT32 nResult, IN IMS_UINT32 nReason = 0) override;
 

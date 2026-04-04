@@ -13,72 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-#include "AString.h"
 #include "ImsNew.h"
 
-#include "msg/SipAddrSpec.h"
 #include "msg/SipMsgUtil.h"
 
 #include "ISipHeader.h"
 #include "SipClientTransactionState.h"
-#include "SipClientTransport.h"
 #include "SipMethod.h"
-#include "SipProfile.h"
 #include "SipStack.h"
-
-MATCHER_P(IsSameAddrSpec, pExpectedAddrSpec, "")
-{
-    SipAddrSpec* pAddrSpec = static_cast<SipAddrSpec*>(arg);
-    SipUri* pSipUri = pAddrSpec->GetSipUri();
-    SipUri* pExpectedSipUri = pExpectedAddrSpec->GetSipUri();
-
-    IMS_BOOL bIsSameAddrSpec = pSipUri->GetPort() == pExpectedSipUri->GetPort() &&
-            AString::Compare(pSipUri->GetHost(), pExpectedSipUri->GetHost()) == 0;
-
-    pSipUri->SipDelete();
-    pExpectedSipUri->SipDelete();
-    return bIsSameAddrSpec;
-}
 
 namespace android
 {
-
-using ::testing::_;
-using ::testing::Return;
-
-class MockSipClientTransport : public SipClientTransport
-{
-public:
-    explicit MockSipClientTransport(IMS_SINT32 nSlotId) :
-            SipClientTransport(nSlotId)
-    {
-    }
-
-    MOCK_METHOD5(UpdateDestinationInfo,
-            IMS_BOOL(::SipMessage* pSipMsg, const SipProfile* pProfile, IMS_BOOL bRoutingLr,
-                    SipAddrSpec* pImplicitRoute, const IpAddress* pImplicitDstAddress));
-};
-
-class TestSipClientTransactionState : public SipClientTransactionState
-{
-public:
-    explicit TestSipClientTransactionState(IMS_SINT32 nSlotId) :
-            SipClientTransactionState(nSlotId)
-    {
-    }
-
-    void SetMockTransport(IN SipTransport* pTransport)
-    {
-        if (m_pTransport != IMS_NULL)
-        {
-            delete m_pTransport;
-        }
-        m_pTransport = pTransport;
-    }
-};
 
 class SipClientTransactionStateTest : public ::testing::Test
 {
@@ -93,7 +40,7 @@ protected:
     {
         SipMsgUtil::Init();
 
-        m_pCtState = new TestSipClientTransactionState(IMS_SLOT_0);
+        m_pCtState = new SipClientTransactionState(IMS_SLOT_0);
         m_pCtState->AddReference();
     }
 
@@ -106,7 +53,7 @@ protected:
     }
 
 protected:
-    TestSipClientTransactionState* m_pCtState;
+    SipClientTransactionState* m_pCtState;
 };
 
 TEST_F(SipClientTransactionStateTest, UpdateRouteDetails_StrictRouting_RemovesTopmostHeader)
@@ -218,114 +165,6 @@ TEST_F(SipClientTransactionStateTest, UpdateRouteDetails_LooseRouting_PreservesR
     EXPECT_EQ(strReqUri, strValue);
 
     SipStack::FreeAddrSpec(pUri);
-}
-
-TEST_F(SipClientTransactionStateTest, UpdateTransportDetails_DefaultLr)
-{
-    MockSipClientTransport* pTransport = new MockSipClientTransport(IMS_SLOT_0);
-    m_pCtState->SetMockTransport(pTransport);
-
-    EXPECT_CALL(*pTransport, UpdateDestinationInfo(_, _, IMS_TRUE, IMS_NULL, _))
-            .WillOnce(Return(IMS_TRUE));
-
-    IMS_BOOL bResult = m_pCtState->UpdateTransportDetails();
-    EXPECT_TRUE(bResult);
-}
-
-TEST_F(SipClientTransactionStateTest, UpdateTransportDetails_ImplicitRouteByNoRoute)
-{
-    MockSipClientTransport* pTransport = new MockSipClientTransport(IMS_SLOT_0);
-    m_pCtState->SetMockTransport(pTransport);
-
-    ::SipMessage* pSipMsg = SipStack::CreateMessage(::SipMessage::REQ_TYPE);
-    m_pCtState->UpdateMessage(pSipMsg);
-    SipStack::FreeMessage(pSipMsg);
-
-    // Set routing type to TARGET_NO_ROUTE (when no Route header)
-    m_pCtState->UpdateRouteDetails(SipMethod(SipMethod::INVITE));
-
-    const AString strImplicitRoute("sip:192.168.0.1:5060");
-    m_pCtState->SetImplicitRouteHeader(strImplicitRoute);
-    SipAddrSpec* pAddrSpec = SipStack::DecodeAddrSpec(strImplicitRoute);
-
-    EXPECT_CALL(*pTransport, UpdateDestinationInfo(_, _, IMS_FALSE, IsSameAddrSpec(pAddrSpec), _))
-            .WillOnce(Return(IMS_TRUE));
-
-    IMS_BOOL bResult = m_pCtState->UpdateTransportDetails();
-    EXPECT_TRUE(bResult);
-
-    SipStack::FreeAddrSpec(pAddrSpec);
-}
-
-TEST_F(SipClientTransactionStateTest, UpdateTransportDetails_ImplicitRouteByIpSec)
-{
-    MockSipClientTransport* pTransport = new MockSipClientTransport(IMS_SLOT_0);
-    m_pCtState->SetMockTransport(pTransport);
-
-    ::SipMessage* pSipMsg = SipStack::CreateMessage(::SipMessage::REQ_TYPE);
-    m_pCtState->UpdateMessage(pSipMsg);
-
-    // Set routing type to TARGET_LR
-    const AString strRoute("<sip:192.168.0.2:5080;lr>");
-    SipHeaderBase* pHdr =
-            SipStack::DecodeHeader(SipHeaderBase::ROUTE, AString::ConstNull(), strRoute);
-    SipStack::AppendHeader(pHdr, pSipMsg);
-    SipStack::FreeHeader(pHdr);
-    SipStack::FreeMessage(pSipMsg);
-    m_pCtState->UpdateRouteDetails(SipMethod(SipMethod::INVITE));
-
-    const AString strImplicitRoute("sip:192.168.0.1:5060");
-    m_pCtState->SetImplicitRouteHeader(strImplicitRoute);
-    SipAddrSpec* pAddrSpec = SipStack::DecodeAddrSpec(strImplicitRoute);
-
-    // Enable IPSec
-    pTransport->SetTransportTuple(
-            IpAddress("192.168.0.3"), 5060, 5060, Sip::PORT_UNSPECIFIED, Sip::TRANSPORT_EXT_IPSEC);
-
-    // bRoutingLr should be overridden to IMS_FALSE, and pImplicitRoute should be set
-    EXPECT_CALL(*pTransport, UpdateDestinationInfo(_, _, IMS_FALSE, IsSameAddrSpec(pAddrSpec), _))
-            .WillOnce(Return(IMS_TRUE));
-
-    IMS_BOOL bResult = m_pCtState->UpdateTransportDetails();
-    EXPECT_TRUE(bResult);
-
-    SipStack::FreeAddrSpec(pAddrSpec);
-}
-
-TEST_F(SipClientTransactionStateTest, UpdateTransportDetails_ImplicitRouteByConfig)
-{
-    MockSipClientTransport* pTransport = new MockSipClientTransport(IMS_SLOT_0);
-    m_pCtState->SetMockTransport(pTransport);
-
-    ::SipMessage* pSipMsg = SipStack::CreateMessage(::SipMessage::REQ_TYPE);
-    m_pCtState->UpdateMessage(pSipMsg);
-
-    // Set routing type to TARGET_LR
-    const AString strRoute("<sip:192.168.0.2:5080;lr>");
-    SipHeaderBase* pHdr =
-            SipStack::DecodeHeader(SipHeaderBase::ROUTE, AString::ConstNull(), strRoute);
-    SipStack::AppendHeader(pHdr, pSipMsg);
-    SipStack::FreeHeader(pHdr);
-    SipStack::FreeMessage(pSipMsg);
-    m_pCtState->UpdateRouteDetails(SipMethod(SipMethod::INVITE));
-
-    const AString strImplicitRoute("sip:192.168.0.1:5060");
-    m_pCtState->SetImplicitRouteHeader(strImplicitRoute);
-    SipAddrSpec* pAddrSpec = SipStack::DecodeAddrSpec(strImplicitRoute);
-
-    SipProfile* pProfile = new SipProfile();
-    pProfile->SetSipFeatureCaps(
-            ISipConfig::SIP_FEATURE_CAPS_USE_IMPLICIT_ROUTE_FOR_OUTGOING_REQUEST);
-    m_pCtState->SetSipProfile(pProfile);
-
-    // bRoutingLr should be overridden to IMS_FALSE, and pImplicitRoute should be set
-    EXPECT_CALL(*pTransport, UpdateDestinationInfo(_, _, IMS_FALSE, IsSameAddrSpec(pAddrSpec), _))
-            .WillOnce(Return(IMS_TRUE));
-
-    IMS_BOOL bResult = m_pCtState->UpdateTransportDetails();
-    EXPECT_TRUE(bResult);
-
-    SipStack::FreeAddrSpec(pAddrSpec);
 }
 
 }  // namespace android

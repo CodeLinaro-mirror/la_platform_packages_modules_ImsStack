@@ -238,6 +238,8 @@ PUBLIC VIRTUAL IMS_BOOL SipClientTransactionState::UpdateTransportDetails()
 {
     IMS_BOOL bRoutingLr = (m_nRoutingType == TARGET_LR) ? IMS_TRUE : IMS_FALSE;
     IMS_BOOL bImplicitRouteRequired = IMS_FALSE;
+    IMS_BOOL bCheckImplicitRouteUsage = IMS_FALSE;
+    IMS_BOOL bIgnoreLr = IMS_FALSE;
     const IMS_CHAR* pImplicitRoutingReason = "";
     IpAddress objImplicitDstAddress(IpAddress::NONE);
 
@@ -245,21 +247,22 @@ PUBLIC VIRTUAL IMS_BOOL SipClientTransactionState::UpdateTransportDetails()
     {
         if (m_nRoutingType == TARGET_NO_ROUTE)
         {
-            bImplicitRouteRequired = IMS_TRUE;
-            pImplicitRoutingReason = "no-route";
+            bCheckImplicitRouteUsage = IMS_TRUE;
+            pImplicitRoutingReason = "No-Route";
+        }
+        else if (!m_pSipProfile.IsNull() &&
+                m_pSipProfile->IsConfigurationSet(
+                        SipProfile::CONFIG_IGNORE_RR_ON_IMPLICIT_ROUTE_REQUIRED))
+        {
+            bCheckImplicitRouteUsage = IMS_TRUE;
+            bIgnoreLr = IMS_TRUE;
+            pImplicitRoutingReason = "Config";
         }
         else if (IsIpSecRequired())
         {
-            bImplicitRouteRequired = IMS_TRUE;
-            bRoutingLr = IMS_FALSE;
-            pImplicitRoutingReason = "ipsec";
-        }
-        else if (SipConfigProxy::IsImplicitRouteUsedForOutgoingRequest(
-                         GetSlotId(), GetSipProfile()))
-        {
-            bImplicitRouteRequired = IMS_TRUE;
-            bRoutingLr = IMS_FALSE;
-            pImplicitRoutingReason = "config";
+            bCheckImplicitRouteUsage = IMS_TRUE;
+            bIgnoreLr = IMS_TRUE;
+            pImplicitRoutingReason = "IPSec";
         }
 
         AString strAddress;
@@ -270,13 +273,45 @@ PUBLIC VIRTUAL IMS_BOOL SipClientTransactionState::UpdateTransportDetails()
         {
             objImplicitDstAddress = IpAddress::NONE;
         }
-
-        IMS_TRACE_I("Implicit-Route: route-set ignored by %s", pImplicitRoutingReason, 0, 0);
     }
 
-    return m_pTransport->UpdateDestinationInfo(m_pSipMsg, GetSipProfile(), bRoutingLr,
-            bImplicitRouteRequired ? m_pImplicitRoute : IMS_NULL,
-            !objImplicitDstAddress.IsNoneAddress() ? &objImplicitDstAddress : IMS_NULL);
+    // IMPLICIT_ROUTE
+    if (bCheckImplicitRouteUsage)
+    {
+        IMS_SINT32 nDialogState = m_pDialogEx->GetState();
+
+        // For routing all mid-dialog requests to the first outbound proxy
+        if ((nDialogState == SipDState::STATE_INIT) || (nDialogState == SipDState::STATE_EARLY) ||
+                (nDialogState == SipDState::STATE_CONFIRMED))
+        {
+            bImplicitRouteRequired = IMS_TRUE;
+        }
+        // BYE_REQUEST_ON_DIALOG_TERMINATED
+        else if (m_pDialogEx->IsInviteUsage() && (nDialogState == SipDState::STATE_TERMINATED))
+        {
+            SipMethod objMethod = SipStack::GetMethod(m_pSipMsg);
+
+            if (objMethod.Equals(SipMethod::BYE))
+            {
+                bImplicitRouteRequired = IMS_TRUE;
+            }
+        }
+
+        if (bImplicitRouteRequired && bIgnoreLr)
+        {
+            bRoutingLr = IMS_FALSE;
+            IMS_TRACE_I("ImplicitRoute: Ignore route-set (%s)", pImplicitRoutingReason, 0, 0);
+        }
+    }
+
+    if (!m_pTransport->UpdateDestinationInfo(m_pSipMsg, GetSipProfile(), bRoutingLr,
+                (bImplicitRouteRequired == IMS_TRUE) ? m_pImplicitRoute : IMS_NULL,
+                !objImplicitDstAddress.IsNoneAddress() ? &objImplicitDstAddress : IMS_NULL))
+    {
+        return IMS_FALSE;
+    }
+
+    return IMS_TRUE;
 }
 
 PUBLIC

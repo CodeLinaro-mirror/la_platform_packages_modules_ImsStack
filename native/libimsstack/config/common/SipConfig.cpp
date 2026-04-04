@@ -496,11 +496,6 @@ PRIVATE GLOBAL IMS_SINT32 SipConfig::ReadSipFeatureCaps(IN const ICarrierConfig*
         nSipFeatureCaps |= SIP_FEATURE_CAPS_IGNORE_UDP_TRANSPORT_PARAMETER_FOR_OUTGOING_REQUEST;
     }
 
-    if (piCc->GetBoolean(CarrierConfig::Ims::KEY_USE_IMPLICIT_ROUTE_FOR_OUTGOING_REQUEST_BOOL))
-    {
-        nSipFeatureCaps |= SIP_FEATURE_CAPS_USE_IMPLICIT_ROUTE_FOR_OUTGOING_REQUEST;
-    }
-
     if (piCc->GetBoolean(CarrierConfig::Ims::KEY_SUPPORT_COUNTRY_PARAM_IN_PANI_HEADER_BOOL))
     {
         nSipFeatureCaps |= SIP_FEATURE_CAPS_COUNTRY_PARAM_IN_PANI_HEADER;

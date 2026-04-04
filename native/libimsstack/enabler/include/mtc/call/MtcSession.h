@@ -135,7 +135,6 @@ private:
 
     IMS_BOOL IsRegisteredFeature(IMS_UINT32 nFeature) const;
     IMS_BOOL IsAlertInfoRequired(IMS_SINT32 nStatusCode) const;
-    IMS_BOOL IsPreconditionSupportedInLocal() const;
     IMS_BOOL IsInHistory(IN CallType eCallType) const;
     void SaveCallTypeHistory(IN CallType eCallType);
 

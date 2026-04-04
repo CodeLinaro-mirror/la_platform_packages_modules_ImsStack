@@ -20,7 +20,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.Message;
 import android.os.Parcel;
 import android.os.PersistableBundle;
 import android.telephony.DataFailCause;
@@ -90,15 +89,12 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
     public static final int PCO_TARGET_ID = 0xff00;
     public static final int PCO_NONE_VALUE = 0;
 
-    private static final int MSG_SEND_REQUEST = 1;
-
     /** private members */
     private long mNativeObject = 0;
     private int mSlotId = MSimUtils.DEFAULT_SLOT_ID;
     private RegistrationState mRegState = RegistrationState.DEREGISTERED;
     private NativeStateListener mNativeStateListener;
     private IPhoneStateNotifier mNotifier;
-    private AosNativeHandler mNativeHandler;
     private static final int MAX_LOG_LINES_DEFAULT = 100;
     private static final int MAX_LOG_LINES_SMALL = 50;
     private final LocalLog mLocalLog = new LocalLog(MAX_LOG_LINES_DEFAULT);
@@ -169,7 +165,6 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
         mSlotId = slotId;
 
         mHandler = new Handler(Looper.myLooper());
-        initNativeHandler();
 
         mNativeObject = JniImsProxy.getInterface(JniObjectId.AOS, mSlotId);
         if (mNativeObject != 0) {
@@ -203,9 +198,6 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
         if (mHandler != null) {
             mHandler.removeCallbacksAndMessages(null);
             mHandler = null;
-        }
-        if (mNativeHandler != null) {
-            mNativeHandler.removeCallbacksAndMessages(null);
         }
 
         if (mNativeObject == 0) {
@@ -746,12 +738,6 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
         }
     }
 
-    private synchronized void initNativeHandler() {
-        if (mNativeHandler == null) {
-            mNativeHandler = new AosNativeHandler(Looper.myLooper());
-        }
-    }
-
     private boolean isImsEnabled() {
         ImsServiceRegistry isr = ImsServiceRegistry.getInstance(mSlotId);
         return isr.isImsEnabled();
@@ -787,7 +773,11 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
             return;
         }
 
-        Message.obtain(mNativeHandler, MSG_SEND_REQUEST, parcel).sendToTarget();
+        byte[] data = parcel.marshall();
+        parcel.recycle();
+        parcel = null;
+
+        JniImsProxy.sendData(mNativeObject, data);
     }
 
     private void notifyCapabilitiesChanged() {
@@ -1240,26 +1230,6 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
         }
     }
 
-    private class AosNativeHandler extends Handler {
-        AosNativeHandler(Looper looper) {
-            super(looper);
-        }
-
-        @Override
-        public void handleMessage(@NonNull android.os.Message msg) {
-            if (msg.what == MSG_SEND_REQUEST) {
-                Parcel parcel = (Parcel) msg.obj;
-                try {
-                    if (mNativeObject != 0) {
-                        byte[] data = parcel.marshall();
-                        JniImsProxy.sendData(mNativeObject, data);
-                    }
-                } finally {
-                    parcel.recycle();
-                }
-            }
-        }
-    }
 
     @VisibleForTesting
     JniImsListenerProxy getJniImsListenerProxy() {

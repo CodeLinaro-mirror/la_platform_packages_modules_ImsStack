@@ -105,8 +105,6 @@ public:
      *         #ISipConfig#SIP_FEATURE_CAPS_SIP_INSTANCE_PARAM_REQUIRED_IN_CONTACT_FOR_NON_REGISTER_REQUEST\n
      *         #ISipConfig#SIP_FEATURE_CAPS_SUPPORT_SESSION_ID_HEADER\n
      *         #ISipConfig#SIP_FEATURE_CAPS_LOCAL_TIMEZONE_PARAM_IN_PANI_HEADER\n
-     *         #ISipConfig#SIP_FEATURE_CAPS_IGNORE_UDP_TRANSPORT_PARAMETER_FOR_OUTGOING_REQUEST\n
-     *         #ISipConfig#SIP_FEATURE_CAPS_USE_IMPLICIT_ROUTE_FOR_OUTGOING_REQUEST\n
      *         #ISipConfig#SIP_FEATURE_CAPS_PANI_HEADER_IN_INITIAL_REG\n
      *         #ISipConfig#SIP_FEATURE_CAPS_PPI_HEADER_IN_REG_SUB\n
      *         #ISipConfig#SIP_FEATURE_CAPS_EXPIRES_HEADER_IN_REG\n
@@ -589,18 +587,6 @@ public:
      * @return IMS_TRUE if the transport parameter with "udp" is ignored, IMS_FALSE otherwise.
      */
     static IMS_BOOL IsUdpTransportParameterIgnoredForOutgoingRequest(
-            IN IMS_SINT32 nSlotId, IN const SipProfile* pProfile = IMS_NULL);
-
-    /**
-     * @brief Checks if the implicit route is used when forming the outgoing request.
-     *
-     * SipProfile is preferred than a default SipConfig.
-     *
-     * @param nSlotId The current slot id
-     * @param pProfile The dynamic SIP profile
-     * @return IMS_TRUE if the implicit route is used, IMS_FALSE otherwise.
-     */
-    static IMS_BOOL IsImplicitRouteUsedForOutgoingRequest(
             IN IMS_SINT32 nSlotId, IN const SipProfile* pProfile = IMS_NULL);
 
     /**

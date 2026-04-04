@@ -803,16 +803,6 @@ PROTECTED VIRTUAL void AosEApplication::Condition_RequestCommand(
     }
 }
 
-PROTECTED VIRTUAL void AosEApplication::Connector_Deactivated(IN IMS_UINT32 nReason)
-{
-    A_IMS_TRACE_I(APPID, "Connector_Deactivated :: Clearing IPsec block", 0, 0, 0);
-    if (m_piRegistration != IMS_NULL)
-    {
-        m_piRegistration->RequestCmd(IAosRegistration::CMD_CLEAR_IPSEC_BLOCK);
-    }
-    AosApplication::Connector_Deactivated(nReason);
-}
-
 PROTECTED VIRTUAL void AosEApplication::Registration_StateChanged(
         IN IMS_UINT32 nResult, IN IMS_UINT32 nReason /* = 0 */)
 {
