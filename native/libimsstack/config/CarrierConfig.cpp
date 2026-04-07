@@ -522,9 +522,8 @@ const IMS_CHAR
                 KEY_IMS_EMERGENCY_PREFIX "ipcan_release_emergency_pdn_upon_emergency_call_end_int";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_PREFERRED_EMERGENCY_REGISTRATION_INT[] =
         KEY_IMS_EMERGENCY_PREFIX "preferred_emergency_registration_int";
-const IMS_CHAR
-        CarrierConfig::ImsEmergency::KEY_WAIT_TIME_MILLIS_FOR_RELEASE_EPDN_AFTER_ECALL_END_INT[] =
-                KEY_IMS_EMERGENCY_PREFIX "wait_time_millis_for_release_epdn_after_ecall_end_int";
+const IMS_CHAR CarrierConfig::ImsEmergency::KEY_DELAY_EPDN_RELEASE_WHEN_ECALL_FAILURE_BOOL[] =
+        KEY_IMS_EMERGENCY_PREFIX "delay_epdn_release_when_ecall_failure_bool";
 const IMS_CHAR
         CarrierConfig::ImsEmergency::KEY_ECALL_BASED_ON_P_ASSOCIATED_URI_OF_NORMAL_REG_BOOL[] =
                 KEY_IMS_EMERGENCY_PREFIX "ecall_based_on_p_associated_uri_of_normal_reg_bool";
@@ -534,8 +533,6 @@ const IMS_CHAR CarrierConfig::ImsEmergency::KEY_EREG_SET_TCP_ONLY_IN_ROAMING_BOO
         KEY_IMS_EMERGENCY_PREFIX "ereg_set_tcp_only_in_roaming_bool";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_EREG_USING_FIRST_IMPU_IN_ISIM_BOOL[] =
         KEY_IMS_EMERGENCY_PREFIX "ereg_using_first_impu_in_isim_bool";
-const IMS_CHAR CarrierConfig::ImsEmergency::KEY_KEEP_EPDN_UPON_PCSCF_UNAVAILABLE_BOOL[] =
-        KEY_IMS_EMERGENCY_PREFIX "keep_epdn_upon_pcscf_unavailable_bool";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_KEEP_EREG_RETRY_ON_WLAN_BOOL[] =
         KEY_IMS_EMERGENCY_PREFIX "keep_ereg_retry_on_wlan_bool";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_REG_TIMER_FOR_ECALL_TIMEOUT_AS_FAILURE_BOOL[] =
@@ -568,6 +565,10 @@ const IMS_CHAR CarrierConfig::ImsEmergency::KEY_REG_TIMER_FOR_ECALL_MILLIS_INT[]
         KEY_IMS_EMERGENCY_PREFIX "reg_timer_for_ecall_millis_int";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_ROAMING_PREFERRED_EREG_INT[] =
         KEY_IMS_EMERGENCY_PREFIX "roaming_preferred_ereg_int";
+const IMS_CHAR CarrierConfig::ImsEmergency::
+        KEY_WAIT_TIME_MILLIS_FOR_RELEASE_EPDN_AFTER_EMC_MODE_EXIT_IN_FAKE_MODE_WITH_UICC_INT[] =
+                KEY_IMS_EMERGENCY_PREFIX
+        "wait_time_millis_for_release_epdn_after_emc_mode_exit_in_fake_mode_with_uicc_int";
 const IMS_CHAR
         CarrierConfig::ImsEmergency::KEY_EPDN_REJECT_CAUSES_FOR_CROSS_STACK_REDIAL_INT_ARRAY[] =
                 KEY_IMS_EMERGENCY_PREFIX "epdn_reject_causes_for_cross_stack_redial_int_array";
@@ -869,6 +870,8 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_SUPPORT_CONFERENCE_REFER_SUBSCRIBE_B
         KEY_IMS_VOICE_PREFIX "support_conference_refer_subscribe_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_ENABLE_CONFERENCE_SUBSCRIBE_BY_PARTICIPANT_BOOL[] =
         KEY_IMS_VOICE_PREFIX "enable_conference_subscribe_by_participant_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_CONFERENCE_CALL_SETUP_WATCHDOG_TIMER_MILLIS_INT[] =
+        KEY_IMS_VOICE_PREFIX "conference_call_setup_watchdog_timer_millis_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_CONFERENCE_SIP_FLOW_ORDER_INT[] =
         KEY_IMS_VOICE_PREFIX "conference_sip_flow_order_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_CONFERENCE_INVITING_REFER_TYPE_INT[] =
@@ -891,8 +894,8 @@ const IMS_CHAR CarrierConfig::ImsVoice::
         KEY_REGISTRATION_RESTORATION_FOR_INVITE_REQUIRE_HEADER_VALIDATION_BOOL[] =
                 KEY_IMS_VOICE_PREFIX
         "registration_restoration_for_invite_require_header_validation_bool";
-const IMS_CHAR CarrierConfig::ImsVoice::KEY_RELEASE_CALL_ON_DEDICATED_BEARER_WAIT_TIMEOUT_BOOL[] =
-        KEY_IMS_VOICE_PREFIX "release_call_on_dedicated_bearer_wait_timeout_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_RELEASE_CALL_ON_QOS_LOST_DURING_SETUP_BOOL[] =
+        KEY_IMS_VOICE_PREFIX "release_call_on_qos_lost_during_setup_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_POLICY_ON_AUDIO_QOS_DEACTIVATION_INT[] =
         KEY_IMS_VOICE_PREFIX "policy_on_audio_qos_deactivation_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_ENABLE_SEND_REINVITE_ON_RAT_CHANGE_BOOL[] =
@@ -1217,6 +1220,8 @@ const IMS_CHAR CarrierConfig::ImsEmergency::
         "policy_for_tcall_timer_expiry_of_volte_emergency_call_int";
 const IMS_CHAR CarrierConfig::ImsWfc::KEY_POLICY_FOR_TCALL_TIMER_EXPIRY_OF_VOWIFI_CALL_INT[] =
         KEY_IMS_WFC_PREFIX "policy_for_tcall_timer_expiry_of_vowifi_call_int";
+const IMS_CHAR CarrierConfig::ImsWfc::KEY_USE_MO_CALL_REQUEST_TIMEOUT_TIMER_BOOL[] =
+        KEY_IMS_WFC_PREFIX "use_mo_call_request_timeout_timer_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_CARRIER_SPECIFIC_SIP_HEADERS_STRING_ARRAY[] =
         KEY_IMS_VOICE_PREFIX "carrier_specific_sip_headers_string_array";
 const IMS_CHAR
