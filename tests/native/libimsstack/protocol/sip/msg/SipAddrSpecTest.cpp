@@ -193,6 +193,27 @@ TEST_F(SipAddrSpecTest, EncodeAndDecode)
     EXPECT_STREQ("sip:%AAuser:$=+,%3AB@host;method=REGISTER?to=proxy", objBuffer.GetCharString());
     pSipUri->SipDelete();
     pSipAddrSpec->SipDelete();
+
+    pSipAddrSpec = new SipAddrSpec();
+    ASSERT_TRUE(pSipAddrSpec != nullptr);
+
+    pUri = "sip:abb\x80\x80\x80\x80\x80\x80\x80\x90\x0A\x80\x80\xFF@127.0.0.1:5061";
+    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Decode(pUri, SipPf_Strlen(pUri)));
+
+    pBuff = &(aBuffer[0]);
+    memset(pBuff, 0, BUFFER_SIZE);
+    objBuffer = AString::ConstNull();
+
+    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(&pBuff));
+    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objBuffer, SIP_TRUE));
+
+    const SIP_CHAR* expectedEncodedStr =
+            "sip:abb%80%80%80%80%80%80%80%90%0A%80%80%FF@127.0.0.1:5061";
+
+    EXPECT_STREQ(expectedEncodedStr, &(aBuffer[0]));
+    EXPECT_STREQ(expectedEncodedStr, objBuffer.GetCharString());
+
+    pSipAddrSpec->SipDelete();
 }
 
 }  // namespace android

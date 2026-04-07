@@ -256,6 +256,36 @@ TEST_F(SipParametersTest, DecodeAndEncode)
     EXPECT_STREQ(";OnlyName;transport=%24!%26", &(aBuffer[0]));
 
     delete pCopyParameters;
+
+    pParameters = new SipParameters();
+    ASSERT_TRUE(pParameters != nullptr);
+
+    SIP_CHAR szInput[] = "\x80\x80\x80\x80\x80\x80\x80\x80\x80\x80";
+
+    pParameters->AddParam("user", szInput);
+    pParameters->AddParam("ttl", szInput);
+    pParameters->AddParam("maddr", szInput);
+    pParameters->AddParam("method", szInput);
+
+    pSipUri->SetComponentType(IParameterComponent::URI);
+
+    objValue = AString::ConstNull();
+    pBuff = &(aBuffer[0]);
+    memset(pBuff, 0, BUFFER_SIZE);
+
+    EXPECT_EQ(SIP_TRUE, pParameters->Encode(objValue, ';', pSipUri));
+    EXPECT_EQ(SIP_TRUE, pParameters->Encode(&pBuff, ';', pSipUri));
+
+    const SIP_CHAR* expectedEncodedStr = ";user=%80%80%80%80%80%80%80%80%80%80"
+                                         ";ttl=%80%80%80%80%80%80%80%80%80%80"
+                                         ";maddr=%80%80%80%80%80%80%80%80%80%80"
+                                         ";method=%80%80%80%80%80%80%80%80%80%80";
+
+    EXPECT_STREQ(expectedEncodedStr, objValue.GetCharString());
+    EXPECT_STREQ(expectedEncodedStr, &(aBuffer[0]));
+
+    delete pParameters;
+    pSipUri->SipDelete();
 }
 
 }  // namespace android
