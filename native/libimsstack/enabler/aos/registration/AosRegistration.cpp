@@ -147,6 +147,7 @@ AosRegistration::AosRegistration(IN IAosAppContext* piAppContext, IN AString& st
         m_nPdnReactivateWaitTime(RETRY_DEFAULT_WAIT_TIME),
         m_nDataFailureReason(0),
         m_bRegByPcscfRestoration(IMS_FALSE),
+        m_bReinitiationRequested(IMS_FALSE),
         m_nRegIpcanCategory(IIpcan::CATEGORY_MOBILE)
 {
     // Init Object
@@ -811,6 +812,14 @@ IMS_BOOL AosRegistration::SetTrafficForDeregister(IN IMS_BOOL bStarted)
     }
 
     return IMS_TRUE;
+}
+
+PROTECTED
+void AosRegistration::SetReinitiationRequested(IN IMS_BOOL bRequest)
+{
+    A_IMS_TRACE_I(REGID, "SetReinitiationRequested :: (%s)", (bRequest) ? "ON" : "OFF", 0, 0);
+
+    m_bReinitiationRequested = bRequest;
 }
 
 PROTECTED
@@ -1765,6 +1774,13 @@ PROTECTED VIRTUAL IMS_BOOL AosRegistration::IsHandlingServerSocketErrorRequired(
     return IMS_FALSE;
 }
 
+PROTECTED VIRTUAL IMS_BOOL AosRegistration::IsReinitiationRequested() const
+{
+    // It returns always false in base class.
+    // AosERegistration overrides this function for Emergency service.
+    return IMS_FALSE;
+}
+
 PROTECTED VIRTUAL void AosRegistration::ReportStateChanged(
         IN IMS_UINT32 nResult, IN IMS_UINT32 nReason /* = 0 */)
 {
@@ -1929,7 +1945,12 @@ PROTECTED VIRTUAL void AosRegistration::DestroyRegistration()
     {
         UpdateTransactionStarted();
     }
-    SetTraffic(IMS_FALSE);
+
+    if (!IsReinitiationRequested())
+    {
+        SetTraffic(IMS_FALSE);
+    }
+
     SetReregFailureReportOnIpcanChangeRequired(IMS_FALSE);
 
     DestroyIpsecHelper();
@@ -3750,6 +3771,8 @@ PROTECTED VIRTUAL void AosRegistration::ProcessReinitiate(IN IMS_BOOL bClearPcsc
         DestroyEx();
     }
 
+    SetReinitiationRequested(IMS_FALSE);
+
     if (!CreateRegistration())
     {
         ProcessUnpredictableFailure();
@@ -5378,6 +5401,8 @@ PROTECTED VIRTUAL IMS_BOOL AosRegistration::ProcessIpVersionChange()
     {
         return IMS_FALSE;
     }
+
+    A_IMS_TRACE_D(REGID, "ProcessIpVersionChange :: TargetIpVersion[%d]", nTargetIpVersion, 0, 0);
 
     m_piContext->GetPcscf()->UpdatePcscfs(objNewPcscfs);
     m_piContext->GetPcscf()->SetFirstPcscfIndex();

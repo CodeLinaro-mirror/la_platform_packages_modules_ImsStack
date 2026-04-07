@@ -1899,6 +1899,24 @@ public:
         static const IMS_CHAR KEY_EREG_RETRY_TIMER_MILLIS_INT[];
 
         /**
+         * Specifies the emergency registration retry policy with IP version fallback.
+         *
+         * Possible Values:
+         *   {@code IPV_FB_NONE} (0)
+         *   {@code IPV_FB_HOME} (1)
+         *   {@code IPV_FB_ROAM} (2)
+         *   {@code IPV_FB_HOME_ROAM} (3)
+         */
+        static const IMS_CHAR KEY_EREG_RETRY_WITH_IP_VER_FALLBACK_POLICY_INT[];
+        enum
+        {
+            IPV_FB_NONE = 0,
+            IPV_FB_HOME = 1,
+            IPV_FB_ROAM = 2,
+            IPV_FB_HOME_ROAM = 3
+        };
+
+        /**
          * Specifies waiting max timer for completing normal IMS registration before the emergency
          * call is performed. After the timer is expired, the emergency call is handled as failure.
          *

@@ -90,6 +90,7 @@ public:
             nEmcPreferredIpType(CarrierConfig::Ims::IP_VERSION_6),
             nEmcRegRetryMaxCnt(0),
             nEmcRegRetryTimerMillis(0),
+            nERegRetryWithIpVerFallbackPolicy(CarrierConfig::ImsEmergency::IPV_FB_ROAM),
             nGeolocationPidfFormingPolicy(CarrierConfig::Ims::GEOLOCATION_POLICY_WITHOUT_POSITION),
             nImsEstablishmentTimeForLteSec(0),
             nImsEstablishmentTimeForNrSec(180),
@@ -212,6 +213,7 @@ public:
     IMS_SINT32 nEmcPreferredIpType;
     IMS_SINT32 nEmcRegRetryMaxCnt;
     IMS_SINT32 nEmcRegRetryTimerMillis;
+    IMS_SINT32 nERegRetryWithIpVerFallbackPolicy;
     IMS_SINT32 nGeolocationPidfFormingPolicy;
     IMS_SINT32 nImsEstablishmentTimeForLteSec;
     IMS_SINT32 nImsEstablishmentTimeForNrSec;

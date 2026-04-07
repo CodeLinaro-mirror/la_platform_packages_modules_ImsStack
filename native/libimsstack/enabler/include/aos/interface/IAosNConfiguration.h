@@ -1054,6 +1054,23 @@ public:
     virtual IMS_SINT32 GetEmcRegRetryTimerMillis() const = 0;
 
     /**
+     * @brief Get the emergency registration retry policy with IP version fallback.
+     *
+     *        This policy indicates the network roaming state that UE has to apply
+     *        IP version fallback scheme for emergency registration retry.
+     *
+     *        Possible values are,
+     *        CarrierConfig::ImsEmergency::IPV_FB_NONE
+     *        CarrierConfig::ImsEmergency::IPV_FB_HOME
+     *        CarrierConfig::ImsEmergency::IPV_FB_ROAM
+     *        CarrierConfig::ImsEmergency::IPV_FB_HOME_ROAM
+     *
+     * @return IMS_SINT32 Return the emergency registration retry policy
+     * @see {@code imsemergency.ereg_retry_with_ip_ver_fallback_policy_int}
+     */
+    virtual IMS_SINT32 GetERegRetryWithIpVerFallbackPolicy() const = 0;
+
+    /**
      * @brief Get the IMS Server default port as per operator
      *
      * @return IMS_SINT32 Return default P-CSCF port number

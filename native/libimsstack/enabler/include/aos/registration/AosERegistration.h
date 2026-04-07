@@ -147,6 +147,7 @@ protected:
             IN IMS_UINT32 nWaitTimeMillis) final;
     void Transaction_OnConnectionSetupPrepared() final;
     void Transaction_OnTrafficPriorityChanged() final;
+    IMS_BOOL IsReinitiationRequested() const final;
 
     void ProcessGiba();
 
@@ -169,10 +170,10 @@ protected:
     IMS_BOOL IsRefreshRequiredByCbm();
     IMS_BOOL IsFakeModeCondition();
     IMS_BOOL IsERegRequestedByOnlySms() const;
-    IMS_BOOL IsReinitiationRequested() const;
     IMS_BOOL IsRetryAllowed() const;
     IMS_BOOL IsAnonymousECallTriggerable(IN IMS_SINT32 nStatusCode) const;
     IMS_BOOL IsNetworkReady() const;
+    IMS_BOOL IsIpVersionFallbackPerformed() const;
 
     void ProcessReRegStart();
     void ProcessFakeMode();
@@ -180,16 +181,17 @@ protected:
     void ProcessRearrangePcscf();
     void ProcessReinitiateWithRegState(IN IMS_BOOL bIsRegistered);
     IMS_BOOL ProcessNormalDefaultFlowRecovery_Start(IN IMS_SINT32 nStatusCode);
+    IMS_BOOL ProcessIpVersionFallback(IN IMS_BOOL bIsRollback = IMS_FALSE);
 
-    void SetReinitiationRequested(IN IMS_BOOL bRequest);
     void SetCallbackMode(IN EmergencyCallbackModeType eType, IN IMS_BOOL bEnable);
+    void SetIpVersionFallbackPerformed(IN IMS_BOOL bFellback);
     void StartRegRetryTimer();
 
     IMS_SINT32 GetPreferredRegScheme() const;
     IMS_BOOL IsDataNetworkRoaming() const;
 
 private:
-    IMS_BOOL m_bReinitiationRequested;
+    IMS_BOOL m_bIpVersionFallbackPerformed;
 
 protected:
     ImsVector<IMS_UINT32> m_objEmergencyMode;

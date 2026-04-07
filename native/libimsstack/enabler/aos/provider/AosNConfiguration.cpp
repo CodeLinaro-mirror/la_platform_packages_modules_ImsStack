@@ -645,6 +645,11 @@ PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetEmcRegRetryTimerMillis() const
     return m_objAsset.nEmcRegRetryTimerMillis;
 }
 
+PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetERegRetryWithIpVerFallbackPolicy() const
+{
+    return m_objAsset.nERegRetryWithIpVerFallbackPolicy;
+}
+
 PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetPcscfPort() const
 {
     return m_objCarrierConfig.nSipServerPortNumber;
@@ -1807,6 +1812,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             piCc->GetInt(CarrierConfig::ImsEmergency::KEY_EREG_RETRY_MAX_CNT_INT);
     m_objAsset.nEmcRegRetryTimerMillis =
             piCc->GetInt(CarrierConfig::ImsEmergency::KEY_EREG_RETRY_TIMER_MILLIS_INT);
+    m_objAsset.nERegRetryWithIpVerFallbackPolicy = piCc->GetInt(
+            CarrierConfig::ImsEmergency::KEY_EREG_RETRY_WITH_IP_VER_FALLBACK_POLICY_INT);
     m_objAsset.nGeolocationPidfFormingPolicy =
             piCc->GetInt(CarrierConfig::Ims::KEY_GEOLOCATION_PIDF_FORMING_POLICY_INT);
     m_objAsset.nImsEstablishmentTimeForLteSec =
