@@ -14,11 +14,17 @@
  * limitations under the License.
  */
 
+#include "CarrierConfig.h"
 #include "IMtsService.h"
 #include "IMtsServiceState.h"
 #include "MtsApp.h"
 #include "MtsDef.h"
+#include "PlatformContext.h"
+#include "TestConfigService.h"
 #include <gtest/gtest.h>
+
+using ::testing::_;
+using ::testing::Return;
 
 namespace android
 {
@@ -29,11 +35,23 @@ class MtsAppTest : public ::testing::Test
 {
 public:
     MtsApp* pMtsApp;
+    TestConfigService objConfigService;
 
 protected:
-    virtual void SetUp() override { pMtsApp = new MtsApp(SLOT_ID); }
+    virtual void SetUp() override
+    {
+        PlatformContext::GetInstance()->SetService(
+                PlatformContext::SERVICE_CONFIG, &objConfigService);
 
-    virtual void TearDown() override { delete pMtsApp; }
+        pMtsApp = new MtsApp(SLOT_ID);
+    }
+
+    virtual void TearDown() override
+    {
+        PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_CONFIG, IMS_NULL);
+
+        delete pMtsApp;
+    }
 };
 
 TEST_F(MtsAppTest, Constructor)
@@ -58,6 +76,45 @@ TEST_F(MtsAppTest, StartAndStop)
                       .GetIMtsServiceState()
                       ->GetImsRegConnected(),
             IMS_FALSE);
+}
+
+TEST_F(MtsAppTest, ShouldUseEmergencyPdnForSmsReturnFalseWhenConfigIsEmpty)
+{
+    ImsVector<IMS_SINT32> objNetworkTypes;
+    objNetworkTypes.Clear();
+    ON_CALL(objConfigService.GetMockCarrierConfig(),
+            GetIntArray(CarrierConfig::ImsSms::KEY_EMERGENCY_SMS_OVER_EMERGENCY_PDN_INT_ARRAY, _))
+            .WillByDefault(Return(objNetworkTypes));
+
+    EXPECT_EQ(pMtsApp->ShouldUseEmergencyPdnForSms(), IMS_FALSE);
+}
+
+TEST_F(MtsAppTest, ShouldUseEmergencyPdnForSmsReturnTrueWhenConfigMatchedWithCurrentNetwork)
+{
+    ImsVector<IMS_SINT32> objNetworkTypes;
+    objNetworkTypes.Clear();
+    objNetworkTypes.Add(CarrierConfig::ImsSms::NETWORK_TYPE_HOME);
+    ON_CALL(objConfigService.GetMockCarrierConfig(),
+            GetIntArray(CarrierConfig::ImsSms::KEY_EMERGENCY_SMS_OVER_EMERGENCY_PDN_INT_ARRAY, _))
+            .WillByDefault(Return(objNetworkTypes));
+
+    EXPECT_EQ(pMtsApp->ShouldUseEmergencyPdnForSms(), IMS_TRUE);
+
+    objNetworkTypes.Add(CarrierConfig::ImsSms::NETWORK_TYPE_ROAMING);
+
+    EXPECT_EQ(pMtsApp->ShouldUseEmergencyPdnForSms(), IMS_TRUE);
+}
+
+TEST_F(MtsAppTest, ShouldUseEmergencyPdnForSmsReturnFalseWhenConfigDoesNotMatchedWithCurrentNetwork)
+{
+    ImsVector<IMS_SINT32> objNetworkTypes;
+    objNetworkTypes.Clear();
+    objNetworkTypes.Add(CarrierConfig::ImsSms::NETWORK_TYPE_ROAMING);
+    ON_CALL(objConfigService.GetMockCarrierConfig(),
+            GetIntArray(CarrierConfig::ImsSms::KEY_EMERGENCY_SMS_OVER_EMERGENCY_PDN_INT_ARRAY, _))
+            .WillByDefault(Return(objNetworkTypes));
+
+    EXPECT_EQ(pMtsApp->ShouldUseEmergencyPdnForSms(), IMS_FALSE);
 }
 
 }  // namespace android

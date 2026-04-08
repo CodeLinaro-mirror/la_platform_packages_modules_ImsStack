@@ -110,6 +110,7 @@ protected:
                 .WillByDefault(ReturnRef(objMockMessageController));
         ON_CALL(objMockContext, GetNetworkTracker).WillByDefault(ReturnRef(objMockNetworkTracker));
         ON_CALL(objMockContext, GetJniAppThread).WillByDefault(Return(&objMockJniAppThread));
+        ON_CALL(objMockContext, ShouldUseEmergencyPdnForSms).WillByDefault(Return(IMS_FALSE));
 
         PlatformContext::GetInstance()->SetService(
                 PlatformContext::SERVICE_CONFIG, &objConfigService);
@@ -325,10 +326,6 @@ TEST_F(MtsServiceTest, GetStateReturnsNotreadyAfterAosConnecting)
 
 TEST_F(MtsServiceTest, GetStateReturnsNotreadyAfterAosDisconnected)
 {
-    ON_CALL(objConfigService.GetMockCarrierConfig(),
-            GetBoolean(CarrierConfig::KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL, _))
-            .WillByDefault(Return(IMS_FALSE));
-    ON_CALL(objMockNetworkTracker, IsInRoamingState()).WillByDefault(Return(IMS_FALSE));
     ON_CALL(objMockMessageController, GetLastEmergencyMessageReference())
             .WillByDefault(Return(1));
 
@@ -343,14 +340,11 @@ TEST_F(MtsServiceTest, GetStateReturnsNotreadyAfterAosDisconnected)
     pNormalService->ImsAos_Disconnected(ImsAosReason::NONE, nDataFailureReason);
 }
 
-TEST_F(MtsServiceTest, AosDisconnectedOnEmergencyService)
+TEST_F(MtsServiceTest, AosDisconnectedOnEmergencyServiceWhenEmergencyPdnIsUsed)
 {
     IMS_SINT32 nDataFailureReason = 0;
 
-    ON_CALL(objConfigService.GetMockCarrierConfig(),
-            GetBoolean(CarrierConfig::KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL, _))
-            .WillByDefault(Return(IMS_TRUE));
-    ON_CALL(objMockNetworkTracker, IsInRoamingState()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objMockContext, ShouldUseEmergencyPdnForSms).WillByDefault(Return(IMS_TRUE));
     ON_CALL(objMockMessageController, GetLastEmergencyMessageReference())
             .WillByDefault(Return(1));
 
@@ -362,14 +356,10 @@ TEST_F(MtsServiceTest, AosDisconnectedOnEmergencyService)
     pEmergencyService->ImsAos_Disconnected(ImsAosReason::NONE, nDataFailureReason);
 }
 
-TEST_F(MtsServiceTest, AosDisconnectedOnEmergencyServiceWhenRoaming)
+TEST_F(MtsServiceTest, AosDisconnectedOnEmergencyServiceWhenImsPdnIsUsed)
 {
     IMS_SINT32 nDataFailureReason = 0;
 
-    ON_CALL(objConfigService.GetMockCarrierConfig(),
-            GetBoolean(CarrierConfig::KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL, _))
-            .WillByDefault(Return(IMS_TRUE));
-    ON_CALL(objMockNetworkTracker, IsInRoamingState()).WillByDefault(Return(IMS_TRUE));
     ON_CALL(objMockMessageController, GetLastEmergencyMessageReference())
             .WillByDefault(Return(1));
 
@@ -381,14 +371,10 @@ TEST_F(MtsServiceTest, AosDisconnectedOnEmergencyServiceWhenRoaming)
     pEmergencyService->ImsAos_Disconnected(ImsAosReason::NONE, nDataFailureReason);
 }
 
-TEST_F(MtsServiceTest, AosDisconnectedOnNormalServiceWhenRoaming)
+TEST_F(MtsServiceTest, AosDisconnectedOnNormalServiceWhenImsPdnIsUsed)
 {
     IMS_SINT32 nDataFailureReason = 0;
 
-    ON_CALL(objConfigService.GetMockCarrierConfig(),
-            GetBoolean(CarrierConfig::KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL, _))
-            .WillByDefault(Return(IMS_TRUE));
-    ON_CALL(objMockNetworkTracker, IsInRoamingState()).WillByDefault(Return(IMS_TRUE));
     ON_CALL(objMockMessageController, GetLastEmergencyMessageReference())
             .WillByDefault(Return(1));
 
@@ -658,6 +644,7 @@ TEST_F(MtsServiceTest, SendE911MoSmsAndGuardTimerIsActived)
     objRpData.Append((IMS_BYTE)0x02);     // message reference
     objRpData.Append((IMS_BYTE)0x0F);     // other required information elements
 
+    ON_CALL(objMockContext, ShouldUseEmergencyPdnForSms).WillByDefault(Return(IMS_TRUE));
     EXPECT_CALL(objMockMessageController, ProcessMoSms(_, _, _, _, _, _, _)).Times(2);
     EXPECT_CALL(objImsRadioService.GetMockImsRadio(), IsImsTrafficAllowed(_))
             .Times(1)
@@ -689,6 +676,7 @@ TEST_F(MtsServiceTest, SendE911MoSmsWhenAdminRegistrationMode)
     objRpData.Append((IMS_BYTE)0x02);     // message reference
     objRpData.Append((IMS_BYTE)0x0F);     // other required information elements
 
+    ON_CALL(objMockContext, ShouldUseEmergencyPdnForSms).WillByDefault(Return(IMS_TRUE));
     EXPECT_CALL(objMockMessageController, ProcessMoSms(_, _, _, _, _, _, _)).Times(0);
     EXPECT_CALL(objMockIImsAos, Control(ImsAosControl::REGISTER_START)).Times(1);
     EXPECT_CALL(
@@ -720,6 +708,7 @@ TEST_F(MtsServiceTest, ReceivedE911MtSmsWhenTrafficIsAllowed)
 {
     IPageMessage* piMessage = reinterpret_cast<IPageMessage*>(FAKE_ADDRESS);
 
+    ON_CALL(objMockContext, ShouldUseEmergencyPdnForSms).WillByDefault(Return(IMS_TRUE));
     EXPECT_CALL(objMockMessageController, ProcessMtSms(_, _)).Times(1);
     EXPECT_CALL(objImsRadioService.GetMockImsRadio(),
             StartImsTraffic(IImsRadio::TRAFFIC_TYPE_EMERGENCY_SMS, _, IImsRadio::DIRECTION_MT, _))
@@ -840,9 +829,6 @@ TEST_F(MtsServiceTest, TrafficGuardTimerExpiredAndStopImsTraffic)
 
 TEST_F(MtsServiceTest, NotifyEmergencySmsStateToAosWhenAosIsDetached)
 {
-    ON_CALL(objConfigService.GetMockCarrierConfig(),
-            GetBoolean(CarrierConfig::KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL, _))
-            .WillByDefault(Return(IMS_TRUE));
     pNormalService->ReplaceIImsAos(IMS_NULL);
 
     EXPECT_CALL(objMockIImsAosInfo, NotifyEmergencySmsState(_, _)).Times(0);
@@ -852,9 +838,6 @@ TEST_F(MtsServiceTest, NotifyEmergencySmsStateToAosWhenAosIsDetached)
 
 TEST_F(MtsServiceTest, NotifyEmergencySmsStateToAosWhenAosInfoIsNull)
 {
-    ON_CALL(objConfigService.GetMockCarrierConfig(),
-            GetBoolean(CarrierConfig::KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL, _))
-            .WillByDefault(Return(IMS_TRUE));
     ON_CALL(objMockIImsAos, GetAosInfo()).WillByDefault(Return(IMS_NULL));
 
     EXPECT_CALL(objMockIImsAosInfo, NotifyEmergencySmsState(_, _)).Times(0);
@@ -864,11 +847,6 @@ TEST_F(MtsServiceTest, NotifyEmergencySmsStateToAosWhenAosInfoIsNull)
 
 TEST_F(MtsServiceTest, NotifyEmergencySmsStateToAosWithImsPdn)
 {
-    ON_CALL(objConfigService.GetMockCarrierConfig(),
-            GetBoolean(CarrierConfig::KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL, _))
-            .WillByDefault(Return(IMS_FALSE));
-    ON_CALL(objMockNetworkTracker, IsInRoamingState()).WillByDefault(Return(IMS_FALSE));
-
     EXPECT_CALL(objMockIImsAosInfo, NotifyEmergencySmsState(IMS_TRUE, EmergencyServicePdn::IMS))
             .Times(1);
 
@@ -877,29 +855,13 @@ TEST_F(MtsServiceTest, NotifyEmergencySmsStateToAosWithImsPdn)
 
 TEST_F(MtsServiceTest, NotifyEmergencySmsStateToAosWithEmergencyPdn)
 {
-    ON_CALL(objConfigService.GetMockCarrierConfig(),
-            GetBoolean(CarrierConfig::KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL, _))
-            .WillByDefault(Return(IMS_TRUE));
-    ON_CALL(objMockNetworkTracker, IsInRoamingState()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objMockContext, ShouldUseEmergencyPdnForSms).WillByDefault(Return(IMS_TRUE));
 
     EXPECT_CALL(
             objMockIImsAosInfo, NotifyEmergencySmsState(IMS_FALSE, EmergencyServicePdn::EMERGENCY))
             .Times(1);
 
     pEmergencyService->NotifyEmergencySmsStateToAos(IMS_FALSE);
-}
-
-TEST_F(MtsServiceTest, NotifyEmergencySmsStateToAosWithImsPdnWhenRoaming)
-{
-    ON_CALL(objConfigService.GetMockCarrierConfig(),
-            GetBoolean(CarrierConfig::KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL, _))
-            .WillByDefault(Return(IMS_TRUE));
-    ON_CALL(objMockNetworkTracker, IsInRoamingState()).WillByDefault(Return(IMS_TRUE));
-
-    EXPECT_CALL(objMockIImsAosInfo, NotifyEmergencySmsState(IMS_TRUE, EmergencyServicePdn::IMS))
-            .Times(1);
-
-    pEmergencyService->NotifyEmergencySmsStateToAos(IMS_TRUE);
 }
 
 }  // namespace android
