@@ -22,6 +22,7 @@
 #include "call/IMtcCall.h"
 
 class IMtcCallStateListener;
+enum class ServiceType;
 
 /**
  * @brief Interface for proxying call state changes to registered listeners.
@@ -56,10 +57,14 @@ public:
      * @param eState The new state of the call.
      * @param eCallType The type of the call (e.g. Voice, Video).
      * @param bEmergency IMS_TRUE if the call is an emergency call, IMS_FALSE otherwise.
+     * @param eServiceType Indicates the registration type used for the call.
+     *                      ServiceType::NORMAL for normal registration,
+     *                      ServiceType::EMERGENCY for emergency registration.
      * @param nReason The reason code for the state change (default is CODE_NONE).
      */
     virtual void UpdateCallState(IN CallKey nCallkey, IN IMtcCall::State eState,
-            IN CallType eCallType, IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason = CODE_NONE) = 0;
+            IN CallType eCallType, IN IMS_BOOL bEmergency, IN ServiceType eServiceType,
+            IN IMS_SINT32 nReason = CODE_NONE) = 0;
 
     /**
      * @brief Notifies listeners that the SIP session associated with a call has been released.
@@ -71,9 +76,12 @@ public:
      * @param nCallkey The unique identifier of the call.
      * @param bEmergency IMS_TRUE if the call was an emergency call, IMS_FALSE otherwise.
      * @param bEstablished IMS_TRUE if the call had a confirmed dialog, IMS_FALSE otherwise.
+     * @param eServiceType Indicates the registration type used for the call.
+     *                      ServiceType::NORMAL for normal registration,
+     *                      ServiceType::EMERGENCY for emergency registration.
      */
-    virtual void NotifyCallSessionReleased(
-            IN CallKey nCallkey, IN IMS_BOOL bEmergency, IN IMS_BOOL bEstablished) = 0;
+    virtual void NotifyCallSessionReleased(IN CallKey nCallkey, IN IMS_BOOL bEmergency,
+            IN IMS_BOOL bEstablished, IN ServiceType eServiceType) = 0;
 };
 
 #endif

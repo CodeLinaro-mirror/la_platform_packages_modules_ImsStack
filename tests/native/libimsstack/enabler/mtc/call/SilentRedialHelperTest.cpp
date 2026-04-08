@@ -16,6 +16,7 @@
 
 #include "CallReasonInfo.h"
 #include "CarrierConfig.h"
+#include "IMtcService.h"
 #include "ImsAosParameter.h"
 #include "MockIMtcCallController.h"
 #include "MockIMessage.h"
@@ -319,8 +320,8 @@ TEST_F(SilentRedialHelperTest, CallStateChangedToTerminatingInvokesReleaseRedial
 
     EXPECT_CALL(objController, ReleaseRedialHelper);
 
-    pRedialHelper->OnCallStateChanged(
-            ANY_CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP, IMS_FALSE, 0);
+    pRedialHelper->OnCallStateChanged(ANY_CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP,
+            IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(SilentRedialHelperTest, CallStateChangedToEstablishedInvokesReleaseRedialHelper)
@@ -330,8 +331,8 @@ TEST_F(SilentRedialHelperTest, CallStateChangedToEstablishedInvokesReleaseRedial
 
     EXPECT_CALL(objController, ReleaseRedialHelper);
 
-    pRedialHelper->OnCallStateChanged(
-            ANY_CALL_KEY, IMtcCall::State::TERMINATING, CallType::VOIP, IMS_FALSE, 0);
+    pRedialHelper->OnCallStateChanged(ANY_CALL_KEY, IMtcCall::State::TERMINATING, CallType::VOIP,
+            IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(SilentRedialHelperTest, OnTotalCallStateChangedDoesNothing)

@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+#include "IMtcService.h"
+#include "MockIMtcService.h"
 #include "call/IMtcCall.h"
 #include "call/MockIMtcCallContext.h"
 #include "call/state/CallStateFactory.h"
@@ -27,6 +29,7 @@ class CallStateFactoryTest : public ::testing::Test
 {
 public:
     MockIMtcCallContext objMockCallContext;
+    MockIMtcService objMockService;
     MockICallStateProxy objCallStateProxy;
     CallStateFactory* pStateFactory;
     CallInfo objCallInfo;
@@ -36,6 +39,7 @@ protected:
     {
         ON_CALL(objMockCallContext, GetCallStateProxy).WillByDefault(ReturnRef(objCallStateProxy));
         ON_CALL(objMockCallContext, GetCallInfo).WillByDefault(ReturnRef(objCallInfo));
+        ON_CALL(objMockCallContext, GetService).WillByDefault(ReturnRef(objMockService));
         pStateFactory = new CallStateFactory();
     }
 

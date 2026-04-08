@@ -22,6 +22,8 @@
 #include "call/IMtcCall.h"
 #include <gmock/gmock.h>
 
+enum class ServiceType;
+
 class MockIMtcCallStateListener : public IMtcCallStateListener
 {
 public:
@@ -29,10 +31,11 @@ public:
 
     MOCK_METHOD(void, OnCallStateChanged,
             (IN CallKey, IN IMtcCallStateListener::State, IN IMtcCallStateListener::Type,
-                    IN IMS_BOOL, IN IMS_SINT32),
+                    IN IMS_BOOL, IN IMS_SINT32, IN ServiceType),
             (override));
     MOCK_METHOD(void, OnTotalCallStateChanged, (IN IMtcCallStateListener::State), (override));
-    MOCK_METHOD(void, OnCallSessionReleased, (IN CallKey, IN IMS_BOOL, IN IMS_BOOL));
+    MOCK_METHOD(
+            void, OnCallSessionReleased, (IN CallKey, IN IMS_BOOL, IN IMS_BOOL, IN ServiceType));
     MOCK_METHOD(IMS_BOOL, IsSynchronousCallRequired, (), (override));
 };
 

@@ -19,6 +19,7 @@
 #include "IMessage.h"
 #include "IMtcCallController.h"
 #include "IMtcContext.h"
+#include "IMtcService.h"
 #include "INetworkWatcher.h"
 #include "ISession.h"
 #include "ImsAosParameter.h"
@@ -148,7 +149,7 @@ PUBLIC VIRTUAL void EmergencyServiceController::OnAosStateChanged(
 
 PUBLIC VIRTUAL void EmergencyServiceController::OnCallStateChanged(IN CallKey nCallKey,
         IN IMtcCall::State eState, IN Type /* eType */, IN IMS_BOOL bEmergency,
-        IN IMS_SINT32 /* nReason */)
+        IN IMS_SINT32 /* nReason */, IN ServiceType /* eServiceType */)
 {
     if (!bEmergency || !IsCurrentEmergencyCall(nCallKey) ||
             m_eState != IEmergencyServiceController::State::OPENED)
@@ -202,8 +203,8 @@ PUBLIC VIRTUAL void EmergencyServiceController::OnRatChanged(IN
     }
 }
 
-PUBLIC VIRTUAL void EmergencyServiceController::OnCallSessionReleased(
-        IN CallKey nCallKey, IN IMS_BOOL bEmergency, IN IMS_BOOL bEstablished)
+PUBLIC VIRTUAL void EmergencyServiceController::OnCallSessionReleased(IN CallKey nCallKey,
+        IN IMS_BOOL bEmergency, IN IMS_BOOL bEstablished, IN ServiceType /* eServiceType */)
 {
     if (!bEmergency || !IsCurrentEmergencyCall(nCallKey) ||
             m_eState != IEmergencyServiceController::State::OPENED)

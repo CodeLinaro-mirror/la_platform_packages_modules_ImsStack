@@ -82,7 +82,7 @@ PUBLIC VIRTUAL ConferenceController::~ConferenceController()
 }
 
 PUBLIC VIRTUAL void ConferenceController::OnCallStateChanged(
-        IN CallKey nCallKey, IN State eState, IN Type, IN IMS_BOOL, IN IMS_SINT32)
+        IN CallKey nCallKey, IN State eState, IN Type, IN IMS_BOOL, IN IMS_SINT32, IN ServiceType)
 {
     switch (eState)
     {

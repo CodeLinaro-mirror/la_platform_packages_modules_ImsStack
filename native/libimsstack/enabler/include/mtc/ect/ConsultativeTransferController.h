@@ -25,6 +25,7 @@
 class EctFactory;
 class IEctControllerListener;
 class IMtcContext;
+enum class ServiceType;
 
 /**
  * @brief This class is responsible for handling the consultative call transfer.
@@ -55,7 +56,7 @@ public:
 
     /** See {@link IMtcCallStateListener#OnCallStateChanged}. */
     void OnCallStateChanged(IN CallKey nCallKey, IN State eState, IN Type eType,
-            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason) override;
+            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason, IN ServiceType eServiceType) override;
 
 protected:
     /**

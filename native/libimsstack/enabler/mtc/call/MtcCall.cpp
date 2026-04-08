@@ -19,6 +19,7 @@
 #include "MediaManager.h"
 #include "IImsAosMonitor.h"
 #include "IMessage.h"
+#include "IMtcService.h"
 #include "INetworkWatcher.h"
 #include "IReference.h"
 #include "ISession.h"
@@ -1178,7 +1179,8 @@ PUBLIC VIRTUAL void MtcCall::OnStateTransition(IN CallStateName eState)
     {
         m_bEstablished = IMS_TRUE;
     }
-    GetCallStateProxy().UpdateCallState(m_nKey, eState, GetCallType(), m_objCallInfo.IsEmergency());
+    GetCallStateProxy().UpdateCallState(m_nKey, eState, GetCallType(), m_objCallInfo.IsEmergency(),
+            GetService().GetServiceType());
 }
 
 PUBLIC VIRTUAL void MtcCall::OnReceivingMediaDataStarted(

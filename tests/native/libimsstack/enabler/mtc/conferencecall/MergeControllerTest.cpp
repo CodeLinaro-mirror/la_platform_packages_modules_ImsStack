@@ -15,6 +15,7 @@
  */
 
 #include "CarrierConfig.h"
+#include "IMtcService.h"
 #include "MockICoreService.h"
 #include "MockIMtcContext.h"
 #include "MockIMtcService.h"
@@ -464,8 +465,9 @@ TEST_F(MergeControllerTest, OnIndividualCallTerminatedStartsSipFragWaitTimer)
     const CallType eAnyType = CallType::VOIP;
     const IMS_BOOL bAnyEmergency = IMS_FALSE;
     const IMS_UINT32 nAnyReason = 0;
-    pController->OnCallStateChanged(
-            nNonConfCallKey, IMtcCall::State::TERMINATING, eAnyType, bAnyEmergency, nAnyReason);
+    const ServiceType eAnyServiceType = ServiceType::NORMAL;
+    pController->OnCallStateChanged(nNonConfCallKey, IMtcCall::State::TERMINATING, eAnyType,
+            bAnyEmergency, nAnyReason, eAnyServiceType);
 }
 
 TEST_F(MergeControllerTest, OnIndividualCallTerminatedUpdatesUserStateIfCopyControlMode)
@@ -507,10 +509,11 @@ TEST_F(MergeControllerTest, OnIndividualCallTerminatedUpdatesUserStateIfCopyCont
     const CallType eAnyType = CallType::VOIP;
     const IMS_BOOL bAnyEmergency = IMS_FALSE;
     const IMS_UINT32 nAnyReason = 0;
+    const ServiceType eAnyServiceType = ServiceType::NORMAL;
 
     // To skip Call 1 for increasing the coverage, use n1to1Key2 only.
-    pController->OnCallStateChanged(
-            n1to1Key2, IMtcCall::State::TERMINATING, eAnyType, bAnyEmergency, nAnyReason);
+    pController->OnCallStateChanged(n1to1Key2, IMtcCall::State::TERMINATING, eAnyType,
+            bAnyEmergency, nAnyReason, eAnyServiceType);
 
     EXPECT_EQ(objUser1.eStatus, STATUS_IDLE);
     EXPECT_EQ(objUser2.eStatus, STATUS_DISCONNECTED);
@@ -533,8 +536,9 @@ TEST_F(MergeControllerTest, StartFailedNotifiesFailureAndClearsQueueIfInCreating
     const CallType eAnyType = CallType::VOIP;
     const IMS_BOOL bAnyEmergency = IMS_FALSE;
     const IMS_UINT32 nAnyReason = 0;
-    pController->OnCallStateChanged(
-            CONFERENCE_CALL_KEY, IMtcCall::State::TERMINATING, eAnyType, bAnyEmergency, nAnyReason);
+    const ServiceType eAnyServiceType = ServiceType::NORMAL;
+    pController->OnCallStateChanged(CONFERENCE_CALL_KEY, IMtcCall::State::TERMINATING, eAnyType,
+            bAnyEmergency, nAnyReason, eAnyServiceType);
 }
 
 TEST_F(MergeControllerTest,

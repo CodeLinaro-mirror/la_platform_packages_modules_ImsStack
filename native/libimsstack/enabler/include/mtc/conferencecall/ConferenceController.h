@@ -42,6 +42,7 @@ class CallConnectionIdManager;
 class ConferenceFactory;
 class ConferenceSubscription;
 class MtcConfigurationProxy;
+enum class ServiceType;
 struct CallInfo;
 struct CallStartOperationParams;
 struct ConfUser;
@@ -65,7 +66,7 @@ public:
 public:
     // IMtcCallStateListener interface implementation
     void OnCallStateChanged(IN CallKey nCallKey, IN State eState, IN Type eType,
-            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason) override;
+            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason, IN ServiceType eServiceType) override;
     inline void OnTotalCallStateChanged(IN State) override {}
     inline IMS_BOOL IsSynchronousCallRequired() override { return IMS_TRUE; }
 

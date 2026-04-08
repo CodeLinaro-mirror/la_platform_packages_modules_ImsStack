@@ -15,6 +15,7 @@
  */
 
 #include "IMtcContext.h"
+#include "IMtcService.h"
 #include "ImsList.h"
 #include "ImsTypeDef.h"
 #include "ServiceTrace.h"
@@ -42,7 +43,8 @@ CallConnectionIdManager::~CallConnectionIdManager()
 }
 
 PUBLIC VIRTUAL void CallConnectionIdManager::OnCallStateChanged(IN CallKey nCallKey,
-        IN State eState, IN Type /*eType*/, IN IMS_BOOL /*bEmergency*/, IN IMS_SINT32 /*nReason*/)
+        IN State eState, IN Type /*eType*/, IN IMS_BOOL /*bEmergency*/, IN IMS_SINT32 /*nReason*/,
+        IN ServiceType /*eServiceType*/)
 {
     if (eState == State::IDLE)
     {

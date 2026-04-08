@@ -15,6 +15,7 @@
  */
 
 #include "IMtcCallStateListener.h"
+#include "IMtcService.h"
 #include "ImsActivity.h"
 #include "ImsMap.h"
 #include "ImsMessage.h"
@@ -92,13 +93,14 @@ void CallStateProxy::RemoveListener(IN IMtcCallStateListener* pListener)
 
 PUBLIC
 void CallStateProxy::UpdateCallState(IN CallKey nCallkey, IN IMtcCall::State eState,
-        IN CallType eCallType, IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason /* = CODE_NONE */)
+        IN CallType eCallType, IN IMS_BOOL bEmergency, IN ServiceType eServiceType,
+        IN IMS_SINT32 nReason /* = CODE_NONE */)
 {
     IMS_BOOL bTotalCallStateUpdated = UpdateTotalCallState();
 
-    CallStateDetails* pDetails =
-            new CallStateDetails(nCallkey, static_cast<IMtcCallStateListener::State>(eState),
-                    static_cast<IMtcCallStateListener::Type>(eCallType), bEmergency, nReason);
+    CallStateDetails* pDetails = new CallStateDetails(nCallkey,
+            static_cast<IMtcCallStateListener::State>(eState),
+            static_cast<IMtcCallStateListener::Type>(eCallType), bEmergency, nReason, eServiceType);
 
     if (m_objSynchronousListeners.GetSize() > 0)
     {
@@ -116,11 +118,13 @@ void CallStateProxy::UpdateCallState(IN CallKey nCallkey, IN IMtcCall::State eSt
 }
 
 PUBLIC
-void CallStateProxy::NotifyCallSessionReleased(
-        IN CallKey nCallKey, IN IMS_BOOL bEmergency, IN IMS_BOOL bEstablished)
+void CallStateProxy::NotifyCallSessionReleased(IN CallKey nCallKey, IN IMS_BOOL bEmergency,
+        IN IMS_BOOL bEstablished, IN ServiceType eServiceType)
 {
-    NotifyCallSessionReleased(m_objSynchronousListeners, nCallKey, bEmergency, bEstablished);
-    NotifyCallSessionReleased(m_objAsynchronousListeners, nCallKey, bEmergency, bEstablished);
+    NotifyCallSessionReleased(
+            m_objSynchronousListeners, nCallKey, bEmergency, bEstablished, eServiceType);
+    NotifyCallSessionReleased(
+            m_objAsynchronousListeners, nCallKey, bEmergency, bEstablished, eServiceType);
 }
 
 PUBLIC VIRTUAL IMS_BOOL CallStateProxy::DispatchMessage(IN ImsMessage& objMsg)
@@ -220,7 +224,7 @@ void CallStateProxy::NotifyCallState(
     for (IMS_UINT32 i = 0; i < objListeners.GetSize(); i++)
     {
         objListeners.GetAt(i)->OnCallStateChanged(pDetails->nCallKey, pDetails->eState,
-                pDetails->eType, pDetails->bEmergency, pDetails->nReason);
+                pDetails->eType, pDetails->bEmergency, pDetails->nReason, pDetails->eServiceType);
     }
 }
 
@@ -236,10 +240,12 @@ void CallStateProxy::NotifyTotalCallState(IN ImsList<IMtcCallStateListener*> obj
 
 PRIVATE
 void CallStateProxy::NotifyCallSessionReleased(IN ImsList<IMtcCallStateListener*> objListeners,
-        IN CallKey nCallKey, IN IMS_BOOL bEmergency, IN IMS_BOOL bEstablished) const
+        IN CallKey nCallKey, IN IMS_BOOL bEmergency, IN IMS_BOOL bEstablished,
+        IN ServiceType eServiceType) const
 {
     for (IMS_UINT32 i = 0; i < objListeners.GetSize(); i++)
     {
-        objListeners.GetAt(i)->OnCallSessionReleased(nCallKey, bEmergency, bEstablished);
+        objListeners.GetAt(i)->OnCallSessionReleased(
+                nCallKey, bEmergency, bEstablished, eServiceType);
     }
 }

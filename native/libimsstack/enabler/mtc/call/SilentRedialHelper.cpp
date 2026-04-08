@@ -19,6 +19,7 @@
 #include "IMessage.h"
 #include "ISession.h"
 #include "IMtcCallController.h"
+#include "IMtcService.h"
 #include "ImsAosParameter.h"
 #include "ImsTypeDef.h"
 #include "ServiceTimer.h"
@@ -106,7 +107,8 @@ PUBLIC VIRTUAL CallReasonInfo SilentRedialHelper::Redial(IN IMS_SINT32 nInterval
 }
 
 PUBLIC VIRTUAL void SilentRedialHelper::OnCallStateChanged(IN CallKey nCallKey, IN State eState,
-        IN Type /*eType*/, IN IMS_BOOL /*bEmergency*/, IN IMS_SINT32 /*nReason*/)
+        IN Type /*eType*/, IN IMS_BOOL /*bEmergency*/, IN IMS_SINT32 /*nReason*/,
+        IN ServiceType /*eServiceType*/)
 {
     if (nCallKey != m_nCallKey)
     {

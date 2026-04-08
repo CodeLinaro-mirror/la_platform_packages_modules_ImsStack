@@ -59,10 +59,10 @@ public:
     }
 
     void OnCallStateChanged(IN CallKey nCallKey, IN IMtcCall::State eState, IN Type eType,
-            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason) override;
+            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason, IN ServiceType eServiceType) override;
     inline void OnTotalCallStateChanged(IN IMtcCall::State) override {}
-    void OnCallSessionReleased(
-            IN CallKey nCallKey, IN IMS_BOOL bEmergency, IN IMS_BOOL bEstablished) override;
+    void OnCallSessionReleased(IN CallKey nCallKey, IN IMS_BOOL bEmergency,
+            IN IMS_BOOL bEstablished, IN ServiceType eServiceType) override;
     void OnPassiveTimerExpired(IN IPassiveTimerHolder::Type eType) override;
     void OnRatChanged(IN ServiceType eServiceType, IN IMS_SINT32 eOldRatType,
             IN IMS_SINT32 eRatType) override;

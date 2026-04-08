@@ -15,6 +15,7 @@
  */
 
 #include "CarrierConfig.h"
+#include "IMtcService.h"
 #include "ImsList.h"
 #include "MockICoreService.h"
 #include "MockIMtcContext.h"
@@ -603,7 +604,7 @@ TEST_F(ExpandControllerTest, OnCallStateChangedForNonConfCallDoesNothing)
 
     const IMtcCall::State eAnyState = IMtcCall::State::ESTABLISHED;
     pExpandController->OnCallStateChanged(
-            INDIVIDUAL_CALL_KEY, eAnyState, CallType::VOIP, IMS_FALSE, 0);
+            INDIVIDUAL_CALL_KEY, eAnyState, CallType::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(ExpandControllerTest, OnCallStateChangedDoesNothingIfConfigIsSingleRefer)
@@ -618,7 +619,7 @@ TEST_F(ExpandControllerTest, OnCallStateChangedDoesNothingIfConfigIsSingleRefer)
 
     const IMtcCall::State eAnyState = IMtcCall::State::ESTABLISHED;
     pExpandController->OnCallStateChanged(
-            CONFERENCE_CALL_KEY, eAnyState, CallType::VOIP, IMS_FALSE, 0);
+            CONFERENCE_CALL_KEY, eAnyState, CallType::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(ExpandControllerTest, OnCallStateChangedDoesNothingIfStateIsNotExpanding)
@@ -631,7 +632,7 @@ TEST_F(ExpandControllerTest, OnCallStateChangedDoesNothingIfStateIsNotExpanding)
 
     const IMtcCall::State eAnyState = IMtcCall::State::ESTABLISHED;
     pExpandController->OnCallStateChanged(
-            CONFERENCE_CALL_KEY, eAnyState, CallType::VOIP, IMS_FALSE, 0);
+            CONFERENCE_CALL_KEY, eAnyState, CallType::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(ExpandControllerTest, OnCallStateChangedAddsUserToParticipantAndCompletesInviteOperation)
@@ -657,7 +658,7 @@ TEST_F(ExpandControllerTest, OnCallStateChangedAddsUserToParticipantAndCompletes
 
     const IMtcCall::State eAnyState = IMtcCall::State::ESTABLISHED;
     pExpandController->OnCallStateChanged(
-            CONFERENCE_CALL_KEY, eAnyState, CallType::VOIP, IMS_FALSE, 0);
+            CONFERENCE_CALL_KEY, eAnyState, CallType::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(pExpandController->GetState(), ConferenceController::STATE_IDLE);
 }

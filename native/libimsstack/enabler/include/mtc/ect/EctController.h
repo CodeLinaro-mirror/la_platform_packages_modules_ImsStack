@@ -29,6 +29,7 @@ class IMtcContext;
 class IEctControllerListener;
 class EctFactory;
 class EctReference;
+enum class ServiceType;
 
 /**
  * @brief Base class for Explicit Call Transfer (ECT) controllers.
@@ -76,7 +77,8 @@ public:
     /** See {@link IMtcCallStateListener#OnCallStateChanged}. */
     void OnCallStateChanged(IN [[maybe_unused]] CallKey nCallKey, IN [[maybe_unused]] State eState,
             IN [[maybe_unused]] Type eType, IN [[maybe_unused]] IMS_BOOL bEmergency,
-            IN [[maybe_unused]] IMS_SINT32 nReason) override {};
+            IN [[maybe_unused]] IMS_SINT32 nReason,
+            IN [[maybe_unused]] ServiceType eServiceType) override {};
 
     /** See {@link IMtcCallStateListener#OnTotalCallStateChanged}. */
     inline void OnTotalCallStateChanged(IN [[maybe_unused]] State) override{};

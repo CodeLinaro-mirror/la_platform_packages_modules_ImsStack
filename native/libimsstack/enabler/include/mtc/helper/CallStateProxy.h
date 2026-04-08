@@ -25,18 +25,20 @@
 #include "helper/ICallStateProxy.h"
 
 class IMtcCallManager;
+enum class ServiceType;
 
 struct CallStateDetails
 {
 public:
     inline CallStateDetails(IN CallKey _nCallKey, IN IMtcCallStateListener::State _eState,
-            IN IMtcCallStateListener::Type _eType, IN IMS_BOOL _bEmergency,
-            IN IMS_SINT32 _nReason) :
+            IN IMtcCallStateListener::Type _eType, IN IMS_BOOL _bEmergency, IN IMS_SINT32 _nReason,
+            IN ServiceType _eServiceType) :
             nCallKey(_nCallKey),
             eState(_eState),
             eType(_eType),  // for Aos, java.
             bEmergency(_bEmergency),
-            nReason(_nReason)  // for CallInfoService.java
+            nReason(_nReason),  // for CallInfoService.java
+            eServiceType(_eServiceType)
     {
     }
     inline virtual ~CallStateDetails() {}
@@ -51,6 +53,7 @@ public:
     IMtcCallStateListener::Type eType;
     IMS_BOOL bEmergency;
     IMS_SINT32 nReason;  // enum class????
+    ServiceType eServiceType;
 };
 
 class CallStateProxy final : public ImsActivity, public ICallStateProxy
@@ -69,9 +72,10 @@ public:
     void RemoveListener(IN IMtcCallStateListener* pListener) override;
 
     void UpdateCallState(IN CallKey nCallkey, IN IMtcCall::State eState, IN CallType eCallType,
-            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason = CODE_NONE) override;
-    void NotifyCallSessionReleased(
-            IN CallKey nCallkey, IN IMS_BOOL bEmergency, IN IMS_BOOL bEstablished) override;
+            IN IMS_BOOL bEmergency, IN ServiceType eServiceType,
+            IN IMS_SINT32 nReason = CODE_NONE) override;
+    void NotifyCallSessionReleased(IN CallKey nCallkey, IN IMS_BOOL bEmergency,
+            IN IMS_BOOL bEstablished, IN ServiceType eServiceType) override;
 
     IMS_BOOL DispatchMessage(IN IMSMSG& objMsg) override;
 
@@ -85,7 +89,8 @@ private:
             IN ImsList<IMtcCallStateListener*> objListeners, IN CallStateDetails* pDetails);
     void NotifyTotalCallState(IN ImsList<IMtcCallStateListener*> objListeners) const;
     void NotifyCallSessionReleased(IN ImsList<IMtcCallStateListener*> objListeners,
-            IN CallKey nCallkey, IN IMS_BOOL bEmergency, IN IMS_BOOL bEstablished) const;
+            IN CallKey nCallkey, IN IMS_BOOL bEmergency, IN IMS_BOOL bEstablished,
+            IN ServiceType eServiceType) const;
 
 private:
     ImsList<IMtcCallStateListener*> m_objSynchronousListeners;

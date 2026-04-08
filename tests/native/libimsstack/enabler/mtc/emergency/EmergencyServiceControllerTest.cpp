@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include "IMtcService.h"
 #include "ImsAosParameter.h"
 #include "ImsAosReason.h"
 #include "ImsTypeDef.h"
@@ -206,17 +207,17 @@ TEST_F(EmergencyServiceControllerTest, CallStateChangeDoesNothingInitially)
     // clang-format on
     for (IMtcCall::State eCallState : objCallStates)
     {
-        pController->OnCallStateChanged(
-                1, eCallState, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
+        pController->OnCallStateChanged(1, eCallState, IMtcCallStateListener::Type::VOIP, IMS_TRUE,
+                0, ServiceType::EMERGENCY);
     }
 }
 
 TEST_F(EmergencyServiceControllerTest, OnCallSessionReleasedDoesNothingInitially)
 {
     EXPECT_CALL(objAosConnector, Control(_)).Times(0);
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
-    pController->OnCallSessionReleased(1, IMS_TRUE, IMS_FALSE);
+    pController->OnCallStateChanged(1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pController->OnCallSessionReleased(1, IMS_TRUE, IMS_FALSE, ServiceType::EMERGENCY);
 }
 
 TEST_F(EmergencyServiceControllerTest, StartAndStartNotifiesOpening)
@@ -602,11 +603,11 @@ TEST_F(EmergencyServiceControllerTest, OpenedAndCallNormallyEndsDoesNothing)
 
     EXPECT_CALL(objAosConnector, Control(_)).Times(0);
 
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::OUTGOING, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
-    pController->OnCallSessionReleased(1, IMS_TRUE, IMS_TRUE);
+    pController->OnCallStateChanged(1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pController->OnCallStateChanged(1, IMtcCall::State::OUTGOING, IMtcCallStateListener::Type::VOIP,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pController->OnCallSessionReleased(1, IMS_TRUE, IMS_TRUE, ServiceType::EMERGENCY);
 
     EXPECT_EQ(pController->GetState(), IEmergencyServiceController::State::OPENED);
 }
@@ -622,11 +623,11 @@ TEST_F(EmergencyServiceControllerTest, OpenedAndCallSetupFailDoesNothingByConfig
             GetBoolean(ConfigEmergency::KEY_RELEASE_EMERGENCY_PDN_ON_FAILURE_AFTER_100_BOOL))
             .WillByDefault(Return(IMS_FALSE));
 
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::OUTGOING, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
-    pController->OnCallSessionReleased(1, IMS_TRUE, IMS_FALSE);
+    pController->OnCallStateChanged(1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pController->OnCallStateChanged(1, IMtcCall::State::OUTGOING, IMtcCallStateListener::Type::VOIP,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pController->OnCallSessionReleased(1, IMS_TRUE, IMS_FALSE, ServiceType::EMERGENCY);
 
     EXPECT_EQ(pController->GetState(), IEmergencyServiceController::State::OPENED);
 }
@@ -643,11 +644,11 @@ TEST_F(EmergencyServiceControllerTest, OpenedAndCallSetupFailWithout100DoesNothi
             .WillByDefault(Return(IMS_TRUE));
     ON_CALL(objMessageUtils, IsResponseExist(_, _)).WillByDefault(Return(IMS_FALSE));
 
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::OUTGOING, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
-    pController->OnCallSessionReleased(1, IMS_TRUE, IMS_FALSE);
+    pController->OnCallStateChanged(1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pController->OnCallStateChanged(1, IMtcCall::State::OUTGOING, IMtcCallStateListener::Type::VOIP,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pController->OnCallSessionReleased(1, IMS_TRUE, IMS_FALSE, ServiceType::EMERGENCY);
 
     EXPECT_EQ(pController->GetState(), IEmergencyServiceController::State::OPENED);
 }
@@ -664,11 +665,11 @@ TEST_F(EmergencyServiceControllerTest, OpenedAndCallSetupFailRegisterStop)
             .WillByDefault(Return(IMS_TRUE));
     ON_CALL(objMessageUtils, IsResponseExist(_, _)).WillByDefault(Return(IMS_TRUE));
 
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::OUTGOING, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
-    pController->OnCallSessionReleased(1, IMS_TRUE, IMS_FALSE);
+    pController->OnCallStateChanged(1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pController->OnCallStateChanged(1, IMtcCall::State::OUTGOING, IMtcCallStateListener::Type::VOIP,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pController->OnCallSessionReleased(1, IMS_TRUE, IMS_FALSE, ServiceType::EMERGENCY);
 }
 
 TEST_F(EmergencyServiceControllerTest, OpenedAndCallSetupFailWithNullSessionDoesNothing)
@@ -696,10 +697,10 @@ TEST_F(EmergencyServiceControllerTest, OpenedAndCallSetupFailWithNullSessionDoes
     EXPECT_CALL(objAosConnector, Control(ImsAosControl::REGISTER_STOP)).Times(0);
 
     // WHEN an emergency call is initiated
-    pController->OnCallStateChanged(
-            kCallKey, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
+    pController->OnCallStateChanged(kCallKey, IMtcCall::State::IDLE,
+            IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0, ServiceType::EMERGENCY);
     // AND the call session is released, indicating an early failure
-    pController->OnCallSessionReleased(kCallKey, IMS_TRUE, IMS_FALSE);
+    pController->OnCallSessionReleased(kCallKey, IMS_TRUE, IMS_FALSE, ServiceType::EMERGENCY);
 
     // THEN the controller state remains OPENED
     EXPECT_EQ(pController->GetState(), IEmergencyServiceController::State::OPENED);
@@ -755,13 +756,13 @@ TEST_F(EmergencyServiceControllerTest, CallStateChangedToTerminatingStopsRegTo18
     pController->Start();
     pController->OnAosStateChanged(
             objEmergencyService, MtcAosState::CONNECTED, ImsAosReason::NONE, 0);
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
+    pController->OnCallStateChanged(1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
 
     EXPECT_CALL(objPassiveTimer, RemoveTimer(IPassiveTimerHolder::Type::REGISTRATION_TO_18X));
 
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::TERMINATING, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
+    pController->OnCallStateChanged(1, IMtcCall::State::TERMINATING,
+            IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0, ServiceType::EMERGENCY);
 }
 
 TEST_F(EmergencyServiceControllerTest, CloseStopsRegTo18xTimer)
@@ -829,8 +830,8 @@ TEST_F(EmergencyServiceControllerTest, RegTo18xTimerExpiresAfterCallSetupTermina
             objEmergencyService, MtcAosState::CONNECTED, ImsAosReason::NONE, 0);
 
     const IMS_SINT32 nCallKey = 1;
-    pController->OnCallStateChanged(
-            nCallKey, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
+    pController->OnCallStateChanged(nCallKey, IMtcCall::State::IDLE,
+            IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0, ServiceType::EMERGENCY);
 
     EXPECT_CALL(objCallController,
             Terminate(nCallKey,
@@ -853,10 +854,10 @@ TEST_F(EmergencyServiceControllerTest,
     pController->Start();
     pController->OnAosStateChanged(
             objEmergencyService, MtcAosState::CONNECTED, ImsAosReason::NONE, 0);
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::TERMINATING, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
+    pController->OnCallStateChanged(1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pController->OnCallStateChanged(1, IMtcCall::State::TERMINATING,
+            IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0, ServiceType::EMERGENCY);
 
     EXPECT_CALL(objPassiveTimer,
             AddTimer(IPassiveTimerHolder::Type::REGISTRATION_TO_18X, nTimer, IMS_FALSE, IMS_FALSE));
@@ -864,8 +865,8 @@ TEST_F(EmergencyServiceControllerTest,
             AddListener(IPassiveTimerHolder::Type::REGISTRATION_TO_18X, pController))
             .Times(1);
 
-    pController->OnCallStateChanged(
-            1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP, IMS_TRUE, 0);
+    pController->OnCallStateChanged(1, IMtcCall::State::IDLE, IMtcCallStateListener::Type::VOIP,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
 }
 
 TEST_F(EmergencyServiceControllerTest, OnEventNotifyDoesNothing)

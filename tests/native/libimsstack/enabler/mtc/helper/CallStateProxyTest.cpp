@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include "IMtcService.h"
 #include "ImsMessage.h"
 #include "ImsTypeDef.h"
 #include "MockIMtcCallStateListener.h"
@@ -35,6 +36,7 @@ LOCAL IMtcCallStateListener::State ANY_STATE = IMtcCallStateListener::State::EST
 LOCAL IMtcCallStateListener::Type ANY_TYPE = IMtcCallStateListener::Type::VOIP;
 LOCAL IMS_BOOL ANY_ECC_BOOL = IMS_FALSE;
 LOCAL IMS_UINT32 ANY_REASON = 0;
+LOCAL ServiceType ANY_SERVICE_TYPE = ServiceType::NORMAL;
 
 using ::testing::_;
 using ::testing::Return;
@@ -103,14 +105,16 @@ TEST_F(CallStateProxyTest, UpdateCallStateNotifiesListenrSynchronously)
     pProxy->AddListener(&objListener);
 
     // duplicated add but only 1 time called.
-    EXPECT_CALL(
-            objListener, OnCallStateChanged(ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_REASON))
+    EXPECT_CALL(objListener,
+            OnCallStateChanged(
+                    ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_REASON, ANY_SERVICE_TYPE))
             .Times(1);
 
     SetTotalCallStateBySingleCallState(ANY_STATE);
     EXPECT_CALL(objListener, OnTotalCallStateChanged(ANY_STATE)).Times(1);
 
-    pProxy->UpdateCallState(ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_REASON);
+    pProxy->UpdateCallState(
+            ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_SERVICE_TYPE, ANY_REASON);
 }
 
 TEST_F(CallStateProxyTest, UpdateCallStateNotifiesListenrAsynchronously)
@@ -123,7 +127,8 @@ TEST_F(CallStateProxyTest, UpdateCallStateNotifiesListenrAsynchronously)
     ImsMessage objMessage(MESSAGE_ASYNC_NOTIFY, 0, static_cast<IMS_UINTP>(IMS_TRUE));
     EXPECT_CALL(objMockThread, PostMessageI(IsSameMessage(objMessage)));
 
-    pProxy->UpdateCallState(ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_REASON);
+    pProxy->UpdateCallState(
+            ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_SERVICE_TYPE, ANY_REASON);
 }
 
 TEST_F(CallStateProxyTest, UpdateCallStateDoesNotNotifyIfAllListenersAreRemoved)
@@ -137,10 +142,11 @@ TEST_F(CallStateProxyTest, UpdateCallStateDoesNotNotifyIfAllListenersAreRemoved)
     pProxy->RemoveListener(&objListener);
 
     EXPECT_CALL(objMockThread, PostMessageI(_)).Times(0);
-    EXPECT_CALL(objListener, OnCallStateChanged(_, _, _, _, _)).Times(0);
+    EXPECT_CALL(objListener, OnCallStateChanged(_, _, _, _, _, _)).Times(0);
     EXPECT_CALL(objListener, OnTotalCallStateChanged(_)).Times(0);
 
-    pProxy->UpdateCallState(ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_REASON);
+    pProxy->UpdateCallState(
+            ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_SERVICE_TYPE, ANY_REASON);
 }
 
 TEST_F(CallStateProxyTest, DispatchMessageNotifiesListenerSynchronouslyAndReturnsTrue)
@@ -149,14 +155,15 @@ TEST_F(CallStateProxyTest, DispatchMessageNotifiesListenerSynchronouslyAndReturn
     pProxy->AddListener(&objListener);
 
     EXPECT_CALL(objListener,
-            OnCallStateChanged(ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_REASON));
+            OnCallStateChanged(
+                    ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_REASON, ANY_SERVICE_TYPE));
     SetTotalCallStateBySingleCallState(ANY_STATE);
 
     // m_eTotalState is the default value.
     EXPECT_CALL(objListener, OnTotalCallStateChanged(IMtcCallStateListener::State::IDLE));
 
     CallStateDetails* pDetails = new CallStateDetails(ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL,
-            ANY_REASON);  // deleted inside CallStateProxy
+            ANY_REASON, ANY_SERVICE_TYPE);  // deleted inside CallStateProxy
     ImsMessage objMessage(MESSAGE_ASYNC_NOTIFY, reinterpret_cast<IMS_UINTP>(pDetails),
             static_cast<IMS_UINTP>(IMS_TRUE));
     EXPECT_TRUE(pProxy->DispatchMessage(objMessage));
@@ -164,7 +171,7 @@ TEST_F(CallStateProxyTest, DispatchMessageNotifiesListenerSynchronouslyAndReturn
 
 TEST_F(CallStateProxyTest, DispatchMessageOtherThanAsyncNotifyReturnsFalse)
 {
-    EXPECT_CALL(objListener, OnCallStateChanged(_, _, _, _, _)).Times(0);
+    EXPECT_CALL(objListener, OnCallStateChanged(_, _, _, _, _, _)).Times(0);
     SetTotalCallStateBySingleCallState(ANY_STATE);
     EXPECT_CALL(objListener, OnTotalCallStateChanged(_)).Times(0);
 
@@ -186,20 +193,24 @@ TEST_F(CallStateProxyTest, UpdateTotalCallStateForAllCasesExceptIdleNotifiesConv
     {
         SetTotalCallStateBySingleCallState(eCallState);
         EXPECT_CALL(objListener, OnTotalCallStateChanged(eCallState));
-        pProxy->UpdateCallState(ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_REASON);
+        pProxy->UpdateCallState(
+                ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_SERVICE_TYPE, ANY_REASON);
     }
 
     SetTotalCallStateBySingleCallState(IMtcCallStateListener::State::ALERTING);
     EXPECT_CALL(objListener, OnTotalCallStateChanged(IMtcCallStateListener::State::INCOMING));
-    pProxy->UpdateCallState(ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_REASON);
+    pProxy->UpdateCallState(
+            ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_SERVICE_TYPE, ANY_REASON);
 
     SetTotalCallStateBySingleCallState(IMtcCallStateListener::State::UPDATING);
     EXPECT_CALL(objListener, OnTotalCallStateChanged(IMtcCallStateListener::State::ESTABLISHED));
-    pProxy->UpdateCallState(ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_REASON);
+    pProxy->UpdateCallState(
+            ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_SERVICE_TYPE, ANY_REASON);
 
     SetTotalCallStateBySingleCallState(IMtcCallStateListener::State::TERMINATING);
     EXPECT_CALL(objListener, OnTotalCallStateChanged(IMtcCallStateListener::State::IDLE));
-    pProxy->UpdateCallState(ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_REASON);
+    pProxy->UpdateCallState(
+            ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_SERVICE_TYPE, ANY_REASON);
 }
 
 TEST_F(CallStateProxyTest, UpdateTotalCallStateChecksPeerTypeIfIdleState)
@@ -215,12 +226,14 @@ TEST_F(CallStateProxyTest, UpdateTotalCallStateChecksPeerTypeIfIdleState)
 
     objCallInfo.ePeerType = PeerType::MO;
     EXPECT_CALL(objListener, OnTotalCallStateChanged(IMtcCallStateListener::State::OUTGOING));
-    pProxy->UpdateCallState(ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_REASON);
+    pProxy->UpdateCallState(
+            ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_SERVICE_TYPE, ANY_REASON);
 
     // cppcheck-suppress redundantAssignment
     objCallInfo.ePeerType = PeerType::MT;
     EXPECT_CALL(objListener, OnTotalCallStateChanged(IMtcCallStateListener::State::INCOMING));
-    pProxy->UpdateCallState(ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_REASON);
+    pProxy->UpdateCallState(
+            ANY_KEY, ANY_STATE, ANY_TYPE, ANY_ECC_BOOL, ANY_SERVICE_TYPE, ANY_REASON);
 }
 
 TEST_F(CallStateProxyTest, NotifyCallSessionReleasedNotifiesBothSyncAndAsyncListeners)
@@ -234,11 +247,14 @@ TEST_F(CallStateProxyTest, NotifyCallSessionReleasedNotifiesBothSyncAndAsyncList
 
     IMS_BOOL bEmergency = IMS_TRUE;
     IMS_BOOL bEstablished = IMS_TRUE;
+    ServiceType eServiceType = ServiceType::EMERGENCY;
 
-    EXPECT_CALL(objListener, OnCallSessionReleased(ANY_KEY, bEmergency, bEstablished));
-    EXPECT_CALL(objListenerAsync, OnCallSessionReleased(ANY_KEY, bEmergency, bEstablished));
+    EXPECT_CALL(
+            objListener, OnCallSessionReleased(ANY_KEY, bEmergency, bEstablished, eServiceType));
+    EXPECT_CALL(objListenerAsync,
+            OnCallSessionReleased(ANY_KEY, bEmergency, bEstablished, eServiceType));
 
-    pProxy->NotifyCallSessionReleased(ANY_KEY, bEmergency, bEstablished);
+    pProxy->NotifyCallSessionReleased(ANY_KEY, bEmergency, bEstablished, eServiceType);
 }
 
 }  // namespace android

@@ -41,7 +41,7 @@ public:
     IEmergencyServiceController::State GetState() const override;
 
     void OnCallStateChanged(IN CallKey nCallKey, IN IMtcCall::State eState, IN Type eType,
-            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason) override;
+            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason, IN ServiceType eServiceType) override;
     void OnTotalCallStateChanged(IN IMtcCall::State) override {}
 
 private:

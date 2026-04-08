@@ -17,6 +17,7 @@
 #include "CallReasonInfo.h"
 #include "IMtcCallStateListener.h"
 #include "IMtcContext.h"
+#include "IMtcService.h"
 #include "ImsList.h"
 #include "ImsTypeDef.h"
 #include "MtcDef.h"
@@ -68,7 +69,8 @@ PUBLIC VIRTUAL void ConsultativeTransferController::Transfer()
 
 PUBLIC VIRTUAL void ConsultativeTransferController::OnCallStateChanged(IN CallKey nCallKey,
         IN IMtcCall::State eState, IN [[maybe_unused]] Type eType,
-        IN [[maybe_unused]] IMS_BOOL bEmergency, IN [[maybe_unused]] IMS_SINT32 nReason)
+        IN [[maybe_unused]] IMS_BOOL bEmergency, IN [[maybe_unused]] IMS_SINT32 nReason,
+        IN [[maybe_unused]] ServiceType eServiceType)
 {
     if (eState == IMtcCall::State::TERMINATING)
     {

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include "IMtcService.h"
 #include "ImsTypeDef.h"
 #include "MockIJniMtcServiceThread.h"
 #include "MockIMtcContext.h"
@@ -134,7 +135,7 @@ TEST_F(NormalServiceControllerTest, CallTerminatesDoesNothing)
             .Times(1);
 
     pController->OnCallStateChanged(CALL_KEY, IMtcCall::State::TERMINATING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(NormalServiceControllerTest, NormalCallTerminatesDoesNothing)
@@ -145,7 +146,7 @@ TEST_F(NormalServiceControllerTest, NormalCallTerminatesDoesNothing)
     EXPECT_CALL(objJniMtcServiceThread, OnEmergencyServiceChanged(_, _, _)).Times(0);
 
     pController->OnCallStateChanged(CALL_KEY, IMtcCall::State::TERMINATING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(NormalServiceControllerTest, GetServiceTypeReturnsNormal)

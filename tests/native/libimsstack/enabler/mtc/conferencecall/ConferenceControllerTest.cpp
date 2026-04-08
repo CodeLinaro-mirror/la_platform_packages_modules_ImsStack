@@ -15,6 +15,7 @@
  */
 
 #include "CarrierConfig.h"
+#include "IMtcService.h"
 #include "ISipHeader.h"
 #include "ImsList.h"
 #include "IuMtcCall.h"
@@ -272,8 +273,8 @@ TEST_F(ConferenceControllerTest, OnConferenceCallStateEstablished)
     EXPECT_CALL(*pMockQueue, CompleteCurrentOperation(CONTROL_OPERATION_CREATE_CONFERENCE_CALL, _))
             .Times(1);
 
-    pController->OnCallStateChanged(
-            CONFERENCE_CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP, IMS_TRUE, 0);
+    pController->OnCallStateChanged(CONFERENCE_CALL_KEY, IMtcCall::State::ESTABLISHED,
+            CallType::VOIP, IMS_TRUE, 0, ServiceType::EMERGENCY);
 }
 
 TEST_F(ConferenceControllerTest, OnConferenceCallStateTerminatingWithPendingOperation)
@@ -281,8 +282,8 @@ TEST_F(ConferenceControllerTest, OnConferenceCallStateTerminatingWithPendingOper
     ON_CALL(*pMockQueue, HasPendingOperation).WillByDefault(Return(IMS_TRUE));
     EXPECT_CALL(*pMockQueue, CreateNPut(CONTROL_OPERATION_DESTROY_CONTROLLER, IMS_TRUE)).Times(1);
 
-    pController->OnCallStateChanged(
-            CONFERENCE_CALL_KEY, IMtcCall::State::TERMINATING, CallType::VOIP, IMS_TRUE, 0);
+    pController->OnCallStateChanged(CONFERENCE_CALL_KEY, IMtcCall::State::TERMINATING,
+            CallType::VOIP, IMS_TRUE, 0, ServiceType::EMERGENCY);
 }
 
 TEST_F(ConferenceControllerTest, OnConferenceCallStateTerminatingWithoutPendingOperation)
@@ -292,8 +293,8 @@ TEST_F(ConferenceControllerTest, OnConferenceCallStateTerminatingWithoutPendingO
     pController->SetListener(&objListener);
     EXPECT_CALL(objListener, OnClosed(_)).Times(1);
 
-    pController->OnCallStateChanged(
-            CONFERENCE_CALL_KEY, IMtcCall::State::TERMINATING, CallType::VOIP, IMS_TRUE, 0);
+    pController->OnCallStateChanged(CONFERENCE_CALL_KEY, IMtcCall::State::TERMINATING,
+            CallType::VOIP, IMS_TRUE, 0, ServiceType::EMERGENCY);
 }
 
 TEST_F(ConferenceControllerTest,
@@ -321,8 +322,8 @@ TEST_F(ConferenceControllerTest,
     pController->SetListener(&objListener);
     EXPECT_CALL(objListener, OnClosed(_)).Times(1);
 
-    pController->OnCallStateChanged(
-            CONFERENCE_CALL_KEY, IMtcCall::State::TERMINATING, CallType::VOIP, IMS_TRUE, 0);
+    pController->OnCallStateChanged(CONFERENCE_CALL_KEY, IMtcCall::State::TERMINATING,
+            CallType::VOIP, IMS_TRUE, 0, ServiceType::EMERGENCY);
 }
 
 TEST_F(ConferenceControllerTest, OnCallStateChangedWithUninterestingStateDoesNothing)
@@ -341,8 +342,8 @@ TEST_F(ConferenceControllerTest, OnCallStateChangedWithUninterestingStateDoesNot
     // clang-format on
     for (IMtcCallStateListener::State eCallState : objCallStates)
     {
-        pController->OnCallStateChanged(
-                CONFERENCE_CALL_KEY, eCallState, CallType::VOIP, IMS_TRUE, 0);
+        pController->OnCallStateChanged(CONFERENCE_CALL_KEY, eCallState, CallType::VOIP, IMS_TRUE,
+                0, ServiceType::EMERGENCY);
     }
 
     EXPECT_EQ(pController->GetState(), ConferenceController::STATE_CREATED);
@@ -383,8 +384,8 @@ TEST_F(ConferenceControllerTest, OnIndividualCallStateTerminating)
     EXPECT_CALL(*pMockQueue, CompleteCurrentOperation(CONTROL_OPERATION_TERMINATE_1TO1_CALL, _))
             .Times(1);
 
-    pController->OnCallStateChanged(
-            PARTICIPANT_CALL_KEY, IMtcCall::State::TERMINATING, CallType::VOIP, IMS_TRUE, 0);
+    pController->OnCallStateChanged(PARTICIPANT_CALL_KEY, IMtcCall::State::TERMINATING,
+            CallType::VOIP, IMS_TRUE, 0, ServiceType::EMERGENCY);
 
     delete pOperation;
 }
@@ -1261,8 +1262,8 @@ TEST_F(ConferenceControllerTest, SetListenerAndListenerCalledWhenClosed)
     pController->SetListener(pListener);
     EXPECT_CALL(*pListener, OnClosed(_)).Times(1);
 
-    pController->OnCallStateChanged(
-            CONFERENCE_CALL_KEY, IMtcCall::State::TERMINATING, CallType::VOIP, IMS_TRUE, 0);
+    pController->OnCallStateChanged(CONFERENCE_CALL_KEY, IMtcCall::State::TERMINATING,
+            CallType::VOIP, IMS_TRUE, 0, ServiceType::EMERGENCY);
 }
 
 TEST_F(ConferenceControllerTest, ProcessJoinPutsOneUserToReferInviteIfConfigIsSingle)

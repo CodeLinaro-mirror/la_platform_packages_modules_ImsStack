@@ -18,6 +18,7 @@
 #include "ImsTypeDef.h"
 #include "IMtcCallController.h"
 #include "IMtcImsEventReceiver.h"
+#include "IMtcService.h"
 #include "ServiceTrace.h"
 #include "call/IMtcCallContext.h"
 #include "call/IMtcCallManager.h"
@@ -57,7 +58,7 @@ PUBLIC GLOBAL IMS_BOOL RttAutoUpgrader::IsRequired(IN const MtcConfigurationProx
 
 PUBLIC VIRTUAL void RttAutoUpgrader::OnCallStateChanged(IN CallKey nCallKey,
         IN IMtcCall::State eState, IN Type eType, IN IMS_BOOL bEmergency,
-        IN IMS_SINT32 /* nReason */)
+        IN IMS_SINT32 /* nReason */, IN ServiceType /* eServiceType */)
 {
     IMS_TRACE_D(
             "OnCallStateChanged() - state[%d], type[%d], emergency[%d]", eState, eType, bEmergency);

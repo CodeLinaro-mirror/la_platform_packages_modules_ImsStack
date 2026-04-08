@@ -19,6 +19,8 @@
 
 #include "call/IMtcCall.h"
 
+enum class ServiceType;
+
 /**
  * @brief Interface for listening to call state changes.
  */
@@ -38,9 +40,12 @@ public:
      * @param eType The type of the call (e.g. Voice, Video).
      * @param bEmergency IMS_TRUE if the call is an emergency call, IMS_FALSE otherwise.
      * @param nReason The reason code associated with the state change.
+     * @param eServiceType Indicates the registration type used for the call.
+     *                      ServiceType::NORMAL for normal registration,
+     *                      ServiceType::EMERGENCY for emergency registration.
      */
     virtual void OnCallStateChanged(IN CallKey nCallKey, IN State eState, IN Type eType,
-            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason) = 0;
+            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason, IN ServiceType eServiceType) = 0;
 
     /**
      * @brief Notifies that the overall call state has changed.
@@ -59,9 +64,13 @@ public:
      * @param nCallKey The unique identifier of the call.
      * @param bEmergency IMS_TRUE if the call was an emergency call, IMS_FALSE otherwise.
      * @param bEstablished IMS_TRUE if the call had a confirmed dialog, IMS_FALSE otherwise.
+     * @param eServiceType Indicates the registration type used for the call.
+     *                      ServiceType::NORMAL for normal registration,
+     *                      ServiceType::EMERGENCY for emergency registration.
      */
     virtual void OnCallSessionReleased(IN [[maybe_unused]] CallKey nCallKey,
-            IN [[maybe_unused]] IMS_BOOL bEmergency, IN [[maybe_unused]] IMS_BOOL bEstablished)
+            IN [[maybe_unused]] IMS_BOOL bEmergency, IN [[maybe_unused]] IMS_BOOL bEstablished,
+            IN [[maybe_unused]] ServiceType eServiceType)
     {
     }
 

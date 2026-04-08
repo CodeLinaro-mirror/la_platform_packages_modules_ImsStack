@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include "IMtcService.h"
 #include "ImsEventDef.h"
 #include "MockIMtcContext.h"
 #include "MockIMtcImsEventReceiver.h"
@@ -145,8 +146,8 @@ TEST_F(RttAutoUpgraderTest,
     EXPECT_CALL(objPassiveTimer, AddTimer(_, _, _, _)).Times(1);
     EXPECT_CALL(objPassiveTimer, AddListener(_, _)).Times(1);
 
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT, IMS_TRUE, 0);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
 }
 
 TEST_F(RttAutoUpgraderTest, StartRttGuardTimerAfterRttEmergencyCallIsTerminated)
@@ -154,10 +155,10 @@ TEST_F(RttAutoUpgraderTest, StartRttGuardTimerAfterRttEmergencyCallIsTerminated)
     EXPECT_CALL(objPassiveTimer, AddTimer(_, _, _, _)).Times(1);
     EXPECT_CALL(objPassiveTimer, AddListener(_, _)).Times(1);
 
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::RTT, IMS_TRUE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT, IMS_TRUE, 0);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
 }
 
 TEST_F(RttAutoUpgraderTest, StartRttGuardTimerAgainAtSecondRttEmergencyCallIsTerminated)
@@ -165,70 +166,70 @@ TEST_F(RttAutoUpgraderTest, StartRttGuardTimerAgainAtSecondRttEmergencyCallIsTer
     EXPECT_CALL(objPassiveTimer, AddTimer(_, _, _, _)).Times(2);
     EXPECT_CALL(objPassiveTimer, AddListener(_, _)).Times(2);
 
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT, IMS_TRUE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::RTT, IMS_TRUE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT, IMS_TRUE, 0);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
 }
 
 TEST_F(RttAutoUpgraderTest,
         NotStartRttGuardTimerAfterSecondRttEmergencyCallTerminatingWithoutEstablishing)
 {
     // Set m_bRttEmergencyCallEstablished to false
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT, IMS_TRUE, 0);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
 
     EXPECT_CALL(objPassiveTimer, AddTimer(_, _, _, _)).Times(0);
     EXPECT_CALL(objPassiveTimer, AddListener(_, _)).Times(0);
 
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::OUTGOING, CallType::RTT, IMS_TRUE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::INCOMING, CallType::RTT, IMS_TRUE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::ALERTING, CallType::RTT, IMS_TRUE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::UPDATING, CallType::RTT, IMS_TRUE, 0);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::OUTGOING, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::INCOMING, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::ALERTING, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::UPDATING, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
 
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT, IMS_TRUE, 0);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
 }
 
 TEST_F(RttAutoUpgraderTest, NotStartRttGuardTimerAfterNonEmergencyCallTerminating)
 {
     // Set m_bRttEmergencyCallEstablished to false
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT, IMS_TRUE, 0);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
 
     EXPECT_CALL(objPassiveTimer, AddTimer(_, _, _, _)).Times(0);
     EXPECT_CALL(objPassiveTimer, AddListener(_, _)).Times(0);
 
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::RTT, IMS_FALSE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT, IMS_FALSE, 0);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::RTT,
+            IMS_FALSE, 0, ServiceType::NORMAL);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT,
+            IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(RttAutoUpgraderTest, NotStartRttGuardTimerAfterNonRttCallTerminating)
 {
     // Set m_bRttEmergencyCallEstablished to false
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT, IMS_TRUE, 0);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
 
     EXPECT_CALL(objPassiveTimer, AddTimer(_, _, _, _)).Times(0);
     EXPECT_CALL(objPassiveTimer, AddListener(_, _)).Times(0);
 
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::UNKNOWN, IMS_TRUE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP, IMS_TRUE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VT, IMS_TRUE, 0);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::UNKNOWN,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
 
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT, IMS_TRUE, 0);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::TERMINATING, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
 }
 
 TEST_F(RttAutoUpgraderTest, UpgradeToRttWhenRttGuardTimerIsActiveAndRttSettingIsAlwaysVisible)
@@ -240,9 +241,9 @@ TEST_F(RttAutoUpgraderTest, UpgradeToRttWhenRttGuardTimerIsActiveAndRttSettingIs
     EXPECT_CALL(objController, Update(_, _, _)).Times(1);
 
     pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP, IMS_FALSE, 0);
+            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP,
+            IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(RttAutoUpgraderTest, UpgradeToRttWhenRttGuardTimerIsActiveAndRttSettingIsVisibleDuringCall)
@@ -254,9 +255,9 @@ TEST_F(RttAutoUpgraderTest, UpgradeToRttWhenRttGuardTimerIsActiveAndRttSettingIs
     EXPECT_CALL(objController, Update(_, _, _)).Times(1);
 
     pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP, IMS_FALSE, 0);
+            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP,
+            IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(RttAutoUpgraderTest, NotUpgradeToRttWhenRttGuardTimerIsNotActiveAndRttSettingIsAlwaysVisible)
@@ -268,9 +269,9 @@ TEST_F(RttAutoUpgraderTest, NotUpgradeToRttWhenRttGuardTimerIsNotActiveAndRttSet
     EXPECT_CALL(objController, Update(_, _, _)).Times(0);
 
     pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP, IMS_FALSE, 0);
+            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP,
+            IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(RttAutoUpgraderTest,
@@ -283,9 +284,9 @@ TEST_F(RttAutoUpgraderTest,
     EXPECT_CALL(objController, Update(_, _, _)).Times(0);
 
     pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP, IMS_FALSE, 0);
+            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP,
+            IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(RttAutoUpgraderTest, NotUpgradeToRttWhenRttSettingIsWrong)
@@ -297,9 +298,9 @@ TEST_F(RttAutoUpgraderTest, NotUpgradeToRttWhenRttSettingIsWrong)
     EXPECT_CALL(objController, Update(_, _, _)).Times(0);
 
     pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP, IMS_FALSE, 0);
+            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::VOIP,
+            IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(RttAutoUpgraderTest, NotUpgradeToRttWhenCallKeyIsNotMathedAndRttSettingIsAlwaysVisible)
@@ -311,9 +312,9 @@ TEST_F(RttAutoUpgraderTest, NotUpgradeToRttWhenCallKeyIsNotMathedAndRttSettingIs
     EXPECT_CALL(objController, Update(_, _, _)).Times(0);
 
     pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY + 1, IMtcCall::State::ESTABLISHED, CallType::VOIP, IMS_FALSE, 0);
+            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY + 1, IMtcCall::State::ESTABLISHED, CallType::VOIP,
+            IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(RttAutoUpgraderTest, NotUpgradeToRttWhenCallKeyIsNotMathedAndRttSettingIsVisibleDuringCall)
@@ -325,9 +326,9 @@ TEST_F(RttAutoUpgraderTest, NotUpgradeToRttWhenCallKeyIsNotMathedAndRttSettingIs
     EXPECT_CALL(objController, Update(_, _, _)).Times(0);
 
     pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0);
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY + 1, IMtcCall::State::ESTABLISHED, CallType::VOIP, IMS_FALSE, 0);
+            CALL_KEY, IMtcCall::State::INCOMING, CallType::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY + 1, IMtcCall::State::ESTABLISHED, CallType::VOIP,
+            IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(RttAutoUpgraderTest, DestroyRttAutoUpgraderWhenOnPassiveTimerExpired)
@@ -341,8 +342,8 @@ TEST_F(RttAutoUpgraderTest, RemoveRttGuardTimerWhenRttEmergencyCallIsEstablished
     EXPECT_CALL(objPassiveTimer, RemoveListener(_, _)).Times(1);
     EXPECT_CALL(objPassiveTimer, RemoveTimer(_)).Times(1);
 
-    pRttAutoUpgrader->OnCallStateChanged(
-            CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::RTT, IMS_TRUE, 0);
+    pRttAutoUpgrader->OnCallStateChanged(CALL_KEY, IMtcCall::State::ESTABLISHED, CallType::RTT,
+            IMS_TRUE, 0, ServiceType::EMERGENCY);
 
     EXPECT_CALL(objPassiveTimer, RemoveListener(_, _)).Times(1);  // destructor RttAutoUpgrader
 }

@@ -15,6 +15,7 @@
  */
 
 #include "IMtcCallStateListener.h"
+#include "IMtcService.h"
 #include "MockIMtcContext.h"
 #include "call/CallConnectionIdManager.h"
 #include "call/IMtcCall.h"
@@ -58,13 +59,13 @@ protected:
 TEST_F(CallConnectionIdManagerTest, IdleStateChangedDoesNothing)
 {
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::IDLE,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 }
 
 TEST_F(CallConnectionIdManagerTest, TotalCallStateOtherThanIdleChangedDoesNothing)
 {
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::ALERTING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     EXPECT_EQ(CALL_KEY_1TO1_A, pIdManager->GetCallKey(1));
 
     // clang-format off
@@ -92,7 +93,7 @@ TEST_F(CallConnectionIdManagerTest, OutgoingStateChangedAddsId)
     EXPECT_EQ(0, pIdManager->GetCallKey(1));
 
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(1, pIdManager->GetIndex(CALL_KEY_1TO1_A));
     EXPECT_EQ(CALL_KEY_1TO1_A, pIdManager->GetCallKey(1));
@@ -101,7 +102,7 @@ TEST_F(CallConnectionIdManagerTest, OutgoingStateChangedAddsId)
 TEST_F(CallConnectionIdManagerTest, IncomingStateChangedAddsId)
 {
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::INCOMING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(CALL_KEY_1TO1_A, pIdManager->GetCallKey(1));
 }
@@ -109,7 +110,7 @@ TEST_F(CallConnectionIdManagerTest, IncomingStateChangedAddsId)
 TEST_F(CallConnectionIdManagerTest, AletingStateChangedAddsId)
 {
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::ALERTING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(CALL_KEY_1TO1_A, pIdManager->GetCallKey(1));
 }
@@ -117,9 +118,9 @@ TEST_F(CallConnectionIdManagerTest, AletingStateChangedAddsId)
 TEST_F(CallConnectionIdManagerTest, AddAndAddAndRemoveAndAdd)
 {
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_B, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(CALL_KEY_1TO1_A, pIdManager->GetCallKey(1));
     EXPECT_EQ(1, pIdManager->GetIndex(CALL_KEY_1TO1_A));
@@ -127,13 +128,13 @@ TEST_F(CallConnectionIdManagerTest, AddAndAddAndRemoveAndAdd)
     EXPECT_EQ(2, pIdManager->GetIndex(CALL_KEY_1TO1_B));
 
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::TERMINATING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(0, pIdManager->GetCallKey(1));
     EXPECT_EQ(CALL_KEY_1TO1_B, pIdManager->GetCallKey(2));
 
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_C, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(CALL_KEY_1TO1_C, pIdManager->GetCallKey(1));
 }
@@ -141,11 +142,11 @@ TEST_F(CallConnectionIdManagerTest, AddAndAddAndRemoveAndAdd)
 TEST_F(CallConnectionIdManagerTest, 3CallsAndIdleTotalCallState)
 {
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_B, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_C, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     pIdManager->OnTotalCallStateChanged(IMtcCallStateListener::State::IDLE);
 
@@ -160,7 +161,7 @@ TEST_F(CallConnectionIdManagerTest, ConferenceCallDoesNotAddId)
             .WillByDefault(Return(IndividualCallState::HOST));
     pIdManager->OnConferenceCallStarted(&objConferenceController, IMS_TRUE);
     pIdManager->OnCallStateChanged(CALL_KEY_CONFERENCE, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(0, pIdManager->GetCallKey(1));
 
@@ -175,11 +176,11 @@ TEST_F(CallConnectionIdManagerTest, ConferenceParticipantTerminatedDoesNotRemove
             .WillByDefault(Return(IndividualCallState::JOINED));
     pIdManager->OnConferenceCallStarted(&objConferenceController, IMS_TRUE);
     pIdManager->OnCallStateChanged(CALL_KEY_CONFERENCE, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::TERMINATING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(CALL_KEY_1TO1_A, pIdManager->GetCallKey(1));
 }
@@ -195,7 +196,7 @@ TEST_F(CallConnectionIdManagerTest,
             .WillOnce(Return(IndividualCallState::IDLE));  // by IsConferenceHost()
 
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     EXPECT_EQ(CALL_KEY_1TO1_A, pIdManager->GetCallKey(1));
 
     EXPECT_CALL(objConferenceController, GetCallStatusInConference(_))
@@ -205,7 +206,7 @@ TEST_F(CallConnectionIdManagerTest,
             .WillOnce(Return(IndividualCallState::JOINED));  // by IsConferenceParticipant()
 
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::TERMINATING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     EXPECT_EQ(CALL_KEY_1TO1_A, pIdManager->GetCallKey(1));
 }
 
@@ -217,14 +218,14 @@ TEST_F(CallConnectionIdManagerTest, ConferenceCallTerminatedRemovesParticipantId
             .WillByDefault(Return(IndividualCallState::JOINED));
     pIdManager->OnConferenceCallStarted(&objConferenceController, IMS_TRUE);
     pIdManager->OnCallStateChanged(CALL_KEY_CONFERENCE, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::TERMINATING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     pIdManager->OnCallStateChanged(CALL_KEY_CONFERENCE, IMtcCallStateListener::State::TERMINATING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(0, pIdManager->GetCallKey(1));
 }
@@ -237,12 +238,12 @@ TEST_F(CallConnectionIdManagerTest, ConferenceCallTerminatedDoesNotRemoveNonPart
             .WillByDefault(Return(IndividualCallState::IDLE));
     pIdManager->OnConferenceCallStarted(&objConferenceController, IMS_TRUE);
     pIdManager->OnCallStateChanged(CALL_KEY_CONFERENCE, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     pIdManager->OnCallStateChanged(CALL_KEY_CONFERENCE, IMtcCallStateListener::State::TERMINATING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(CALL_KEY_1TO1_A, pIdManager->GetCallKey(1));
 }
@@ -255,9 +256,9 @@ TEST_F(CallConnectionIdManagerTest, OnConferenceParticipantDisconnectedRemovesPa
             .WillByDefault(Return(IndividualCallState::JOINED));
     pIdManager->OnConferenceCallStarted(&objConferenceController, IMS_TRUE);
     pIdManager->OnCallStateChanged(CALL_KEY_CONFERENCE, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     pIdManager->OnConferenceParticipantDisconnected(1);
 
@@ -272,9 +273,9 @@ TEST_F(CallConnectionIdManagerTest, OnConferenceParticipantDisconnectedWithInval
             .WillByDefault(Return(IndividualCallState::JOINED));
     pIdManager->OnConferenceCallStarted(&objConferenceController, IMS_TRUE);
     pIdManager->OnCallStateChanged(CALL_KEY_CONFERENCE, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     pIdManager->OnConferenceParticipantDisconnected(0);
 
@@ -284,12 +285,12 @@ TEST_F(CallConnectionIdManagerTest, OnConferenceParticipantDisconnectedWithInval
 TEST_F(CallConnectionIdManagerTest, DoubleOutgoingStateChangedDoesNotAddId)
 {
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(CALL_KEY_1TO1_A, pIdManager->GetCallKey(1));
 
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(0, pIdManager->GetCallKey(2));
 }
@@ -297,16 +298,16 @@ TEST_F(CallConnectionIdManagerTest, DoubleOutgoingStateChangedDoesNotAddId)
 TEST_F(CallConnectionIdManagerTest, DoubleTerminatingStateChangedDoesNotRemoveId)
 {
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::OUTGOING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
 
     EXPECT_EQ(CALL_KEY_1TO1_A, pIdManager->GetCallKey(1));
 
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::TERMINATING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     EXPECT_EQ(0, pIdManager->GetCallKey(1));
 
     pIdManager->OnCallStateChanged(CALL_KEY_1TO1_A, IMtcCallStateListener::State::TERMINATING,
-            IMtcCallStateListener::Type::VOIP, IMS_FALSE, IMS_FALSE);
+            IMtcCallStateListener::Type::VOIP, IMS_FALSE, 0, ServiceType::NORMAL);
     EXPECT_EQ(0, pIdManager->GetCallKey(1));  // Nothing to check
 }
 

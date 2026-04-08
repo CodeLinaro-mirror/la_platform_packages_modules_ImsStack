@@ -20,6 +20,7 @@
 #include "IConfiguration.h"
 #include "IImsAosMonitor.h"
 #include "IIpcan.h"
+#include "IMtcService.h"
 #include "INetworkWatcher.h"
 #include "ISipHeader.h"
 #include "ImsList.h"
@@ -141,7 +142,7 @@ protected:
 
         ON_CALL(objService, GetAosConnector).WillByDefault(Return(&objAosConnector));
 
-        ON_CALL(objCallStateProxy, UpdateCallState(_, _, _, _, _)).WillByDefault(Return());
+        ON_CALL(objCallStateProxy, UpdateCallState(_, _, _, _, _, _)).WillByDefault(Return());
 
         m_pConfigService = new TestConfigService();
         m_pConfigService->SetCarrierConfig(&(m_pConfigService->GetMockCarrierConfig()));
@@ -2354,8 +2355,8 @@ TEST_F(MtcCallTest, OnStateTransitionUpdatesCallStateProxy)
             objContext, objService, objCallInfo, CreateStateFactory(pState), TEST_CALL_LOG_TAG);
 
     EXPECT_CALL(objCallStateProxy,
-            UpdateCallState(
-                    objCall.GetKey(), eState, objCall.GetCallType(), objCallInfo.IsEmergency(), _))
+            UpdateCallState(objCall.GetKey(), eState, objCall.GetCallType(),
+                    objCallInfo.IsEmergency(), objService.GetServiceType(), _))
             .Times(1);
 
     objCall.OnStateTransition(eState);

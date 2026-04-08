@@ -24,6 +24,7 @@
 
 class IMtcContext;
 class IMtcSession;
+enum class ServiceType;
 
 class RttAutoUpgrader final : public IMtcCallStateListener, public IPassiveTimerListener
 {
@@ -38,7 +39,7 @@ public:
 
     // IMtcCallStateListener implementation
     void OnCallStateChanged(IN CallKey nCallKey, IN State eState, IN Type eType,
-            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason) override;
+            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason, IN ServiceType eServiceType) override;
     inline void OnTotalCallStateChanged(IN State) override {};
     inline IMS_BOOL IsSynchronousCallRequired() override { return IMS_TRUE; }
 
