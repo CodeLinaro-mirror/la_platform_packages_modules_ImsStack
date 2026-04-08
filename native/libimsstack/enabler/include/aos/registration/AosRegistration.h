@@ -670,6 +670,7 @@ protected:
     AString m_strTag;
 
     static const IMS_UINT32 INTERNAL_ERROR_INTERVAL = 3;   // 3 Sec.
+    static const IMS_UINT32 RETRY_RECOVER_TIME = 3;        // 3 Sec.
     static const IMS_UINT32 RETRY_DEFAULT_WAIT_TIME = 30;  // 30 Sec.
     static const IMS_UINT32 CONNECTION_FAILURE_RETRY_DEFAULT_WAIT_TIME = 16;  // 16 Sec.
     static const IMS_UINT32 DEREGISTRATION_TRAFFIC_MAX_TIME = 3;              // 3 Sec.

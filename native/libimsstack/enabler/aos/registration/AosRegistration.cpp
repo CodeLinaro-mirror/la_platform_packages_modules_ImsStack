@@ -1547,15 +1547,7 @@ PROTECTED VIRTUAL IMS_BOOL AosRegistration::OnMessage(IN IMSMSG& objMsg)
             break;
 
         case MSG_REG_REQUIRED_WITH_NEXT_PCSCF:
-            if (GET_N_CONFIG(m_nSlotId)->GetExtraRegErrPolicy() ==
-                    CarrierConfig::Ims::ERROR_POLICY_PDN_REACTIVATED)
-            {
-                ProcessDefaultFlowRecovery_Start();
-            }
-            else
-            {
-                ProcessRegRequiredWithNextPcscf();
-            }
+            ProcessRegRequiredWithNextPcscf();
             break;
 
         case MSG_REG_REQUIRED_WITH_SCSCF_RESTORATION:
@@ -3931,6 +3923,20 @@ PROTECTED VIRTUAL void AosRegistration::ProcessAuthenticationFailed()
 
 PROTECTED VIRTUAL void AosRegistration::ProcessRegRequiredWithWaitTime(IN IMS_SINT32 nWaitTime)
 {
+    IMS_UINT32 nRecoverTime =
+            (nWaitTime > 0) ? static_cast<IMS_UINT32>(nWaitTime) : RETRY_RECOVER_TIME;
+
+    if (IsImsCall())
+    {
+        A_IMS_TRACE_I(REGID, "ProcessRegRequiredWithWaitTime :: protect active IMS call.", 0, 0, 0);
+        ClearTimers();
+        ClearPending();
+        SetState(STATE_OFFLINE);
+
+        StartTimer(TIMER_OFFLINE_RECOVER, nRecoverTime * 1000);
+        return;
+    }
+
     if (nWaitTime <= 0)
     {
         ProcessReinitiate();
@@ -3944,19 +3950,10 @@ PROTECTED VIRTUAL void AosRegistration::ProcessRegRequiredWithWaitTime(IN IMS_SI
         return;
     }
 
-    if (!IsImsCall())
-    {
-        Destroy();
-        ReportStateChanged(RESULT_TRYING, REASON_TRYING_START);
-    }
-    else
-    {
-        ClearTimers();
-        ClearPending();
-        SetState(STATE_OFFLINE);
-    }
+    Destroy();
+    ReportStateChanged(RESULT_TRYING, REASON_TRYING_START);
 
-    StartTimer(TIMER_OFFLINE_RECOVER, nWaitTime * 1000);
+    StartTimer(TIMER_OFFLINE_RECOVER, nRecoverTime * 1000);
 }
 
 PROTECTED VIRTUAL void AosRegistration::ProcessRegRequiredWithSamePcscf()
@@ -3985,6 +3982,25 @@ PROTECTED VIRTUAL void AosRegistration::ProcessRegRequiredWithSamePcscf()
 
 PROTECTED VIRTUAL void AosRegistration::ProcessRegRequiredWithNextPcscf()
 {
+    if (IsImsCall())
+    {
+        A_IMS_TRACE_I(
+                REGID, "ProcessRegRequiredWithNextPcscf :: protect active IMS call.", 0, 0, 0);
+        ClearTimers();
+        ClearPending();
+        SetState(STATE_OFFLINE);
+
+        StartTimer(TIMER_OFFLINE_RECOVER, RETRY_RECOVER_TIME * 1000);
+        return;
+    }
+
+    if (GET_N_CONFIG(m_nSlotId)->GetExtraRegErrPolicy() ==
+            CarrierConfig::Ims::ERROR_POLICY_PDN_REACTIVATED)
+    {
+        ProcessDefaultFlowRecovery_Start();
+        return;
+    }
+
     DestroyEx();
 
     IMS_BOOL bPdnReconnectOnAllPcscfsUnavailable =

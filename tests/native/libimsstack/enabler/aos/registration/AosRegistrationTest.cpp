@@ -3718,9 +3718,17 @@ TEST_F(AosRegistrationTest, ReportFailureIfAppIsNotReadyWhenRegRequiredWithWaitT
     m_pAosRegistration->ProcessRegRequiredWithWaitTime(10);
 }
 
+TEST_F(AosRegistrationTest, StartOfflineRecoverTimerWhenRegRequiredWithZeroWaitTimeWhileInCall)
+{
+    m_pAosRegistration->SetImsCall(IMS_TRUE);
+
+    m_pAosRegistration->ProcessRegRequiredWithWaitTime(0);
+
+    EXPECT_TRUE(m_pAosRegistration->IsTimerRunning(AosRegistration::TIMER_OFFLINE_RECOVER));
+}
+
 TEST_F(AosRegistrationTest, StartOfflineRecoverTimerWhenRegRequiredWithWaitTimeWhileInCall)
 {
-    m_pAosRegistration->SetAppReady(IMS_TRUE);
     m_pAosRegistration->SetImsCall(IMS_TRUE);
 
     m_pAosRegistration->ProcessRegRequiredWithWaitTime(10);
@@ -3766,6 +3774,15 @@ TEST_F(AosRegistrationTest, ReportFailureIfFailToCreateRegistrationWhenRegRequir
     m_pAosRegistration->ProcessRegRequiredWithSamePcscf();
 
     EXPECT_EQ(m_pAosRegistration->GetState(), IAosRegistration::STATE_OFFLINE);
+}
+
+TEST_F(AosRegistrationTest, StartOfflineRecoverTimerWhenRegRequiredWithNextPcscfWhileInCall)
+{
+    m_pAosRegistration->SetImsCall(IMS_TRUE);
+
+    m_pAosRegistration->ProcessRegRequiredWithNextPcscf();
+
+    EXPECT_TRUE(m_pAosRegistration->IsTimerRunning(AosRegistration::TIMER_OFFLINE_RECOVER));
 }
 
 TEST_F(AosRegistrationTest, ReportFailureIfFailToCreateRegistrationWhenRegRequiredWithNextPcscf)
