@@ -23,6 +23,7 @@ enum class LocationInfo;
 enum class PhoneNumberState;
 enum class PreciseCallState;
 enum class SimState;
+enum class DataConnectionState;
 
 class IAosServicePhoneListener
 {
@@ -168,6 +169,14 @@ public:
      * @see enum class {@link #SimState}.
      */
     virtual void ServicePhone_SimStateChanged(IN SimState eState) = 0;
+
+    /**
+     * Called to notify the precise data connection state.
+     * Called by AosService (JAVA).
+     *
+     * @param eState is type of DataConnectionState.
+     */
+    virtual void ServicePhone_PreciseDataConnectionStateChanged(IN DataConnectionState eState) = 0;
 };
 
 /**
@@ -242,6 +251,22 @@ enum class SimState
     PRESENT = 11
 };
 
+/**
+ * Precise data connection state.
+ * This should match the DATA_* constants in {@code android.telephony.TelephonyManager}.
+ * For example, {@code TelephonyManager#DATA_DISCONNECTED}.
+ */
+enum class DataConnectionState
+{
+    DATA_UNKNOWN = -1,
+    DATA_DISCONNECTED = 0,
+    DATA_CONNECTING = 1,
+    DATA_CONNECTED = 2,
+    DATA_SUSPENDED = 3,
+    DATA_DISCONNECTING = 4,
+    DATA_HANDOVER_IN_PROGRESS = 5
+};
+
 class AosServicePhoneListener : public IAosServicePhoneListener
 {
 public:
@@ -268,6 +293,8 @@ public:
     inline void ServicePhone_EmergencyRegistrationStateChanged(
             IN IMS_BOOL /*bEmergencyAttached*/) override {};
     inline void ServicePhone_SimStateChanged(IN SimState /*eState*/) override {};
+    inline void ServicePhone_PreciseDataConnectionStateChanged(
+            IN DataConnectionState /*eState*/) override {};
 };
 
 #endif  // INTERFACE_AOS_SERVICE_PHONE_LISTENER_H_

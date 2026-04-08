@@ -21,6 +21,7 @@
 #include "ServiceNetworkPolicy.h"
 #include "connection/AosConnector.h"
 #include "interface/IAosNConfiguration.h"
+#include "interface/IAosServicePhoneListener.h"
 #include "provider/AosProvider.h"
 #include "PlatformContext.h"
 #include "TestTimerService.h"
@@ -44,31 +45,32 @@ using ::testing::Return;
 using ::testing::ReturnRef;
 using ::testing::SetArgPointee;
 
-#define DECLARE_USING(Base)                         \
-    using Base::IsCrossSimConnected;                \
-    using Base::SetState;                           \
-    using Base::SetDataConnected;                   \
-    using Base::SetEmergencyType;                   \
-    using Base::IsDataConnected;                    \
-    using Base::IsPcoWaitingRequired;               \
-    using Base::IsTimerRunning;                     \
-    using Base::CheckIpChangedForEmergency;         \
-    using Base::CheckIpaAndProcessReadyRecovery;    \
-    using Base::HandleInvalidPcscfAddress;          \
-    using Base::SelectIpVersion;                    \
-    using Base::Notify;                             \
-    using Base::ProcessCheckingPcscfAndIpa;         \
-    using Base::StartTimer;                         \
-    using Base::StopTimer;                          \
-    using Base::AosConnection_StateChanged;         \
-    using Base::AosConnection_IpChanged;            \
-    using Base::AosConnection_IpcanCatChanged;      \
-    using Base::AosConnection_PcscfChanged;         \
-    using Base::AosConnection_ConnectionFailed;     \
-    using Base::Pcscf_NotifyResult;                 \
-    using Base::ServicePhone_PcoValueChanged;       \
-    using Base::ServicePhone_CrossSimStatusChanged; \
-    using Base::CleanUp;                            \
+#define DECLARE_USING(Base)                                     \
+    using Base::IsCrossSimConnected;                            \
+    using Base::SetState;                                       \
+    using Base::SetDataConnected;                               \
+    using Base::SetEmergencyType;                               \
+    using Base::IsDataConnected;                                \
+    using Base::IsPcoWaitingRequired;                           \
+    using Base::IsTimerRunning;                                 \
+    using Base::CheckIpChangedForEmergency;                     \
+    using Base::CheckIpaAndProcessReadyRecovery;                \
+    using Base::HandleInvalidPcscfAddress;                      \
+    using Base::SelectIpVersion;                                \
+    using Base::Notify;                                         \
+    using Base::ProcessCheckingPcscfAndIpa;                     \
+    using Base::StartTimer;                                     \
+    using Base::StopTimer;                                      \
+    using Base::AosConnection_StateChanged;                     \
+    using Base::AosConnection_IpChanged;                        \
+    using Base::AosConnection_IpcanCatChanged;                  \
+    using Base::AosConnection_PcscfChanged;                     \
+    using Base::AosConnection_ConnectionFailed;                 \
+    using Base::Pcscf_NotifyResult;                             \
+    using Base::ServicePhone_PcoValueChanged;                   \
+    using Base::ServicePhone_CrossSimStatusChanged;             \
+    using Base::ServicePhone_PreciseDataConnectionStateChanged; \
+    using Base::CleanUp;                                        \
     using Base::TimerToString;
 
 const IMS_SINT32 SLOT_ID = 0;
@@ -95,6 +97,7 @@ public:
         m_bIsPcscfChangeIgnored = bIsIgnored;
     }
     inline IMS_BOOL GetPcscfChangeIgnored() { return m_bIsPcscfChangeIgnored; }
+    inline DataConnectionState GetDataConnectionState() { return m_ePreciseDataState; }
 
     void NotifyTimerExpired(IN IMS_UINT32 nType)
     {
@@ -351,6 +354,25 @@ TEST_F(AosConnectorTest, NotUpdateCrossSimStatusForEmergencyTypeWhenCrossSimStat
     m_pAosConnector->ServicePhone_CrossSimStatusChanged(IMS_TRUE);
 
     EXPECT_FALSE(m_pAosConnector->IsCrossSimConnected());
+}
+
+TEST_F(AosConnectorTest, UpdateDataConnectionStateWhenPreciseDataConnectionStateChanged)
+{
+    DataConnectionState eState = DataConnectionState::DATA_CONNECTED;
+    m_pAosConnector->ServicePhone_PreciseDataConnectionStateChanged(eState);
+
+    EXPECT_EQ(m_pAosConnector->GetDataConnectionState(), eState);
+}
+
+TEST_F(AosConnectorTest,
+        NotUpdateDataConnectionStateForEmergencyTypeWhenPreciseDataConnectionStateChanged)
+{
+    DataConnectionState eState = DataConnectionState::DATA_CONNECTED;
+    m_pAosConnector->SetEmergencyType(IMS_TRUE);
+
+    m_pAosConnector->ServicePhone_PreciseDataConnectionStateChanged(eState);
+
+    EXPECT_EQ(m_pAosConnector->GetDataConnectionState(), DataConnectionState::DATA_UNKNOWN);
 }
 
 TEST_F(AosConnectorTest, DoNothingIfAlreadyInReadyStateWhenStateChangedToActive)

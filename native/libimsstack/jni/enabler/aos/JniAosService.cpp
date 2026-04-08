@@ -249,6 +249,10 @@ PRIVATE VIRTUAL void JniAosService::HandleMessage(IN IMS_SINT32 nMsg, IN const P
             NotifyEmergencyModeChanged(objParcel);
             break;
 
+        case IIAosService::J2N_NOTIFY_PRECISE_DATA_CONNECTION_STATE:
+            NotifyPreciseDataConnectionState(objParcel);
+            break;
+
         default:
             break;
     }
@@ -635,6 +639,16 @@ void JniAosService::NotifyEmergencyModeChanged(IN const android::Parcel& objParc
     if (piAosService)
     {
         piAosService->NotifyEmergencyModeChanged(objParcel.readInt32(), objParcel.readInt32());
+    }
+}
+
+PRIVATE
+void JniAosService::NotifyPreciseDataConnectionState(IN const android::Parcel& objParcel)
+{
+    IAosService* piAosService = GetNativeService();
+    if (piAosService)
+    {
+        piAosService->NotifyPreciseDataConnectionState(objParcel.readInt32());
     }
 }
 

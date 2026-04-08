@@ -1120,6 +1120,28 @@ TEST_F(AosServiceTest, NotifySimStateChangedIfSimStateChanged)
     m_pAosService->NotifySimStateChanged(0);
 }
 
+TEST_F(AosServiceTest, NotifyPreciseDataConnectionState)
+{
+    MockIAosServicePhoneListener objMockListener;
+    m_pAosService->AddListener(&objMockListener);
+
+    EXPECT_CALL(objMockListener,
+            ServicePhone_PreciseDataConnectionStateChanged(DataConnectionState::DATA_CONNECTED));
+
+    m_pAosService->NotifyPreciseDataConnectionState(2);
+}
+
+TEST_F(AosServiceTest, ShouldNotNotifyInvalidPreciseDataConnectionState)
+{
+    MockIAosServicePhoneListener objMockListener;
+    m_pAosService->AddListener(&objMockListener);
+
+    EXPECT_CALL(objMockListener, ServicePhone_PreciseDataConnectionStateChanged(_)).Times(0);
+
+    m_pAosService->NotifyPreciseDataConnectionState(-2);
+    m_pAosService->NotifyPreciseDataConnectionState(99);
+}
+
 TEST_F(AosServiceTest, NotifyRegistered)
 {
     const ImsList<AString> objFeatureTags;

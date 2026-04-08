@@ -544,3 +544,17 @@ TEST_F(JniAosServiceTest, ShouldInvokeAosServiceWhenNotifyEmergencyCallbackModeC
 
     // THEN : GIVEN conditions should be met.
 }
+TEST_F(JniAosServiceTest, ShouldInvokeAosServiceWhenNotifyPreciseDataConnectionState)
+{
+    // GIVEN
+    m_objParcel.writeInt32(IIAosService::J2N_NOTIFY_PRECISE_DATA_CONNECTION_STATE);
+    m_objParcel.writeInt32(2);
+    m_objParcel.setDataPosition(0);
+
+    EXPECT_CALL(m_objMockIAosService, NotifyPreciseDataConnectionState(_));
+
+    // WHEN
+    m_pJniAosService->SendData(m_objParcel);
+
+    // THEN : GIVEN conditions should be met.
+}

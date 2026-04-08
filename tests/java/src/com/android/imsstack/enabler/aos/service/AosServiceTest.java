@@ -1129,6 +1129,19 @@ public class AosServiceTest extends ImsStackTest {
     }
 
     @Test
+    public void onPreciseDataConnectionStateChanged_notifyPreciseDataConnectionState() {
+        byte[] updateData = createBytes(IIAosService.J2N_NOTIFY_PRECISE_DATA_CONNECTION_STATE,
+                TelephonyManager.DATA_CONNECTED);
+
+        mAosService.onPreciseDataConnectionStateChanged(
+                EApnType.IMS.getType(), TelephonyManager.DATA_CONNECTED, 0,
+                TelephonyManager.NETWORK_TYPE_LTE);
+        processAllMessages();
+
+        verify(mMockJniIms).sendData(mNativeObject, updateData);
+    }
+
+    @Test
     public void nativeStateListener_onNativeServiceReadyWhenSimNotPresent() {
         byte[] registrationData = createBytes(IIAosService.J2N_REQUEST_CONTROL_REGISTRATION,
                 IAosRegistration.RequestType.START.getValue(),

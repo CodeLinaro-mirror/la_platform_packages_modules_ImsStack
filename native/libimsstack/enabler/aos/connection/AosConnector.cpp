@@ -55,7 +55,8 @@ AosConnector::AosConnector(IN IAosAppContext* piAppContext) :
         m_bCrossSimConnected(IMS_FALSE),
         m_bEmergencyType(IMS_FALSE),
         m_bIsTerminating(IMS_FALSE),
-        m_bIsPcscfChangeIgnored(IMS_FALSE)
+        m_bIsPcscfChangeIgnored(IMS_FALSE),
+        m_ePreciseDataState(DataConnectionState::DATA_UNKNOWN)
 {
     strTag.Sprintf("%d:%s", m_piAppContext->GetSlotId(), m_piAppContext->GetProfileId().GetStr());
 
@@ -986,6 +987,16 @@ PROTECTED VIRTUAL void AosConnector::ServicePhone_CrossSimStatusChanged(
     }
 
     m_bCrossSimConnected = bCrossSimConnected;
+}
+
+PROTECTED VIRTUAL void AosConnector::ServicePhone_PreciseDataConnectionStateChanged(
+        IN DataConnectionState eState)
+{
+    if (IsEmergencyType())
+    {
+        return;
+    }
+    m_ePreciseDataState = eState;
 }
 
 PROTECTED VIRTUAL void AosConnector::Timer_TimerExpired(IN ITimer* piTimer)

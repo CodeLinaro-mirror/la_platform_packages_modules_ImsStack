@@ -158,6 +158,7 @@ protected:
     // AosServicePhoneListener
     void ServicePhone_PcoValueChanged(IN IMS_SINT32 nValue) override;
     void ServicePhone_CrossSimStatusChanged(IN IMS_BOOL bCrossSimConnected) override;
+    void ServicePhone_PreciseDataConnectionStateChanged(IN DataConnectionState eState) override;
 
     // ITimerListener
     void Timer_TimerExpired(IN ITimer* piTimer) override;
@@ -188,6 +189,8 @@ protected:
     IMS_BOOL m_bEmergencyType;
     IMS_BOOL m_bIsTerminating;
     IMS_BOOL m_bIsPcscfChangeIgnored;
+
+    DataConnectionState m_ePreciseDataState;
 
     AString strTag;
 
