@@ -120,6 +120,8 @@ public class MtcCallTest extends ImsStackTest {
     }
 
     private class TestMtcCall extends MtcCall {
+        boolean isSetNonVideoHoldState = false;
+
         TestMtcCall(IBaseContext context, CallTracker ct, int callAttributes, int index,
                 String logTag) {
             super(context, ct, callAttributes, index, logTag);
@@ -130,6 +132,14 @@ public class MtcCallTest extends ImsStackTest {
                 MtcJniProxy mtcJniProxy, CallInfo callInfo, MediaInfo mediaInfo) {
             super(context, ct, index, logTag, looper, mtcConference, mtcMediaSession, mtcJniProxy,
                     callInfo, mediaInfo);
+        }
+
+        void setOldCallTypeOnUpdateAccept(int callType) {
+            mOldCallTypeOnUpdateAccept = callType;
+        }
+
+        void resetTestFlags() {
+            isSetNonVideoHoldState = false;
         }
 
         @Override
@@ -148,6 +158,12 @@ public class MtcCallTest extends ImsStackTest {
         protected MtcCall createAndSetMtcCallForConference(
                 long jniConfCallId, CallInfo callInfo, MediaInfo mediaInfo, SuppInfo suppInfo) {
             return mConferenceMtcCall;
+        }
+
+        @Override
+        protected void setNonVideoHoldState(MediaInfo mediaInfo) {
+            isSetNonVideoHoldState = true;
+            super.setNonVideoHoldState(mediaInfo);
         }
     }
 
@@ -246,6 +262,63 @@ public class MtcCallTest extends ImsStackTest {
         parcel.writeInt(0);
     }
 
+    public void sendMessageToJniListenerWithCallType(int command, int callType) {
+        mTestMtcCallWithMockJniProxy.createNativeCallObject();
+        mTestMtcCallWithMockJniProxy.setListener(mListener);
+
+        verify(mMtcJniProxy, atLeastOnce()).getJniInterfaceAndSetListener(anyInt(), anyInt(),
+                mJNIImsListenerCaptor.capture());
+
+        Parcel parcel = Parcel.obtain();
+        parcel.writeInt(command);
+        fillInfoWithCallType(parcel, callType);
+        parcel.setDataPosition(0);
+        mJNIImsListenerCaptor.getValue().onMessage(parcel);
+        processAllMessages();
+        parcel.recycle();
+    }
+
+    private void fillInfoWithCallType(Parcel parcel, int callType) {
+        Random randomGenerator = new Random();
+        parcel.writeInt(randomGenerator.ints(IUMtcCall.SERVICETYPE_NORMAL,
+                IUMtcCall.SERVICETYPE_NORMAL + 1).findFirst().getAsInt());
+        parcel.writeInt(callType);
+        parcel.writeInt(randomGenerator.ints(0, 2).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(0, 2).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(0, 2).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(0, 2).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(0, 2).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(0, 2).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(0, 2).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(0, 2).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(0, 2).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(0, 2).findFirst().getAsInt());
+
+        parcel.writeInt(randomGenerator.ints(MediaInfo.AUDIO_QUALITY_AMR_NB,
+                MediaInfo.AUDIO_QUALITY_MAX).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(MediaInfo.VIDEO_QUALITY_QCIF,
+                MediaInfo.VIDEO_QUALITY_NOTUSED).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(MediaInfo.DIRECTION_RECEIVE,
+                MediaInfo.DIRECTION_SEND_RECEIVE + 1).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(MediaInfo.DIRECTION_RECEIVE,
+                MediaInfo.DIRECTION_SEND_RECEIVE + 1).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(MediaInfo.DIRECTION_RECEIVE,
+                MediaInfo.DIRECTION_SEND_RECEIVE + 1).findFirst().getAsInt());
+        parcel.writeInt(randomGenerator.ints(MediaInfo.GTTMODE_FULL,
+                MediaInfo.GTTMODE_VCO + 1).findFirst().getAsInt());
+
+        parcel.writeInt(2);
+        parcel.writeInt(SuppInfo.SUPP_TYPE_CALLERID);
+        parcel.writeString("");
+        parcel.writeInt(randomGenerator.ints(SuppInfo.CALLERID_NETWORK,
+                SuppInfo.CALLERID_IDENTITY + 1).findFirst().getAsInt());
+        parcel.writeInt(0);
+        parcel.writeInt(SuppInfo.SUPP_TYPE_CNAP);
+        parcel.writeString("test");
+        parcel.writeInt(0);
+        parcel.writeInt(0);
+    }
+
     public void sendMessageToJniListener(int command, int send) {
         mTestMtcCallWithMockJniProxy.createNativeCallObject();
         mTestMtcCallWithMockJniProxy.setListener(mListener);
@@ -295,6 +368,101 @@ public class MtcCallTest extends ImsStackTest {
         mJNIImsListenerCaptor.getValue().onMessage(parcel);
         processAllMessages();
         parcel.recycle();
+    }
+
+    @Test
+    public void testJniListenerUpdatedForHoldStateRestore() {
+        // Case#1: Request dowgrade from RTT to voice
+        mTestMtcCallWithMockJniProxy.createNativeCallObject();
+        mTestMtcCallWithMockJniProxy.setCallType(IUMtcCall.CALLTYPE_RTT);
+        mTestMtcCallWithMockJniProxy.setCallState(CallTracker.CALL_STATE_OFFHOOK);
+        mTestMtcCallWithMockJniProxy.setUpdateState(MtcCall.UPDATE_STATE_SENT);
+        mTestMtcCallWithMockJniProxy.resetTestFlags();
+
+        sendMessageToJniListenerWithCallType(IUMtcCall.UPDATED, IUMtcCall.CALLTYPE_VOIP);
+
+        assertEquals(IUMtcCall.CALLTYPE_VOIP, mTestMtcCallWithMockJniProxy.getCallType());
+        assertTrue(mTestMtcCallWithMockJniProxy.isSetNonVideoHoldState);
+
+        // Case#2: Request update for VT call without call type change
+        mTestMtcCallWithMockJniProxy.createNativeCallObject();
+        mTestMtcCallWithMockJniProxy.setCallType(IUMtcCall.CALLTYPE_VT);
+        mTestMtcCallWithMockJniProxy.setCallState(CallTracker.CALL_STATE_OFFHOOK);
+        mTestMtcCallWithMockJniProxy.setUpdateState(MtcCall.UPDATE_STATE_SENT);
+        mTestMtcCallWithMockJniProxy.resetTestFlags();
+
+        sendMessageToJniListenerWithCallType(IUMtcCall.UPDATED, IUMtcCall.CALLTYPE_VT);
+
+        assertEquals(IUMtcCall.CALLTYPE_VT, mTestMtcCallWithMockJniProxy.getCallType());
+        assertFalse(mTestMtcCallWithMockJniProxy.isSetNonVideoHoldState);
+
+        // Case#3: Received upgrade from voice to RTT
+        mTestMtcCallWithMockJniProxy.createNativeCallObject();
+        mTestMtcCallWithMockJniProxy.setCallType(IUMtcCall.CALLTYPE_RTT);
+        mTestMtcCallWithMockJniProxy.setOldCallTypeOnUpdateAccept(IUMtcCall.CALLTYPE_VOIP);
+        mTestMtcCallWithMockJniProxy.setCallState(CallTracker.CALL_STATE_OFFHOOK);
+        mTestMtcCallWithMockJniProxy.setUpdateState(MtcCall.UPDATE_STATE_ACCEPTED);
+        mTestMtcCallWithMockJniProxy.resetTestFlags();
+
+        sendMessageToJniListenerWithCallType(IUMtcCall.UPDATED, IUMtcCall.CALLTYPE_RTT);
+
+        assertEquals(IUMtcCall.CALLTYPE_RTT, mTestMtcCallWithMockJniProxy.getCallType());
+        assertTrue(mTestMtcCallWithMockJniProxy.isSetNonVideoHoldState);
+
+        // Case#4: Received update for VT call without call type change
+        mTestMtcCallWithMockJniProxy.createNativeCallObject();
+        mTestMtcCallWithMockJniProxy.setCallType(IUMtcCall.CALLTYPE_VT);
+        mTestMtcCallWithMockJniProxy.setOldCallTypeOnUpdateAccept(IUMtcCall.CALLTYPE_VT);
+        mTestMtcCallWithMockJniProxy.setCallState(CallTracker.CALL_STATE_OFFHOOK);
+        mTestMtcCallWithMockJniProxy.setUpdateState(MtcCall.UPDATE_STATE_ACCEPTED);
+        mTestMtcCallWithMockJniProxy.resetTestFlags();
+
+        sendMessageToJniListenerWithCallType(IUMtcCall.UPDATED, IUMtcCall.CALLTYPE_VT);
+
+        assertEquals(IUMtcCall.CALLTYPE_VT, mTestMtcCallWithMockJniProxy.getCallType());
+        assertFalse(mTestMtcCallWithMockJniProxy.isSetNonVideoHoldState);
+    }
+
+    @Test
+    public void testSetNonVideoHoldState() {
+        mTestMtcCall.setCallState(CallTracker.CALL_STATE_OFFHOOK);
+        MediaInfo mediaInfo = new MediaInfo();
+
+        // Case#1: Restore Voice call's OnHold state only
+        mTestMtcCall.setCallType(IUMtcCall.CALLTYPE_VOIP);
+        mTestMtcCall.setOnHold(false);
+        mTestMtcCall.setOnHeld(false);
+        mTestMtcCall.resetTestFlags();
+        mediaInfo.audioDir = MediaInfo.DIRECTION_SEND;
+
+        mTestMtcCall.setNonVideoHoldState(mediaInfo);
+
+        assertTrue(mTestMtcCall.isOnHold());
+        assertFalse(mTestMtcCall.isOnHeld());
+
+        // Case#2: Restore RTT call's OnHeld state only
+        mTestMtcCall.setCallType(IUMtcCall.CALLTYPE_RTT);
+        mTestMtcCall.setOnHold(false);
+        mTestMtcCall.setOnHeld(false);
+        mTestMtcCall.resetTestFlags();
+        mediaInfo.audioDir = MediaInfo.DIRECTION_RECEIVE ;
+
+        mTestMtcCall.setNonVideoHoldState(mediaInfo);
+
+        assertFalse(mTestMtcCall.isOnHold());
+        assertTrue(mTestMtcCall.isOnHeld());
+
+        // Case#3: Do nothing for VT call
+        mTestMtcCall.setCallType(IUMtcCall.CALLTYPE_VT);
+        mTestMtcCall.setOnHold(false);
+        mTestMtcCall.setOnHeld(false);
+        mTestMtcCall.resetTestFlags();
+        mediaInfo.audioDir = MediaInfo.DIRECTION_INACTIVE;
+
+        mTestMtcCall.setNonVideoHoldState(mediaInfo);
+
+        assertFalse(mTestMtcCall.isOnHold());
+        assertFalse(mTestMtcCall.isOnHeld());
     }
 
     @Test

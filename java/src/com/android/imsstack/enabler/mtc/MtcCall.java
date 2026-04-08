@@ -441,7 +441,7 @@ public class MtcCall extends Call implements ConferenceTracker {
     private MtcCallInfo mCallInfo = null;
     private MediaInfo mMediaInfo = null;
     private CallReasonInfo mTerminationReason = null;
-    private int mOldCallTypeOnUpdateAccept = IUMtcCall.CALLTYPE_VOIP;
+    @VisibleForTesting int mOldCallTypeOnUpdateAccept = IUMtcCall.CALLTYPE_VOIP;
     /** It will be controlled when audio is in sendrecv & video direction is only changed */
     private int mVideoState = ONE_WAY_VIDEO_NONE;
     private MtcJniProxy mMtcJniProxy;
@@ -1511,6 +1511,23 @@ public class MtcCall extends Call implements ConferenceTracker {
         }
     }
 
+    @VisibleForTesting
+    void setNonVideoHoldState(MediaInfo mediaInfo) {
+        if (MtcCallUtils.hasVideo(getCallType())) {
+            return;
+        }
+        if (!isOnHold()
+                && MtcCallUtils.isHoldMediaOnVoiceCall(mediaInfo)) {
+            log("Set Voice call on HOLD from mediaInfo");
+            setOnHold(true);
+        }
+        if (!isOnHeld()
+                && MtcCallUtils.isHoldMediaOnVoiceCallByRemoteEnd(mediaInfo)) {
+            log("Set Voice call on HELD from mediaInfo");
+            setOnHeld(true);
+        }
+    }
+
     private void setVideoState(MediaInfo mediaInfo) {
         int oldVideoState = mVideoState;
         int callType = getCallType();
@@ -2256,25 +2273,16 @@ public class MtcCall extends Call implements ConferenceTracker {
 
             int callType = MtcCallInfo.getCallType(callInfo);
 
-            if (!checkAndSetCallType(callType)) {
+            if (checkAndSetCallType(callType)) {
+                if (getUpdateState() == UPDATE_STATE_SENT) {
+                    setNonVideoHoldState(mediaInfo);
+                }
+            } else {
                 if ((getUpdateState() == UPDATE_STATE_ACCEPTED)
                         && (mOldCallTypeOnUpdateAccept != callType)) {
                     // Call type is changed by the remote end.
-
                     // Recover HOLD and/or HELD state based on the current media info.
-                    if (!MtcCallUtils.hasVideo(callType)) {
-                        if (!isOnHold()
-                                && MtcCallUtils.isHoldMediaOnVoiceCall(mediaInfo)) {
-                            log("Voice call is on HOLD");
-                            setOnHold(true);
-                        }
-
-                        if (!isOnHeld()
-                                && MtcCallUtils.isHoldMediaOnVoiceCallByRemoteEnd(mediaInfo)) {
-                            log("Voice call is on HELD");
-                            setOnHeld(true);
-                        }
-                    }
+                    setNonVideoHoldState(mediaInfo);
                 } else {
                     setVideoHoldState(mediaInfo);
                 }
