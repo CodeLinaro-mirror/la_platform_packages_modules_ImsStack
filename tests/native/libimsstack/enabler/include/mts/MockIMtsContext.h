@@ -39,6 +39,7 @@ public:
     MOCK_METHOD(const IMtsNetworkTracker&, GetNetworkTracker, (), (const, override));
     MOCK_METHOD(const IMtsDynamicLoader&, GetDynamicLoader, (), (const, override));
     MOCK_METHOD(IJniMtsAppThread*, GetJniAppThread, (), (const, override));
+    MOCK_METHOD(IMS_BOOL, ShouldUseEmergencyPdnForSms, (), (const, override));
 };
 
 #endif

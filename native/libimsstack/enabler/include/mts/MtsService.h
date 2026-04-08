@@ -97,7 +97,6 @@ private:
     IMtsTraffic* GetTraffic(IN IMS_UINT32 nTrafficType, IN IMS_UINT32 nDirection);
     IMS_UINT32 GetTrafficTypeOfService() const;
     IMS_BOOL IsEmergencySmsReadyToSend() const;
-    IMS_BOOL ShouldUseEmergencyPdnForSms() const;
     MtsTrafficStartResult StartMtTraffic();
     MtsTrafficStartResult StartMoTrafficIfNeeded();
     MoSmsBlockAction CheckMoSmsBlockPolicy(

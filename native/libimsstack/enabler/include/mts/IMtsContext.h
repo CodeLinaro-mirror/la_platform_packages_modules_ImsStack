@@ -74,6 +74,14 @@ public:
      * @return The IJniMtsAppThread object.
      */
     virtual IJniMtsAppThread* GetJniAppThread() const = 0;
+
+    /**
+     * @brief Checks whether the emergency PDN should be used for sending SMS based on
+     * the carrier configuration and the device's current home/roaming status.
+     *
+     * @return IMS_TRUE if the emergency PDN should be used, IMS_FALSE otherwise.
+     */
+    virtual IMS_BOOL ShouldUseEmergencyPdnForSms() const = 0;
 };
 
 #endif

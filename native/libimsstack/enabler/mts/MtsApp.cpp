@@ -100,6 +100,24 @@ PUBLIC VIRTUAL IJniMtsAppThread* MtsApp::GetJniAppThread() const
     return reinterpret_cast<IJniMtsAppThread*>(piJniEnabler->GetJniThread());
 }
 
+PUBLIC VIRTUAL IMS_BOOL MtsApp::ShouldUseEmergencyPdnForSms() const
+{
+    ImsVector<IMS_SINT32> objNetworkTypes =
+            ConfigService::GetConfigService()->GetCarrierConfig(m_nSlotId)->GetIntArray(
+                    CarrierConfig::ImsSms::KEY_EMERGENCY_SMS_OVER_EMERGENCY_PDN_INT_ARRAY);
+
+    if (objNetworkTypes.IsEmpty())
+    {
+        return IMS_FALSE;
+    }
+
+    IMS_SINT32 nCurrentNetworkType = m_objMtsNetworkTracker.IsInRoamingState()
+            ? CarrierConfig::ImsSms::NETWORK_TYPE_ROAMING
+            : CarrierConfig::ImsSms::NETWORK_TYPE_HOME;
+
+    return objNetworkTypes.Contains(nCurrentNetworkType);
+}
+
 PUBLIC VIRTUAL void MtsApp::SendMoSmsByServiceType(IN SmsFormatType eSmsFormat,
         IN ByteArray* pContent, IN const AString& strAddress, IN IMS_SINT32 nSeqId,
         IN IMS_BOOL bEmergencyNumber, IN IMS_UINT32 nRetryCount)
@@ -132,12 +150,4 @@ void MtsApp::NotifyMtSmsTimedOut(IN IMS_SINT32 nMessageRef)
 PRIVATE void MtsApp::AttachJni()
 {
     JniEnablerConnector::GetInstance().SetNativeEnabler(m_nSlotId, EnablerType::MTS, this);
-}
-
-PRIVATE
-IMS_BOOL MtsApp::ShouldUseEmergencyPdnForSms() const
-{
-    return ConfigService::GetConfigService()->GetCarrierConfig(m_nSlotId)->GetBoolean(
-            CarrierConfig::KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL)
-            && !m_objMtsNetworkTracker.IsInRoamingState();
 }

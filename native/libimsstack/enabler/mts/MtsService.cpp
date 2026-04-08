@@ -288,8 +288,9 @@ void MtsService::ImsAos_Disconnected(IN IMS_UINT32 nReason, IN IMS_SINT32 /* nDa
 
     m_piMtsServiceState->OnImsDisconnected(nReason);
 
-    MtsServiceType eServiceTypeUsed = ShouldUseEmergencyPdnForSms()
-            ? MtsServiceType::EMERGENCY : MtsServiceType::NORMAL;
+    MtsServiceType eServiceTypeUsed = m_objContext.ShouldUseEmergencyPdnForSms()
+            ? MtsServiceType::EMERGENCY
+            : MtsServiceType::NORMAL;
     if (eServiceTypeUsed == m_eServiceType)
     {
         m_objContext.GetMessageController().TriggerEmergencySmsStateNotification(
@@ -477,7 +478,7 @@ void MtsService::NotifyEmergencySmsStateToAos(IN IMS_BOOL bInitialized) const
     }
 
     EmergencyServicePdn eEmergencyServicePdn = EmergencyServicePdn::IMS;
-    if (ShouldUseEmergencyPdnForSms())
+    if (m_objContext.ShouldUseEmergencyPdnForSms())
     {
         eEmergencyServicePdn = EmergencyServicePdn::EMERGENCY;
     }
@@ -731,15 +732,6 @@ MtsTrafficStartResult MtsService::StartMoTrafficIfNeeded()
         IMS_TRACE_E(0, "RadioTraffic was not allowed", 0, 0, 0);
         return MtsTrafficStartResult::TRAFFIC_NOT_ALLOWED;
     }
-}
-
-PRIVATE
-IMS_BOOL MtsService::ShouldUseEmergencyPdnForSms() const
-{
-    return ConfigService::GetConfigService()
-            ->GetCarrierConfig(m_objContext.GetSlotId())
-            ->GetBoolean(CarrierConfig::KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL)
-            && !m_objContext.GetNetworkTracker().IsInRoamingState();
 }
 
 PRIVATE

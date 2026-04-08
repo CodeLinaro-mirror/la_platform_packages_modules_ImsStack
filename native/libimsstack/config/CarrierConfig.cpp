@@ -684,6 +684,8 @@ const IMS_CHAR CarrierConfig::ImsSms::KEY_SMS_OVER_IMS_FORMAT_INT[] =
         KEY_IMS_SMS_PREFIX "sms_over_ims_format_int";
 const IMS_CHAR CarrierConfig::ImsSms::KEY_SMS_OVER_IMS_SUPPORTED_RATS_INT_ARRAY[] =
         KEY_IMS_SMS_PREFIX "sms_over_ims_supported_rats_int_array";
+const IMS_CHAR CarrierConfig::ImsSms::KEY_EMERGENCY_SMS_OVER_EMERGENCY_PDN_INT_ARRAY[] =
+        KEY_IMS_SMS_PREFIX "emergency_sms_over_emergency_pdn_int_array";
 // Public carrier-config - ends
 const IMS_CHAR CarrierConfig::ImsSms::KEY_SMS_OVER_IMS_AVAILABLE_WITHOUT_VOICE_CAPA_BOOL[] =
         KEY_IMS_SMS_PREFIX "sms_over_ims_available_without_voice_capa_bool";
