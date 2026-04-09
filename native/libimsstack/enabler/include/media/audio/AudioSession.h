@@ -76,22 +76,6 @@ public:
     void Timer_TimerExpired(IN ITimer* piTimer) override;
 
     /**
-     * @brief Set the negotiation id
-     *
-     * @param nNegoId The unique identification of the AudioSession instance
-     */
-    void SetNegoId(IMS_UINTP nNegoId);
-
-    /**
-     * @brief Check the negotiation id is the same with given parameter
-     *
-     * @param nNegoId The id to check
-     * @return IMS_BOOL Returns IMS_TRUE when it is same, IMS_FALSE when it is different with
-     * parameters
-     */
-    IMS_BOOL IsSameNegoId(IMS_UINTP nNegoId);
-
-    /**
      * @brief Set the AudioConfig for the ImsMedia from the src/dest/negotiated profiles.
      * @param nAccessNetwork : The AccessNetwork information
      * @param pLocalProfile : The local profile of the SDP negotiation
@@ -99,7 +83,7 @@ public:
      * @param pNegoProfile : The negotiated profile of the SDP negotiation
      * return IMS_BOOL : false for not updated parameter, true for there is updates
      */
-    AudioConfig* UpdateRtpConfig(IN const IMS_UINT32 nAccessNetwork, IN AudioProfile* pLocalProfile,
+    IMS_BOOL UpdateRtpConfig(IN const IMS_UINT32 nAccessNetwork, IN AudioProfile* pLocalProfile,
             IN AudioProfile* pPeerProfile, IN AudioProfile* pNegoProfile,
             IN IMS_BOOL bConfirmedSession);
 
@@ -113,15 +97,13 @@ public:
     /**
      * @brief Update the MediaQualityThreshold parameters and send it to the java
      *
-     * @param bActiveSession Set IMS_TRUE if this session is active
      * @param bConfirmedSession Set IMS_TRUE if this session is confirmed session
      * @param bEnableRtcp Set IMS_TRUE to enable monitoring the RTCP inactivity, IMS_FALSE to
      * disable the RTCP monitoring
      * @return IMS_BOOL Returns IMS_TRUE when the sending MediaQualityThreshold is done
      * successfully, IMS_FALSE when it is failed with invalid arguments
      */
-    IMS_BOOL UpdateMediaQualityThreshold(
-            IN IMS_BOOL bActiveSession, IN IMS_BOOL bConfirmedSession, IN IMS_BOOL bEnableRtcp);
+    IMS_BOOL UpdateMediaQualityThreshold(IN IMS_BOOL bConfirmedSession, IN IMS_BOOL bEnableRtcp);
 
     /**
      * @brief Get the RTCP is enabled
@@ -255,14 +237,13 @@ private:
     void NetworkToneTimerExpired();
     IMS_RESULT StartTimer(IN IMS_SINT32 nDuration);
     void StopTimer();
-    IMS_SINT32 GetRtpInactivityTimer(IN IMS_BOOL bActiveSession);
-    IMS_SINT32 GetRtcpInactivityTimer(IN IMS_BOOL bActiveSession);
+    IMS_SINT32 GetRtpInactivityTimer();
+    IMS_SINT32 GetRtcpInactivityTimer();
     IMS_BOOL IsRtpInactivityForQnsNeeded(IN IMS_BOOL bConfirmedSession);
     AudioConfiguration* GetConfiguration() const;
     IMS_SINT32 UpdateEarlyMediaDirection(IMS_SINT32 mediaDirection);
 
 protected:
-    ImsList<IMS_UINTP> m_listNegoId;
     IMS_SINT32 m_nNetworkToneTimer;
     IMS_SINT32 m_nRtpInactivityTimer;
     IMS_SINT32 m_nRtcpInactivityTimer;

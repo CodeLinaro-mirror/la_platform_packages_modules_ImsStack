@@ -49,15 +49,7 @@ public:
 
     virtual ~FakeAudioController() override {}
 
-    IMS_BOOL IsAudioConfigChanged(IN AudioConfig* pAudioConfig) override
-    {
-        return AudioController::IsAudioConfigChanged(pAudioConfig);
-    }
-
-    AudioSession* FindAudioSession(IN IMS_UINTP nNegoId = UNDEFINED_NEGO_ID)
-    {
-        return AudioController::FindAudioSession(nNegoId);
-    }
+    AudioSession* GetAudioSession() { return AudioController::GetAudioSession(); }
 };
 
 class MockAudioSession : public AudioSession
@@ -71,7 +63,7 @@ public:
 class MockAudioController : public FakeAudioController
 {
 public:
-    MOCK_METHOD(IMS_BOOL, ModifySession, (IN IMS_UINTP nNegoId), (override));
+    MOCK_METHOD(IMS_BOOL, ModifySession, (), (override));
 };
 
 class AudioControllerTest : public ::testing::Test
@@ -127,18 +119,8 @@ protected:
 
 TEST_F(AudioControllerTest, testCreateSessionFail)
 {
-    EXPECT_EQ(m_pController->CreateSession(nullptr, 10000, nullptr, MEDIA_SERVICE_DEFAULT),
-            IMS_FALSE);
+    EXPECT_EQ(m_pController->CreateSession(nullptr, nullptr, MEDIA_SERVICE_DEFAULT), IMS_FALSE);
     EXPECT_EQ(m_pController->GetAudioSessionSize(), 0);
-    EXPECT_EQ(m_pController->CreateSession(&m_objListener, 1000, nullptr, MEDIA_SERVICE_DEFAULT),
-            IMS_FALSE);
-    EXPECT_EQ(m_pController->GetAudioSessionSize(), 0);
-}
-
-TEST_F(AudioControllerTest, testDeleteSessionFail)
-{
-    EXPECT_FALSE(m_pController->DeleteSession(0));
-    EXPECT_FALSE(m_pController->DeleteSession(100));
 }
 
 TEST_F(AudioControllerTest, testUpdateLocalAddressFail)
@@ -148,13 +130,13 @@ TEST_F(AudioControllerTest, testUpdateLocalAddressFail)
 
 TEST_F(AudioControllerTest, testOpenSessionFail)
 {
-    EXPECT_TRUE(m_pController->CreateSession(
-            &m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
+    // With single session, OpenSession ignores nNegoId and uses the current session.
+    // If m_nPort is 0, it should fail.
+    EXPECT_TRUE(
+            m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
     EXPECT_EQ(m_pController->GetAudioSessionSize(), 1);
 
-    IpAddress objIpAddr(LOCAL_IP);
-    EXPECT_EQ(m_pController->UpdateLocalAddress(m_pAudioNego), IMS_TRUE);
-    EXPECT_EQ(m_pController->OpenSession(2000), IMS_FALSE);
+    EXPECT_EQ(m_pController->OpenSession(), IMS_FALSE);
 }
 
 TEST_F(AudioControllerTest, testCloseSessionFail)
@@ -164,160 +146,56 @@ TEST_F(AudioControllerTest, testCloseSessionFail)
 
 TEST_F(AudioControllerTest, testCloseSessionWithSessionCreated)
 {
-    EXPECT_TRUE(m_pController->CreateSession(
-            &m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
+    EXPECT_TRUE(
+            m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
     EXPECT_EQ(m_pController->GetAudioSessionSize(), 1);
     EXPECT_EQ(m_pController->CloseSession(), IMS_FALSE);
 }
 
-TEST_F(AudioControllerTest, testDeleteSessionFailWithOneSession)
-{
-    EXPECT_TRUE(m_pController->CreateSession(
-            &m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
-    EXPECT_EQ(m_pController->GetAudioSessionSize(), 1);
-
-    EXPECT_EQ(m_pController->UpdateLocalAddress(m_pAudioNego), IMS_TRUE);
-    EXPECT_EQ(m_pController->OpenSession(NEGO_ID), IMS_TRUE);
-
-    // Attempt to delete the only session
-    EXPECT_FALSE(m_pController->DeleteSession(NEGO_ID));
-    EXPECT_EQ(m_pController->GetAudioSessionSize(), 1);
-    m_pController->CloseSession();
-}
-
-TEST_F(AudioControllerTest, testDeleteSessionSuccess)
-{
-    IMS_UINTP negoId1 = 1000;
-    IMS_UINTP negoId2 = 2000;
-    EXPECT_EQ(m_pController->CreateSession(
-                      &m_objListener, negoId1, m_pConfig.get(), MEDIA_SERVICE_DEFAULT),
-            IMS_TRUE);
-    EXPECT_EQ(m_pController->CreateSession(
-                      &m_objListener, negoId2, m_pConfig.get(), MEDIA_SERVICE_DEFAULT),
-            IMS_TRUE);
-    EXPECT_EQ(m_pController->GetAudioSessionSize(), 2);
-
-    // Attempt to delete one session
-    EXPECT_EQ(m_pController->DeleteSession(negoId1), IMS_TRUE);
-    EXPECT_EQ(m_pController->GetAudioSessionSize(), 1);
-    m_pController->CloseSession();
-    m_pController->CloseSession();
-}
-
 TEST_F(AudioControllerTest, testModifySessionSendDtmf)
 {
-    EXPECT_TRUE(m_pController->CreateSession(
-            &m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
+    EXPECT_TRUE(
+            m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
     EXPECT_EQ(m_pController->GetAudioSessionSize(), 1);
     EXPECT_EQ(m_pController->UpdateLocalAddress(m_pAudioNego), IMS_TRUE);
-    EXPECT_EQ(m_pController->OpenSession(NEGO_ID), IMS_TRUE);
+    EXPECT_EQ(m_pController->OpenSession(), IMS_TRUE);
 
     m_pController->SetCallSessionState(IMS_TRUE);
-    EXPECT_EQ(m_pController->UpdateSession(2000, ACCESS_NETWORK, m_pAudioNego), IMS_TRUE);
-    EXPECT_EQ(m_pController->UpdateSession(NEGO_ID, ACCESS_NETWORK, m_pAudioNego), IMS_TRUE);
+    EXPECT_EQ(m_pController->UpdateSession(ACCESS_NETWORK, m_pAudioNego), IMS_TRUE);
 
     EXPECT_EQ(m_pController->SendDtmf('1'), IMS_TRUE);
     EXPECT_EQ(m_pController->CloseSession(), IMS_TRUE);
 }
 
-TEST_F(AudioControllerTest, testAddSession)
-{
-    EXPECT_TRUE(m_pController->CreateSession(
-            &m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
-    EXPECT_EQ(m_pController->GetAudioSessionSize(), 1);
-
-    EXPECT_EQ(m_pController->UpdateLocalAddress(m_pAudioNego), IMS_TRUE);
-    EXPECT_EQ(m_pController->OpenSession(NEGO_ID), IMS_TRUE);
-
-    EXPECT_EQ(m_pController->AddSession(2000, ACCESS_NETWORK, m_pAudioNego), IMS_FALSE);
-    EXPECT_EQ(m_pController->CreateSession(
-                      &m_objListener, 2000, m_pConfig.get(), MEDIA_SERVICE_DEFAULT),
-            IMS_TRUE);
-    EXPECT_EQ(m_pController->GetAudioSessionSize(), 2);
-
-    EXPECT_EQ(m_pController->AddSession(2000, ACCESS_NETWORK, m_pAudioNego), IMS_TRUE);
-}
-
-TEST_F(AudioControllerTest, testConfirmSession)
-{
-    EXPECT_TRUE(m_pController->CreateSession(
-            &m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
-    EXPECT_EQ(m_pController->GetAudioSessionSize(), 1);
-
-    EXPECT_EQ(m_pController->UpdateLocalAddress(m_pAudioNego), IMS_TRUE);
-    EXPECT_EQ(m_pController->OpenSession(NEGO_ID), IMS_TRUE);
-
-    EXPECT_EQ(m_pController->ConfirmSession(2000), IMS_FALSE);
-    EXPECT_EQ(m_pController->CreateSession(
-                      &m_objListener, 2000, m_pConfig.get(), MEDIA_SERVICE_DEFAULT),
-            IMS_TRUE);
-    EXPECT_EQ(m_pController->GetAudioSessionSize(), 2);
-
-    EXPECT_EQ(m_pController->ConfirmSession(2000), IMS_TRUE);
-}
-
 TEST_F(AudioControllerTest, testUpdateQualityThreshold)
 {
-    EXPECT_TRUE(m_pController->CreateSession(
-            &m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
+    EXPECT_TRUE(
+            m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
     EXPECT_EQ(m_pController->GetAudioSessionSize(), 1);
 
-    EXPECT_FALSE(m_pController->UpdateQualityThreshold(NEGO_ID, nullptr));
-    EXPECT_EQ(m_pController->UpdateQualityThreshold(UNDEFINED_NEGO_ID, m_pAudioNego), IMS_TRUE);
-    EXPECT_EQ(m_pController->UpdateQualityThreshold(NEGO_ID, m_pAudioNego), IMS_TRUE);
+    EXPECT_FALSE(m_pController->UpdateQualityThreshold(nullptr));
+    EXPECT_EQ(m_pController->UpdateQualityThreshold(m_pAudioNego), IMS_TRUE);
+    EXPECT_EQ(m_pController->UpdateQualityThreshold(m_pAudioNego), IMS_TRUE);
 }
 
 TEST_F(AudioControllerTest, testInactivityTimer)
 {
     IMS_UINTP nNegoId1 = 1000;
-    IMS_UINTP nNegoId2 = 2000;
     IMS_UINT32 inactivityTime1 = 1111;
-    IMS_UINT32 inactivityTime2 = 2222;
     IMS_UINT32 inactivityTime3 = 3333;
 
-    EXPECT_EQ(m_pController->CreateSession(
-                      &m_objListener, nNegoId1, m_pConfig.get(), MEDIA_SERVICE_DEFAULT),
+    EXPECT_EQ(m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT),
             IMS_TRUE);
-    EXPECT_EQ(m_pController->CreateSession(
-                      &m_objListener, nNegoId2, m_pConfig.get(), MEDIA_SERVICE_DEFAULT),
-            IMS_TRUE);
-    EXPECT_EQ(m_pController->GetAudioSessionSize(), 2);
+    EXPECT_EQ(m_pController->GetAudioSessionSize(), 1);
 
-    m_pController->SetNetworkToneTimer(nNegoId1, inactivityTime1);
-    m_pController->SetNetworkToneTimer(nNegoId2, inactivityTime2);
+    m_pController->SetNetworkToneTimer(inactivityTime1);
 
-    EXPECT_EQ(
-            m_pController->GetInactivityTimer(NETWORK_TONE_INACTIVITY, nNegoId1), inactivityTime1);
-    EXPECT_EQ(
-            m_pController->GetInactivityTimer(NETWORK_TONE_INACTIVITY, nNegoId2), inactivityTime2);
+    EXPECT_EQ(m_pController->GetInactivityTimer(NETWORK_TONE_INACTIVITY), inactivityTime1);
 
-    m_pController->UpdateSession(nNegoId2, ACCESS_NETWORK, m_pAudioNego);
+    m_pController->UpdateSession(ACCESS_NETWORK, m_pAudioNego);
 
-    m_pController->SetNetworkToneTimer(UNDEFINED_NEGO_ID, inactivityTime3);
-    EXPECT_EQ(
-            m_pController->GetInactivityTimer(NETWORK_TONE_INACTIVITY, nNegoId1), inactivityTime1);
-    EXPECT_EQ(
-            m_pController->GetInactivityTimer(NETWORK_TONE_INACTIVITY, nNegoId2), inactivityTime3);
-}
-
-TEST_F(AudioControllerTest, testIsAudioConfigChanged)
-{
-    AudioConfig* pAudioConfig1 = new AudioConfig();
-    AudioConfig* pAudioConfig2 = new AudioConfig();
-    pAudioConfig2->setAccessNetwork(5);
-
-    EXPECT_EQ(m_pController->IsAudioConfigChanged(IMS_NULL), IMS_FALSE);
-    EXPECT_EQ(m_pController->IsAudioConfigChanged(pAudioConfig1), IMS_TRUE);
-    EXPECT_EQ(m_pController->IsAudioConfigChanged(pAudioConfig1), IMS_FALSE);
-    EXPECT_EQ(m_pController->IsAudioConfigChanged(pAudioConfig2), IMS_TRUE);
-    EXPECT_EQ(m_pController->IsAudioConfigChanged(pAudioConfig2), IMS_FALSE);
-    EXPECT_EQ(m_pController->IsAudioConfigChanged(pAudioConfig1), IMS_TRUE);
-
-    pAudioConfig1->setAccessNetwork(5);
-    EXPECT_EQ(m_pController->IsAudioConfigChanged(pAudioConfig1), IMS_TRUE);
-
-    delete pAudioConfig1;
-    delete pAudioConfig2;
+    m_pController->SetNetworkToneTimer(inactivityTime3);
+    EXPECT_EQ(m_pController->GetInactivityTimer(NETWORK_TONE_INACTIVITY), inactivityTime3);
 }
 
 TEST_F(AudioControllerTest, testIsSessionOpened)
@@ -326,15 +204,14 @@ TEST_F(AudioControllerTest, testIsSessionOpened)
     EXPECT_EQ(m_pController->IsSessionOpened(), IMS_FALSE);
 
     // Create session
-    EXPECT_EQ(m_pController->CreateSession(
-                      &m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT),
+    EXPECT_EQ(m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT),
             IMS_TRUE);
     // Session created but not opened (state is STATE_NONE)
     EXPECT_EQ(m_pController->IsSessionOpened(), IMS_FALSE);
 
     // Open session
     EXPECT_EQ(m_pController->UpdateLocalAddress(m_pAudioNego), IMS_TRUE);
-    EXPECT_EQ(m_pController->OpenSession(NEGO_ID), IMS_TRUE);
+    EXPECT_EQ(m_pController->OpenSession(), IMS_TRUE);
     // Session is now open (state is STATE_IDLE or higher)
     EXPECT_EQ(m_pController->IsSessionOpened(), IMS_TRUE);
 
@@ -352,8 +229,8 @@ TEST_F(AudioControllerTest, testUpdateAccessNetworkFailed)
     EXPECT_EQ(m_pController->UpdateAccessNetwork(NEW_ACCESS_NETWORK), IMS_FALSE);
 
     // case 2: One session, created but not opened (STATE_NONE)
-    EXPECT_TRUE(m_pController->CreateSession(
-            &m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
+    EXPECT_TRUE(
+            m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
     EXPECT_EQ(m_pController->UpdateAccessNetwork(NEW_ACCESS_NETWORK), IMS_FALSE);
 }
 
@@ -362,16 +239,15 @@ TEST_F(AudioControllerTest, testUpdateAccessNetworkSuccess)
     const IMS_UINT32 NEW_ACCESS_NETWORK = ACCESS_NETWORK + 1;
 
     // case 1: One session, created and opened
-    IMS_UINTP nNegoId2 = 2000;
-    EXPECT_TRUE(m_pController->CreateSession(
-            &m_objListener, nNegoId2, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
+    EXPECT_TRUE(
+            m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
 
     EXPECT_EQ(m_pController->UpdateLocalAddress(m_pAudioNego), IMS_TRUE);
-    EXPECT_EQ(m_pController->OpenSession(nNegoId2), IMS_TRUE);
+    EXPECT_EQ(m_pController->OpenSession(), IMS_TRUE);
 
     // Set up the session state via UpdateSession
     m_pController->SetCallSessionState(IMS_TRUE);
-    EXPECT_EQ(m_pController->UpdateSession(nNegoId2, ACCESS_NETWORK, m_pAudioNego), IMS_TRUE);
+    EXPECT_EQ(m_pController->UpdateSession(ACCESS_NETWORK, m_pAudioNego), IMS_TRUE);
 
     EXPECT_EQ(m_pController->UpdateAccessNetwork(NEW_ACCESS_NETWORK), IMS_TRUE);
 
@@ -379,19 +255,17 @@ TEST_F(AudioControllerTest, testUpdateAccessNetworkSuccess)
     EXPECT_EQ(m_pController->GetAudioSessionSize(), 0);
 
     // case 2: Two sessions. First is STATE_NONE, second is opened.
-    IMS_UINTP nNegoId3 = 3000;
-    IMS_UINTP nNegoId4 = 4000;
-    EXPECT_TRUE(m_pController->CreateSession(
-            &m_objListener, nNegoId3, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
-    EXPECT_TRUE(m_pController->CreateSession(
-            &m_objListener, nNegoId4, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
+    EXPECT_TRUE(
+            m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
+    EXPECT_TRUE(
+            m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
 
     EXPECT_EQ(m_pController->UpdateLocalAddress(m_pAudioNego), IMS_TRUE);
-    EXPECT_EQ(m_pController->OpenSession(nNegoId4), IMS_TRUE);
+    EXPECT_EQ(m_pController->OpenSession(), IMS_TRUE);
 
     // Set up the session state via UpdateSession
     m_pController->SetCallSessionState(IMS_TRUE);
-    EXPECT_EQ(m_pController->UpdateSession(nNegoId4, ACCESS_NETWORK, m_pAudioNego), IMS_TRUE);
+    EXPECT_EQ(m_pController->UpdateSession(ACCESS_NETWORK, m_pAudioNego), IMS_TRUE);
 
     EXPECT_EQ(m_pController->UpdateAccessNetwork(NEW_ACCESS_NETWORK + 1), IMS_TRUE);
 
@@ -404,55 +278,29 @@ TEST_F(AudioControllerTest, testGetMediaDirection)
     EXPECT_EQ(m_pController->GetMediaDirection(), MEDIA_DIRECTION_INVALID);
 }
 
-TEST_F(AudioControllerTest, testConcurrentWifiAndLteSession)
-{
-    const IMS_UINTP nNegoId1 = 1000;
-    const IMS_UINTP nNegoId2 = 2000;
-    const IMS_UINT32 nNetworkType1 = MediaNetworkConnectionWatcher::IWLAN;
-    const IMS_UINT32 nNetworkType2 = MediaNetworkConnectionWatcher::EUTRAN;
-
-    ASSERT_EQ(m_pController->CreateSession(
-                      &m_objListener, nNegoId1, m_pConfig.get(), MEDIA_SERVICE_DEFAULT),
-            IMS_TRUE);
-    ASSERT_EQ(m_pController->CreateSession(
-                      &m_objListener, nNegoId2, m_pConfig.get(), MEDIA_SERVICE_DEFAULT),
-            IMS_TRUE);
-    ASSERT_EQ(m_pController->GetAudioSessionSize(), 2);
-
-    m_pController->SetCallSessionState(IMS_TRUE);
-    ASSERT_EQ(m_pController->UpdateSession(nNegoId1, nNetworkType1, m_pAudioNego), IMS_TRUE);
-    ASSERT_EQ(m_pController->UpdateSession(nNegoId2, nNetworkType2, m_pAudioNego), IMS_TRUE);
-
-    ASSERT_EQ(m_pController->DeleteSession(nNegoId2), IMS_TRUE);
-    ASSERT_EQ(m_pController->GetAudioSessionSize(), 1);
-
-    EXPECT_EQ(m_pController->UpdateSession(nNegoId1, nNetworkType1, m_pAudioNego), IMS_TRUE);
-    m_pController->CloseSession();
-}
-
 TEST_F(AudioControllerTest, testUpdateAnbrEnabledConfig)
 {
-    EXPECT_FALSE(m_pController->UpdateAnbrEnabledConfig(NEGO_ID, IMS_TRUE));
+    EXPECT_FALSE(m_pController->UpdateAnbrEnabledConfig(IMS_TRUE));
 
     // Create a session
-    m_pController->CreateSession(&m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
+    m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
 
     // Update ANBR config
     EXPECT_CALL(m_objListener,
             MediaSession_SendMsgToMediaManager(IJniMedia::REQUEST_UPDATE_ANBR_ENABLED_CONFIG, _))
             .Times(1)
             .WillOnce(Return(IMS_TRUE));
-    EXPECT_TRUE(m_pController->UpdateAnbrEnabledConfig(NEGO_ID, IMS_TRUE));
+    EXPECT_TRUE(m_pController->UpdateAnbrEnabledConfig(IMS_TRUE));
 
     // Call again with same value, should not send message
-    EXPECT_TRUE(m_pController->UpdateAnbrEnabledConfig(NEGO_ID, IMS_TRUE));
+    EXPECT_TRUE(m_pController->UpdateAnbrEnabledConfig(IMS_TRUE));
 
     // Update ANBR config to disabled
     EXPECT_CALL(m_objListener,
             MediaSession_SendMsgToMediaManager(IJniMedia::REQUEST_UPDATE_ANBR_ENABLED_CONFIG, _))
             .Times(1)
             .WillOnce(Return(IMS_TRUE));
-    EXPECT_TRUE(m_pController->UpdateAnbrEnabledConfig(NEGO_ID, IMS_FALSE));
+    EXPECT_TRUE(m_pController->UpdateAnbrEnabledConfig(IMS_FALSE));
 }
 
 TEST_F(AudioControllerTest, testNotifyAnbrReceived)
@@ -461,11 +309,11 @@ TEST_F(AudioControllerTest, testNotifyAnbrReceived)
     EXPECT_FALSE(m_pController->NotifyAnbrReceived(MEDIA_TYPE_AUDIO, 0, 0));
 
     // Create a session, but it's not live
-    m_pController->CreateSession(&m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
+    m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
     EXPECT_FALSE(m_pController->NotifyAnbrReceived(MEDIA_TYPE_AUDIO, 0, 0));
 
     // Make the session live by updating it
-    m_pController->UpdateSession(NEGO_ID, ACCESS_NETWORK, m_pAudioNego);
+    m_pController->UpdateSession(ACCESS_NETWORK, m_pAudioNego);
 
     // Now it should try to notify, but the underlying session method will return false
     EXPECT_FALSE(m_pController->NotifyAnbrReceived(MEDIA_TYPE_AUDIO, 0, 0));
@@ -474,8 +322,8 @@ TEST_F(AudioControllerTest, testNotifyAnbrReceived)
 TEST_F(AudioControllerTest, testNotifyAnbrReceivedWithStateNone)
 {
     // 1. Create session (initial state is STATE_NONE)
-    m_pController->CreateSession(&m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
-    AudioSession* pSession = m_pController->FindAudioSession(NEGO_ID);
+    m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
+    AudioSession* pSession = m_pController->GetAudioSession();
     ASSERT_NE(pSession, nullptr);
     EXPECT_EQ(pSession->GetState(), AudioSession::STATE_NONE);
 
@@ -484,7 +332,7 @@ TEST_F(AudioControllerTest, testNotifyAnbrReceivedWithStateNone)
             MediaSession_SendMsgToMediaManager(IJniMedia::REQUEST_UPDATE_ANBR_ENABLED_CONFIG, _))
             .Times(testing::AnyNumber())
             .WillRepeatedly(Return(IMS_TRUE));
-    m_pController->UpdateAnbrEnabledConfig(NEGO_ID, IMS_TRUE);
+    m_pController->UpdateAnbrEnabledConfig(IMS_TRUE);
 
     // 3. Notify ANBR. Since state is NONE, it should NOT trigger session's NotifyAnbrReceived
     // and thus NOT send REQUEST_MODIFY_SESSION.
@@ -499,7 +347,7 @@ TEST_F(AudioControllerTest, testNotifyAnbrReceivedWithStateNone)
     EXPECT_CALL(
             m_objListener, MediaSession_SendMsgToMediaManager(IJniMedia::REQUEST_OPEN_SESSION, _))
             .WillOnce(Return(IMS_TRUE));
-    m_pController->OpenSession(NEGO_ID);
+    m_pController->OpenSession();
     EXPECT_EQ(pSession->GetState(), AudioSession::STATE_IDLE);
 
     // 5. Notify ANBR again. Since state is IDLE (not NONE), it should now call Modify()
@@ -512,16 +360,16 @@ TEST_F(AudioControllerTest, testNotifyAnbrReceivedWithStateNone)
 
 TEST_F(AudioControllerTest, testResetOnUpdateSession)
 {
-    m_pController->CreateSession(&m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
+    m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
     m_pController->UpdateLocalAddress(m_pAudioNego);
 
     // Expect OPEN_SESSION (1401)
     EXPECT_CALL(
             m_objListener, MediaSession_SendMsgToMediaManager(IJniMedia::REQUEST_OPEN_SESSION, _))
             .WillOnce(Return(IMS_TRUE));
-    m_pController->OpenSession(NEGO_ID);
+    m_pController->OpenSession();
 
-    AudioSession* pSession = m_pController->FindAudioSession(NEGO_ID);
+    AudioSession* pSession = m_pController->GetAudioSession();
     ASSERT_NE(pSession, nullptr);
 
     // Enable ANBR
@@ -529,7 +377,7 @@ TEST_F(AudioControllerTest, testResetOnUpdateSession)
             MediaSession_SendMsgToMediaManager(IJniMedia::REQUEST_UPDATE_ANBR_ENABLED_CONFIG, _))
             .Times(testing::AnyNumber())
             .WillRepeatedly(Return(IMS_TRUE));
-    m_pController->UpdateAnbrEnabledConfig(NEGO_ID, IMS_TRUE);
+    m_pController->UpdateAnbrEnabledConfig(IMS_TRUE);
 
     // Set ANBR mode manually
     AnbrMode mode;
@@ -552,21 +400,21 @@ TEST_F(AudioControllerTest, testResetOnUpdateSession)
             .Times(testing::AnyNumber())
             .WillRepeatedly(Return(IMS_TRUE));
 
-    m_pController->UpdateSession(NEGO_ID, ACCESS_NETWORK, m_pAudioNego);
+    m_pController->UpdateSession(ACCESS_NETWORK, m_pAudioNego);
 
     EXPECT_EQ(pSession->GetRtpConfig()->getAnbrMode().getAnbrUplinkCodecMode(), 0);
 }
 
 TEST_F(AudioControllerTest, testResetOnUpdateAccessNetwork)
 {
-    m_pController->CreateSession(&m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
+    m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
     m_pController->UpdateLocalAddress(m_pAudioNego);
 
     // Expect OPEN_SESSION (1401)
     EXPECT_CALL(
             m_objListener, MediaSession_SendMsgToMediaManager(IJniMedia::REQUEST_OPEN_SESSION, _))
             .WillOnce(Return(IMS_TRUE));
-    m_pController->OpenSession(NEGO_ID);
+    m_pController->OpenSession();
 
     // Make session live to allow network update
     EXPECT_CALL(
@@ -582,9 +430,9 @@ TEST_F(AudioControllerTest, testResetOnUpdateAccessNetwork)
             .Times(testing::AnyNumber())
             .WillRepeatedly(Return(IMS_TRUE));
 
-    m_pController->UpdateSession(NEGO_ID, ACCESS_NETWORK, m_pAudioNego);
+    m_pController->UpdateSession(ACCESS_NETWORK, m_pAudioNego);
 
-    AudioSession* pSession = m_pController->FindAudioSession(NEGO_ID);
+    AudioSession* pSession = m_pController->GetAudioSession();
     ASSERT_NE(pSession, nullptr);
 
     // Set ANBR mode
@@ -602,17 +450,12 @@ TEST_F(AudioControllerTest, testResetOnUpdateAccessNetwork)
 
 TEST_F(AudioControllerTest, testHandleForkedSessionUpdate)
 {
-    const IMS_UINTP NEGO_ID_1 = 1;
-    const IMS_UINTP NEGO_ID_2 = 2;
+    // Create a session
+    ASSERT_TRUE(
+            m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
 
-    // Create two sessions to simulate a forked call
-    ASSERT_TRUE(m_pController->CreateSession(
-            &m_objListener, NEGO_ID_1, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
-    ASSERT_TRUE(m_pController->CreateSession(
-            &m_objListener, NEGO_ID_2, m_pConfig.get(), MEDIA_SERVICE_DEFAULT));
-
-    // Simulate that the previous session (session 1) is active
-    AudioSession* pSession1 = m_pController->FindAudioSession(NEGO_ID_1);
+    // Simulate that the session is active
+    AudioSession* pSession1 = m_pController->GetAudioSession();
     ASSERT_NE(pSession1, nullptr);
     pSession1->SetMediaPemType(MEDIA_PEM_TYPE::SENDRECV);
 
@@ -625,7 +468,7 @@ TEST_F(AudioControllerTest, testHandleForkedSessionUpdate)
             .Times(1)
             .WillOnce(Return(true));
 
-    m_pController->HandleForkedSessionUpdate(NEGO_ID_1);
+    m_pController->HandleForkedSessionUpdate(1);
 }
 
 TEST_F(AudioControllerTest, testUpdateMediaDirection)
@@ -634,11 +477,11 @@ TEST_F(AudioControllerTest, testUpdateMediaDirection)
     EXPECT_FALSE(m_pController->UpdateMediaDirection(MEDIA_DIRECTION_SEND, false));
 
     // Create a session, but not live
-    m_pController->CreateSession(&m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
+    m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
     EXPECT_FALSE(m_pController->UpdateMediaDirection(MEDIA_DIRECTION_SEND, false));
 
     // Make the session live by updating it
-    m_pController->UpdateSession(NEGO_ID, ACCESS_NETWORK, m_pAudioNego);
+    m_pController->UpdateSession(ACCESS_NETWORK, m_pAudioNego);
 
     EXPECT_TRUE(m_pController->UpdateMediaDirection(MEDIA_DIRECTION_SEND, false));
     EXPECT_TRUE(m_pController->UpdateMediaDirection(MEDIA_DIRECTION_SEND, true));
@@ -652,48 +495,36 @@ TEST_F(AudioControllerTest, testSetCallSessionState)
 
 TEST_F(AudioControllerTest, testModifySessionFail)
 {
-    EXPECT_FALSE(m_pController->ModifySession(NEGO_ID));
+    EXPECT_FALSE(m_pController->ModifySession());
 }
 
 TEST_F(AudioControllerTest, testSetMediaQualityFail)
 {
-    EXPECT_FALSE(m_pController->SetMediaQuality(NEGO_ID));
+    EXPECT_FALSE(m_pController->SetMediaQuality());
 }
 
 TEST_F(AudioControllerTest, testUpdateRtpConfigFail)
 {
-    EXPECT_FALSE(m_pController->UpdateRtpConfig(NEGO_ID, ACCESS_NETWORK, nullptr));
-    EXPECT_FALSE(m_pController->UpdateRtpConfig(999, ACCESS_NETWORK, m_pAudioNego));
+    EXPECT_FALSE(m_pController->UpdateRtpConfig(ACCESS_NETWORK, nullptr));
 }
 
 TEST_F(AudioControllerTest, testUpdateSessionFail)
 {
-    EXPECT_FALSE(m_pController->UpdateSession(NEGO_ID, ACCESS_NETWORK, nullptr));
+    EXPECT_FALSE(m_pController->UpdateSession(ACCESS_NETWORK, nullptr));
 
-    m_pController->CreateSession(&m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
+    m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
     ON_CALL(*m_pAudioNego, GetNegotiatedNegoProfile()).WillByDefault(Return(nullptr));
-    EXPECT_FALSE(m_pController->UpdateSession(NEGO_ID, ACCESS_NETWORK, m_pAudioNego));
-}
-
-TEST_F(AudioControllerTest, testUpdateSessionReadyToConfirm)
-{
-    m_pController->CreateSession(&m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
-    m_pController->CreateSession(
-            &m_objListener, NEGO_ID + 1, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
-
-    m_pController->SetCallSessionState(AudioController::READY_TO_CONFIRM);
-
-    EXPECT_TRUE(m_pController->UpdateSession(NEGO_ID, ACCESS_NETWORK, m_pAudioNego));
+    EXPECT_FALSE(m_pController->UpdateSession(ACCESS_NETWORK, m_pAudioNego));
 }
 
 TEST_F(AudioControllerTest, testUpdateSessionNoRtpConfigChange)
 {
-    m_pController->CreateSession(&m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
+    m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
     m_pController->SetCallSessionState(true);
     // First call to set the initial config
-    m_pController->UpdateSession(NEGO_ID, ACCESS_NETWORK, m_pAudioNego);
+    m_pController->UpdateSession(ACCESS_NETWORK, m_pAudioNego);
     // Second call, config should not have changed
-    EXPECT_TRUE(m_pController->UpdateSession(NEGO_ID, ACCESS_NETWORK, m_pAudioNego));
+    EXPECT_TRUE(m_pController->UpdateSession(ACCESS_NETWORK, m_pAudioNego));
 }
 
 TEST_F(AudioControllerTest, RequestRtpReceptionStats)
@@ -702,16 +533,16 @@ TEST_F(AudioControllerTest, RequestRtpReceptionStats)
     const IMS_UINT32 intervalMs = 3000;
 
     // Create a session, which will be a MockAudioSession due to the override
-    m_pController->CreateSession(&m_objListener, NEGO_ID, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
+    m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
     m_pController->SetCallSessionState(true);
 
     // Act
-    EXPECT_TRUE(m_pController->RequestRtpReceptionStats(NEGO_ID, intervalMs));
+    EXPECT_TRUE(m_pController->RequestRtpReceptionStats(intervalMs));
 }
 
 TEST_F(AudioControllerTest, RequestRtpReceptionStats_InvalidNegoId)
 {
     // Arrange: No session is added, or a session with a different negoId is added.
     // Act & Assert
-    EXPECT_FALSE(m_pController->RequestRtpReceptionStats(999, 3000));
+    EXPECT_FALSE(m_pController->RequestRtpReceptionStats(3000));
 }

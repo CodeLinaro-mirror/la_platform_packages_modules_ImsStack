@@ -164,7 +164,6 @@ private:
     void UpdateMediaSessions(IN IMS_UINTP nNegoId, IN std::shared_ptr<MediaNego> pMediaNego,
             MEDIA_CONTENT_TYPE eType);
     void CloseMediaSessions(MEDIA_CONTENT_TYPE eType, IN IMS_UINTP nNegoId);
-    void StopRtpReceptionStats(IN IMS_UINTP nNegoId);
     void ProcessNegotiationResult(IN IMS_UINTP nNegoId, IN std::shared_ptr<MediaNego> pMediaNego);
     /** Get the rtp fragment size from mtu */
     IMS_SINT32 GetRtpFragmentSize();

@@ -115,29 +115,6 @@ void AudioSession::StopTimer()
 }
 
 PUBLIC
-void AudioSession::SetNegoId(IMS_UINTP nNegoId)
-{
-    m_listNegoId.Append(nNegoId);
-}
-
-PUBLIC
-IMS_BOOL AudioSession::IsSameNegoId(IMS_UINTP nNegoId)
-{
-    IMS_BOOL bRet = IMS_FALSE;
-
-    // check nego id
-    for (IMS_UINT32 i = 0; i < m_listNegoId.GetSize(); i++)
-    {
-        if (nNegoId == m_listNegoId.GetAt(i))
-        {
-            bRet = IMS_TRUE;
-            break;
-        }
-    }
-    return bRet;
-}
-
-PUBLIC
 IMS_BOOL AudioSession::UpdateDirectionToInactiveByPem()
 {
     if (m_pRtpConfig == nullptr)
@@ -163,7 +140,7 @@ IMS_BOOL AudioSession::UpdateDirectionToInactiveByPem()
 }
 
 PUBLIC
-AudioConfig* AudioSession::UpdateRtpConfig(IN const IMS_UINT32 nAccessNetwork,
+IMS_BOOL AudioSession::UpdateRtpConfig(IN const IMS_UINT32 nAccessNetwork,
         IN AudioProfile* pLocalProfile, IN AudioProfile* pPeerProfile,
         IN AudioProfile* pNegoProfile, IN IMS_BOOL bConfirmedSession)
 {
@@ -171,14 +148,14 @@ AudioConfig* AudioSession::UpdateRtpConfig(IN const IMS_UINT32 nAccessNetwork,
             m_pRtpConfig == IMS_NULL)
     {
         IMS_TRACE_E(0, "UpdateRtpConfig() - invalid profile", 0, 0, 0);
-        return IMS_NULL;
+        return IMS_FALSE;
     }
 
     if (pNegoProfile->GetPayloadList().GetSize() == 0 ||
             pPeerProfile->GetPayloadList().GetSize() == 0)
     {
         IMS_TRACE_E(0, "UpdateRtpConfig() - empty Payload list", 0, 0, 0);
-        return IMS_NULL;
+        return IMS_FALSE;
     }
 
     AudioProfile::Payload* pPeerPayload;
@@ -201,13 +178,14 @@ AudioConfig* AudioSession::UpdateRtpConfig(IN const IMS_UINT32 nAccessNetwork,
 
     if (pNegoPayload == IMS_NULL || pPeerPayload == IMS_NULL)
     {
-        return IMS_NULL;
+        return IMS_FALSE;
     }
 
     SetLocalEndPoint(pLocalProfile->GetIpAddress(), pLocalProfile->GetDataPort());
     SetRemoteEndPoint(pPeerProfile->GetIpAddress(), pPeerProfile->GetDataPort());
 
     AudioConfig* pAudioConfig = REINTERPRET_CAST(AudioConfig*, m_pRtpConfig);
+    AudioConfig oldConfig(*pAudioConfig);
 
     pAudioConfig->setAccessNetwork(nAccessNetwork);
     pAudioConfig->setTxPayloadTypeNumber(pNegoPayload->GetRtpMap().GetPayloadNumber());
@@ -309,7 +287,7 @@ AudioConfig* AudioSession::UpdateRtpConfig(IN const IMS_UINT32 nAccessNetwork,
         auto pFmtp = std::static_pointer_cast<AudioProfile::AmrFmtp>(pNegoPayload->GetFmtp());
         if (pFmtp == IMS_NULL)
         {
-            return IMS_NULL;
+            return IMS_FALSE;
         }
 
         if (pNegoPayload->GetRtpMap().GetPayloadType().EqualsIgnoreCase("AMR-WB"))
@@ -351,7 +329,7 @@ AudioConfig* AudioSession::UpdateRtpConfig(IN const IMS_UINT32 nAccessNetwork,
         auto pPeerFmtp = std::static_pointer_cast<AudioProfile::EvsFmtp>(pPeerPayload->GetFmtp());
         if (pFmtp == IMS_NULL)
         {
-            return IMS_NULL;
+            return IMS_FALSE;
         }
 
         pAudioConfig->setCodecType((int32_t)AudioConfig::CODEC_EVS);
@@ -429,7 +407,7 @@ AudioConfig* AudioSession::UpdateRtpConfig(IN const IMS_UINT32 nAccessNetwork,
     else
     {
         IMS_TRACE_E(0, "UpdateRtpConfig() - Invalid state[%d]", m_nState, 0, 0);
-        return IMS_NULL;
+        return IMS_FALSE;
     }
 
     IMS_TRACE_D("UpdateRtpConfig() - CodecType[%d], SamplingRate[%d]", pAudioConfig->getCodecType(),
@@ -478,17 +456,17 @@ AudioConfig* AudioSession::UpdateRtpConfig(IN const IMS_UINT32 nAccessNetwork,
             pAudioConfig->getAnbrMode().getAnbrUplinkCodecMode(),
             pAudioConfig->getAnbrMode().getAnbrDownlinkCodecMode(), 0);
 
-    return pAudioConfig;
+    return oldConfig != *pAudioConfig;
 }
 
 PUBLIC
 IMS_BOOL AudioSession::UpdateMediaQualityThreshold(
-        IN IMS_BOOL bActiveSession, IN IMS_BOOL bConfirmedSession, IN IMS_BOOL bEnableRtcp)
+        IN IMS_BOOL bConfirmedSession, IN IMS_BOOL bEnableRtcp)
 {
     if (bConfirmedSession)
     {
-        m_nRtcpInactivityTimer = bEnableRtcp ? GetRtcpInactivityTimer(bActiveSession) : 0;
-        m_nRtpInactivityTimer = GetRtpInactivityTimer(bActiveSession);
+        m_nRtcpInactivityTimer = bEnableRtcp ? GetRtcpInactivityTimer() : 0;
+        m_nRtpInactivityTimer = GetRtpInactivityTimer();
     }
     else
     {
@@ -968,8 +946,9 @@ IMS_BOOL AudioSession::IsEarlyMediaDirectionInactiveOnPemInactiveEnabled() const
 }
 
 PRIVATE
-IMS_SINT32 AudioSession::GetRtpInactivityTimer(IN IMS_BOOL bActiveSession)
+IMS_SINT32 AudioSession::GetRtpInactivityTimer()
 {
+    IMS_BOOL bActiveSession = !MEDIA_DIRECTION_IS_AUDIO_HOLD(GetDirection());
     IMS_TRACE_D("GetRtpInactivityTimer() - ActiveSession[%d] ServiceType[%d]", bActiveSession,
             m_eServiceType, 0);
 
@@ -997,8 +976,9 @@ IMS_SINT32 AudioSession::GetRtpInactivityTimer(IN IMS_BOOL bActiveSession)
 }
 
 PRIVATE
-IMS_SINT32 AudioSession::GetRtcpInactivityTimer(IN IMS_BOOL bActiveSession)
+IMS_SINT32 AudioSession::GetRtcpInactivityTimer()
 {
+    IMS_BOOL bActiveSession = !MEDIA_DIRECTION_IS_AUDIO_HOLD(GetDirection());
     IMS_TRACE_D("GetRtcpInactivityTimer() - ActiveSession[%d], ServiceType[%d]", bActiveSession,
             m_eServiceType, 0);
 

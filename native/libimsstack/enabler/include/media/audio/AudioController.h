@@ -75,14 +75,12 @@ public:
      * @brief Creates and registers a new AudioSession.
      *
      * @param pListener A listener to receive media session events.
-     * @param nNegoId A unique identifier for the negotiation session associated with this audio
-     *        session.
      * @param pConfig The audio configuration to be used for the session.
      * @param eServiceType The service type (e.g., normal, emergency) for this call.
      * @return IMS_TRUE on successful creation, IMS_FALSE on failure (e.g., invalid arguments).
      */
-    virtual IMS_BOOL CreateSession(IN IMediaSessionListener* pListener, IN IMS_UINTP nNegoId,
-            AudioConfiguration* pConfig, MEDIA_SERVICE_TYPE eServiceType);
+    virtual IMS_BOOL CreateSession(IN IMediaSessionListener* pListener, AudioConfiguration* pConfig,
+            MEDIA_SERVICE_TYPE eServiceType);
 
     /**
      * @brief Opens a specific audio session, preparing it for media streaming.
@@ -90,10 +88,9 @@ public:
      * This sets the local endpoint and sends a request to the media framework to open the
      * underlying resources.
      *
-     * @param nNegoId The unique identifier of the audio session to open.
      * @return IMS_TRUE if the open request was sent successfully, IMS_FALSE otherwise.
      */
-    virtual IMS_BOOL OpenSession(IN IMS_UINTP nNegoId);
+    virtual IMS_BOOL OpenSession();
 
     /**
      * @brief Updates an existing audio session based on the latest SDP negotiation results.
@@ -102,63 +99,28 @@ public:
      * RTP configuration and media quality thresholds. Depending on the changes and the call state,
      * it may trigger a session modification or confirmation.
      *
-     * @param nNegoId The unique identifier of the audio session to update.
      * @param nAccessNetwork The current access network type.
      * @param pNego A shared pointer to the AudioNego object containing the negotiation results.
      * @return IMS_TRUE if the session update was successful or not needed, IMS_FALSE on failure.
      */
-    virtual IMS_BOOL UpdateSession(const IN IMS_UINTP nNegoId, const IN IMS_UINT32 nAccessNetwork,
-            IN std::shared_ptr<AudioNego> pNego);
-
-    /**
-     * @brief Adds a new configuration to an existing audio session.
-     *
-     * This is typically used in scenarios like call forking where a new media stream is added.
-     *
-     * @param nNegoId The unique identifier of the audio session.
-     * @param nAccessNetwork The current access network type.
-     * @param pNego A shared pointer to the AudioNego object with the new configuration.
-     * @return IMS_TRUE if the configuration was added successfully, IMS_FALSE otherwise.
-     */
-    virtual IMS_BOOL AddSession(IN IMS_UINTP nNegoId, IN IMS_UINT32 nAccessNetwork,
-            IN std::shared_ptr<AudioNego> pNego);
-
-    /**
-     * @brief Confirms a specific audio session and terminates all others.
-     *
-     * This is used to finalize a call when multiple early media sessions exist (e.g., call
-     * forking). The session with the matching nNegoId is kept, and all other sessions are deleted.
-     *
-     * @param nNegoId The unique identifier of the audio session to confirm.
-     * @return IMS_TRUE if the confirmation was successful, IMS_FALSE otherwise.
-     */
-    virtual IMS_BOOL ConfirmSession(IN IMS_UINTP nNegoId);
+    virtual IMS_BOOL UpdateSession(
+            const IN IMS_UINT32 nAccessNetwork, IN std::shared_ptr<AudioNego> pNego);
 
     /**
      * @brief Requests a modification of the specified audio session.
      *
      * This typically follows a configuration change that requires updating the media stream.
      *
-     * @param nNegoId The unique identifier of the audio session to modify.
      * @return IMS_TRUE if the modify request was sent successfully, IMS_FALSE otherwise.
      */
-    virtual IMS_BOOL ModifySession(IN IMS_UINTP nNegoId);
+    virtual IMS_BOOL ModifySession();
 
     /**
      * @brief Sends the current media quality thresholds to the media framework for a session.
      *
-     * @param nNegoId The unique identifier of the target audio session.
      * @return IMS_TRUE if the request was sent successfully, IMS_FALSE otherwise.
      */
-    virtual IMS_BOOL SetMediaQuality(IN IMS_UINTP nNegoId);
-
-    /**
-     * @brief Deletes a specific audio session.
-     *
-     * @param nNegoId The unique identifier of the audio session to delete.
-     * @return IMS_TRUE if the session was deleted successfully, IMS_FALSE otherwise.
-     */
-    virtual IMS_BOOL DeleteSession(IN IMS_UINTP nNegoId);
+    virtual IMS_BOOL SetMediaQuality();
 
     /**
      * @brief Closes all managed audio sessions and cleans up resources.
@@ -170,13 +132,12 @@ public:
     /**
      * @brief Updates the RTP configuration for a specific audio session based on negotiation.
      *
-     * @param nNegoId The unique identifier of the audio session.
      * @param nAccessNetwork The current access network type.
      * @param pNego A shared pointer to the AudioNego object with negotiation results.
      * @return IMS_TRUE if the configuration was changed, IMS_FALSE otherwise.
      */
-    virtual IMS_BOOL UpdateRtpConfig(IN IMS_UINTP nNegoId, IN IMS_UINT32 nAccessNetwork,
-            IN std::shared_ptr<AudioNego> pNego);
+    virtual IMS_BOOL UpdateRtpConfig(
+            IN IMS_UINT32 nAccessNetwork, IN std::shared_ptr<AudioNego> pNego);
 
     /**
      * @brief Updates the local IP address and port to be used for audio sessions.
@@ -202,12 +163,10 @@ public:
      *
      * This determines parameters like RTCP inactivity timers based on the negotiated profile.
      *
-     * @param nNegoId The unique identifier of the audio session.
      * @param pNego A shared pointer to the AudioNego object with negotiation results.
      * @return IMS_TRUE if the thresholds were updated, IMS_FALSE otherwise.
      */
-    virtual IMS_BOOL UpdateQualityThreshold(
-            IN IMS_UINTP nNegoId, IN std::shared_ptr<AudioNego> pNego);
+    virtual IMS_BOOL UpdateQualityThreshold(IN std::shared_ptr<AudioNego> pNego);
 
     /**
      * @brief Get the size of AudioSession list
@@ -229,28 +188,25 @@ public:
     /**
      * @brief Set network tone timer
      *
-     * @param nNegoId The identification to get the audio profile from negotiated parameter
      * @param nTimer The network tone timer value
      */
-    virtual void SetNetworkToneTimer(IN IMS_UINTP nNegoId, IN IMS_UINT32 nTimer);
+    virtual void SetNetworkToneTimer(IN IMS_UINT32 nTimer);
 
     /**
      * @brief Gets the configured value for a specific inactivity timer.
      *
      * @param eType The type of inactivity timer to retrieve.
-     * @param nNegoId The unique identifier of the target audio session.
      * @return The timer value in milliseconds, or -1 if not found.
      */
-    virtual IMS_SINT32 GetInactivityTimer(IN InactivitytimerType eType, IN IMS_UINTP nNegoId);
+    virtual IMS_SINT32 GetInactivityTimer(IN InactivitytimerType eType);
 
     /**
      * @brief Update the sdp negotiation result on whether to support anbr feature
      *
-     * @param nNegoId The identification to get the audio profile from negotiated parameter
      * @param bAnbrEnabled The ANBR negotiation result. If true, ANBR is supported by both ends.
      * @return IMS_TRUE on success, IMS_FALSE on failure.
      */
-    virtual IMS_BOOL UpdateAnbrEnabledConfig(IN IMS_UINTP nNegoId, IN IMS_BOOL bAnbrEnabled);
+    virtual IMS_BOOL UpdateAnbrEnabledConfig(IN IMS_BOOL bAnbrEnabled);
 
     /**
      * @brief Notify the received ANBR information such as mediaType, bitrate and direction received
@@ -274,10 +230,9 @@ public:
     /**
      * @brief Set p-early media header
      *
-     * @param nNegoId The identification to get the audio profile from negotiated parameter
      * @param ePemType The p-early media header value
      */
-    virtual void SetMediaPemType(IN IMS_UINTP nNegoId, IN MEDIA_PEM_TYPE ePemType);
+    virtual void SetMediaPemType(IN MEDIA_PEM_TYPE ePemType);
 
     /**
      * @brief Handles the logic for updating the previous session in a forked call scenario.
@@ -297,29 +252,24 @@ public:
      * @brief Send RequestRtpReceptionStats message to java to enable the AV sync logic for video
      * call
      *
-     * @param nNegoId The identification of the target AudioSession instance
      * @param nReportingIntervalMs The reporting interval for AV sync feature
      * @return IMS_BOOL Returns IMS_TRUE when the send message successfully, IMS_FALSE when it is
      * failed to send
      */
-    virtual IMS_BOOL RequestRtpReceptionStats(
-            IN IMS_UINTP nNegoId, IN IMS_UINT32 nReportingIntervalMs);
+    virtual IMS_BOOL RequestRtpReceptionStats(IN IMS_UINT32 nReportingIntervalMs);
 
 protected:
-    virtual IMS_BOOL IsAudioConfigChanged(IN AudioConfig* pAudioConfig);
-    AudioSession* FindAudioSession(IN IMS_UINTP nNegoId = UNDEFINED_NEGO_ID);
+    AudioSession* GetAudioSession();
 
 private:
     void ClearSession();
 
-    ImsList<AudioSession*> m_listAudioSession;
+    AudioSession* m_pAudioSession;
     IMS_UINT32 m_eMediaState;
     IMS_UINT32 m_eCallState;
     IpAddress m_objLocalAddr;
     IMS_UINT32 m_nPort;
-    IMS_UINTP m_nCurrentActiveNegoId;
     IMS_BOOL m_bForceModify;
-    AudioConfig* m_pAudioConfig;
 };
 
 #endif
