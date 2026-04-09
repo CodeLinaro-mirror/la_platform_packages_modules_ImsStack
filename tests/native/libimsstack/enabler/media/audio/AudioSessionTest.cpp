@@ -493,6 +493,7 @@ TEST_F(AudioSessionTest, testNetworkToneTimerExpired)
     TestAudioSession* pTestSession = new TestAudioSession();
     pTestSession->SetMediaSessionListener(&m_objMockListener);
     pTestSession->SetNetworkToneTimer(kTimerValue);
+    pTestSession->SetDirection(MEDIA_DIRECTION_SEND);
 
     MockTimer mockTimer;
     pTestSession->SetNetworkToneWaitTimer(&mockTimer);
@@ -501,6 +502,34 @@ TEST_F(AudioSessionTest, testNetworkToneTimerExpired)
     EXPECT_CALL(m_objMockListener,
             MediaSession_NotifyToClient(
                     REPORT_NW_TONE_RTP_RECEIVE_FAILED, MEDIA_TYPE_AUDIO, MEDIA_PROTOCOL_RTP))
+            .Times(1);
+
+    // Act: Trigger the timer expiration directly on the session
+    pTestSession->Timer_TimerExpired(&mockTimer);
+
+    // Cleanup: Reset member to NULL before deletion to avoid double-free or invalid destroy
+    pTestSession->SetNetworkToneWaitTimer(IMS_NULL);
+    delete pTestSession;
+}
+
+TEST_F(AudioSessionTest, testNetworkToneTimerExpiredInvolvedRecv)
+{
+    // Arrange
+    const IMS_UINT32 kTimerValue = 5000;
+
+    // We need to use a subclass to access the protected timer member
+    TestAudioSession* pTestSession = new TestAudioSession();
+    pTestSession->SetMediaSessionListener(&m_objMockListener);
+    pTestSession->SetNetworkToneTimer(kTimerValue);
+    pTestSession->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+
+    MockTimer mockTimer;
+    pTestSession->SetNetworkToneWaitTimer(&mockTimer);
+
+    // Expect MediaSession_NotifyToClient to be called with REPORT_NW_TONE_RTP_RECEIVE_STARTED
+    EXPECT_CALL(m_objMockListener,
+            MediaSession_NotifyToClient(
+                    REPORT_NW_TONE_RTP_RECEIVE_STARTED, MEDIA_TYPE_AUDIO, MEDIA_PROTOCOL_RTP))
             .Times(1);
 
     // Act: Trigger the timer expiration directly on the session

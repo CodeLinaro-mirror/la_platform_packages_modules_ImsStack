@@ -411,6 +411,9 @@ PUBLIC void AudioController::SetNetworkToneTimer(IN IMS_UINT32 nTimer)
     if (m_pAudioSession != IMS_NULL)
     {
         m_pAudioSession->SetNetworkToneTimer(nTimer);
+        m_pAudioSession->UpdateMediaQualityThreshold(
+                m_eCallState, m_pAudioSession->GetEnabledRtcp());
+        SetMediaQuality();
     }
 }
 

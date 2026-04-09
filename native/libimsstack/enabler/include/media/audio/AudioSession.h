@@ -88,7 +88,8 @@ public:
             IN IMS_BOOL bConfirmedSession);
 
     /**
-     * @brief Updates the media direction in the current RtpConfig based on the PEM type.
+     * @brief Updates the media direction in the current RtpConfig based on the PEM type to
+     * Inactive.
      *
      * @return IMS_TRUE if the direction was changed, IMS_FALSE otherwise.
      */
