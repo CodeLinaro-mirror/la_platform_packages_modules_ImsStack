@@ -54,13 +54,12 @@ PUBLIC GLOBAL IMS_BOOL SipFeatures::IsStandard2XXRetransmissionIntervalRequired(
 }
 
 PUBLIC GLOBAL IMS_BOOL SipFeatures::IsTransportParameterIgnoredForIncomingRequestRouting(
-        IN IMS_SINT32 /* nSlotId*/)
+        IN IMS_SINT32 nSlotId)
 {
-    return IMS_FALSE;
+    return SipConfigProxy::IsTransportParameterIgnoredForContactUriComparison(nSlotId);
 }
 
-PUBLIC GLOBAL IMS_BOOL SipFeatures::IsTransportParameterIgnoredForRegBinding(
-        IN IMS_SINT32 /* nSlotId*/)
+PUBLIC GLOBAL IMS_BOOL SipFeatures::IsTransportParameterIgnoredForRegBinding(IN IMS_SINT32 nSlotId)
 {
-    return IMS_FALSE;
+    return SipConfigProxy::IsTransportParameterIgnoredForContactUriComparison(nSlotId);
 }

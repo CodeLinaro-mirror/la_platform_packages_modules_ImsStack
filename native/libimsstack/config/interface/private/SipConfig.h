@@ -194,6 +194,10 @@ public:
         return HasFeature(SIP_FEATURE_CAPS_LOCAL_TIMEZONE_PARAM_IN_PANI_HEADER);
     }
     inline IMS_SINT32 GetHideMacInPaniHeaderPolicy() const { return m_nHideMacInPaniHeader; }
+    inline IMS_BOOL IsTransportParameterIgnoredForContactUriComparison() const
+    {
+        return m_bIgnoreTransportParameterForContactUriComparison;
+    }
     inline IMS_SINT32 GetRegContactUserInfoPart() const { return m_nRegContactUserInfoPart; }
     inline IMS_SINT32 GetRegExpiration() const
     {
@@ -295,6 +299,7 @@ private:
 
     IMS_SINT32 m_nHideMacInPaniHeader;
     IMS_SINT32 m_nSupportMultipleReg;
+    IMS_BOOL m_bIgnoreTransportParameterForContactUriComparison;
 
     // Registration parameters
     enum

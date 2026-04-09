@@ -257,6 +257,14 @@ public:
      */
     static IMS_BOOL IsRegSubscriptionConfigured(
             IN IMS_SINT32 nSlotId, IN const SipProfile* pProfile = IMS_NULL);
+    /**
+     * @brief Checks if the `transport` parameter should be ignored when performing the Contact
+     *        URI comparison.
+     *
+     * @param nSlotId The current slot id
+     * @return The flag specifying that the `transport` parameter should be ignored.
+     */
+    static IMS_BOOL IsTransportParameterIgnoredForContactUriComparison(IN IMS_SINT32 nSlotId);
 
     // "service-specific"
     /**

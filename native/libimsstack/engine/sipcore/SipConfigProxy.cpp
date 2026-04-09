@@ -289,6 +289,14 @@ PUBLIC GLOBAL IMS_BOOL SipConfigProxy::IsRegSubscriptionConfigured(
     return pSipConfig->IsRegSubscriptionConfigured();
 }
 
+PUBLIC GLOBAL IMS_BOOL SipConfigProxy::IsTransportParameterIgnoredForContactUriComparison(
+        IN IMS_SINT32 nSlotId)
+{
+    const SipConfig* pSipConfig = ConfigurationManager::GetInstance()->GetSipConfig(nSlotId);
+
+    return pSipConfig->IsTransportParameterIgnoredForContactUriComparison();
+}
+
 PUBLIC GLOBAL const ISipConfigV* SipConfigProxy::GetSipConfigV(IN IMS_SINT32 nSlotId)
 {
     const SipConfig* pSipConfig = ConfigurationManager::GetInstance()->GetSipConfig(nSlotId);
