@@ -49,10 +49,10 @@ public:
     // EngineActivity class
     IMS_BOOL DispatchMessage(IN ImsMessage& objMsg) override;
 
-    SipSocket* Create(IN const SipSocketAddress& objSockAddr);
-    SipSocket* CreateStreamSocket(
+    virtual SipSocket* Create(IN const SipSocketAddress& objSockAddr);
+    virtual SipSocket* CreateStreamSocket(
             IN const SipSocketAddress& objSockAddr, IN const SipSocketAddress& objFarEnd);
-    void Destroy(IN SipSocket*& pSocket, IN const ISipSocketListener* piListener);
+    virtual void Destroy(IN SipSocket*& pSocket, IN const ISipSocketListener* piListener);
     void DestroyStreamSocket(
             IN const SipSocketAddress& objSockAddr, IN const SipSocketAddress& objFarEnd);
     IMS_BOOL IsSocketPresent(IN SipSocket* pSocket) const;
@@ -73,7 +73,7 @@ public:
     IMS_BOOL GetHostByName(IN const IpAddress& objLocalIp, IN const AString& strHostname,
             OUT IpAddress& objHostIp);
 
-private:
+protected:
     // ISipTransportHelper
     void ApplyIpSecForServerSockets() override;
     void DestroyAllSockets(
@@ -88,6 +88,7 @@ private:
     // LOCAL_DNS_QUERY
     void SetLocalDnsQueryListener(IN ISipLocalDnsQueryListener* piListener) override;
 
+private:
     // ISipDatagramSocketListener
     void DatagramSocket_DataReceived(IN SipSocket* pSocket, IN const ByteArray& objBuffer,
             IN const IpAddress& objIp, IN IMS_SINT32 nPort) override;

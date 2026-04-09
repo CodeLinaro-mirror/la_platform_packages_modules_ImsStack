@@ -67,6 +67,7 @@ public:
     MOCK_METHOD(IMS_BOOL, RemoveFeatureTags,
             (IN const ImsList<AString>& objFeatureTags, IN IMS_BOOL bRegRequired), (override));
     MOCK_METHOD(void, SetSipProfile, (IN SipProfile * pProfile), (override));
+    MOCK_METHOD(void, CloseClientInitiatedTcpConnection, (), (override));
 
     // ICoreService
     MOCK_METHOD(ICapabilities*, CreateCapabilities,

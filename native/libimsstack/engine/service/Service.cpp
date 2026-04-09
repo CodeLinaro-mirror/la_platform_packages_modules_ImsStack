@@ -33,6 +33,7 @@
 #include "ISipHeader.h"
 #include "ISipMessage.h"
 #include "ISipServerConnection.h"
+#include "ISipTransportHelper.h"
 #include "ImsCoreContext.h"
 #include "PAccessNetworkInfoHeader.h"
 #include "Service.h"
@@ -40,6 +41,7 @@
 #include "SipConfigProxy.h"
 #include "SipDebug.h"
 #include "SipError.h"
+#include "SipFactory.h"
 #include "SipParameter.h"
 #include "SipParsingHelper.h"
 #include "SipStatusCode.h"
@@ -881,6 +883,28 @@ PUBLIC VIRTUAL IMS_BOOL Service::InitAck(IN ISipClientConnection* piScc)
     // }
 
     return IMS_TRUE;
+}
+
+PUBLIC
+void Service::CloseClientInitiatedTcpConnection()
+{
+    const AStringArray& objServiceRoutes = GetServiceRoutes();
+
+    if (objServiceRoutes.IsEmpty())
+    {
+        // no-op
+        return;
+    }
+
+    const SipAddress objSipAddr(objServiceRoutes.GetElementAt(0));
+    const IpAddress objServerIpAddr(objSipAddr.GetHost());
+
+    if (!objServerIpAddr.IsUnknownAddress())
+    {
+        IMS_TRACE_I("Close TCP connection forcibly", 0, 0, 0);
+        SipFactory::GetTransportHelper(GetSlotId())
+                ->DestroyTcpSocket(GetIpAddress(), 0, objServerIpAddr, objSipAddr.GetPort());
+    }
 }
 
 PUBLIC

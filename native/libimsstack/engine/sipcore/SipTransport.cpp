@@ -665,7 +665,8 @@ PROTECTED VIRTUAL void SipTransport::Socket_NotifyError(
         return;
     }
 
-    IMS_BOOL bIgnoreClosedOrConnectFailed = (m_pSocket == IMS_NULL);
+    IMS_BOOL bIgnoreClosedOrConnectFailed = (m_pSocket == IMS_NULL) ||
+            (m_pSocket != IMS_NULL && m_pSocket->IsSocketForciblyClosed());
     IMS_SINT32 nSocketType =
             (m_pSocket != IMS_NULL) ? m_pSocket->GetType() : SipSocketAddress::SOCKET_NONE;
 

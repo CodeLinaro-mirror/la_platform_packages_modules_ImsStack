@@ -41,7 +41,7 @@ SipSocket::SipSocket(
         m_piSocket(IMS_NULL),
         m_piKeepAliveListener(IMS_NULL),
         m_nState(STATE_CREATED),
-        m_bForcinglyClosed(IMS_FALSE)
+        m_bForciblyClosed(IMS_FALSE)
 {
     m_objSockAddr.SetType(nType);
 }
@@ -134,9 +134,9 @@ PUBLIC VIRTUAL void SipSocket::GetSockName(OUT IpAddress& objIp, OUT IMS_UINT32&
 
 PUBLIC VIRTUAL void SipSocket::NotifyForceClosed()
 {
-    IMS_TRACE_D("Socket(%p) is forcingly closed", this, 0, 0);
+    IMS_TRACE_D("Socket(%p) is forcibly closed", this, 0, 0);
 
-    SetForcinglyClosed(IMS_TRUE);
+    SetForciblyClosed(IMS_TRUE);
     Socket_OnClosed(m_piSocket);
 }
 

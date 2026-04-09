@@ -29,32 +29,32 @@ class SipTransportHelper;
 
 class SipFactoryProxy
 {
-private:
+protected:
     SipFactoryProxy();
-    ~SipFactoryProxy();
+    virtual ~SipFactoryProxy();
 
-public:
     SipFactoryProxy(IN const SipFactoryProxy&) = delete;
     SipFactoryProxy& operator=(IN const SipFactoryProxy&) = delete;
 
 public:
-    SipIpSecState* GetIpSecState(IN IMS_SINT32 nSlotId);
-    SipMessageTracker* GetMessageTracker(IN IMS_SINT32 nSlotId);
-    SipPacketTracker* GetPacketTracker(IN IMS_SINT32 nSlotId);
-    SipRoutingRejectNotifier* GetRoutingRejectNotifier(IN IMS_SINT32 nSlotId);
-    SipRtConfigHelper* GetRtConfigHelper(IN IMS_SINT32 nSlotId);
-    SipTransportHelper* GetTransportHelper(IN IMS_SINT32 nSlotId);
-    void SetTokenGenerator(IN IMS_SINT32 nSlotId, IN ISipTokenGenerator* piTokenGenerator);
+    virtual SipIpSecState* GetIpSecState(IN IMS_SINT32 nSlotId);
+    virtual SipMessageTracker* GetMessageTracker(IN IMS_SINT32 nSlotId);
+    virtual SipPacketTracker* GetPacketTracker(IN IMS_SINT32 nSlotId);
+    virtual SipRoutingRejectNotifier* GetRoutingRejectNotifier(IN IMS_SINT32 nSlotId);
+    virtual SipRtConfigHelper* GetRtConfigHelper(IN IMS_SINT32 nSlotId);
+    virtual SipTransportHelper* GetTransportHelper(IN IMS_SINT32 nSlotId);
+    virtual void SetTokenGenerator(IN IMS_SINT32 nSlotId, IN ISipTokenGenerator* piTokenGenerator);
 
-    IMS_BOOL IsIpSecStateEnabled(IN IMS_SINT32 nSlotId) const;
-    IMS_BOOL IsMessageTrackerEnabled(IN IMS_SINT32 nSlotId) const;
-    IMS_BOOL IsPacketTrackerEnabled(IN IMS_SINT32 nSlotId) const;
-    IMS_BOOL IsRoutingRejectNotifierEnabled(IN IMS_SINT32 nSlotId) const;
+    virtual IMS_BOOL IsIpSecStateEnabled(IN IMS_SINT32 nSlotId) const;
+    virtual IMS_BOOL IsMessageTrackerEnabled(IN IMS_SINT32 nSlotId) const;
+    virtual IMS_BOOL IsPacketTrackerEnabled(IN IMS_SINT32 nSlotId) const;
+    virtual IMS_BOOL IsRoutingRejectNotifierEnabled(IN IMS_SINT32 nSlotId) const;
 
 public:
     static void CreateInstance();
     static void DestroyInstance();
     static SipFactoryProxy* GetInstance();
+    static void SetInstance(IN SipFactoryProxy* pFactoryProxy);
 
 private:
     static SipFactoryProxy* s_pFactoryProxy;

@@ -250,14 +250,13 @@ SipFactoryProxyPrivate::~SipFactoryProxyPrivate()
     }
 }
 
-PRIVATE
+PROTECTED
 SipFactoryProxy::SipFactoryProxy() :
         m_pPrivate(new SipFactoryProxyPrivate())
 {
 }
 
-PRIVATE
-SipFactoryProxy::~SipFactoryProxy()
+PROTECTED VIRTUAL SipFactoryProxy::~SipFactoryProxy()
 {
     if (m_pPrivate != IMS_NULL)
     {
@@ -265,79 +264,69 @@ SipFactoryProxy::~SipFactoryProxy()
     }
 }
 
-PUBLIC
-SipIpSecState* SipFactoryProxy::GetIpSecState(IN IMS_SINT32 nSlotId)
+PUBLIC VIRTUAL SipIpSecState* SipFactoryProxy::GetIpSecState(IN IMS_SINT32 nSlotId)
 {
     SipFactoryHolder* pHolder = m_pPrivate->GetHolder(nSlotId);
     return pHolder->GetIpSecState();
 }
 
-PUBLIC
-SipMessageTracker* SipFactoryProxy::GetMessageTracker(IN IMS_SINT32 nSlotId)
+PUBLIC VIRTUAL SipMessageTracker* SipFactoryProxy::GetMessageTracker(IN IMS_SINT32 nSlotId)
 {
     SipFactoryHolder* pHolder = m_pPrivate->GetHolder(nSlotId);
     return pHolder->GetMessageTracker();
 }
 
-PUBLIC
-SipPacketTracker* SipFactoryProxy::GetPacketTracker(IN IMS_SINT32 nSlotId)
+PUBLIC VIRTUAL SipPacketTracker* SipFactoryProxy::GetPacketTracker(IN IMS_SINT32 nSlotId)
 {
     SipFactoryHolder* pHolder = m_pPrivate->GetHolder(nSlotId);
     return pHolder->GetPacketTracker();
 }
 
-PUBLIC
-SipRoutingRejectNotifier* SipFactoryProxy::GetRoutingRejectNotifier(IN IMS_SINT32 nSlotId)
+PUBLIC VIRTUAL SipRoutingRejectNotifier* SipFactoryProxy::GetRoutingRejectNotifier(
+        IN IMS_SINT32 nSlotId)
 {
     SipFactoryHolder* pHolder = m_pPrivate->GetHolder(nSlotId);
     return pHolder->GetRoutingRejectNotifier();
 }
 
-PUBLIC
-SipRtConfigHelper* SipFactoryProxy::GetRtConfigHelper(IN IMS_SINT32 nSlotId)
+PUBLIC VIRTUAL SipRtConfigHelper* SipFactoryProxy::GetRtConfigHelper(IN IMS_SINT32 nSlotId)
 {
     SipFactoryHolder* pHolder = m_pPrivate->GetHolder(nSlotId);
     return pHolder->GetRtConfigHelper();
 }
 
-PUBLIC
-SipTransportHelper* SipFactoryProxy::GetTransportHelper(IN IMS_SINT32 nSlotId)
+PUBLIC VIRTUAL SipTransportHelper* SipFactoryProxy::GetTransportHelper(IN IMS_SINT32 nSlotId)
 {
     SipFactoryHolder* pHolder = m_pPrivate->GetHolder(nSlotId);
     return pHolder->GetTransportHelper();
 }
 
-PUBLIC
-void SipFactoryProxy::SetTokenGenerator(
+PUBLIC VIRTUAL void SipFactoryProxy::SetTokenGenerator(
         IN IMS_SINT32 nSlotId, IN ISipTokenGenerator* piTokenGenerator)
 {
     SipFactoryHolder* pHolder = m_pPrivate->GetHolder(nSlotId);
     pHolder->SetTokenGenerator(piTokenGenerator);
 }
 
-PUBLIC
-IMS_BOOL SipFactoryProxy::IsIpSecStateEnabled(IN IMS_SINT32 nSlotId) const
+PUBLIC VIRTUAL IMS_BOOL SipFactoryProxy::IsIpSecStateEnabled(IN IMS_SINT32 nSlotId) const
 {
     const SipFactoryHolder* pHolder = m_pPrivate->GetHolder(nSlotId);
     return pHolder->IsIpSecStateEnabled();
 }
 
-PUBLIC
-IMS_BOOL SipFactoryProxy::IsMessageTrackerEnabled(IN IMS_SINT32 nSlotId) const
+PUBLIC VIRTUAL IMS_BOOL SipFactoryProxy::IsMessageTrackerEnabled(IN IMS_SINT32 nSlotId) const
 {
     const SipFactoryHolder* pHolder = m_pPrivate->GetHolder(nSlotId);
     return pHolder->IsMessageTrackerEnabled();
 }
 
-PUBLIC
-IMS_BOOL SipFactoryProxy::IsPacketTrackerEnabled(IN IMS_SINT32 nSlotId) const
+PUBLIC VIRTUAL IMS_BOOL SipFactoryProxy::IsPacketTrackerEnabled(IN IMS_SINT32 nSlotId) const
 {
     const SipFactoryHolder* pHolder = m_pPrivate->GetHolder(nSlotId);
     return pHolder->IsPacketTrackerEnabled();
 }
 
-PUBLIC
-IMS_BOOL SipFactoryProxy::IsRoutingRejectNotifierEnabled(IN IMS_SINT32 nSlotId) const
+PUBLIC VIRTUAL IMS_BOOL SipFactoryProxy::IsRoutingRejectNotifierEnabled(IN IMS_SINT32 nSlotId) const
 {
     const SipFactoryHolder* pHolder = m_pPrivate->GetHolder(nSlotId);
     return pHolder->IsRoutingRejectNotifierEnabled();
@@ -368,4 +357,14 @@ PUBLIC GLOBAL SipFactoryProxy* SipFactoryProxy::GetInstance()
     }
 
     return s_pFactoryProxy;
+}
+
+PUBLIC GLOBAL void SipFactoryProxy::SetInstance(IN SipFactoryProxy* pFactoryProxy)
+{
+    if ((s_pFactoryProxy != IMS_NULL) && (s_pFactoryProxy != pFactoryProxy))
+    {
+        delete s_pFactoryProxy;
+    }
+
+    s_pFactoryProxy = pFactoryProxy;
 }
