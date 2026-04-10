@@ -258,6 +258,70 @@ TEST_F(SdpTest, SplitLine)
     EXPECT_FALSE(Sdp::SplitLine(AString::ConstEmpty(), 2, objTokens));
 }
 
+TEST_F(SdpTest, SplitLine_TrailingSpace)
+{
+    AString strTestValue("audio 49152 RTP/AVP 96 97 ");
+    AStringArray objTokens;
+    IMS_SINT32 nSplitCount;
+
+    nSplitCount = 5;
+    ASSERT_TRUE(Sdp::SplitLine(strTestValue, nSplitCount, objTokens));
+    ASSERT_EQ(objTokens.GetCount(), nSplitCount);
+    EXPECT_STREQ(objTokens.GetElementAt(0).GetStr(), "audio");
+    EXPECT_STREQ(objTokens.GetElementAt(1).GetStr(), "49152");
+    EXPECT_STREQ(objTokens.GetElementAt(2).GetStr(), "RTP/AVP");
+    EXPECT_STREQ(objTokens.GetElementAt(3).GetStr(), "96");
+    EXPECT_STREQ(objTokens.GetElementAt(4).GetStr(), "97");
+
+    objTokens = AStringArray::ConstNull();
+    nSplitCount = 4;
+    ASSERT_TRUE(Sdp::SplitLine(strTestValue, nSplitCount, objTokens));
+    ASSERT_EQ(objTokens.GetCount(), nSplitCount);
+    EXPECT_STREQ(objTokens.GetElementAt(0).GetStr(), "audio");
+    EXPECT_STREQ(objTokens.GetElementAt(1).GetStr(), "49152");
+    EXPECT_STREQ(objTokens.GetElementAt(2).GetStr(), "RTP/AVP");
+    EXPECT_STREQ(objTokens.GetElementAt(3).GetStr(), "96 97");
+
+    objTokens = AStringArray::ConstNull();
+    nSplitCount = 1;
+    ASSERT_TRUE(Sdp::SplitLine(strTestValue, nSplitCount, objTokens));
+    ASSERT_EQ(objTokens.GetCount(), nSplitCount);
+    EXPECT_EQ(objTokens.GetElementAt(0), strTestValue.TrimRight());
+
+    objTokens = AStringArray::ConstNull();
+    ASSERT_TRUE(Sdp::SplitLine(strTestValue, 0, objTokens));
+    ASSERT_EQ(objTokens.GetCount(), 1);
+    EXPECT_EQ(objTokens.GetElementAt(0), strTestValue.TrimRight());
+
+    objTokens = AStringArray::ConstNull();
+    nSplitCount = 1;
+    ASSERT_TRUE(Sdp::SplitLine(AString::ConstNull(), nSplitCount, objTokens));
+    ASSERT_EQ(objTokens.GetCount(), nSplitCount);
+    EXPECT_EQ(objTokens.GetElementAt(0), AString::ConstNull());
+
+    objTokens = AStringArray::ConstNull();
+    nSplitCount = 1;
+    ASSERT_TRUE(Sdp::SplitLine(AString::ConstEmpty(), nSplitCount, objTokens));
+    ASSERT_EQ(objTokens.GetCount(), nSplitCount);
+    EXPECT_EQ(objTokens.GetElementAt(0), AString::ConstEmpty());
+
+    objTokens = AStringArray::ConstNull();
+    EXPECT_TRUE(Sdp::SplitLine(strTestValue, 6, objTokens));
+
+    EXPECT_FALSE(Sdp::SplitLine(AString::ConstNull(), 2, objTokens));
+    EXPECT_FALSE(Sdp::SplitLine(AString::ConstEmpty(), 2, objTokens));
+
+    objTokens = AStringArray::ConstNull();
+    // It should not be possible to split a whitespace-only string into multiple parts.
+    EXPECT_TRUE(Sdp::SplitLine("   \r ", 2, objTokens));
+
+    // Splitting into one part should succeed and result in an empty string.
+    objTokens = AStringArray::ConstNull();
+    ASSERT_TRUE(Sdp::SplitLine("   \r ", 1, objTokens));
+    ASSERT_EQ(objTokens.GetCount(), 1);
+    EXPECT_TRUE(objTokens.GetElementAt(0).IsEmpty());
+}
+
 TEST_F(SdpTest, ConvertTypedTimeToSeconds)
 {
     EXPECT_EQ(Sdp::ConvertTypedTimeToSeconds(AString::ConstNull()), 0);

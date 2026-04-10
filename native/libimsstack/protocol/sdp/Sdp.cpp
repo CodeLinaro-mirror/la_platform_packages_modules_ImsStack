@@ -171,7 +171,7 @@ PUBLIC GLOBAL IMS_BOOL Sdp::SplitLine(
     if (nNumOfParts <= 1)
     {
         // No need to split the specified value and returns the original value.
-        objTokens.AddElement(strValue);
+        objTokens.AddElement(strValue.TrimRight());
         return IMS_TRUE;
     }
 
@@ -192,7 +192,8 @@ PUBLIC GLOBAL IMS_BOOL Sdp::SplitLine(
         nStartOffset = nEndOffset + 1;
     }
 
-    objTokens.AddElement(strValue.GetSubStr(nStartOffset));
+    // Add the last token, trimming any trailing whitespace for malformed SDP lines.
+    objTokens.AddElement(strValue.GetSubStr(nStartOffset).TrimRight());
 
     return IMS_TRUE;
 }
