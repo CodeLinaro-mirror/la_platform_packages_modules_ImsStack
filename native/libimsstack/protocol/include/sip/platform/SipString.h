@@ -23,6 +23,10 @@
 
 #include "SipDatatypes.h"
 
+#define SIP_INT32_MAX  2147483647
+#define SIP_INT32_MIN  (-2147483647 - 1)
+#define SIP_UINT32_MAX 4294967295U
+
 inline SIP_CHAR SIP_TOLOWER(SIP_CHAR c)
 {
     return ((c >= 'A') && (c <= 'Z')) ? (c - 'A' + 'a') : (c);

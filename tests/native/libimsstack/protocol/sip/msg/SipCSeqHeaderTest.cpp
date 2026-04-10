@@ -17,6 +17,7 @@
 
 #include "AStringBuffer.h"
 #include "msg/SipCSeqHeader.h"
+#include "platform/SipString.h"
 
 namespace android
 {
@@ -32,8 +33,8 @@ protected:
 
 TEST_F(SipCSeqHeaderTest, IsValidHeader)
 {
-    SipCSeqHeader* pHeader = reinterpret_cast<SipCSeqHeader*>(
-            SipCSeqHeader::GetNewObj(SipHeaderBase::CSEQ, nullptr));
+    SipCSeqHeader* pHeader =
+            static_cast<SipCSeqHeader*>(SipCSeqHeader::GetNewObj(SipHeaderBase::CSEQ, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_FALSE, pHeader->IsValidHeader());
@@ -51,8 +52,8 @@ TEST_F(SipCSeqHeaderTest, IsValidHeader)
 
 TEST_F(SipCSeqHeaderTest, EncodeAndDecode)
 {
-    SipCSeqHeader* pHeader = reinterpret_cast<SipCSeqHeader*>(
-            SipCSeqHeader::GetNewObj(SipHeaderBase::CSEQ, nullptr));
+    SipCSeqHeader* pHeader =
+            static_cast<SipCSeqHeader*>(SipCSeqHeader::GetNewObj(SipHeaderBase::CSEQ, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     const SIP_INT32 BUFFER_SIZE = 4096;
@@ -80,16 +81,35 @@ TEST_F(SipCSeqHeaderTest, EncodeAndDecode)
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("1 INVITE", 8));
 
-    SipCSeqHeader* pCopyHeader = reinterpret_cast<SipCSeqHeader*>(
-            SipCSeqHeader::GetNewObj(SipHeaderBase::CSEQ, pHeader));
+    SipCSeqHeader* pCopyHeader =
+            static_cast<SipCSeqHeader*>(SipCSeqHeader::GetNewObj(SipHeaderBase::CSEQ, pHeader));
     ASSERT_TRUE(pCopyHeader != nullptr);
-    pHeader->SipDelete();
 
     EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
     EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objBuffer, SIP_FALSE));
     EXPECT_STREQ("1 INVITE", &(aBuffer[0]));
     EXPECT_STREQ("1 INVITE", objBuffer.GetCharString());
     pCopyHeader->SipDelete();
+
+    EXPECT_EQ(SIP_FALSE, pHeader->Decode("4294967296 INVITE", SipPf_Strlen("4294967296 INVITE")));
+    EXPECT_EQ(SIP_FALSE, pHeader->Decode("9999999999 INVITE", SipPf_Strlen("9999999999 INVITE")));
+    EXPECT_EQ(SIP_TRUE, pHeader->Decode("4294967295 INVITE", SipPf_Strlen("4294967295 INVITE")));
+
+    pBuff = &(aBuffer[0]);
+    memset(pBuff, 0, BUFFER_SIZE);
+    objBuffer = AString::ConstNull();
+
+    pCopyHeader =
+            static_cast<SipCSeqHeader*>(SipCSeqHeader::GetNewObj(SipHeaderBase::CSEQ, pHeader));
+    ASSERT_TRUE(pCopyHeader != nullptr);
+
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objBuffer, SIP_FALSE));
+    EXPECT_STREQ("4294967295 INVITE", &(aBuffer[0]));
+    EXPECT_STREQ("4294967295 INVITE", objBuffer.GetCharString());
+    pCopyHeader->SipDelete();
+
+    pHeader->SipDelete();
 }
 
 }  // namespace android

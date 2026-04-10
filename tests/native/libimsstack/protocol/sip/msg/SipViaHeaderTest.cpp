@@ -18,6 +18,7 @@
 
 #include "AStringBuffer.h"
 #include "msg/SipViaHeader.h"
+#include "platform/SipString.h"
 
 namespace android
 {
@@ -40,7 +41,7 @@ TEST_F(SipViaHeaderTest, Encode)
     AStringBuffer objBuffer(256);
 
     SipViaHeader* pHeader =
-            reinterpret_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+            static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
@@ -91,7 +92,7 @@ branch=z9hG4bK1422bd448-755bfe94",
 TEST_F(SipViaHeaderTest, Decode)
 {
     SipViaHeader* pHeader =
-            reinterpret_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+            static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("", 0));
@@ -99,57 +100,49 @@ TEST_F(SipViaHeaderTest, Decode)
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("SIP", 3));
     pHeader->SipDelete();
 
-    pHeader =
-            reinterpret_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+    pHeader = static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("SIP/2.0", 7));
     pHeader->SipDelete();
 
-    pHeader =
-            reinterpret_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+    pHeader = static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("SIP/2.0/TCP", 11));
     pHeader->SipDelete();
 
-    pHeader =
-            reinterpret_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+    pHeader = static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("SIP/2.0/TCP 192.168.1.2", 23));
     pHeader->SipDelete();
 
-    pHeader =
-            reinterpret_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+    pHeader = static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("SIP/2.0/TCP 192.168.1.2:8080", 28));
     pHeader->SipDelete();
 
-    pHeader =
-            reinterpret_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+    pHeader = static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("SIP/2.0/TCP [2001::1]", 21));
     pHeader->SipDelete();
 
-    pHeader =
-            reinterpret_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+    pHeader = static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("SIP/2.0/TCP [2001::1]:9192", 26));
     pHeader->SipDelete();
 
-    pHeader =
-            reinterpret_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+    pHeader = static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("SIP/2.0/TCP 192.168.1.2:8080;branch=abc", 39));
     pHeader->SipDelete();
 
-    pHeader =
-            reinterpret_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+    pHeader = static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("SIP/2.0/TCP [2001::1]:9192;branch=xyz", 37));
@@ -163,8 +156,16 @@ TEST_F(SipViaHeaderTest, Decode)
     delete[] pBranch;
     pHeader->SipDelete();
 
-    pHeader =
-            reinterpret_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+    pHeader = static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+    ASSERT_TRUE(pHeader != nullptr);
+
+    EXPECT_EQ(SIP_TRUE,
+            pHeader->Decode("SIP/2.0/TCP [2001::1]:9999999999;branch=xyz",
+                    SipPf_Strlen("SIP/2.0/TCP [2001::1]:9999999999;branch=xyz")));
+    EXPECT_EQ(65535, pHeader->GetPort());
+    pHeader->SipDelete();
+
+    pHeader = static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("SIP/2.0/TCP [2001::1];branch=xyz", 32));
@@ -178,8 +179,7 @@ TEST_F(SipViaHeaderTest, Decode)
     delete[] pBranch;
     pHeader->SipDelete();
 
-    pHeader =
-            reinterpret_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+    pHeader = static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("SIP/2.0/TLS ims.sip.com:5061;branch=a1b", 39));
@@ -193,8 +193,7 @@ TEST_F(SipViaHeaderTest, Decode)
     delete[] pBranch;
     pHeader->SipDelete();
 
-    pHeader =
-            reinterpret_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+    pHeader = static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("SIP/2.0/TCP ims.sip.com;branch=xyz", 34));
