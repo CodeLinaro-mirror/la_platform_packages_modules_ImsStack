@@ -17,6 +17,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.android.imsstack"
     coreApp="true"
+    android:sharedUserId="android.uid.phone"
     android:process="com.android.imsstack"
     android:versionCode="10000"
     android:versionName="1.00.00">
@@ -24,6 +25,9 @@
     <!-- ims permission -->
     <permission android:name="com.android.imsstack.permission.IMS"
         android:protectionLevel="signatureOrSystem" />
+
+    <protected-broadcast android:name="com.android.imsstack.action.ALARM_NATIVE_TIMER"/>
+    <protected-broadcast android:name="com.android.imsstack.action.ALARM_TIMER"/>
 
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
