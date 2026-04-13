@@ -58,6 +58,8 @@ import com.android.imsstack.core.config.CarrierConfig;
 import com.android.imsstack.system.ISystem;
 import com.android.imsstack.system.SystemInterface;
 import com.android.imsstack.util.ImsLog;
+import com.android.imsstack.util.IndentingPrintWriter;
+import com.android.imsstack.util.LocalLog;
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.net.Inet4Address;
@@ -102,6 +104,9 @@ public abstract class Apn extends Handler implements IApn {
     protected static final int HANDOVER_TIME_TO_TRIGGER_MILLIS = 300;
 
     protected static final LinkedHashMap<Integer, String> sEventToString;
+
+    private static final int MAX_LOG_SIZE = 100;
+    private final LocalLog mLocalLog = new LocalLog(MAX_LOG_SIZE);
 
     static {
         sEventToString = new LinkedHashMap<>();
@@ -342,6 +347,17 @@ public abstract class Apn extends Handler implements IApn {
         return ", ApnType= " + mType
                 + ", DataState= " + mDataState
                 + ", APNState= " + mAPNState;
+    }
+
+    @Override
+    public void dump(@NonNull IndentingPrintWriter pw) {
+        pw.println("Apn:" + mType.getString());
+        pw.increaseIndent();
+        pw.println("Most recent logs:");
+        pw.increaseIndent();
+        mLocalLog.dump(pw);
+        pw.decreaseIndent();
+        pw.decreaseIndent();
     }
 
     protected void registerCallback(int events) {
@@ -670,7 +686,8 @@ public abstract class Apn extends Handler implements IApn {
 
         // DcConstants.TYPE_XXX
         private final int mType;
-        private Handler mTarget;
+        private Apn mTarget;
+
         private int mEvents;
         private int mSlotId;
 
@@ -683,11 +700,11 @@ public abstract class Apn extends Handler implements IApn {
         @VisibleForTesting
         protected String mActiveIfaceName = null;
 
-        ImsNetworkCallback(int type, Handler target) {
+        ImsNetworkCallback(int type, Apn target) {
             this(type, EVENT_ALL, target);
         }
 
-        ImsNetworkCallback(int type, int events, Handler target) {
+        ImsNetworkCallback(int type, int events, Apn target) {
             mType = type;
             mEvents = events;
             mTarget = target;
@@ -752,6 +769,7 @@ public abstract class Apn extends Handler implements IApn {
             }
 
             if (mTarget != null) {
+                mTarget.mLocalLog.log("onAvailable: network=" + network);
                 Message.obtain(mTarget, EVENT_NETWORK_AVAILABLE).sendToTarget();
             }
         }
@@ -783,6 +801,7 @@ public abstract class Apn extends Handler implements IApn {
             ImsLog.i(mSlotId, "ImsNetworkCallback :: onLost=" + network + ", Type=" + mType);
 
             if (mTarget != null) {
+                mTarget.mLocalLog.log("onLost: network=" + network);
                 Message.obtain(mTarget, EVENT_NETWORK_LOST).sendToTarget();
             }
         }
@@ -824,6 +843,7 @@ public abstract class Apn extends Handler implements IApn {
             }
 
             if (mTarget != null) {
+                mTarget.mLocalLog.log("onCapabilitiesChanged: network=" + network);
                 Message.obtain(mTarget, EVENT_NETWORK_CAPABILITIES_CHANGED).sendToTarget();
             }
         }
@@ -855,6 +875,10 @@ public abstract class Apn extends Handler implements IApn {
             if (mTarget == null) {
                 return;
             }
+
+            mTarget.mLocalLog.log("onLinkPropertiesChanged: network=" + network
+                    + ", linkProperties=" + linkProperties
+                    + ", ipChanged=" + ipChanged + ", pcscfChanged=" + pcscfChanged);
 
             if (mTarget.hasMessages(EVENT_TRANSPORT_TYPE_CHANGED)) {
                 mTarget.removeMessages(EVENT_TRANSPORT_TYPE_CHANGED);

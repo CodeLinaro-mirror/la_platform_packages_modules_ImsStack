@@ -27,7 +27,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -72,6 +74,7 @@ import com.android.imsstack.core.agents.dcmif.IDcNetWatcher;
 import com.android.imsstack.core.agents.dcmif.IDcSettings;
 import com.android.imsstack.core.config.CarrierConfig;
 import com.android.imsstack.system.ISystem;
+import com.android.imsstack.util.IndentingPrintWriter;
 
 import org.junit.After;
 import org.junit.Before;
@@ -79,6 +82,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
 import java.lang.reflect.Field;
@@ -1307,6 +1311,17 @@ public class ApnTest {
         Apn.ImsNetworkCallback callbackXcap = new Apn.ImsNetworkCallback(
                 EApnType.XCAP.getType(), Apn.ImsNetworkCallback.EVENT_NET_PCSCF_CHANGED, mApn);
         assertFalse(callbackXcap.isPcscfChanged(newLinkProperties));
+    }
+
+    @Test
+    public void testDump() {
+        IndentingPrintWriter mockIpw = Mockito.mock(IndentingPrintWriter.class);
+
+        mApn.dump(mockIpw);
+
+        verify(mockIpw, atLeastOnce()).println(anyString());
+        verify(mockIpw, atLeastOnce()).increaseIndent();
+        verify(mockIpw, atLeastOnce()).decreaseIndent();
     }
 
     private static class FakeApn extends Apn {
