@@ -62,6 +62,7 @@ public:
 
     SipParameters();
     SipParameters(const SipParameters& objParameters);
+    SipParameters& operator=(const SipParameters&) = delete;
     ~SipParameters();
 
     SIP_BOOL Encode(AStringBuffer& objBuffer, SIP_CHAR cDelimiter,
