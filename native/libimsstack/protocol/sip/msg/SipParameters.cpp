@@ -58,7 +58,7 @@ SipNameValue::~SipNameValue()
     }
     while (m_objValueList.IsEmpty() != SIP_TRUE)
     {
-        delete m_objValueList.Top();
+        delete[] m_objValueList.Top();
         m_objValueList.Pop();
     }
 }
@@ -314,7 +314,19 @@ SipParameters::SipParameters(const SipParameters& objParameters) :
     }
 }
 
-SipParameters::~SipParameters() {}
+SipParameters::~SipParameters()
+{
+    SIP_UINT32 nSize = m_objNameValueList.GetSize();
+    for (SIP_UINT32 nIndex = 0; nIndex < nSize; nIndex++)
+    {
+        SipNameValue* pNameValue = m_objNameValueList.GetAt(nIndex);
+        if (pNameValue != SIP_NULL)
+        {
+            pNameValue->SipDelete();
+        }
+    }
+    m_objNameValueList.Clear();
+}
 
 SIP_BOOL SipParameters::Encode(AStringBuffer& objBuffer, SIP_CHAR cDelimiter,
         IParameterComponent* pParameterComponent) const
@@ -522,13 +534,13 @@ SIP_BOOL SipParameters::SetParam(const SIP_CHAR* pszName, const SIP_CHAR* pszVal
         /*If the new value is NULL, remove the existing value*/
         if ((pszValue == SIP_NULL) || (SipPf_Strlen(pszValue) == SIP_ZERO))
         {
-            delete pNameValue->m_objValueList.GetAt(nPos);
+            delete[] pNameValue->m_objValueList.GetAt(nPos);
             pNameValue->m_objValueList.RemoveAt(nPos);
         }
         else
         {
             SIP_CHAR* pszVal = SipPf_Strdup(pszValue);
-            delete pNameValue->m_objValueList.GetAt(nPos);
+            delete[] pNameValue->m_objValueList.GetAt(nPos);
             pNameValue->m_objValueList.RemoveAt(nPos);
             pNameValue->m_objValueList.InsertAt(pszVal, nPos);
         }
