@@ -474,11 +474,8 @@ public class ImsCallManager {
             }
         }
 
-        // If all the sessions are destroyed,
-        // then remove all the ConferenceInfo if present.
         if (mSessions.isEmpty()) {
             updateImsCallState(TelephonyManager.CALL_STATE_IDLE);
-            ConferenceInfoHelper.destroyAllConferenceInfos();
 
             ImsGarbageCalls gc = ImsGarbageCalls.getInstance();
 
