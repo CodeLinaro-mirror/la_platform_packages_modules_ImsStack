@@ -460,6 +460,12 @@ void AosConnector::HandleInvalidPcscfAddress()
         return;
     }
 
+    if (IsTimerRunning(TIMER_READY_RECOVERY))
+    {
+        A_IMS_TRACE_I(APPPROFILE, "TIMER_READY_RECOVERY is running.", 0, 0, 0);
+        return;
+    }
+
     m_nReadyRecoveryCount++;
     IMS_SINT32 nMaxRetryCnt = GET_N_CONFIG(nSlotId)->GetPcscfRecoveryMaxRetryCnt();
     if (m_nReadyRecoveryCount <= nMaxRetryCnt)

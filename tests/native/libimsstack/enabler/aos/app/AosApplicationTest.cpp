@@ -4500,3 +4500,29 @@ TEST_F(AosApplicationTest, ShouldClearIpsecBlockOnPdnDisconnectWhenPlmnBlockNoti
             RequestCmd(IAosRegistration::CMD_CLEAR_IPSEC_BLOCK, 0)).Times(1);
     m_pAosApplication->Connector_Deactivated(1);
 }
+
+TEST_F(AosApplicationTest, ShouldNotResetReadyRecoveryWhenRatChangedFromInvalidRat)
+{
+    m_pAosApplication->SetNetTrackerListener();
+    m_pAosApplication->SetRat(NW_REPORT_RADIO_INVALID);
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_LTE));
+    ON_CALL(m_objMockAosConnector, IsReady()).WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(m_objMockAosConnector, ResetReadyRecovery()).Times(0);
+
+    m_pAosApplication->NetTracker_StatusChanged();
+}
+
+TEST_F(AosApplicationTest, ShouldResetReadyRecoveryWhenRatChangedFromValidRat)
+{
+    m_pAosApplication->SetNetTrackerListener();
+    m_pAosApplication->SetRat(NW_REPORT_RADIO_LTE);
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_NR));
+    ON_CALL(m_objMockAosConnector, IsReady()).WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(m_objMockAosConnector, ResetReadyRecovery()).Times(1);
+
+    m_pAosApplication->NetTracker_StatusChanged();
+}
