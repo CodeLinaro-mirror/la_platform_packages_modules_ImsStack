@@ -42,7 +42,6 @@ import com.android.imsstack.base.DeviceConfig;
 import com.android.imsstack.base.SystemServiceProxy.ConnectivityManagerProxy;
 import com.android.imsstack.base.TestAppContext;
 import com.android.imsstack.core.agents.AgentFactory;
-import com.android.imsstack.core.agents.ImsTrafficInterface;
 import com.android.imsstack.core.agents.SubsInfoInterface;
 import com.android.imsstack.core.agents.dcmif.EApnReqState;
 import com.android.imsstack.core.agents.dcmif.EApnType;
@@ -73,7 +72,6 @@ public class ApnImsTest {
     @Mock private IDcSettings mMockIDcSettings;
     @Mock private IDcNetWatcher mMockIDcNetWatcher;
     @Mock private ISystem mMockISystem;
-    @Mock private ImsTrafficInterface mMockImsTrafficInterface;
     @Mock private SubsInfoInterface mMockSubsInfoInterface;
     @Mock private RuntimeException mMockRuntimeException;
 
@@ -196,12 +194,42 @@ public class ApnImsTest {
     }
 
     @Test
+    public void doNotNotifyCrossSimStatusWhileCapabilityIsDisabled() throws Exception {
+        mApnIms.addListener(mMockApnListener);
+        mApnIms.mIsCellularDefaultNetwork = true;
+        mApnIms.mIsConnectedOverCrossSim = false;
+        when(mMockIDcNetWatcher.isCrossSimCapabilityEnabled()).thenReturn(false);
+
+        mApnIms.updateCrossSimStatus(
+                TelephonyManager.DATA_CONNECTED, TelephonyManager.NETWORK_TYPE_IWLAN);
+
+        verify(mMockApnListener, never()).onCrossSimStatusChanged(anyBoolean(), anyBoolean());
+        mApnIms.removeListener(mMockApnListener);
+    }
+
+    @Test
+    public void doNotNotifyCrossSimStatusWhileStateIsNotConnected() throws Exception {
+        mApnIms.addListener(mMockApnListener);
+        mApnIms.mIsCellularDefaultNetwork = true;
+        mApnIms.mIsConnectedOverCrossSim = false;
+        when(mMockIDcNetWatcher.isCrossSimCapabilityEnabled()).thenReturn(true);
+
+        mApnIms.updateCrossSimStatus(
+                TelephonyManager.DATA_SUSPENDED, TelephonyManager.NETWORK_TYPE_IWLAN);
+
+        verify(mMockApnListener, never()).onCrossSimStatusChanged(anyBoolean(), anyBoolean());
+        mApnIms.removeListener(mMockApnListener);
+    }
+
+    @Test
     public void doNotNotifyCrossSimStatusWhenNotChanged() throws Exception {
         mApnIms.addListener(mMockApnListener);
         mApnIms.mIsCellularDefaultNetwork = false;
         mApnIms.mIsConnectedOverCrossSim = false;
+        when(mMockIDcNetWatcher.isCrossSimCapabilityEnabled()).thenReturn(true);
 
-        mApnIms.updateCrossSimStatus(TelephonyManager.NETWORK_TYPE_IWLAN);
+        mApnIms.updateCrossSimStatus(
+                TelephonyManager.DATA_CONNECTED, TelephonyManager.NETWORK_TYPE_IWLAN);
 
         verify(mMockApnListener, never()).onCrossSimStatusChanged(anyBoolean(), anyBoolean());
         mApnIms.removeListener(mMockApnListener);
@@ -212,8 +240,10 @@ public class ApnImsTest {
         mApnIms.addListener(mMockApnListener);
         mApnIms.mIsCellularDefaultNetwork = true;
         mApnIms.mIsConnectedOverCrossSim = true;
+        when(mMockIDcNetWatcher.isCrossSimCapabilityEnabled()).thenReturn(true);
 
-        mApnIms.updateCrossSimStatus(TelephonyManager.NETWORK_TYPE_LTE);
+        mApnIms.updateCrossSimStatus(
+                TelephonyManager.DATA_CONNECTED, TelephonyManager.NETWORK_TYPE_LTE);
 
         verify(mMockApnListener).onCrossSimStatusChanged(false, false);
         mApnIms.removeListener(mMockApnListener);
@@ -297,21 +327,6 @@ public class ApnImsTest {
 
         mApnIms.unregisterSystemDefaultNetworkCallback();
         verify(mMockRuntimeException).getMessage();
-    }
-
-    @Test
-    public void testHandleIpcanCategory() throws Exception {
-        AgentFactory.getInstance().setAgent(ImsTrafficInterface.class, mMockImsTrafficInterface);
-        mApnIms.mIpcanCategory = Apn.IPCAN_CATEGORY_MOBILE;
-
-        assertTrue(mApnIms.handleIpcanCategory(TelephonyManager.NETWORK_TYPE_IWLAN));
-
-        assertEquals(Apn.IPCAN_CATEGORY_WLAN, mApnIms.mIpcanCategory);
-        verify(mMockISystem).notifyDataConnectionIpcanChanged(
-                mApnIms.mType.getType(), Apn.IPCAN_CATEGORY_WLAN);
-        verify(mMockImsTrafficInterface).setWlan(true, SLOT0);
-
-        AgentFactory.getInstance().setAgent(ImsTrafficInterface.class, null);
     }
 
     @Test
@@ -513,9 +528,11 @@ public class ApnImsTest {
     }
 
     @Test
-    public void handleMsgForDefaultNetworkStatusChange() throws Exception {
+    public void updateCrossSimStatusUponDefaultNetworkStatusChange() throws Exception {
         mApnIms.addListener(mMockApnListener);
         mApnIms.mNetworkType = TelephonyManager.NETWORK_TYPE_IWLAN;
+        mApnIms.mPreciseDcState = TelephonyManager.DATA_CONNECTED;
+        when(mMockIDcNetWatcher.isCrossSimCapabilityEnabled()).thenReturn(true);
 
         Message msg = Message.obtain();
         msg.what = Apn.EVENT_DEFAULT_NETWORK_STATUS_CHANGED;
