@@ -813,7 +813,11 @@ public class MtcMediaSession implements IMtcMediaVideoCallProvider, IMtcMediaInt
 
     private int convertToTransportType(int accessNetwork) {
         switch (accessNetwork) {
+            case AccessNetworkType.GERAN:
+            case AccessNetworkType.UTRAN:
             case AccessNetworkType.EUTRAN:
+            case AccessNetworkType.CDMA2000:
+            case AccessNetworkType.NGRAN:
                 return AccessNetworkConstants.TRANSPORT_TYPE_WWAN;
             case AccessNetworkType.IWLAN:
                 return AccessNetworkConstants.TRANSPORT_TYPE_WLAN;
