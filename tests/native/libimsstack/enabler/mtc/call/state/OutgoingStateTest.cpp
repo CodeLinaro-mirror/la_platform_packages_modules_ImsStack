@@ -491,7 +491,8 @@ TEST_F(OutgoingStateTest, OnConnectionFailedDoesNothingIfAlreadyReceivedResponse
     ON_CALL(objMessageUtils, GetPreviousResponse(&objSession, IMessage::SESSION_START, -1))
             .WillByDefault(Return(&objMessage));
 
-    EXPECT_CALL(*pEpsFbTrigger, TriggerEpsFallback(EpsFallbackReason::RADIO_CHECK_BLOCK)).Times(0);
+    EXPECT_CALL(*pEpsFbTrigger, TriggerEpsFallback(EpsFallbackReason::RADIO_CHECK_BLOCK, _))
+            .Times(0);
     EXPECT_CALL(objMtcSession, Terminate(_, _)).Times(0);
     EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(0);
 
@@ -508,7 +509,9 @@ TEST_F(OutgoingStateTest, OnConnectionFailedTriggersEpsfbIfRequired)
             GetBoolean(ConfigVoice::KEY_EPS_FALLBACK_TRIGGER_BY_AC_BARRING_BOOL))
             .WillByDefault(Return(IMS_TRUE));
 
-    EXPECT_CALL(*pEpsFbTrigger, TriggerEpsFallback(EpsFallbackReason::RADIO_CHECK_BLOCK));
+    EXPECT_CALL(*pEpsFbTrigger,
+            TriggerEpsFallback(EpsFallbackReason::RADIO_CHECK_BLOCK,
+                    CallReasonInfo(CODE_ACCESS_CLASS_BLOCKED)));
     EXPECT_CALL(objMtcSession, Terminate(_, _)).Times(0);
     EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(0);
 
@@ -522,7 +525,8 @@ TEST_F(OutgoingStateTest, OnConnectionFailedDoesNothingIfEpsFallbackIsNotRequire
             .WillByDefault(Return(IMS_NULL));
     ON_CALL(objService, IsNr).WillByDefault(Return(IMS_TRUE));
 
-    EXPECT_CALL(*pEpsFbTrigger, TriggerEpsFallback(EpsFallbackReason::RADIO_CHECK_BLOCK)).Times(0);
+    EXPECT_CALL(*pEpsFbTrigger, TriggerEpsFallback(EpsFallbackReason::RADIO_CHECK_BLOCK, _))
+            .Times(0);
     EXPECT_CALL(objMtcSession, Terminate(_, _)).Times(0);
     EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(0);
 
@@ -1220,7 +1224,9 @@ TEST_F(OutgoingStateTest, SessionStartFailedTriggersEpsFallbackByCallReason)
             ConfigVoice::MO_CALL_REQUEST_TIMEOUT_POLICY_INITIAL_REGISTER_AFTER_CSFB_IF_AVAILABLE,
             IMS_FALSE);
 
-    EXPECT_CALL(*pEpsFbTrigger, TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE));
+    EXPECT_CALL(*pEpsFbTrigger,
+            TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE,
+                    CallReasonInfo(CODE_NETWORK_RESP_TIMEOUT, EXTRA_CODE_METHOD_INVITE)));
     EXPECT_EQ(CallStateName::OUTGOING, pOutgoingState->SessionStartFailed(&objSession));
 }
 
@@ -3041,6 +3047,7 @@ TEST_F(OutgoingStateTest, SessionRprReceivedTerminatesCallIfRemoteAudioPortIsZer
 
     ON_CALL(objMediaManager, GetRemoteRtpPort(_, MEDIATYPE_AUDIO)).WillByDefault(Return(0));
     ON_CALL(objCallContext, IsUssi).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objCallContext, IsCsfbAvailable).WillByDefault(Return(IMS_TRUE));
 
     EXPECT_CALL(objMtcSession, SendPrack(IMS_FALSE));
     EXPECT_CALL(objMtcSession,
@@ -3448,6 +3455,7 @@ TEST_F(OutgoingStateTest, SessionRprReceivedHandleAudioPortZeroNormalCall)
     ON_CALL(objMediaManager, GetRemoteRtpPort(&objSession, MEDIATYPE_AUDIO))
             .WillByDefault(Return(0));
     ON_CALL(objCallContext, IsUssi).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objCallContext, IsCsfbAvailable).WillByDefault(Return(IMS_TRUE));
     objCallInfo.eEmergencyType = EmergencyType::NONE;
 
     EXPECT_CALL(objMtcSession,
@@ -3459,6 +3467,33 @@ TEST_F(OutgoingStateTest, SessionRprReceivedHandleAudioPortZeroNormalCall)
             SendStartFailed(CallReasonInfo(
                     CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_SILENT_REDIAL)))
             .Times(1);
+
+    CallStateName nextState = pOutgoingState->SessionRprReceived(&objSession, 0);
+    EXPECT_EQ(nextState, CallStateName::TERMINATING);
+}
+
+TEST_F(OutgoingStateTest, SessionRprReceivedHandleAudioPortZeroNormalCallAndCsfbNotAvailable)
+{
+    MtcExtensionSet objMtcExtensionSet(GetTestExtensionSet(AString("supportedExtension")));
+    ON_CALL(objMtcSession, GetExtensionSet).WillByDefault(ReturnRef(objMtcExtensionSet));
+    MockIMessage objMessage;
+    ON_CALL(objMessage, GetMethod).WillByDefault(ReturnRef(objInviteMethod));
+    MockISipMessage objSipMessage;
+    ON_CALL(objMessage, GetMessage).WillByDefault(Return(&objSipMessage));
+    ON_CALL(objSipMessage, GetType()).WillByDefault(Return(ISipMessage::TYPE_RESPONSE));
+    ON_CALL(objMessageUtils, GetPreviousResponse(&objSession, IMessage::SESSION_START, 0))
+            .WillByDefault(Return(&objMessage));
+    ON_CALL(objMessageUtils, HasSdp(&objMessage)).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(objMediaManager, NegotiateSdp(&objSession))
+            .WillByDefault(Return(SdpNegotiationResult(MEDIA_NEGO_NO_ERROR)));
+    ON_CALL(objMediaManager, GetRemoteRtpPort(&objSession, MEDIATYPE_AUDIO))
+            .WillByDefault(Return(0));
+    ON_CALL(objCallContext, IsUssi).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objCallContext, IsCsfbAvailable).WillByDefault(Return(IMS_FALSE));
+    objCallInfo.eEmergencyType = EmergencyType::NONE;
+
+    EXPECT_CALL(objMtcSession, Terminate(IMS_FALSE, CallReasonInfo(CODE_MEDIA_NOT_ACCEPTABLE)));
+    EXPECT_CALL(objUiNotifier, SendStartFailed(CallReasonInfo(CODE_MEDIA_NOT_ACCEPTABLE)));
 
     CallStateName nextState = pOutgoingState->SessionRprReceived(&objSession, 0);
     EXPECT_EQ(nextState, CallStateName::TERMINATING);
@@ -3481,6 +3516,7 @@ TEST_F(OutgoingStateTest, SessionRprReceivedHandleAudioPortZeroEmergencyCallNonR
     ON_CALL(objMediaManager, GetRemoteRtpPort(&objSession, MEDIATYPE_AUDIO))
             .WillByDefault(Return(0));
     ON_CALL(objCallContext, IsUssi).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objCallContext, IsCsfbAvailable).WillByDefault(Return(IMS_FALSE));
     objCallInfo.eEmergencyType = EmergencyType::EMERGENCY_ROUTING;
     ON_CALL(objMtcSession, GetCallType).WillByDefault(Return(CallType::VOIP));
 
@@ -3515,6 +3551,7 @@ TEST_F(OutgoingStateTest, SessionRprReceivedHandleAudioPortZeroEmergencyCallRtt)
     ON_CALL(objMediaManager, GetRemoteRtpPort(&objSession, MEDIATYPE_AUDIO))
             .WillByDefault(Return(0));
     ON_CALL(objCallContext, IsUssi).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objCallContext, IsCsfbAvailable).WillByDefault(Return(IMS_FALSE));
     objCallInfo.eEmergencyType = EmergencyType::EMERGENCY_ROUTING;
     ON_CALL(objMtcSession, GetCallType).WillByDefault(Return(CallType::RTT));
 

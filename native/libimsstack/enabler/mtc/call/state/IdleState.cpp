@@ -269,7 +269,7 @@ PUBLIC VIRTUAL CallStateName IdleState::OnBlockChecked(IN IMtcBlockChecker::Resu
             if (EpsFallbackTrigger::ShouldTriggerByReasonInfo(m_objContext, objResult.objReason))
             {
                 m_objContext.GetEpsFallbackTrigger().TriggerEpsFallback(
-                        EpsFallbackReason::RADIO_CHECK_BLOCK);
+                        EpsFallbackReason::RADIO_CHECK_BLOCK, objResult.objReason);
                 return GetStateName();
             }
 

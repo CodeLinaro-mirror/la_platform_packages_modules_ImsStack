@@ -252,13 +252,15 @@ CallReasonInfo StartErrorHandler::HandleTransactionTimeout() const
                             KEY_REQUIRE_REGISTRATION_AFTER_EPS_FALLBACK_TRIGGER_FOR_SILENT_REDIAL_BOOL))
         {
             m_objContext.GetEpsFallbackTrigger().TriggerEpsFallback(
-                    EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG);
+                    EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG,
+                    CallReasonInfo(CODE_NETWORK_RESP_TIMEOUT, EXTRA_CODE_METHOD_INVITE));
             return CallReasonInfo(CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_BY_EPS_FALLBACK_WITH_REG);
         }
         else
         {
             m_objContext.GetEpsFallbackTrigger().TriggerEpsFallback(
-                    EpsFallbackReason::NO_NETWORK_RESPONSE);
+                    EpsFallbackReason::NO_NETWORK_RESPONSE,
+                    CallReasonInfo(CODE_NETWORK_RESP_TIMEOUT, EXTRA_CODE_METHOD_INVITE));
             return CallReasonInfo(CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_BY_EPS_FALLBACK);
         }
     }
@@ -603,13 +605,13 @@ CallReasonInfo StartErrorHandler::HandleBlockCallByTimer(IN const IMessage& objM
 }
 
 PRIVATE
-CallReasonInfo StartErrorHandler::HandleTriggerEpsfb(IN const IMessage& /*objMessage*/) const
+CallReasonInfo StartErrorHandler::HandleTriggerEpsfb(IN const IMessage& objMessage) const
 {
     IMS_TRACE_D("HandleTriggerEpsfb", 0, 0, 0);
     if (m_objContext.GetService().IsNr() && EpsFallbackTrigger::IsEpsFbAvailable(m_objContext))
     {
-        m_objContext.GetEpsFallbackTrigger().TriggerEpsFallback(
-                EpsFallbackReason::FAILURE_RESPONSE);
+        m_objContext.GetEpsFallbackTrigger().TriggerEpsFallback(EpsFallbackReason::FAILURE_RESPONSE,
+                GetDefaultCallReasonInfo(m_objContext, objMessage));
         return CallReasonInfo(CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_BY_EPS_FALLBACK);
     }
     return CallReasonInfo(CODE_NONE);

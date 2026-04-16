@@ -1898,7 +1898,7 @@ TEST_F(IdleStateTest, OnBlockCheckedDoesNotInvokeEpsfbIfNotRequired)
             IMtcBlockChecker::Result::Status::BLOCKED, objReasonInfo);
 
     EXPECT_CALL(objUiNotifier, SendIncomingCallRejected(objReasonInfo));
-    EXPECT_CALL(*pEpsfbTrigger, TriggerEpsFallback(_)).Times(0);
+    EXPECT_CALL(*pEpsfbTrigger, TriggerEpsFallback(_, _)).Times(0);
     EXPECT_EQ(CallStateName::TERMINATING, pIdleState->OnBlockChecked(objBlockResult));
 }
 
@@ -1914,7 +1914,9 @@ TEST_F(IdleStateTest, OnBlockCheckedTriggersEpsfbIfRequired)
             IMtcBlockChecker::Result::Status::BLOCKED, objReasonInfo);
 
     EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(0);
-    EXPECT_CALL(*pEpsfbTrigger, TriggerEpsFallback(EpsFallbackReason::RADIO_CHECK_BLOCK));
+    EXPECT_CALL(*pEpsfbTrigger,
+            TriggerEpsFallback(EpsFallbackReason::RADIO_CHECK_BLOCK,
+                    CallReasonInfo(CODE_ACCESS_CLASS_BLOCKED)));
     EXPECT_EQ(CallStateName::IDLE, pIdleState->OnBlockChecked(objBlockResult));
 }
 

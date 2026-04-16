@@ -905,11 +905,12 @@ PUBLIC VIRTUAL CallStateName OutgoingState::OnConnectionFailed(
 
     if (m_objContext.GetService().IsNr())
     {
-        if (EpsFallbackTrigger::ShouldTriggerByReasonInfo(m_objContext,
-                    ConvertConnectionFailureToCallReasonInfo(nFailureReason, nWaitTimeMillis)))
+        CallReasonInfo objReason =
+                ConvertConnectionFailureToCallReasonInfo(nFailureReason, nWaitTimeMillis);
+        if (EpsFallbackTrigger::ShouldTriggerByReasonInfo(m_objContext, objReason))
         {
             m_objContext.GetEpsFallbackTrigger().TriggerEpsFallback(
-                    EpsFallbackReason::RADIO_CHECK_BLOCK);
+                    EpsFallbackReason::RADIO_CHECK_BLOCK, objReason);
             return GetStateName();
         }
 
@@ -1174,27 +1175,29 @@ CallStateName OutgoingState::HandleAudioPortZero(IN ISession* piSession)
         return GetStateName();
     }
 
-    IMS_SINT32 nExtraCode;
+    CallReasonInfo objReason(CODE_MEDIA_NOT_ACCEPTABLE);
+
     if (m_objContext.GetCallInfo().IsEmergency())
     {
         const IMtcSession* piMtcSession = m_objContext.GetSession(piSession);
         if (piMtcSession != IMS_NULL && piMtcSession->GetCallType() == CallType::RTT)
         {
-            const CallReasonInfo objReason(
+            objReason = CallReasonInfo(
                     CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_BY_RTT_EMERGENCY_REJECTION);
             HandleCancel(piSession, objReason);
             return HandleSilentRedialReason(objReason);
         }
-        nExtraCode = EXTRA_CODE_CALL_RETRY_EMERGENCY;
+
+        objReason =
+                CallReasonInfo(CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_EMERGENCY);
     }
-    else
+    else if (m_objContext.IsCsfbAvailable())
     {
-        nExtraCode = EXTRA_CODE_CALL_RETRY_SILENT_REDIAL;
+        objReason = CallReasonInfo(
+                CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_SILENT_REDIAL);
     }
 
-    const CallReasonInfo objReason(CODE_LOCAL_CALL_CS_RETRY_REQUIRED, nExtraCode);
     HandleCancel(piSession, objReason);
     OnStartFailed(objReason);
-
     return CallStateName::TERMINATING;
 }
