@@ -499,6 +499,9 @@ TEST_F(EpsFallbackTriggerTest, TriggerRadioCheckBlockEpsFallbackTriggersEpsFallb
     pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::RADIO_CHECK_BLOCK);
     EXPECT_FALSE(pEpsFbTrigger->IsWaitingEpsFallback());
     EXPECT_TRUE(pEpsFbTrigger->IsWaitingRegistration());
+
+    // call terminated without OnEpsFallbackCompleted() case.
+    EXPECT_CALL(objAosConnector, NotifyEpsfbCallState(IImsAosInfo::EPSFB_CALL_FAILED));
 }
 
 TEST_F(EpsFallbackTriggerTest, TriggerNoTriggerEpsFallbackTriggersEpsFallback)

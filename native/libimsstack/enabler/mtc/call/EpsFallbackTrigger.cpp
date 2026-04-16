@@ -60,7 +60,7 @@ PUBLIC VIRTUAL EpsFallbackTrigger::~EpsFallbackTrigger()
         TimerService::GetTimerService()->DestroyTimer(m_piTimerEpsFallbackWait);
     }
 
-    if (m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG)
+    if (IsWaitingRegistration())
     {
         m_objContext.GetService().GetAosConnector()->NotifyEpsfbCallState(
                 IImsAosInfo::EPSFB_CALL_FAILED);
@@ -185,7 +185,7 @@ PUBLIC VIRTUAL void EpsFallbackTrigger::Timer_TimerExpired(IN ITimer* piTimer)
 
         m_objContext.GetCall().Terminate(CallReasonInfo(
                 CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_SILENT_REDIAL));
-        if (m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG)
+        if (IsWaitingRegistration())
         {
             m_objContext.GetService().GetAosConnector()->NotifyEpsfbCallState(
                     IImsAosInfo::EPSFB_CALL_FAILED);
@@ -214,16 +214,11 @@ void EpsFallbackTrigger::TriggerEpsFallback(IN EpsFallbackReason eReason)
 
     m_eTriggerReason = eReason;
     IMS_UINT32 eRadioReason;
-    if (m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE)
-    {
-        eRadioReason = IImsRadio::EPSFB_REASON_NO_NETWORK_RESPONSE;
-    }
-    else if (m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG ||
+    if (m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE ||
+            m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG ||
             m_eTriggerReason == EpsFallbackReason::RADIO_CHECK_BLOCK)
     {
         eRadioReason = IImsRadio::EPSFB_REASON_NO_NETWORK_RESPONSE;
-        m_objContext.GetService().GetAosConnector()->NotifyEpsfbCallState(
-                IImsAosInfo::EPSFB_CALL_START);
     }
     else
     {
@@ -234,6 +229,12 @@ void EpsFallbackTrigger::TriggerEpsFallback(IN EpsFallbackReason eReason)
     {
         m_piTimerEpsFallbackWait = TimerService::GetTimerService()->CreateTimer();
         m_piTimerEpsFallbackWait->SetTimer(EPS_FALLBACK_COMPLETE_TIMEOUT, this);
+    }
+
+    if (IsWaitingRegistration())
+    {
+        m_objContext.GetService().GetAosConnector()->NotifyEpsfbCallState(
+                IImsAosInfo::EPSFB_CALL_START);
     }
 
     ImsRadioService::GetImsRadioService()
