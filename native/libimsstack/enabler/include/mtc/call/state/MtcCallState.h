@@ -22,6 +22,7 @@
 #include "MtcDef.h"
 #include "SipStatusCode.h"
 #include "call/IMtcCall.h"
+#include "call/UpdatingInfo.h"
 #include "call/block/IMtcBlockChecker.h"
 #include "call/state/IMtcCallState.h"
 #include "helper/IMtcAosStateListener.h"
@@ -146,6 +147,7 @@ public:
     enum TimerType
     {
         TIMER_MO_CALL_SETUP_WATCHDOG,
+        TIMER_MO_CONFERENCE_CALL_SETUP_WATCHDOG,
         TIMER_MO_REGISTRATION_FOR_SILENT_REDIAL,
         TIMER_MO_CALL_INITIATION_TO_18X_WAIT,
         TIMER_MO_18X_WAIT,
@@ -177,6 +179,7 @@ protected:
     inline virtual CallStateName HandleAosDisconnectedByAllPcscfFailed() { return GetStateName(); }
 
     void HandleTerminate(IN const CallReasonInfo& objReason) const;
+    void NotifySessionUpdateFailure(IN const UpdatingInfo& objUpdatingInfo) const;
     void NotifyHoldResumeState();
 
     ISession* GetISession();
@@ -196,6 +199,7 @@ protected:
     IMS_BOOL IsAnswerMandatory(IN ISession* piSession, IN const IMessage* piMessage) const;
 
     void StartTimer(IN IMS_UINT32 nType) const;
+    void RestartTimerIfActive(IN IMS_UINT32 nType) const;
     void StopTimer(IN IMS_UINT32 nType) const;
     IMS_SINT32 GetTimeInMilliseconds(IN IMS_UINT32 nType) const;
 

@@ -71,7 +71,6 @@
     <boolean name="imsemergency.release_epdn_upon_ecall_end_in_fake_mode_bool" value="false"/>
     <int name="imsemergency.ipcan_release_emergency_pdn_upon_emergency_call_end_int" value="2"/>
     <int name="imsemergency.preferred_emergency_registration_int" value="2"/>
-    <int name="imsemergency.wait_time_millis_for_release_epdn_after_ecall_end_int" value="0"/>
     <int-array name="imsemergency.epdn_reject_causes_for_cross_stack_redial_int_array" num="0">
     </int-array>
     <int-array name="imsemergency.ereg_err_code_not_supported_common_policy_int_array" num="0">
@@ -95,6 +94,7 @@
     <int name="imsemergency.emergency_18x_timer_millis_int" value="20000"/>
     <boolean name="imsvoice.support_conference_refer_subscribe_bool" value="true"/>
     <boolean name="imsvoice.enable_conference_subscribe_by_participant_bool" value="false"/>
+    <int name="imsvoice.conference_call_setup_watchdog_timer_millis_int" value="5000"/>
     <int name="imsvoice.conference_sip_flow_order_int" value="0"/>
     <int name="imsvoice.conference_inviting_refer_type_int" value="1"/>
     <boolean name="imsvoice.disable_precondition_after_call_established_bool" value="false"/>
@@ -105,7 +105,7 @@
     <int name="imsvoice.session_refresh_trigger_interval_sec_int" value="0"/>
     <int name="imsvoice.registration_restoration_mode_on_504_for_invite_int" value="1"/>
     <boolean name="imsvoice.registration_restoration_for_invite_require_header_validation_bool" value="false"/>
-    <boolean name="imsvoice.release_call_on_dedicated_bearer_wait_timeout_bool" value="false"/>
+    <boolean name="imsvoice.release_call_on_qos_lost_during_setup_bool" value="true"/>
     <int name="imsvoice.policy_on_audio_qos_deactivation_int" value="1"/>
     <int name="imsvt.policy_on_video_qos_deactivation_int" value="2"/>
     <int name="imsrtt.policy_on_text_qos_deactivation_int" value="2"/>
@@ -608,11 +608,11 @@
         </int-array>
         -->
     </pbundle_as_map>
+    <boolean name="imsemergency.delay_epdn_release_when_ecall_failure_bool" value="false"/>
     <boolean name="imsemergency.ecall_based_on_p_associated_uri_of_normal_reg_bool" value="false"/>
     <boolean name="imsemergency.ereg_on_random_pcscf_bool" value="false"/>
     <boolean name="imsemergency.ereg_set_tcp_only_in_roaming_bool" value="false"/>
     <boolean name="imsemergency.ereg_using_first_impu_in_isim_bool" value="false"/>
-    <boolean name="imsemergency.keep_epdn_upon_pcscf_unavailable_bool" value="false"/>
     <boolean name="imsemergency.keep_ereg_retry_on_wlan_bool" value="false"/>
     <boolean name="imsemergency.reg_timer_for_ecall_timeout_as_failure_bool" value="true"/>
     <boolean name="imsemergency.reg_timer_for_ecall_with_rat_check_enabled_bool" value="false"/>
@@ -629,6 +629,7 @@
     <int name="imsemergency.ereg_retry_timer_millis_int" value="0"/>
     <int name="imsemergency.reg_timer_for_ecall_millis_int" value="0"/>
     <int name="imsemergency.roaming_preferred_ereg_int" value="-1"/>
+    <int name="imsemergency.wait_time_millis_for_release_epdn_after_emc_mode_exit_in_fake_mode_with_uicc_int" value="3000"/>
     <string-array name="imsemergency.plmns_release_epdn_upon_ecall_end_in_fake_mode_string_array" num="43">
         <item value="302610"/> <!-- Bell (Canada) -->
         <item value="302630"/> <!-- Bell (Canada) -->
@@ -719,6 +720,7 @@
     <int name="imsvoice.policy_for_tcall_timer_expiry_of_volte_call_int" value="2"/>
     <int name="imsemergency.policy_for_tcall_timer_expiry_of_volte_emergency_call_int" value="2"/>
     <int name="imswfc.policy_for_tcall_timer_expiry_of_vowifi_call_int" value="0"/>
+    <boolean name="imswfc.use_mo_call_request_timeout_timer_bool" value="true"/>
     <string-array name="imsvoice.carrier_specific_sip_headers_string_array" num="0">
     </string-array>
     <boolean name="imsvt.check_avchange_feature_for_call_converting_capability_bool" value="false"/>
