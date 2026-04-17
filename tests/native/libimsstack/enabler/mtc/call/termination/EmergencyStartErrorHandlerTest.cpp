@@ -37,6 +37,7 @@
 #include "utility/MockIMessageUtils.h"
 #include <gtest/gtest.h>
 #include <initializer_list>
+#include <optional>
 
 using ::testing::_;
 using ::testing::Return;
@@ -63,6 +64,7 @@ public:
     ImsVector<AString> objActionSets;
     EmergencyStartErrorHandler* pHandler;
     TestPhoneInfoService m_objPhoneInfoService;
+    ImsVector<AString> objReasonCodeOverrideSets;
 
 protected:
     virtual void SetUp() override
@@ -84,6 +86,9 @@ protected:
         ON_CALL(objMessageUtils, GetCauseFromReasonHeader).WillByDefault(Return(-1));
         ON_CALL(objCallContext, GetCallController).WillByDefault(ReturnRef(objCallController));
         ON_CALL(objCallController, GetActiveRedialHelper()).WillByDefault(Return(nullptr));
+        ON_CALL(objConfigurationProxy,
+                GetStringArray(ConfigEmergency::KEY_REASON_CODE_OVERRIDE_SET_STRING_ARRAY))
+                .WillByDefault(Return(objReasonCodeOverrideSets));
         pHandler = new EmergencyStartErrorHandler(objCallContext, objSession);
     }
 
@@ -142,6 +147,18 @@ protected:
     {
         CallReasonInfo objResult = pHandler->Handle(&objMessage);
         return objResult == CallReasonInfo(nCode, nExtraCode, strExtraMessage);
+    }
+
+    void SetReasonCodeOverrideSetConfig(std::initializer_list<const char*> objSets)
+    {
+        objReasonCodeOverrideSets.Clear();
+        for (const char* set : objSets)
+        {
+            objReasonCodeOverrideSets.Add(AString(set));
+        }
+        ON_CALL(objConfigurationProxy,
+                GetStringArray(ConfigEmergency::KEY_REASON_CODE_OVERRIDE_SET_STRING_ARRAY))
+                .WillByDefault(Return(objReasonCodeOverrideSets));
     }
 };
 
@@ -439,6 +456,93 @@ TEST_F(EmergencyStartErrorHandlerTest,
     SetMessageCode(SipStatusCode::SC_403);
     EXPECT_CALL(objCallContext, SetHadInviteTransactionTimeout(_)).Times(0);
     pHandler->Handle(&objMessage);
+}
+
+TEST_F(EmergencyStartErrorHandlerTest, MaybeGetOverriddenCallReasonInfoOverrideApplied)
+{
+    SetReasonCodeOverrideSetConfig({"202:202"});
+    CallReasonInfo objOriginalReason(CODE_TIMEOUT_NO_ANSWER, EXTRA_CODE_METHOD_INVITE);
+
+    std::optional<CallReasonInfo> objResult =
+            pHandler->MaybeGetOverriddenCallReasonInfo(objConfigurationProxy, objOriginalReason);
+
+    ASSERT_TRUE(objResult.has_value());
+    EXPECT_EQ(*objResult, CallReasonInfo(202));
+}
+
+TEST_F(EmergencyStartErrorHandlerTest, MaybeGetOverriddenCallReasonInfoNoOverrideUserTerminated)
+{
+    SetReasonCodeOverrideSetConfig({});
+    CallReasonInfo objOriginalReason(CODE_USER_TERMINATED);
+
+    std::optional<CallReasonInfo> objResult =
+            pHandler->MaybeGetOverriddenCallReasonInfo(objConfigurationProxy, objOriginalReason);
+
+    EXPECT_FALSE(objResult.has_value());
+}
+
+TEST_F(EmergencyStartErrorHandlerTest, MaybeGetOverriddenCallReasonInfoNoOverrideTempFailure)
+{
+    SetReasonCodeOverrideSetConfig({});
+    CallReasonInfo objOriginalReason(CODE_EMERGENCY_TEMP_FAILURE);
+
+    std::optional<CallReasonInfo> objResult =
+            pHandler->MaybeGetOverriddenCallReasonInfo(objConfigurationProxy, objOriginalReason);
+
+    EXPECT_FALSE(objResult.has_value());
+}
+
+TEST_F(EmergencyStartErrorHandlerTest, MaybeGetOverriddenCallReasonInfoNoOverridePermFailure)
+{
+    SetReasonCodeOverrideSetConfig({});
+    CallReasonInfo objOriginalReason(CODE_EMERGENCY_PERM_FAILURE);
+
+    std::optional<CallReasonInfo> objResult =
+            pHandler->MaybeGetOverriddenCallReasonInfo(objConfigurationProxy, objOriginalReason);
+
+    EXPECT_FALSE(objResult.has_value());
+}
+
+TEST_F(EmergencyStartErrorHandlerTest, MaybeGetOverriddenCallReasonInfoNoOverrideIsExactCsRetry)
+{
+    SetReasonCodeOverrideSetConfig({});
+    CallReasonInfo objOriginalReason(
+            CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_EMERGENCY);
+
+    std::optional<CallReasonInfo> objResult =
+            pHandler->MaybeGetOverriddenCallReasonInfo(objConfigurationProxy, objOriginalReason);
+
+    EXPECT_FALSE(objResult.has_value());
+}
+
+TEST_F(EmergencyStartErrorHandlerTest,
+        MaybeGetOverriddenCallReasonInfoNoOverrideDifferentExtraCodeDefaultToCsRetry)
+{
+    SetReasonCodeOverrideSetConfig({});
+    CallReasonInfo objOriginalReason(
+            CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_NORMAL);
+
+    std::optional<CallReasonInfo> objResult =
+            pHandler->MaybeGetOverriddenCallReasonInfo(objConfigurationProxy, objOriginalReason);
+
+    ASSERT_TRUE(objResult.has_value());
+    CallReasonInfo objExpectedReason(
+            CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_EMERGENCY);
+    EXPECT_EQ(*objResult, objExpectedReason);
+}
+
+TEST_F(EmergencyStartErrorHandlerTest, MaybeGetOverriddenCallReasonInfoNoOverrideDefaultToCsRetry)
+{
+    SetReasonCodeOverrideSetConfig({});
+    CallReasonInfo objOriginalReason(CODE_TIMEOUT_NO_ANSWER, EXTRA_CODE_METHOD_INVITE);
+
+    std::optional<CallReasonInfo> objResult =
+            pHandler->MaybeGetOverriddenCallReasonInfo(objConfigurationProxy, objOriginalReason);
+
+    ASSERT_TRUE(objResult.has_value());
+    CallReasonInfo objExpectedReason(
+            CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_EMERGENCY);
+    EXPECT_EQ(*objResult, objExpectedReason);
 }
 
 }  // namespace android

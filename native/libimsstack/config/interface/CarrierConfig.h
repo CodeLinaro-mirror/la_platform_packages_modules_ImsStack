@@ -2256,6 +2256,23 @@ public:
         static const IMS_CHAR KEY_REJECT_CODE_AND_REASON_CODE_SET_STRING_ARRAY[];
 
         /**
+         * Specifies the reason code override set for emergency calls.
+         *
+         * This allows carrier-specific adjustments to the call termination reason,
+         * for instance, to prevent or force domain selection attempts by APDS after certain errors
+         * or timeouts. The override is applied to the CallReasonInfo.mCode value.
+         *
+         * Each string item in the array must be in the format: "OriginalCode:OverrideCode"
+         * where both codes are integer representations of internal CallReasonInfo codes.
+         *
+         * Example:
+         *  <item value="202:202"/>
+         *  This ensures that if the internal reason code is CODE_TIMEOUT_NO_ANSWER (202),
+         *  it remains 202 and is not remapped to a code that might trigger domain selection.
+         */
+        static const IMS_CHAR KEY_REASON_CODE_OVERRIDE_SET_STRING_ARRAY[];
+
+        /**
          * Specifies the mapping between SIP reject codes and subsequent actions for initial
          * emergency call setup.
          *
