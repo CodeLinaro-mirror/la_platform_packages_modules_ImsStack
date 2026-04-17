@@ -719,7 +719,6 @@ IUceJniThread* UceApp::GetJniThread()
             JniEnablerConnector::GetInstance().GetJniEnabler(m_nSlotId, EnablerType::UCE);
     if (piJniEnabler == IMS_NULL)
     {
-        IMS_TRACE_E(0, "piJniEnabler is null", 0, 0, 0);
         return IMS_NULL;
     }
 
