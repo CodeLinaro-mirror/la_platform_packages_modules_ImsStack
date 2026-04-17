@@ -93,6 +93,7 @@ public:
             IN const AString& strPhrase = AString::ConstNull(), IN IMS_BOOL bPrivacy = IMS_FALSE);
     virtual IMS_BOOL InitAck(IN ISipClientConnection* piScc);
 
+    void CloseClientInitiatedTcpConnection();
     IMS_BOOL Equals(IN const Service* pService) const;
     IMS_UINT32 EvaluateFilterCriteria(IN const ISipMessage* piSipMsg) const;
     inline const AString& GetServiceId() const { return m_strServiceId; }

@@ -23,11 +23,15 @@
 #include "ISipHeader.h"
 #include "Sip.h"
 #include "SipAddress.h"
+#include "SipFactoryProxy.h"
 
 #include "MockISipMessage.h"
+#include "MockSipFactoryProxy.h"
+#include "MockSipTransportHelper.h"
 #include "TestCoreService.h"
 #include "TestThreadService.h"
 
+using ::testing::_;
 using ::testing::Eq;
 using ::testing::Return;
 using ::testing::ReturnRef;
@@ -41,6 +45,7 @@ public:
     inline ServiceTest() :
             m_pThreadService(new TestThreadService()),
             m_pCoreService(IMS_NULL),
+            m_pSipFactoryProxy(IMS_NULL),
             m_nPortS(39001),
             m_strUserInfo("1234")
     {
@@ -58,18 +63,25 @@ public:
     }
 
 protected:
-    virtual void SetUp() override
+    void SetUp() override
     {
         PlatformContext::GetInstance()->SetService(
                 PlatformContext::SERVICE_THREAD, m_pThreadService);
 
+        m_pSipFactoryProxy = new MockSipFactoryProxy();
+        SipFactoryProxy::SetInstance(m_pSipFactoryProxy);
+
+        ON_CALL(*m_pSipFactoryProxy, GetTransportHelper(Eq(IMS_SLOT_0)))
+                .WillByDefault(Return(&m_objSipTransportHelper));
+
         m_pCoreService = new TestCoreService();
     }
 
-    virtual void TearDown() override
+    void TearDown() override
     {
         delete m_pCoreService;
 
+        SipFactoryProxy::SetInstance(IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_THREAD, IMS_NULL);
     }
 
@@ -92,11 +104,14 @@ protected:
         ON_CALL(objRegBinding, GetAssociatedUris).WillByDefault(ReturnRef(m_objAssociatedUris));
         ON_CALL(objRegBinding, GetSipProfile).WillByDefault(Return(IMS_NULL));
         ON_CALL(objRegBinding, IsEmergencyRegistration).WillByDefault(Return(IMS_FALSE));
+        ON_CALL(objRegBinding, GetServiceRoutes).WillByDefault(ReturnRef(m_objServiceRoutes));
     }
 
 protected:
     TestThreadService* m_pThreadService;
     TestCoreService* m_pCoreService;
+    MockSipFactoryProxy* m_pSipFactoryProxy;
+    MockSipTransportHelper m_objSipTransportHelper;
 
     IMS_SINT32 m_nPortS;
     AString m_strUserInfo;
@@ -105,6 +120,7 @@ protected:
     AStringArray m_objAssociatedUris;
     IpAddress m_objIpAddress;
     SipAddress m_objContactAddress;
+    AStringArray m_objServiceRoutes;
 };
 
 TEST_F(ServiceTest, ValidateRequestUri)
@@ -184,6 +200,37 @@ TEST_F(ServiceTest, SetPPreferredIdentityHeader_CaseInsensitive)
 
     EXPECT_TRUE(m_pCoreService->TestSetPPreferredIdentityHeader(
             SipConfigV::PREFERRED_ID_SIP_TEL, piSipMsg));
+}
+
+TEST_F(ServiceTest, CloseClientInitiatedTcpConnection)
+{
+    SetUpRegBinding();
+
+    SipAddress objAor(m_strImpu1);
+    m_pCoreService->MarkAsRegistrationActive(objAor);
+
+    // Should return early and not call DestroyTcpSocket
+    EXPECT_CALL(m_objSipTransportHelper, DestroyTcpSocket(_, _, _, _, _)).Times(0);
+
+    m_pCoreService->CloseClientInitiatedTcpConnection();
+
+    // Should not call DestroyTcpSocket if host is not a numeric IP address
+    m_objServiceRoutes.AddElement("<sip:ims.com:5060;lr>");
+
+    EXPECT_CALL(m_objSipTransportHelper, DestroyTcpSocket(_, _, _, _, _)).Times(0);
+
+    m_pCoreService->CloseClientInitiatedTcpConnection();
+
+    // Expect DestroyTcpSocket to be called with correct parameters
+    IpAddress objServerIp("192.168.0.5");
+    m_objServiceRoutes.RemoveAllElements();
+    m_objServiceRoutes.AddElement("<sip:192.168.0.5:5060;lr>");
+
+    EXPECT_CALL(m_objSipTransportHelper,
+            DestroyTcpSocket(Eq(m_objIpAddress), Eq(0), Eq(objServerIp), Eq(5060), Eq(IMS_FALSE)))
+            .Times(1);
+
+    m_pCoreService->CloseClientInitiatedTcpConnection();
 }
 
 }  // namespace android

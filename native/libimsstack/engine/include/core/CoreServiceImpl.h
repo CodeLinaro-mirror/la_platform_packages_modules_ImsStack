@@ -115,6 +115,10 @@ private:
     {
         m_pService->SetSipProfile(pProfile);
     }
+    inline void CloseClientInitiatedTcpConnection() override
+    {
+        m_pService->CloseClientInitiatedTcpConnection();
+    }
 
     // ICoreService interface
     ICapabilities* CreateCapabilities(IN const AString& strFrom, IN const AString& strTo) override;

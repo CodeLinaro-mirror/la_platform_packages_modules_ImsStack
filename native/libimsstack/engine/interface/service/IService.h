@@ -278,6 +278,14 @@ public:
      * @note IMS EXTENSION METHOD, MULTI_REG_SIP_PROFILE
      */
     virtual void SetSipProfile(IN SipProfile* pProfile) = 0;
+
+    /**
+     * @brief Closes the TCP connection initiated by this UA.
+     *
+     * This method can be used when it's necessary to forcibly close the TCP connection requested
+     * by the UA, based on the IMS registration information associated with this service.
+     */
+    virtual void CloseClientInitiatedTcpConnection() = 0;
 };
 
 #endif

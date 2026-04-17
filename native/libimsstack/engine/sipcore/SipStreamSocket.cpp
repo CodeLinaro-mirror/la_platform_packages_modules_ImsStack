@@ -258,7 +258,7 @@ PUBLIC VIRTUAL void SipStreamSocket::NotifyForceClosed()
     StopTxTimer();
     StopKeepAliveTimer();
 
-    SetForcinglyClosed(IMS_TRUE);
+    SetForciblyClosed(IMS_TRUE);
     SipSocket::Socket_OnClosed(m_piSocket);
 }
 

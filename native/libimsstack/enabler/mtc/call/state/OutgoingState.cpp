@@ -903,6 +903,22 @@ PUBLIC VIRTUAL CallStateName OutgoingState::OnConnectionFailed(
         return GetStateName();
     }
 
+    if (nFailureReason == IImsRadio::REASON_ACCESS_DENIED)
+    {
+        IMS_TRACE_D("OnConnectionFailed : Access class check failed", 0, 0, 0);
+        ICoreService* piCoreService = m_objContext.GetService().GetICoreService();
+        if (piCoreService != IMS_NULL)
+        {
+            piCoreService->CloseClientInitiatedTcpConnection();
+        }
+
+        IMtcSession* pSession = m_objContext.GetSession();
+        if (pSession != IMS_NULL)
+        {
+            pSession->SetSessionTerminatedOrStartFailed();
+        }
+    }
+
     if (m_objContext.GetService().IsNr())
     {
         if (EpsFallbackTrigger::ShouldTriggerByReasonInfo(m_objContext,

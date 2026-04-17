@@ -28,6 +28,7 @@
 #include "ImsAosReason.h"
 #include "ImsVector.h"
 #include "MediaDef.h"
+#include "MockICoreService.h"
 #include "MockIMessage.h"
 #include "MockIMtcCallController.h"
 #include "MockIMtcService.h"
@@ -554,6 +555,28 @@ TEST_F(OutgoingStateTest, OnConnectionInvokesCallTerminationIfReasonIsNotRrcReje
             .WillByDefault(Return(IMS_NULL));
     SetUpStartErrorHandler(IMS_NULL, SipStatusCode::SC_INVALID, IMS_FALSE,
             ConfigVoice::MO_CALL_REQUEST_TIMEOUT_POLICY_CALL_END, IMS_FALSE);
+
+    EXPECT_CALL(objMtcSession, Terminate(_, _)).Times(1);
+    EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(1);
+
+    EXPECT_EQ(CallStateName::TERMINATING,
+            pOutgoingState->OnConnectionFailed(IImsRadio::REASON_ACCESS_DENIED, 2));
+}
+
+TEST_F(OutgoingStateTest, OnConnectionFailedWithAccessDeniedClearsTcpConnectionAndTerminatesSession)
+{
+    ON_CALL(objService, GetSrvccState).WillByDefault(Return(SrvccState::IDLE));
+    ON_CALL(objService, IsNr).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objMessageUtils, GetPreviousResponse(&objSession, IMessage::SESSION_START, -1))
+            .WillByDefault(Return(IMS_NULL));
+    SetUpStartErrorHandler(IMS_NULL, SipStatusCode::SC_INVALID, IMS_FALSE,
+            ConfigVoice::MO_CALL_REQUEST_TIMEOUT_POLICY_CALL_END, IMS_FALSE);
+
+    MockICoreService objCoreService;
+    ON_CALL(objService, GetICoreService).WillByDefault(Return(&objCoreService));
+
+    EXPECT_CALL(objCoreService, CloseClientInitiatedTcpConnection()).Times(1);
+    EXPECT_CALL(objMtcSession, SetSessionTerminatedOrStartFailed()).Times(1);
 
     EXPECT_CALL(objMtcSession, Terminate(_, _)).Times(1);
     EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(1);
