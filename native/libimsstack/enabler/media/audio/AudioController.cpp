@@ -26,25 +26,19 @@ __IMS_TRACE_TAG_MEDIA__;
 
 PUBLIC
 AudioController::AudioController() :
-        m_listAudioSession(ImsList<AudioSession*>()),
+        m_pAudioSession(IMS_NULL),
         m_eMediaState(AudioSession::STATE_NONE),
         m_eCallState(EARLY_SESSION),
         m_objLocalAddr(IpAddress::IPv6NONE),
         m_nPort(0),
-        m_nCurrentActiveNegoId(UNDEFINED_NEGO_ID),
-        m_bForceModify(IMS_FALSE),
-        m_pAudioConfig(IMS_NULL)
+        m_bForceModify(IMS_FALSE)
 {
-    m_listAudioSession.Clear();
 }
 
 PUBLIC
 AudioController::~AudioController()
 {
-    if (m_pAudioConfig != IMS_NULL)
-    {
-        delete m_pAudioConfig;
-    }
+    ClearSession();
 }
 
 PUBLIC
@@ -65,25 +59,19 @@ IMS_BOOL AudioController::SendDtmf(IN IMS_CHAR cDtmfCode)
 {
     IMS_TRACE_D("SendDtmf(): code[%c]", cDtmfCode, 0, 0);
 
-    for (IMS_UINT32 nIndex = 0; nIndex < m_listAudioSession.GetSize(); nIndex++)
+    if (m_pAudioSession != IMS_NULL && m_pAudioSession->GetState() == AudioSession::STATE_LIVE)
     {
-        AudioSession* pAudioSession = m_listAudioSession.GetAt(nIndex);
-
-        if (pAudioSession != IMS_NULL && pAudioSession->GetState() == AudioSession::STATE_LIVE)
-        {
-            pAudioSession->SendDtmf(cDtmfCode);
-        }
+        m_pAudioSession->SendDtmf(cDtmfCode);
     }
 
     return IMS_TRUE;
 }
 
 PUBLIC
-IMS_BOOL AudioController::CreateSession(IN IMediaSessionListener* pListener, IN IMS_UINTP nNegoId,
+IMS_BOOL AudioController::CreateSession(IN IMediaSessionListener* pListener,
         AudioConfiguration* pConfig, MEDIA_SERVICE_TYPE eServiceType)
 {
-    IMS_TRACE_D("CreateSession(): NegoId[%" PFLS_x "], audio list size[%d] ServiceType[%d]",
-            nNegoId, m_listAudioSession.GetSize(), eServiceType);
+    IMS_TRACE_D("CreateSession(): ServiceType[%d]", eServiceType, 0, 0);
 
     if (pListener == IMS_NULL || pConfig == IMS_NULL)
     {
@@ -91,29 +79,30 @@ IMS_BOOL AudioController::CreateSession(IN IMediaSessionListener* pListener, IN 
         return IMS_FALSE;
     }
 
-    AudioSession* pAudioSession = new AudioSession();
-    pAudioSession->SetServiceType(eServiceType);
-    pAudioSession->SetNegoId(nNegoId);
-    pAudioSession->SetMediaSessionListener(pListener);
-    pAudioSession->SetConfiguration(pConfig);
-    m_listAudioSession.Append(pAudioSession);
+    if (m_pAudioSession == IMS_NULL)
+    {
+        m_pAudioSession = new AudioSession();
+    }
+
+    m_pAudioSession->SetServiceType(eServiceType);
+    m_pAudioSession->SetMediaSessionListener(pListener);
+    m_pAudioSession->SetConfiguration(pConfig);
+
     return IMS_TRUE;
 }
 
 PUBLIC
 IMS_BOOL AudioController::UpdateSession(
-        IN IMS_UINTP nNegoId, IN IMS_UINT32 nAccessNetwork, IN std::shared_ptr<AudioNego> pNego)
+        IN IMS_UINT32 nAccessNetwork, IN std::shared_ptr<AudioNego> pNego)
 {
-    IMS_TRACE_I("UpdateSession(): NegoId[%" PFLS_x "], AccessNetwork[%d], callState[%d]", nNegoId,
-            nAccessNetwork, m_eCallState);
+    IMS_TRACE_I(
+            "UpdateSession(): AccessNetwork[%d], callState[%d]", nAccessNetwork, m_eCallState, 0);
 
     if (pNego == IMS_NULL)
     {
         IMS_TRACE_E(0, "UpdateSession(): Invalid AudioNego", 0, 0, 0);
         return IMS_FALSE;
     }
-
-    m_nCurrentActiveNegoId = nNegoId;
 
     auto pNegotiatedProfile = static_cast<AudioProfile*>(pNego->GetNegotiatedNegoProfile());
     if (pNegotiatedProfile == IMS_NULL)
@@ -122,32 +111,26 @@ IMS_BOOL AudioController::UpdateSession(
         return IMS_FALSE;
     }
 
-    UpdateAnbrEnabledConfig(nNegoId, pNegotiatedProfile->IsAnbrSupported());
+    UpdateAnbrEnabledConfig(pNegotiatedProfile->IsAnbrSupported());
 
-    AudioSession* pAudioSession = FindAudioSession(nNegoId);
-    if (pAudioSession != IMS_NULL)
+    if (m_pAudioSession != IMS_NULL)
     {
-        pAudioSession->ResetAnbrMode();
+        m_pAudioSession->ResetAnbrMode();
     }
 
-    IMS_BOOL bRtpConfigChanged = UpdateRtpConfig(nNegoId, nAccessNetwork, pNego);
-    IMS_BOOL bQualityThresholdUpdated = UpdateQualityThreshold(nNegoId, pNego);
-
-    if (m_eCallState == READY_TO_CONFIRM && m_listAudioSession.GetSize() > 1)
-    {
-        return ConfirmSession(nNegoId);
-    }
+    IMS_BOOL bRtpConfigChanged = UpdateRtpConfig(nAccessNetwork, pNego);
+    IMS_BOOL bQualityThresholdUpdated = UpdateQualityThreshold(pNego);
 
     IMS_BOOL bResult = IMS_TRUE;
     if (bRtpConfigChanged)
     {
-        bResult = ModifySession(nNegoId);
+        bResult = ModifySession();
     }
 
     if (bQualityThresholdUpdated && bResult)
     {
         // SetMediaQuality only if ModifySession was successful or not needed.
-        SetMediaQuality(nNegoId);
+        SetMediaQuality();
     }
 
     // The session update is considered successful if the RTP config didn't need modification,
@@ -156,22 +139,20 @@ IMS_BOOL AudioController::UpdateSession(
 }
 
 PUBLIC
-IMS_BOOL AudioController::OpenSession(IN IMS_UINTP nNegoId)
+IMS_BOOL AudioController::OpenSession()
 {
-    IMS_TRACE_I("OpenSession(): NegoId[%" PFLS_x "], port[%d]", nNegoId, m_nPort, 0);
+    IMS_TRACE_I("OpenSession(): port[%d]", m_nPort, 0, 0);
 
     if (m_nPort == 0)
     {
         return IMS_FALSE;
     }
 
-    AudioSession* pAudioSession = FindAudioSession(nNegoId);
-
-    if (pAudioSession != IMS_NULL && m_eMediaState == AudioSession::STATE_NONE)
+    if (m_pAudioSession != IMS_NULL && m_eMediaState == AudioSession::STATE_NONE)
     {
-        pAudioSession->SetLocalEndPoint(m_objLocalAddr, m_nPort);
+        m_pAudioSession->SetLocalEndPoint(m_objLocalAddr, m_nPort);
 
-        if (pAudioSession->Open())
+        if (m_pAudioSession->Open())
         {
             m_eMediaState = AudioSession::STATE_IDLE;
             return IMS_TRUE;
@@ -182,114 +163,13 @@ IMS_BOOL AudioController::OpenSession(IN IMS_UINTP nNegoId)
 }
 
 PUBLIC
-IMS_BOOL AudioController::AddSession(
-        IN IMS_UINTP nNegoId, IN IMS_UINT32 nAccessNetwork, IN std::shared_ptr<AudioNego> pNego)
+IMS_BOOL AudioController::ModifySession()
 {
-    IMS_TRACE_I("AddSession(): NegoId[%" PFLS_x "], audio list size[%d]", nNegoId,
-            m_listAudioSession.GetSize(), 0);
+    IMS_TRACE_D("ModifySession()", 0, 0, 0);
 
-    if (m_listAudioSession.GetSize() == 1)
+    if (m_pAudioSession != IMS_NULL)
     {
-        return IMS_FALSE;
-    }
-
-    AudioSession* pAudioSession = FindAudioSession(nNegoId);
-    IMS_BOOL bResult = IMS_FALSE;
-
-    if (pAudioSession != IMS_NULL && m_eMediaState != AudioSession::STATE_NONE)
-    {
-        if (UpdateRtpConfig(nNegoId, nAccessNetwork, pNego))
-        {
-            UpdateQualityThreshold(nNegoId, pNego);
-            pAudioSession->SetMediaQuality(m_eCallState);
-            bResult = pAudioSession->Add();
-        }
-    }
-
-    if (bResult)
-    {
-        for (IMS_UINT32 nIndex = 0; nIndex < m_listAudioSession.GetSize(); nIndex++)
-        {
-            pAudioSession = m_listAudioSession.GetAt(nIndex);
-
-            if (pAudioSession != IMS_NULL)
-            {
-                if (!pAudioSession->IsSameNegoId(nNegoId))
-                {
-                    pAudioSession->SetState(AudioSession::STATE_PAUSED);
-                }
-            }
-        }
-    }
-
-    return bResult;
-}
-
-PUBLIC
-IMS_BOOL AudioController::ConfirmSession(IN IMS_UINTP nNegoId)
-{
-    IMS_TRACE_D("ConfirmSession(): NegoId[%" PFLS_x "], Size[%d]", nNegoId,
-            m_listAudioSession.GetSize(), 0);
-
-    if (m_listAudioSession.GetSize() <= 1)
-    {
-        IMS_TRACE_E(0, "ConfirmSession(): invalid call", 0, 0, 0);
-        return IMS_FALSE;
-    }
-
-    AudioSession* pAudioSession = FindAudioSession(nNegoId);
-
-    if (pAudioSession == IMS_NULL)
-    {
-        IMS_TRACE_E(0, "ConfirmSession(): invalid id", 0, 0, 0);
-        return IMS_FALSE;
-    }
-
-    if (pAudioSession->Confirm())
-    {
-        IMS_SINT32 nIndex = 0;
-
-        while (m_listAudioSession.GetSize() > nIndex)
-        {
-            pAudioSession = m_listAudioSession.GetAt(nIndex);
-
-            if (pAudioSession == IMS_NULL)
-            {
-                IMS_TRACE_E(
-                        0, "ConfirmSession(): NegoId[%" PFLS_x "], invalid session", nNegoId, 0, 0);
-                m_listAudioSession.RemoveAt(nIndex);
-            }
-            else if (!pAudioSession->IsSameNegoId(nNegoId))
-            {
-                delete pAudioSession;
-                m_listAudioSession.RemoveAt(nIndex);
-            }
-            else
-            {
-                nIndex++;
-            }
-        }
-
-        m_eCallState = CONFIRMED_SESSION;
-        pAudioSession->SetMediaQuality(m_eCallState);
-        return IMS_TRUE;
-    }
-
-    IMS_TRACE_E(0, "ConfirmSession(): NegoId[%" PFLS_x "], failed to send message", nNegoId, 0, 0);
-    return IMS_FALSE;
-}
-
-PUBLIC
-IMS_BOOL AudioController::ModifySession(IN IMS_UINTP nNegoId)
-{
-    IMS_TRACE_D("ModifySession(): NegoId[%" PFLS_x "], Size[%d]", nNegoId,
-            m_listAudioSession.GetSize(), 0);
-
-    AudioSession* pAudioSession = FindAudioSession(nNegoId);
-
-    if (pAudioSession != IMS_NULL)
-    {
-        return pAudioSession->Modify();
+        return m_pAudioSession->Modify();
     }
 
     IMS_TRACE_E(0, "ModifySession(): session is not found", 0, 0, 0);
@@ -297,65 +177,28 @@ IMS_BOOL AudioController::ModifySession(IN IMS_UINTP nNegoId)
 }
 
 PUBLIC
-void AudioController::SetMediaPemType(IN IMS_UINTP nNegoId, IN MEDIA_PEM_TYPE ePemType)
+void AudioController::SetMediaPemType(IN MEDIA_PEM_TYPE ePemType)
 {
-    AudioSession* pAudioSession = FindAudioSession(nNegoId);
-    if (pAudioSession == nullptr)
+    if (m_pAudioSession == nullptr)
     {
         IMS_TRACE_E(0, "SetMediaPemType(): session not found", 0, 0, 0);
         return;
     }
 
-    pAudioSession->SetMediaPemType(ePemType);
+    m_pAudioSession->SetMediaPemType(ePemType);
 }
 
 PUBLIC
-IMS_BOOL AudioController::SetMediaQuality(IN IMS_UINTP nNegoId)
+IMS_BOOL AudioController::SetMediaQuality()
 {
-    IMS_TRACE_D("SetMediaQuality(): NegoId[%" PFLS_x "], Size[%d]", nNegoId, 0, 0);
+    IMS_TRACE_D("SetMediaQuality()", 0, 0, 0);
 
-    AudioSession* pAudioSession = FindAudioSession(nNegoId);
-
-    if (pAudioSession != IMS_NULL)
+    if (m_pAudioSession != IMS_NULL)
     {
-        return pAudioSession->SetMediaQuality(m_eCallState);
+        return m_pAudioSession->SetMediaQuality(m_eCallState);
     }
 
     IMS_TRACE_E(0, "SetMediaQuality(): session is not found", 0, 0, 0);
-    return IMS_FALSE;
-}
-
-PUBLIC
-IMS_BOOL AudioController::DeleteSession(IN IMS_UINTP nNegoId)
-{
-    IMS_TRACE_D("DeleteSession(): NegoId[%" PFLS_x "], Size[%d]", nNegoId,
-            m_listAudioSession.GetSize(), 0);
-
-    if (nNegoId == UNDEFINED_NEGO_ID)
-    {
-        IMS_TRACE_E(0, "DeleteSession() - invalid nego id", 0, 0, 0);
-        return IMS_FALSE;
-    }
-
-    for (IMS_UINT32 nIndex = 0; nIndex < m_listAudioSession.GetSize(); nIndex++)
-    {
-        AudioSession* pAudioSession = m_listAudioSession.GetAt(nIndex);
-
-        if (pAudioSession != IMS_NULL && pAudioSession->IsSameNegoId(nNegoId))
-        {
-            if (m_listAudioSession.GetSize() == 1 && m_eMediaState != AudioSession::STATE_NONE)
-            {
-                IMS_TRACE_E(0, "DeleteSession() - cannot delete the last session", 0, 0, 0);
-                return IMS_FALSE;
-            }
-
-            delete pAudioSession;
-            m_listAudioSession.RemoveAt(nIndex);
-            return IMS_TRUE;
-        }
-    }
-
-    IMS_TRACE_E(0, "DeleteSession(): session is not found", 0, 0, 0);
     return IMS_FALSE;
 }
 
@@ -364,11 +207,9 @@ IMS_BOOL AudioController::CloseSession()
 {
     IMS_TRACE_I("CloseSession(): state[%d]", m_eMediaState, 0, 0);
 
-    AudioSession* pAudioSession = FindAudioSession();
-
-    if (pAudioSession != IMS_NULL)
+    if (m_pAudioSession != IMS_NULL)
     {
-        if (m_eMediaState != AudioSession::STATE_NONE && pAudioSession->Close())
+        if (m_eMediaState != AudioSession::STATE_NONE && m_pAudioSession->Close())
         {
             m_eMediaState = AudioSession::STATE_NONE;
             ClearSession();
@@ -384,12 +225,12 @@ void AudioController::HandleForkedSessionUpdate(IN IMS_UINTP nPrevNegoId)
 {
     IMS_TRACE_D("HandleForkedSessionUpdate(): checking previous session [%" PFLS_x "]", nPrevNegoId,
             0, 0);
-    AudioSession* pPrevAudioSession = FindAudioSession(nPrevNegoId);
-    if (pPrevAudioSession != nullptr && pPrevAudioSession->GetPemType() != MEDIA_PEM_TYPE::INACTIVE)
+
+    if (m_pAudioSession != nullptr && m_pAudioSession->GetPemType() != MEDIA_PEM_TYPE::INACTIVE)
     {
-        if (pPrevAudioSession->UpdateDirectionToInactiveByPem())
+        if (m_pAudioSession->UpdateDirectionToInactiveByPem())
         {
-            ModifySession(nPrevNegoId);
+            ModifySession();
             m_bForceModify = IMS_TRUE;
         }
     }
@@ -397,10 +238,9 @@ void AudioController::HandleForkedSessionUpdate(IN IMS_UINTP nPrevNegoId)
 
 PUBLIC
 IMS_BOOL AudioController::UpdateRtpConfig(
-        IN IMS_UINTP nNegoId, IN IMS_UINT32 nAccessNetwork, IN std::shared_ptr<AudioNego> pNego)
+        IN IMS_UINT32 nAccessNetwork, IN std::shared_ptr<AudioNego> pNego)
 {
-    IMS_TRACE_D("UpdateRtpConfig(): NegoId[%" PFLS_x "], Size[%d]", nNegoId,
-            m_listAudioSession.GetSize(), 0);
+    IMS_TRACE_D("UpdateRtpConfig(): AccessNetwork[%d]", nAccessNetwork, 0, 0);
 
     if (pNego == IMS_NULL)
     {
@@ -408,17 +248,22 @@ IMS_BOOL AudioController::UpdateRtpConfig(
         return IMS_FALSE;
     }
 
-    AudioSession* pAudioSession = FindAudioSession(nNegoId);
-
-    if (pAudioSession != IMS_NULL)
+    if (m_pAudioSession != IMS_NULL)
     {
-        AudioConfig* pAudioConfig = pAudioSession->UpdateRtpConfig(nAccessNetwork,
+        IMS_BOOL bRtpConfigChanged = m_pAudioSession->UpdateRtpConfig(nAccessNetwork,
                 static_cast<AudioProfile*>(pNego->GetNegotiatedLocalProfile()),
                 static_cast<AudioProfile*>(pNego->GetNegotiatedPeerProfile()),
                 static_cast<AudioProfile*>(pNego->GetNegotiatedNegoProfile()),
                 m_eCallState == CONFIRMED_SESSION);
 
-        return IsAudioConfigChanged(pAudioConfig);
+        if (m_bForceModify)
+        {
+            IMS_TRACE_D("UpdateRtpConfig(): force modify", 0, 0, 0);
+            m_bForceModify = IMS_FALSE;
+            return IMS_TRUE;
+        }
+
+        return bRtpConfigChanged;
     }
 
     IMS_TRACE_E(0, "UpdateRtpConfig(): session is not found", 0, 0, 0);
@@ -426,25 +271,17 @@ IMS_BOOL AudioController::UpdateRtpConfig(
 }
 
 PUBLIC
-IMS_BOOL AudioController::UpdateAnbrEnabledConfig(IN IMS_UINTP nNegoId, IN IMS_BOOL bAnbrEnabled)
+IMS_BOOL AudioController::UpdateAnbrEnabledConfig(IN IMS_BOOL bAnbrEnabled)
 {
-    if (nNegoId == UNDEFINED_NEGO_ID)
+    if (m_pAudioSession != IMS_NULL)
     {
-        IMS_TRACE_E(0, "UpdateAnbrEnabledConfig(): invalid param", 0, 0, 0);
-        return IMS_FALSE;
-    }
-
-    AudioSession* pAudioSession = FindAudioSession(nNegoId);
-
-    if (pAudioSession != IMS_NULL)
-    {
-        if (pAudioSession->IsAnbrEnabled() == bAnbrEnabled)
+        if (m_pAudioSession->IsAnbrEnabled() == bAnbrEnabled)
         {
             return IMS_TRUE;
         }
         else
         {
-            return pAudioSession->UpdateAnbrEnabledConfig(bAnbrEnabled);
+            return m_pAudioSession->UpdateAnbrEnabledConfig(bAnbrEnabled);
         }
     }
 
@@ -458,14 +295,9 @@ IMS_BOOL AudioController::NotifyAnbrReceived(
 {
     IMS_TRACE_D("NotifyAnbrReceived(): anbr bitrate[%d]", nAnbrBitrate, 0, 0);
 
-    for (IMS_UINT32 nIndex = 0; nIndex < m_listAudioSession.GetSize(); nIndex++)
+    if (m_pAudioSession != IMS_NULL && m_pAudioSession->GetState() != AudioSession::STATE_NONE)
     {
-        AudioSession* pAudioSession = m_listAudioSession.GetAt(nIndex);
-
-        if (pAudioSession != IMS_NULL && pAudioSession->GetState() != AudioSession::STATE_NONE)
-        {
-            return pAudioSession->NotifyAnbrReceived(nAnbrMediaType, nAnbrDirection, nAnbrBitrate);
-        }
+        return m_pAudioSession->NotifyAnbrReceived(nAnbrMediaType, nAnbrDirection, nAnbrBitrate);
     }
 
     return IMS_FALSE;
@@ -476,30 +308,25 @@ IMS_BOOL AudioController::UpdateAccessNetwork(IN IMS_UINT32 accessNetwork)
 {
     IMS_TRACE_I("UpdateAccessNetwork(): accessNetwork[%d]", accessNetwork, 0, 0);
 
-    IMS_BOOL bResult = IMS_FALSE;
-
-    for (IMS_UINT32 nIndex = 0; nIndex < m_listAudioSession.GetSize(); nIndex++)
+    if (m_pAudioSession != IMS_NULL && m_pAudioSession->GetState() != AudioSession::STATE_NONE)
     {
-        AudioSession* pAudioSession = m_listAudioSession.GetAt(nIndex);
+        IMS_BOOL bResult = m_pAudioSession->SetAccessNetwork(accessNetwork);
 
-        if (pAudioSession != IMS_NULL && pAudioSession->GetState() != AudioSession::STATE_NONE)
+        if (bResult)
         {
-            bResult = pAudioSession->SetAccessNetwork(accessNetwork);
+            m_pAudioSession->ResetAnbrMode();
 
-            if (bResult)
+            if (m_pAudioSession->GetState() != AudioSession::STATE_IDLE &&
+                    m_pAudioSession->Modify())
             {
-                pAudioSession->ResetAnbrMode();
-
-                if (pAudioSession->GetState() != AudioSession::STATE_IDLE &&
-                        pAudioSession->Modify())
-                {
-                    bResult = pAudioSession->SetMediaQuality(m_eCallState);
-                }
+                bResult = m_pAudioSession->SetMediaQuality(m_eCallState);
             }
         }
+
+        return bResult;
     }
 
-    return bResult;
+    return IMS_FALSE;
 }
 
 PUBLIC
@@ -518,14 +345,11 @@ IMS_BOOL AudioController::UpdateLocalAddress(IN std::shared_ptr<AudioNego> pNego
 }
 
 PUBLIC
-IMS_BOOL AudioController::UpdateQualityThreshold(
-        IN IMS_UINTP nNegoId, IN std::shared_ptr<AudioNego> pNego)
+IMS_BOOL AudioController::UpdateQualityThreshold(IN std::shared_ptr<AudioNego> pNego)
 {
-    IMS_TRACE_I("UpdateQualityThreshold(): NegoId[%" PFLS_x "]", nNegoId, 0, 0);
+    IMS_TRACE_I("UpdateQualityThreshold()", 0, 0, 0);
 
-    AudioSession* pAudioSession = FindAudioSession(nNegoId);
-
-    if (pAudioSession != IMS_NULL && pNego != IMS_NULL)
+    if (m_pAudioSession != IMS_NULL && pNego != IMS_NULL)
     {
         auto pPeerProfile = static_cast<AudioProfile*>(pNego->GetNegotiatedPeerProfile());
         IMS_BOOL bEnableRtcp = IMS_TRUE;
@@ -536,9 +360,7 @@ IMS_BOOL AudioController::UpdateQualityThreshold(
             bEnableRtcp = IMS_FALSE;
         }
 
-        return pAudioSession->UpdateMediaQualityThreshold(
-                !MEDIA_DIRECTION_IS_AUDIO_HOLD(pAudioSession->GetDirection()), m_eCallState,
-                bEnableRtcp);
+        return m_pAudioSession->UpdateMediaQualityThreshold(m_eCallState, bEnableRtcp);
     }
 
     return IMS_FALSE;
@@ -547,7 +369,7 @@ IMS_BOOL AudioController::UpdateQualityThreshold(
 PUBLIC
 IMS_UINT32 AudioController::GetAudioSessionSize()
 {
-    return m_listAudioSession.GetSize();
+    return (m_pAudioSession != IMS_NULL) ? 1 : 0;
 }
 
 PUBLIC
@@ -555,68 +377,48 @@ IMS_BOOL AudioController::UpdateMediaDirection(MEDIA_DIRECTION eDirection, IMS_B
 {
     IMS_BOOL bRet = IMS_FALSE;
 
-    for (IMS_UINT32 nIndex = 0; nIndex < m_listAudioSession.GetSize(); nIndex++)
+    if (m_pAudioSession != IMS_NULL && m_pAudioSession->GetState() >= AudioSession::STATE_LIVE)
     {
-        AudioSession* pAudioSession = m_listAudioSession.GetAt(nIndex);
-
-        if (pAudioSession == IMS_NULL || pAudioSession->GetState() < AudioSession::STATE_LIVE)
-        {
-            continue;
-        }
-
         MEDIA_DIRECTION eTempDirection = eDirection;
 
         if (bRestore)
         {
-            eTempDirection = pAudioSession->GetPrevDirection();
+            eTempDirection = m_pAudioSession->GetPrevDirection();
 
             if (eTempDirection == MEDIA_DIRECTION_INVALID)
             {
-                eTempDirection = pAudioSession->GetDirection();
+                eTempDirection = m_pAudioSession->GetDirection();
             }
         }
 
         IMS_TRACE_I("UpdateMediaDirection(): Restore[%d], PrevDirection[%d], TempDirection[%d]",
-                bRestore, pAudioSession->GetPrevDirection(), eTempDirection);
+                bRestore, m_pAudioSession->GetPrevDirection(), eTempDirection);
 
-        pAudioSession->SetDirection(eTempDirection);
-        bRet = pAudioSession->Modify();
+        m_pAudioSession->SetDirection(eTempDirection);
+        bRet = m_pAudioSession->Modify();
 
         if (bRestore)
         {
-            pAudioSession->SetPrevDirection(MEDIA_DIRECTION_INVALID);
+            m_pAudioSession->SetPrevDirection(MEDIA_DIRECTION_INVALID);
         }
     }
 
     return bRet;
 }
 
-PUBLIC void AudioController::SetNetworkToneTimer(IN IMS_UINTP nNegoId, IN IMS_UINT32 nTimer)
+PUBLIC void AudioController::SetNetworkToneTimer(IN IMS_UINT32 nTimer)
 {
-    if (nNegoId == UNDEFINED_NEGO_ID)
+    if (m_pAudioSession != IMS_NULL)
     {
-        nNegoId = m_nCurrentActiveNegoId;
-    }
-
-    AudioSession* pAudioSession = FindAudioSession(nNegoId);
-    if (pAudioSession != IMS_NULL)
-    {
-        pAudioSession->SetNetworkToneTimer(nTimer);
+        m_pAudioSession->SetNetworkToneTimer(nTimer);
     }
 }
 
-PUBLIC IMS_SINT32 AudioController::GetInactivityTimer(
-        IN InactivitytimerType eType, IN IMS_UINTP nNegoId)
+PUBLIC IMS_SINT32 AudioController::GetInactivityTimer(IN InactivitytimerType eType)
 {
-    if (nNegoId == UNDEFINED_NEGO_ID)
+    if (m_pAudioSession != IMS_NULL)
     {
-        nNegoId = m_nCurrentActiveNegoId;
-    }
-
-    AudioSession* pAudioSession = FindAudioSession(nNegoId);
-    if (pAudioSession != IMS_NULL)
-    {
-        return pAudioSession->GetInactivityTimer(eType);
+        return m_pAudioSession->GetInactivityTimer(eType);
     }
 
     return -1;
@@ -624,7 +426,7 @@ PUBLIC IMS_SINT32 AudioController::GetInactivityTimer(
 
 PUBLIC IMS_BOOL AudioController::IsSessionOpened()
 {
-    if (m_listAudioSession.IsEmpty())
+    if (m_pAudioSession == IMS_NULL)
     {
         return IMS_FALSE;
     }
@@ -633,94 +435,29 @@ PUBLIC IMS_BOOL AudioController::IsSessionOpened()
 }
 
 PRIVATE
-AudioSession* AudioController::FindAudioSession(IN IMS_UINTP nNegoId)
+AudioSession* AudioController::GetAudioSession()
 {
-    if (m_listAudioSession.IsEmpty())
-    {
-        return IMS_NULL;
-    }
-
-    if (nNegoId == UNDEFINED_NEGO_ID)
-    {
-        return m_listAudioSession.GetAt(0);
-    }
-
-    for (IMS_UINT32 nIndex = 0; nIndex < m_listAudioSession.GetSize(); nIndex++)
-    {
-        AudioSession* pAudioSession = m_listAudioSession.GetAt(nIndex);
-
-        if (pAudioSession != IMS_NULL && pAudioSession->IsSameNegoId(nNegoId))
-        {
-            return pAudioSession;
-        }
-    }
-
-    return IMS_NULL;
+    return m_pAudioSession;
 }
 
 PRIVATE
 void AudioController::ClearSession()
 {
-    IMS_TRACE_D("ClearSession() size[%d]", m_listAudioSession.GetSize(), 0, 0);
+    IMS_TRACE_D("ClearSession() session[%p]", m_pAudioSession, 0, 0);
 
-    while (m_listAudioSession.GetSize() > 0)
+    if (m_pAudioSession != IMS_NULL)
     {
-        AudioSession* pAudioSession = m_listAudioSession.GetValueAt(0);
-
-        if (pAudioSession != IMS_NULL)
-        {
-            delete pAudioSession;
-        }
-
-        m_listAudioSession.RemoveAt(0);
+        delete m_pAudioSession;
+        m_pAudioSession = IMS_NULL;
     }
-
-    m_listAudioSession.Clear();
-}
-
-PROTECTED
-IMS_BOOL AudioController::IsAudioConfigChanged(IN AudioConfig* pAudioConfig)
-{
-    if (pAudioConfig == IMS_NULL)
-    {
-        IMS_TRACE_E(0, "IsAudioConfigChanged() - invalid parameter", 0, 0, 0);
-        return IMS_FALSE;
-    }
-
-    if (m_pAudioConfig == IMS_NULL)
-    {
-        IMS_TRACE_D("IsAudioConfigChanged(): RtpConfig changed (first RtpConfig)", 0, 0, 0);
-        m_pAudioConfig = new AudioConfig(*pAudioConfig);
-        return IMS_TRUE;
-    }
-
-    if (m_bForceModify)
-    {
-        IMS_TRACE_D("IsAudioConfigChanged(): RtpConfig changed (forced modify)", 0, 0, 0);
-        m_bForceModify = IMS_FALSE;
-        return IMS_TRUE;
-    }
-
-    if (*m_pAudioConfig != *pAudioConfig)
-    {
-        IMS_TRACE_D("IsAudioConfigChanged(): RtpConfig changed", 0, 0, 0);
-        *m_pAudioConfig = *pAudioConfig;
-        return IMS_TRUE;
-    }
-
-    IMS_TRACE_D("IsAudioConfigChanged(): Same RtpConfig", 0, 0, 0);
-
-    return IMS_FALSE;
 }
 
 PUBLIC
 MEDIA_DIRECTION AudioController::GetMediaDirection()
 {
-    AudioSession* pAudioSession = FindAudioSession(m_nCurrentActiveNegoId);
-
-    if (pAudioSession != IMS_NULL)
+    if (m_pAudioSession != IMS_NULL)
     {
-        return pAudioSession->GetDirection();
+        return m_pAudioSession->GetDirection();
     }
 
     IMS_TRACE_E(0, "GetMediaDirection(): session is not found", 0, 0, 0);
@@ -728,23 +465,13 @@ MEDIA_DIRECTION AudioController::GetMediaDirection()
 }
 
 PUBLIC
-IMS_BOOL AudioController::RequestRtpReceptionStats(
-        IN IMS_UINTP nNegoId, IN IMS_UINT32 nReportingIntervalMs)
+IMS_BOOL AudioController::RequestRtpReceptionStats(IN IMS_UINT32 nReportingIntervalMs)
 {
-    IMS_TRACE_I("RequestRtpReceptionStats(): NegoId[%" PFLS_x "] intervalMs[%d]", nNegoId,
-            nReportingIntervalMs, 0);
+    IMS_TRACE_I("RequestRtpReceptionStats(): intervalMs[%d]", nReportingIntervalMs, 0, 0);
 
-    if (nNegoId == UNDEFINED_NEGO_ID)
+    if (m_pAudioSession != IMS_NULL)
     {
-        IMS_TRACE_E(0, "RequestRtpReceptionStats(): NegoId is not valid", 0, 0, 0);
-        return IMS_FALSE;
-    }
-
-    AudioSession* pAudioSession = FindAudioSession(nNegoId);
-
-    if (pAudioSession != IMS_NULL)
-    {
-        return pAudioSession->RequestRtpReceptionStats(nReportingIntervalMs);
+        return m_pAudioSession->RequestRtpReceptionStats(nReportingIntervalMs);
     }
 
     IMS_TRACE_E(0, "RequestRtpReceptionStats(): session is not found", 0, 0, 0);

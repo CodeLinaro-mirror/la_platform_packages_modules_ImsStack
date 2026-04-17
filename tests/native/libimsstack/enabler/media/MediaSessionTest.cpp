@@ -130,7 +130,6 @@ protected:
         ON_CALL(*m_pMediaNego, GetVideoNego()).WillByDefault(Return(m_pMockVideoNegoInstance));
         ON_CALL(*m_pMediaNego, GetTextNego()).WillByDefault(Return(m_pMockTextNegoInstance));
 
-        ON_CALL(*m_pMockAudioController, DeleteSession(_)).WillByDefault(Return(IMS_TRUE));
         ON_CALL(*m_pMockAudioController, CloseSession()).WillByDefault(Return(IMS_TRUE));
         ON_CALL(*m_pMockVideoController, CloseSession()).WillByDefault(Return(IMS_TRUE));
         ON_CALL(*m_pMockTextController, CloseSession()).WillByDefault(Return(IMS_TRUE));
@@ -147,7 +146,7 @@ TEST_F(MediaSessionTest, testCreateProfileSuccess)
             .Times(1)
             .WillOnce(Return(NEGO_ID));  // Assume MediaNego returns the ID
 
-    EXPECT_CALL(*m_pMockAudioController, CreateSession(_, m_nNegoId, _, MEDIA_SERVICE_DEFAULT))
+    EXPECT_CALL(*m_pMockAudioController, CreateSession(_, _, MEDIA_SERVICE_DEFAULT))
             .Times(1)
             .WillOnce(Return(IMS_TRUE));
     EXPECT_CALL(*m_pMockVideoController, CreateSession(_, _)).Times(0);  // No video
@@ -160,7 +159,7 @@ TEST_F(MediaSessionTest, testCreateProfileVideoTextSuccess)
 {
     EXPECT_CALL(*m_pMockMediaNegoHandler, CreateMediaNego(0)).Times(1).WillOnce(Return(NEGO_ID));
 
-    EXPECT_CALL(*m_pMockAudioController, CreateSession(_, m_nNegoId, _, _)).Times(0);  // No audio
+    EXPECT_CALL(*m_pMockAudioController, CreateSession(_, _, _)).Times(0);  // No audio
     EXPECT_CALL(*m_pMockVideoController, CreateSession(_, _)).Times(1).WillOnce(Return(IMS_TRUE));
     EXPECT_CALL(*m_pMockTextController, CreateSession(_, _)).Times(1).WillOnce(Return(IMS_TRUE));
 
@@ -173,7 +172,7 @@ TEST_F(MediaSessionTest, testCreateProfileNegoHandlerFails)
             .Times(1)
             .WillOnce(Return(0));  // Handler fails to create nego
 
-    EXPECT_CALL(*m_pMockAudioController, CreateSession(_, _, _, _)).Times(0);
+    EXPECT_CALL(*m_pMockAudioController, CreateSession(_, _, _)).Times(0);
 
     EXPECT_EQ(m_pSession->CreateProfile(0, MEDIA_TYPE_AUDIO), 0);  // Expect failure (negoId 0)
 }
@@ -182,15 +181,12 @@ TEST_F(MediaSessionTest, testDestroyProfileSuccess)
 {
     // First, create the profile successfully
     EXPECT_CALL(*m_pMockMediaNegoHandler, CreateMediaNego(0)).WillOnce(Return(NEGO_ID));
-    EXPECT_CALL(*m_pMockAudioController, CreateSession(_, m_nNegoId, _, MEDIA_SERVICE_DEFAULT))
+    EXPECT_CALL(*m_pMockAudioController, CreateSession(_, _, MEDIA_SERVICE_DEFAULT))
             .WillOnce(Return(IMS_TRUE));
     ASSERT_EQ(m_pSession->CreateProfile(0, MEDIA_TYPE_AUDIO), m_nNegoId);
 
     // Now, test destruction
     EXPECT_CALL(*m_pMockMediaNegoHandler, DeleteMediaNego(m_nNegoId))
-            .Times(1)
-            .WillOnce(Return(IMS_TRUE));
-    EXPECT_CALL(*m_pMockAudioController, DeleteSession(m_nNegoId))
             .Times(1)
             .WillOnce(Return(IMS_TRUE));
 
@@ -287,7 +283,7 @@ TEST_F(MediaSessionTest, testNegotiateSdpSuccessAudioVideo)
 
     // Expect OpenMediaSessions to be triggered for Audio and Video
     EXPECT_CALL(*m_pMockAudioController, UpdateLocalAddress(_)).Times(1);
-    EXPECT_CALL(*m_pMockAudioController, OpenSession(nNegoId)).Times(1);
+    EXPECT_CALL(*m_pMockAudioController, OpenSession()).Times(1);
     EXPECT_CALL(*m_pMockVideoController, UpdateLocalAddress(_)).Times(1);
     EXPECT_CALL(*m_pMockVideoController, OpenSession()).Times(1);
     // TextController methods should not be called if eNegotiatedType doesn't include TEXT
@@ -312,7 +308,7 @@ TEST_F(MediaSessionTest, testNegotiateSdpSuccessAudioText)
 
     // Expect OpenMediaSessions to be triggered for Audio
     EXPECT_CALL(*m_pMockAudioController, UpdateLocalAddress(_)).Times(1);
-    EXPECT_CALL(*m_pMockAudioController, OpenSession(nNegoId)).Times(1);
+    EXPECT_CALL(*m_pMockAudioController, OpenSession()).Times(1);
     // VideoController methods should not be called if eNegotiatedType not included Video
     EXPECT_CALL(*m_pMockVideoController, UpdateLocalAddress(_)).Times(0);
     EXPECT_CALL(*m_pMockVideoController, OpenSession()).Times(0);
@@ -337,7 +333,7 @@ TEST_F(MediaSessionTest, testNegotiateSdpFailure)
 
     // Controller methods for opening sessions should NOT be called
     EXPECT_CALL(*m_pMockAudioController, UpdateLocalAddress(_)).Times(0);
-    EXPECT_CALL(*m_pMockAudioController, OpenSession(_)).Times(0);
+    EXPECT_CALL(*m_pMockAudioController, OpenSession()).Times(0);
     EXPECT_CALL(*m_pMockVideoController, UpdateLocalAddress(_)).Times(0);
     EXPECT_CALL(*m_pMockVideoController, OpenSession()).Times(0);
     EXPECT_CALL(*m_pMockTextController, UpdateLocalAddress(_)).Times(0);
@@ -365,7 +361,7 @@ TEST_F(MediaSessionTest, testNegotiateSdpSuccessButNegoNotFound)
 
     // Controller methods for opening sessions should NOT be called
     EXPECT_CALL(*m_pMockAudioController, UpdateLocalAddress(_)).Times(0);
-    EXPECT_CALL(*m_pMockAudioController, OpenSession(_)).Times(0);
+    EXPECT_CALL(*m_pMockAudioController, OpenSession()).Times(0);
 
     SdpNegotiationResult objResult = m_pSession->NegotiateSdp(nNegoId, m_pIsession.get());
     EXPECT_EQ(objResult.eNegotiatedType, MEDIA_TYPE_INVALID);
@@ -384,7 +380,7 @@ TEST_F(MediaSessionTest, testNegotiateSdpSuccessOpenTextOnly)
 
     // Expect OpenMediaSessions for Text only
     EXPECT_CALL(*m_pMockAudioController, UpdateLocalAddress(_)).Times(0);
-    EXPECT_CALL(*m_pMockAudioController, OpenSession(nNegoId)).Times(0);
+    EXPECT_CALL(*m_pMockAudioController, OpenSession()).Times(0);
     EXPECT_CALL(*m_pMockVideoController, UpdateLocalAddress(_)).Times(0);
     EXPECT_CALL(*m_pMockVideoController, OpenSession()).Times(0);
     EXPECT_CALL(*m_pMockTextController, UpdateLocalAddress(_)).Times(1).WillOnce(Return(IMS_TRUE));
@@ -432,7 +428,7 @@ TEST_F(MediaSessionTest, testNegotiateSdpDowngradeToAudioOnlyFromAudioVideo)
 
     // Expect OpenMediaSessions to be called for audio
     EXPECT_CALL(*m_pMockAudioController, UpdateLocalAddress(_)).Times(1);
-    EXPECT_CALL(*m_pMockAudioController, OpenSession(nNegoId)).Times(1);
+    EXPECT_CALL(*m_pMockAudioController, OpenSession()).Times(1);
 
     // setup
     ON_CALL(*m_pMockAudioNegoInstance, GetNegotiatedRtpPort()).WillByDefault(Return(REMOTE_PORT));
@@ -562,7 +558,6 @@ TEST_F(MediaSessionTest, testTerminate)
 TEST_F(MediaSessionTest, testQosRequestAndCallbackUnmatch)
 {
     ON_CALL(*m_pMockMediaNegoHandler, GetRemotePort(_, _)).WillByDefault(Return(REMOTE_PORT));
-    ON_CALL(*m_pMockAudioController, DeleteSession(_)).WillByDefault(Return(IMS_TRUE));
     ON_CALL(*m_pMockMediaNegoHandler, GetNegoState(_)).WillByDefault(Return(STATE_NEGOTIATED));
 
     IMS_UINTP nNegoId = m_pSession->CreateProfile(0, MEDIA_TYPE_AUDIO);
@@ -572,7 +567,7 @@ TEST_F(MediaSessionTest, testQosRequestAndCallbackUnmatch)
     SdpNegotiationResult objNegoResult(MEDIA_NEGO_NO_ERROR, MEDIA_TYPE_AUDIO);
     EXPECT_CALL(*m_pMockMediaNegoHandler, NegotiateSdp(nNegoId, m_pIsession.get()))
             .WillOnce(Return(objNegoResult));
-    EXPECT_CALL(*m_pMockAudioController, OpenSession(nNegoId)).WillOnce(Return(IMS_TRUE));
+    EXPECT_CALL(*m_pMockAudioController, OpenSession()).WillOnce(Return(IMS_TRUE));
 
     // setup the remote port for qos
     ON_CALL(*m_pMockAudioNegoInstance, GetNegotiatedRtpPort()).WillByDefault(Return(REMOTE_PORT));
@@ -617,7 +612,7 @@ TEST_F(MediaSessionTest, testQosRequestAndCallbackAudio)
     SdpNegotiationResult objNegoResult(MEDIA_NEGO_NO_ERROR, MEDIA_TYPE_AUDIO);
     EXPECT_CALL(*m_pMockMediaNegoHandler, NegotiateSdp(nNegoId, m_pIsession.get()))
             .WillRepeatedly(Return(objNegoResult));
-    EXPECT_CALL(*m_pMockAudioController, OpenSession(nNegoId)).WillRepeatedly(Return(IMS_TRUE));
+    EXPECT_CALL(*m_pMockAudioController, OpenSession()).WillRepeatedly(Return(IMS_TRUE));
     EXPECT_CALL(*m_pSession,
             MediaSession_SendMsgToMediaManager(IJniMedia::REQUEST_QOS,
                     testing::Pointee(
@@ -761,7 +756,7 @@ TEST_F(MediaSessionTest, testRequestQosWhenAlreadyAcquiredNotifiesAsync)
     EXPECT_CALL(*m_pMockMediaNegoHandler, NegotiateSdp(nNegoId, m_pIsession.get()))
             .Times(2)
             .WillRepeatedly(Return(objNegoResult));
-    EXPECT_CALL(*m_pMockAudioController, OpenSession(nNegoId)).WillRepeatedly(Return(IMS_TRUE));
+    EXPECT_CALL(*m_pMockAudioController, OpenSession()).WillRepeatedly(Return(IMS_TRUE));
     EXPECT_CALL(*m_pSession,
             MediaSession_SendMsgToMediaManager(IJniMedia::REQUEST_QOS,
                     testing::Pointee(testing::Field(
@@ -811,7 +806,7 @@ TEST_F(MediaSessionTest, testRequestQosWhenPendingResendsRequest)
     EXPECT_CALL(*m_pMockMediaNegoHandler, NegotiateSdp(nNegoId, m_pIsession.get()))
             .Times(2)
             .WillRepeatedly(Return(objNegoResult));
-    EXPECT_CALL(*m_pMockAudioController, OpenSession(nNegoId)).WillRepeatedly(Return(IMS_TRUE));
+    EXPECT_CALL(*m_pMockAudioController, OpenSession()).WillRepeatedly(Return(IMS_TRUE));
 
     // Expect two calls to send the REQUEST_QOS message to the manager.
     EXPECT_CALL(*m_pSession,
@@ -848,7 +843,7 @@ TEST_F(MediaSessionTest, testIsQosAvailable)
     SdpNegotiationResult objNegoResult(MEDIA_NEGO_NO_ERROR, MEDIA_TYPE_AUDIO);
     EXPECT_CALL(*m_pMockMediaNegoHandler, NegotiateSdp(nNegoId, m_pIsession.get()))
             .WillOnce(Return(objNegoResult));
-    EXPECT_CALL(*m_pMockAudioController, OpenSession(nNegoId)).WillOnce(Return(IMS_TRUE));
+    EXPECT_CALL(*m_pMockAudioController, OpenSession()).WillOnce(Return(IMS_TRUE));
     EXPECT_CALL(*m_pSession,
             MediaSession_SendMsgToMediaManager(IJniMedia::REQUEST_QOS,
                     testing::Pointee(testing::Field(
@@ -916,11 +911,11 @@ TEST_F(MediaSessionTest, testOnNotifyFirstPacketForAudio)
             .WillRepeatedly(Return(MEDIA_DIRECTION_SEND_RECEIVE));
 
     // Expect GetInactivityTimer to be called and return a positive value
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY, _))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY))
             .WillOnce(Return(kNetworkToneTimer));
 
     // Expect SetNetworkToneTimer to be called with 0 to stop the timer
-    EXPECT_CALL(*m_pMockAudioController, SetNetworkToneTimer(UNDEFINED_NEGO_ID, 0)).Times(1);
+    EXPECT_CALL(*m_pMockAudioController, SetNetworkToneTimer(0)).Times(1);
 
     // Expect two notifications to the client
     EXPECT_CALL(m_objMockClientListener,
@@ -1019,16 +1014,13 @@ TEST_F(MediaSessionTest, testNotifyMediaInactivityAudio_NetworkToneTimeout)
     ImsMediaNotifyQualityStatusParam objParam(MEDIA_TYPE_AUDIO);
     objParam.m_nRtpInactivityTimerMillis = kNetworkToneTimer;
 
-    EXPECT_CALL(
-            *m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY))
             .WillOnce(Return(kNetworkToneTimer));  // Corrected enum value
 
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY, UNDEFINED_NEGO_ID))
-            .WillOnce(Return(0));
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY, UNDEFINED_NEGO_ID))
-            .WillOnce(Return(0));
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY)).WillOnce(Return(0));
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY)).WillOnce(Return(0));
 
-    EXPECT_CALL(*m_pMockAudioController, SetNetworkToneTimer(UNDEFINED_NEGO_ID, 0)).Times(1);
+    EXPECT_CALL(*m_pMockAudioController, SetNetworkToneTimer(0)).Times(1);
     EXPECT_CALL(m_objMockClientListener,
             MediaSession_Notify(
                     REPORT_NW_TONE_RTP_RECEIVE_FAILED, MEDIA_TYPE_AUDIO, MEDIA_PROTOCOL_RTP))
@@ -1044,12 +1036,11 @@ TEST_F(MediaSessionTest, testNotifyMediaInactivityAudio_RtpTimeout)
     ImsMediaNotifyQualityStatusParam objParam(MEDIA_TYPE_AUDIO);
     objParam.m_nRtpInactivityTimerMillis = kRtpTimer;
 
-    EXPECT_CALL(
-            *m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY))
             .WillOnce(Return(0));  // No network tone timer
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY))
             .WillOnce(Return(kRtpTimer));
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY))
             .WillOnce(Return(0));  // No rtcp timer
 
     EXPECT_CALL(m_objMockClientListener,
@@ -1066,12 +1057,11 @@ TEST_F(MediaSessionTest, testNotifyMediaInactivityAudio_RtcpTimeout)
     ImsMediaNotifyQualityStatusParam objParam(MEDIA_TYPE_AUDIO);
     objParam.m_nRtcpInactivityTimerMillis = kRtcpTimer;
 
-    EXPECT_CALL(
-            *m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY))
             .WillOnce(Return(0));  // No network tone timer
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY))
             .WillOnce(Return(0));  // No rtp timer
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY))
             .WillOnce(Return(kRtcpTimer));
 
     EXPECT_CALL(m_objMockClientListener,
@@ -1088,14 +1078,11 @@ TEST_F(MediaSessionTest, testNotifyMediaInactivityAudio_NoTimeout)
     objParam.m_nRtpInactivityTimerMillis = 500;
     objParam.m_nRtcpInactivityTimerMillis = 500;
 
-    EXPECT_CALL(
-            *m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY))
             .WillOnce(Return(1000));  // Timer not expired
 
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY, UNDEFINED_NEGO_ID))
-            .WillOnce(Return(0));
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY, UNDEFINED_NEGO_ID))
-            .WillOnce(Return(0));
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY)).WillOnce(Return(0));
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY)).WillOnce(Return(0));
 
     EXPECT_CALL(m_objMockClientListener, MediaSession_Notify(_, _, _)).Times(0);
 
@@ -1109,13 +1096,10 @@ TEST_F(MediaSessionTest, testNotifyMediaInactivityAudio_NoTimersSet)
     objParam.m_nRtpInactivityTimerMillis = 1000;
     objParam.m_nRtcpInactivityTimerMillis = 1000;
 
-    EXPECT_CALL(
-            *m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY))
             .WillOnce(Return(0));
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY, UNDEFINED_NEGO_ID))
-            .WillOnce(Return(0));
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY, UNDEFINED_NEGO_ID))
-            .WillOnce(Return(0));
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY)).WillOnce(Return(0));
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY)).WillOnce(Return(0));
 
     EXPECT_CALL(m_objMockClientListener, MediaSession_Notify(_, _, _)).Times(0);
 
@@ -1134,12 +1118,11 @@ TEST_F(MediaSessionTest, testNotifyMediaInactivityAudio_RtpAndRtcpTimeout)
     // The direction is NOT send-receive
     EXPECT_CALL(*m_pMockAudioController, GetMediaDirection())
             .WillOnce(Return(MEDIA_DIRECTION_SEND));
-    EXPECT_CALL(
-            *m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY))
             .WillOnce(Return(0));  // No network tone timer
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY))
             .WillOnce(Return(kRtpTimer));
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY))
             .WillOnce(Return(kRtcpTimer));
 
     // Only RTP timeout should be reported as it's checked first
@@ -1165,12 +1148,11 @@ TEST_F(MediaSessionTest, testNotifyMediaInactivityAudio_ActiveDirection_RtpTimeo
 
     EXPECT_CALL(*m_pMockAudioController, GetMediaDirection())
             .WillOnce(Return(MEDIA_DIRECTION_SEND_RECEIVE));
-    EXPECT_CALL(
-            *m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY))
             .WillOnce(Return(0));  // No network tone timer
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY))
             .WillOnce(Return(kRtpTimer));
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY))
             .WillOnce(Return(kRtcpTimer));
 
     EXPECT_CALL(m_objMockClientListener,
@@ -1193,12 +1175,11 @@ TEST_F(MediaSessionTest, testNotifyMediaInactivityAudio_ActiveDirection_NoTimeou
 
     EXPECT_CALL(*m_pMockAudioController, GetMediaDirection())
             .WillOnce(Return(MEDIA_DIRECTION_SEND_RECEIVE));
-    EXPECT_CALL(
-            *m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(NETWORK_TONE_INACTIVITY))
             .WillOnce(Return(0));
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTP_INACTIVITY))
             .WillOnce(Return(kRtpTimer));
-    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY, UNDEFINED_NEGO_ID))
+    EXPECT_CALL(*m_pMockAudioController, GetInactivityTimer(RTCP_INACTIVITY))
             .WillOnce(Return(3000));
 
     EXPECT_CALL(m_objMockClientListener, MediaSession_Notify(_, _, _)).Times(0);
@@ -1392,12 +1373,12 @@ TEST_F(MediaSessionTest, testRequestRtpReceptionStats)
             .WillRepeatedly(Return(IMS_TRUE));
 
     // Expect controllers to be updated and stats requested
-    EXPECT_CALL(*m_pMockAudioController, UpdateSession(NEGO_ID, _, _)).WillOnce(Return(true));
+    EXPECT_CALL(*m_pMockAudioController, UpdateSession(_, _)).WillOnce(Return(true));
     EXPECT_CALL(*m_pMockVideoController, UpdateRtpConfig(_, _)).WillOnce(Return(true));
     EXPECT_CALL(*m_pMockVideoController, UpdateAccessNetwork(_)).Times(1);
     EXPECT_CALL(*m_pMockVideoController, UpdateSession()).WillOnce(Return(true));
     EXPECT_CALL(*m_pMockVideoController, ApplyQualityThreshold(_)).Times(1);
-    EXPECT_CALL(*m_pMockAudioController, RequestRtpReceptionStats(NEGO_ID, intervalMs))
+    EXPECT_CALL(*m_pMockAudioController, RequestRtpReceptionStats(intervalMs))
             .Times(1)
             .WillOnce(Return(true));
     EXPECT_CALL(*m_pMockVideoController, RequestRtpReceptionStats(intervalMs))
@@ -1408,9 +1389,12 @@ TEST_F(MediaSessionTest, testRequestRtpReceptionStats)
     m_pSession->Run(NEGO_ID);
 
     // Expect stats reporting to be stopped when the video session is closed
-    EXPECT_CALL(*m_pMockAudioController, RequestRtpReceptionStats(NEGO_ID, 0))
-            .Times(1)
-            .WillOnce(Return(IMS_TRUE));
+    EXPECT_CALL(*m_pMockAudioController, RequestRtpReceptionStats(0))
+            .Times(testing::AtLeast(1))
+            .WillRepeatedly(Return(IMS_TRUE));
+    EXPECT_CALL(*m_pMockVideoController, RequestRtpReceptionStats(0))
+            .Times(testing::AtLeast(1))
+            .WillRepeatedly(Return(IMS_TRUE));
     ON_CALL(*m_pMockMediaNegoHandler, FormSdp(_, _, _, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
     m_pSession->FormSdp(NEGO_ID, m_pIsession.get(), MEDIA_TYPE_AUDIO, MEDIA_DIRECTION_SEND_RECEIVE,
             MEDIA_DIRECTION_INACTIVE, MEDIA_DIRECTION_INACTIVE, false);
@@ -1471,7 +1455,7 @@ TEST_F(MediaSessionTest, testSetMediaPemType)
             .WillOnce(Return(m_pMediaNego));
 
     // Expect SetMediaPemType to be called on the controllers
-    EXPECT_CALL(*m_pMockAudioController, SetMediaPemType(nNegoId, ePemType)).Times(1);
+    EXPECT_CALL(*m_pMockAudioController, SetMediaPemType(ePemType)).Times(1);
     EXPECT_CALL(*m_pMockVideoController, SetMediaPemType(ePemType)).Times(1);
 
     m_pSession->SetMediaPemType(nNegoId, ePemType);
@@ -1485,7 +1469,7 @@ TEST_F(MediaSessionTest, testSetMediaPemTypeNegoNotFound)
             .WillOnce(Return(IMS_NULL));
 
     // Expect SetMediaPemType NOT to be called on the controllers
-    EXPECT_CALL(*m_pMockAudioController, SetMediaPemType(_, _)).Times(0);
+    EXPECT_CALL(*m_pMockAudioController, SetMediaPemType(_)).Times(0);
     EXPECT_CALL(*m_pMockVideoController, SetMediaPemType(_)).Times(0);
 
     m_pSession->SetMediaPemType(NEGO_ID, MEDIA_PEM_TYPE::SENDONLY);
