@@ -39,6 +39,7 @@
 #include "IRegParameter.h"
 #include "IRegSubscription.h"
 #include "ISipHeader.h"
+#include "ISipMessage.h"
 #include "ISipMessageBodyPart.h"
 #include "ISipRtConfigHelper.h"
 #include "ISipTransportHelper.h"
@@ -129,10 +130,12 @@ AosRegistration::AosRegistration(IN IAosAppContext* piAppContext, IN AString& st
         m_piTransactionTimer(IMS_NULL),
         m_piInternalErrorTimer(IMS_NULL),
         m_piWaitEmergencyNetworkTimer(IMS_NULL),
+        m_piExitEmergencyModeTimer(IMS_NULL),
         m_nAuthChallengeCount(0),
         m_nAuthFailureCount(0),
         m_nAuthIpsecCount(0),
         m_nErrorCountForServerSocket(0),
+        m_nCreateRegFailureCount(0),
         m_bCallingNumberVerificationSupported(IMS_FALSE),
         m_nNetworkBindingFeatures(0),
         m_bEps5GsOnly(IMS_TRUE),
@@ -232,10 +235,19 @@ PUBLIC VIRTUAL void AosRegistration::Start()
 
     if (!CreateRegistration())
     {
+        if (m_nCreateRegFailureCount < CREATE_REG_FAILURE_MAX_COUNT)
+        {
+            m_nCreateRegFailureCount++;
+            PostMessage(MSG_REG_RESTART, 0, 0);
+            return;
+        }
+
+        ClearRegCreateFailureCount();
         ProcessUnpredictableFailure();
         return;
     }
 
+    ClearRegCreateFailureCount();
     SetState(STATE_REGISTERING);
     ReportTryingState();
 }
@@ -570,8 +582,6 @@ PUBLIC VIRTUAL IMS_UINT32 AosRegistration::GetProperty(
 
 PUBLIC VIRTUAL IMS_UINT32 AosRegistration::GetState()
 {
-    A_IMS_TRACE_I(
-            REGID, "GetState :: (%s)", AosProvider::GetLog()->RegStateToString(m_nState), 0, 0);
     return m_nState;
 }
 
@@ -736,9 +746,6 @@ void AosRegistration::SetRetryTime()
 {
     m_nRetryBaseTime = GET_N_CONFIG(m_nSlotId)->GetRegistrationRetryBaseTime() / 1000;
     m_nRetryMaxTime = GET_N_CONFIG(m_nSlotId)->GetRegistrationRetryMaxTime() / 1000;
-
-    A_IMS_TRACE_I(REGID, "m_nRetryBaseTime (%d) , m_nRetryMaxTime (%d)", m_nRetryBaseTime,
-            m_nRetryMaxTime, 0);
 }
 
 PROTECTED
@@ -1201,6 +1208,45 @@ IMS_BOOL AosRegistration::UpdateCallingNumberVerification()
     return IMS_TRUE;
 }
 
+PROTECTED
+IMS_BOOL AosRegistration::UpdateNetworkFeatureRtt()
+{
+    if (m_piRegContact == IMS_NULL)
+    {
+        return IMS_FALSE;
+    }
+
+    IAosHandle* piAosHandleMtc = m_piContext->GetHandle(ImsAosService::MTC);
+    if (piAosHandleMtc == IMS_NULL)
+    {
+        return IMS_FALSE;
+    }
+
+    AosFeatureTagList& objBindedList = piAosHandleMtc->GetBindedFeatureTagList();
+    if ((objBindedList.GetFeatures() & ImsAosFeature::TEXT) == 0)
+    {
+        return IMS_FALSE;
+    }
+
+    IMS_UINT32 nOldUnavailableFeatures = objBindedList.GetUnavailableFeatures();
+    IMS_BOOL bNetworkSupportsRtt = m_piRegContact->IsFeatureRegistered(AosString::STR_RTT_FEATURE);
+    if (bNetworkSupportsRtt)
+    {
+        objBindedList.RemoveUnavailableFeature(ImsAosFeature::TEXT);
+    }
+    else
+    {
+        objBindedList.AddUnavailableFeature(ImsAosFeature::TEXT);
+    }
+
+    if (nOldUnavailableFeatures != objBindedList.GetUnavailableFeatures())
+    {
+        A_IMS_TRACE_D(REGID, "Network supports RTT (%s)", _TRACE_B_(bNetworkSupportsRtt), 0, 0);
+    }
+
+    return bNetworkSupportsRtt;
+}
+
 PROTECTED IMS_BOOL AosRegistration::IsPdnReconnectWithDelayRequiredOnWfcSetupFailure()
 {
     IMS_SINT32 nPdnReconnectionDelay =
@@ -1483,12 +1529,24 @@ PROTECTED VIRTUAL IMS_BOOL AosRegistration::OnMessage(IN IMSMSG& objMsg)
             ProcessReconfigPending();
             break;
 
+        case MSG_REG_RESTART:
+            ProcessReStart();
+            break;
+
         case MSG_REG_REQUIRED_WITH_WAIT_TIME:
             ProcessRegRequiredWithWaitTime(static_cast<IMS_SINT32>(objMsg.nWparam));
             break;
 
         case MSG_REG_REQUIRED_WITH_NEXT_PCSCF:
-            ProcessRegRequiredWithNextPcscf();
+            if (GET_N_CONFIG(m_nSlotId)->GetExtraRegErrPolicy() ==
+                    CarrierConfig::Ims::ERROR_POLICY_PDN_REACTIVATED)
+            {
+                ProcessDefaultFlowRecovery_Start();
+            }
+            else
+            {
+                ProcessRegRequiredWithNextPcscf();
+            }
             break;
 
         case MSG_REG_REQUIRED_WITH_SCSCF_RESTORATION:
@@ -1883,7 +1941,6 @@ PROTECTED VIRTUAL void AosRegistration::DestroyRegistration()
 
     if (m_piRegistration == IMS_NULL)
     {
-        A_IMS_TRACE_D(REGID, "reg is already destroyed", 0, 0, 0);
         return;
     }
 
@@ -3145,7 +3202,11 @@ PROTECTED VIRTUAL void AosRegistration::ClearRetryCount(IN IMS_BOOL bForced /* =
         }
     }
 
-    A_IMS_TRACE_D(REGID, "ClearRetryCount :: (%d) -> (%d)", m_nConsecutiveFailure, 0, 0);
+    if (m_nConsecutiveFailure > 0)
+    {
+        A_IMS_TRACE_D(REGID, "ClearRetryCount :: (%d) -> (%d)", m_nConsecutiveFailure, 0, 0);
+    }
+
     m_nConsecutiveFailure = 0;
     m_nSubConsecutiveFailureForRegForbiddenInWifi = 0;
 
@@ -3219,6 +3280,11 @@ PROTECTED VIRTUAL void AosRegistration::ClearSipRtConfig()
 
     // Reg contact address
     piConfHelper->RemoveConfig(SipRtConfig::CONFIG_I_REG_CONTACT_ADDRESS, IMS_NULL);
+}
+
+PROTECTED VIRTUAL void AosRegistration::ClearRegCreateFailureCount()
+{
+    m_nCreateRegFailureCount = 0;
 }
 
 PROTECTED VIRTUAL void AosRegistration::CloseUnsecureTcpSocket()
@@ -3531,11 +3597,20 @@ PROTECTED VIRTUAL void AosRegistration::ProcessPendingTransaction()
                 {
                     if (!CreateRegistration())
                     {
+                        if (m_nCreateRegFailureCount < CREATE_REG_FAILURE_MAX_COUNT)
+                        {
+                            m_nCreateRegFailureCount++;
+                            PostMessage(MSG_REG_RESTART, 0, 0);
+                            return;
+                        }
+
+                        ClearRegCreateFailureCount();
                         ProcessUnpredictableFailure();
                         return;
                     }
                     else
                     {
+                        ClearRegCreateFailureCount();
                         SetRetryState();
                         ReportTryingState();
                     }
@@ -3691,6 +3766,23 @@ PROTECTED VIRTUAL void AosRegistration::ProcessReconfigPending()
         {
             m_pUtil->RemoveFeature(PENDING_UPDATE, m_nTxnPending);
         }
+    }
+}
+
+PROTECTED VIRTUAL void AosRegistration::ProcessReStart()
+{
+    Destroy();
+
+    if (IsAppReady())
+    {
+        A_IMS_TRACE_I(REGID, "ProcessReStart :: sleep 1 second , cnt(%d)", m_nCreateRegFailureCount,
+                0, 0);
+        IMS_SYS_Sleep(1000);
+        Start();
+    }
+    else
+    {
+        ClearRegCreateFailureCount();
     }
 }
 
@@ -5595,6 +5687,8 @@ PROTECTED VIRTUAL void AosRegistration::Registration_Started()
         }
     }
 
+    UpdateNetworkFeatureRtt();
+
     SetState(STATE_REGISTERED);
 
     UpdateUserInfoInContact();
@@ -5684,6 +5778,8 @@ PROTECTED VIRTUAL void AosRegistration::Registration_Updated()
             return;
         }
     }
+
+    UpdateNetworkFeatureRtt();
 
     SetState(STATE_REGISTERED);
 
@@ -5988,6 +6084,11 @@ PROTECTED VIRTUAL void AosRegistration::ProcessWaitEmergencyNetworkTimerExpired(
     StopTimer(TIMER_WAIT_EMERGENCY_NETWORK);
 }
 
+PROTECTED VIRTUAL void AosRegistration::ProcessExitEmergencyModeTimerExpired()
+{
+    StopTimer(TIMER_EXIT_EMERGENCY_MODE);
+}
+
 PROTECTED VIRTUAL void AosRegistration::StartTimer(IN IMS_UINT32 nType, IN IMS_UINT32 nDuration)
 {
     ITimer** ppiTimer = IMS_NULL;
@@ -6024,6 +6125,10 @@ PROTECTED VIRTUAL void AosRegistration::StartTimer(IN IMS_UINT32 nType, IN IMS_U
 
         case TIMER_WAIT_EMERGENCY_NETWORK:
             ppiTimer = &m_piWaitEmergencyNetworkTimer;
+            break;
+
+        case TIMER_EXIT_EMERGENCY_MODE:
+            ppiTimer = &m_piExitEmergencyModeTimer;
             break;
 
         default:
@@ -6080,6 +6185,10 @@ PROTECTED VIRTUAL void AosRegistration::StopTimer(IN IMS_UINT32 nType)
 
         case TIMER_WAIT_EMERGENCY_NETWORK:
             ppiTimer = &m_piWaitEmergencyNetworkTimer;
+            break;
+
+        case TIMER_EXIT_EMERGENCY_MODE:
+            ppiTimer = &m_piExitEmergencyModeTimer;
             break;
 
         default:
@@ -6147,6 +6256,11 @@ PROTECTED VIRTUAL void AosRegistration::ClearTimers()
     {
         StopTimer(TIMER_WAIT_EMERGENCY_NETWORK);
     }
+
+    if (m_piExitEmergencyModeTimer != IMS_NULL)
+    {
+        StopTimer(TIMER_EXIT_EMERGENCY_MODE);
+    }
 }
 
 PROTECTED VIRTUAL void AosRegistration::Timer_TimerExpired(IN ITimer* piTimer)
@@ -6201,6 +6315,11 @@ PROTECTED VIRTUAL void AosRegistration::Timer_TimerExpired(IN ITimer* piTimer)
     if (piTimer == m_piWaitEmergencyNetworkTimer)
     {
         ProcessWaitEmergencyNetworkTimerExpired();
+    }
+
+    if (piTimer == m_piExitEmergencyModeTimer)
+    {
+        ProcessExitEmergencyModeTimerExpired();
     }
 }
 

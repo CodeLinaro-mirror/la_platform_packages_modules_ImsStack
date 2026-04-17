@@ -216,6 +216,8 @@ public class MtcMediaSession implements IMtcMediaVideoCallProvider, IMtcMediaInt
      */
     private static Surface mPreviewSurface = null;
     private static Surface mDisplaySurface = null;
+    // Static lock for static variables
+    private static final Object sSurfaceLock = new Object();
 
     private final Object mLock = new Object();
     private Call mCall;
@@ -328,7 +330,10 @@ public class MtcMediaSession implements IMtcMediaVideoCallProvider, IMtcMediaInt
 
         Parcel parcel = Parcel.obtain();
 
-        mPreviewSurface = surface;
+        // Use a separate static lock for static variables
+        synchronized (sSurfaceLock) {
+            mPreviewSurface = surface;
+        }
 
         /**
          * The argument will be passed the following orders:
@@ -347,7 +352,10 @@ public class MtcMediaSession implements IMtcMediaVideoCallProvider, IMtcMediaInt
 
         Parcel parcel = Parcel.obtain();
 
-        mDisplaySurface = surface;
+        // Use a separate static lock for static variables
+        synchronized (sSurfaceLock) {
+            mDisplaySurface = surface;
+        }
 
         /**
          * The argument will be passed the following orders:
@@ -362,11 +370,15 @@ public class MtcMediaSession implements IMtcMediaVideoCallProvider, IMtcMediaInt
     }
 
     public Surface getPreviewSurface() {
-        return mPreviewSurface;
+        synchronized (sSurfaceLock) {
+            return mPreviewSurface;
+        }
     }
 
     public Surface getDisplaySurface() {
-        return mDisplaySurface;
+        synchronized (sSurfaceLock) {
+            return mDisplaySurface;
+        }
     }
 
     /**
@@ -438,7 +450,6 @@ public class MtcMediaSession implements IMtcMediaVideoCallProvider, IMtcMediaInt
 
     @Override
     public void callQualityChanged(CallQuality callQuality) {
-        log("callQualityChanged");
         if (mAudioListener != null) {
             mAudioListener.onCallQualityChanged(callQuality);
         }
@@ -523,18 +534,17 @@ public class MtcMediaSession implements IMtcMediaVideoCallProvider, IMtcMediaInt
     @Override
     public void mediaQualityStatusChanged(int mediaSessionType, int accessNetwork,
             android.telephony.imsmedia.MediaQualityStatus mediaQualityStatus) {
-        log("mediaQualityStatusChanged: " + mediaQualityStatus.toString());
-        if (mMediaQualityReporter != null
-                && (mediaQualityStatus.getRtpPacketLossRate() != 0
-                || mediaQualityStatus.getRtpJitterMillis() != 0
-                || mediaQualityStatus.getRtpInactivityTimeMillis() != 0)) {
-            mMediaQualityReporter.notifyMediaQualityStatusChanged(
-                    convertToQualityStatusType(mediaSessionType),
-                    convertToTransportType(accessNetwork),
-                    mediaQualityStatus.getRtpPacketLossRate(),
-                    mediaQualityStatus.getRtpJitterMillis(),
-                    mediaQualityStatus.getRtpInactivityTimeMillis());
+        if (mediaQualityStatus == null || mMediaQualityReporter == null) {
+            log("mediaQualityStatusChanged: skipped notification due to null status or reporter");
+            return;
         }
+        log("mediaQualityStatusChanged: " + mediaQualityStatus.toString());
+        mMediaQualityReporter.notifyMediaQualityStatusChanged(
+                convertToQualityStatusType(mediaSessionType),
+                convertToTransportType(accessNetwork),
+                mediaQualityStatus.getRtpPacketLossRate(),
+                mediaQualityStatus.getRtpJitterMillis(),
+                mediaQualityStatus.getRtpInactivityTimeMillis());
     }
 
     /**
@@ -755,7 +765,7 @@ public class MtcMediaSession implements IMtcMediaVideoCallProvider, IMtcMediaInt
             parcel.recycle();
             parcel = null;
 
-            ImsLog.e("[GII-MTC] Media session is already closed");
+            ImsLog.e("[ISIL] Media session is already closed");
             return;
         }
 
@@ -843,7 +853,7 @@ public class MtcMediaSession implements IMtcMediaVideoCallProvider, IMtcMediaInt
     }
 
     private static void log(String s) {
-        ImsLog.d("[GII-MTC] " + s);
+        ImsLog.d("[ISIL] " + s);
     }
 
     @VisibleForTesting

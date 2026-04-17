@@ -55,6 +55,10 @@ using ::testing::ReturnRef;
 LOCAL const IMS_SINT32 SLOT_ID = 0;
 LOCAL const AString HOME_DOMAIN = "homedomain";
 LOCAL const AString PRIVATE_USER_ID = "prid";
+LOCAL const AString ACCEPT_CONTACT_MMTEL =
+        "*;+g.3gpp.icsi-ref=\"urn%3Aurn-7%3A3gpp-service.ims.icsi.mmtel\"";
+LOCAL const AString ACCEPT_CONTACT_VIDEO =
+        "*;+g.3gpp.icsi-ref=\"urn%3Aurn-7%3A3gpp-service.ims.icsi.mmtel\";video";
 
 namespace android
 {
@@ -1017,7 +1021,7 @@ TEST_F(MessageFormatterTest, ReasonHeaderSetterSetHeaderDoesNotSetReasonHeadersB
     }
 }
 
-TEST_F(MessageFormatterTest, ReasonHeaderSetterSetHeaderSetsReasonHeadersByVzwConfiguration)
+TEST_F(MessageFormatterTest, ReasonHeaderSetterSetHeaderSetsReasonHeadersByConfiguration1)
 {
     const AString strReasonHeaderValue("USER;text=\"Session Expired\"");
     ON_CALL(objConfigurationProxy,
@@ -1045,7 +1049,7 @@ TEST_F(MessageFormatterTest, ReasonHeaderSetterSetHeaderSetsReasonHeadersByVzwCo
     }
 }
 
-TEST_F(MessageFormatterTest, ReasonHeaderSetterSetHeaderSetsReasonHeadersByKrConfiguration)
+TEST_F(MessageFormatterTest, ReasonHeaderSetterSetHeaderSetsReasonHeadersByConfiguration2)
 {
     const AString strCarrierSpecificHeader(MessageUtil::STR_P_SKT_BYE_CAUSE);
     ON_CALL(objConfigurationProxy,
@@ -1088,26 +1092,27 @@ TEST_F(MessageFormatterTest, ReasonHeaderSetterSetHeaderSetsReasonHeadersByKrCon
     }
 }
 
-TEST_F(MessageFormatterTest, ReasonHeaderSetterSetPrivateHeaderSetsPrivateHeaderByKrConfiguration)
+TEST_F(MessageFormatterTest, ReasonHeaderSetterSetPrivateHeaderSetsPrivateHeaderByConfiguration)
 {
     ON_CALL(objConfigurationProxy,
             Contains(ConfigVoice::KEY_CARRIER_SPECIFIC_SIP_HEADERS_STRING_ARRAY,
                     MessageUtil::STR_P_SKT_BYE_CAUSE))
             .WillByDefault(Return(IMS_TRUE));
 
-    const AString strPSktByeCause(MessageUtil::STR_P_SKT_BYE_CAUSE);
+    const AString strCarrierSpecificByeCause(MessageUtil::STR_P_SKT_BYE_CAUSE);
     MockISipMessage objOldMessage;
     MockISipMessage objNewMessage;
 
-    ON_CALL(objOldMessage, GetHeader(ISipHeader::UNKNOWN, 0, strPSktByeCause))
+    ON_CALL(objOldMessage, GetHeader(ISipHeader::UNKNOWN, 0, strCarrierSpecificByeCause))
             .WillByDefault(Return(AString::ConstEmpty()));
     EXPECT_CALL(objNewMessage, SetHeader(_, _, _)).Times(0);
     pFormatter->ReasonHeaderSetter_SetPrivateHeader(&objOldMessage, &objNewMessage);
 
     const AString strAnyCause("anyCause");
-    ON_CALL(objOldMessage, GetHeader(ISipHeader::UNKNOWN, 0, strPSktByeCause))
+    ON_CALL(objOldMessage, GetHeader(ISipHeader::UNKNOWN, 0, strCarrierSpecificByeCause))
             .WillByDefault(Return(strAnyCause));
-    EXPECT_CALL(objNewMessage, SetHeader(ISipHeader::UNKNOWN, strAnyCause, strPSktByeCause));
+    EXPECT_CALL(
+            objNewMessage, SetHeader(ISipHeader::UNKNOWN, strAnyCause, strCarrierSpecificByeCause));
 
     pFormatter->ReasonHeaderSetter_SetPrivateHeader(&objOldMessage, &objNewMessage);
 }
@@ -1137,4 +1142,48 @@ TEST_F(MessageFormatterTest, ReasonHeaderSetterSetHeaderSetsReasonHeaderForRefre
             &objMessage, ISession::TERMINATION_REASON_REFRESH_TIMEOUT);
 }
 
+TEST_F(MessageFormatterTest, SetAcceptContactHeaderWithVideoTagRegardlessCallType)
+{
+    ON_CALL(objConfigurationProxy,
+            GetBoolean(ConfigVt::KEY_ADD_VIDEO_FEATURE_TAG_IN_ACCEPT_CONTACT_ALWAYS_BOOL))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(objMessageUtils, SetHeader(&objMessage, _, _, _)).Times(AnyNumber());
+    EXPECT_CALL(objMessageUtils, AddValueIfNotExists(&objMessage, _, _, _)).Times(AnyNumber());
+    EXPECT_CALL(objMessageUtils,
+            SetHeader(&objMessage, ACCEPT_CONTACT_VIDEO, ISipHeader::ACCEPT_CONTACT, _))
+            .Times(1);
+
+    pFormatter->FormStartMessage(CallType::VOIP);
+}
+
+TEST_F(MessageFormatterTest, SetAcceptContactHeaderWithoutVideoTagWhenVoipCall)
+{
+    ON_CALL(objConfigurationProxy,
+            GetBoolean(ConfigVt::KEY_ADD_VIDEO_FEATURE_TAG_IN_ACCEPT_CONTACT_ALWAYS_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(objMessageUtils, SetHeader(&objMessage, _, _, _)).Times(AnyNumber());
+    EXPECT_CALL(objMessageUtils, AddValueIfNotExists(&objMessage, _, _, _)).Times(AnyNumber());
+    EXPECT_CALL(objMessageUtils,
+            SetHeader(&objMessage, ACCEPT_CONTACT_MMTEL, ISipHeader::ACCEPT_CONTACT, _))
+            .Times(1);
+
+    pFormatter->FormStartMessage(CallType::VOIP);
+}
+
+TEST_F(MessageFormatterTest, SetAcceptContactHeaderWithVideoTagWhenVtCall)
+{
+    ON_CALL(objConfigurationProxy,
+            GetBoolean(ConfigVt::KEY_ADD_VIDEO_FEATURE_TAG_IN_ACCEPT_CONTACT_ALWAYS_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(objMessageUtils, SetHeader(&objMessage, _, _, _)).Times(AnyNumber());
+    EXPECT_CALL(objMessageUtils, AddValueIfNotExists(&objMessage, _, _, _)).Times(AnyNumber());
+    EXPECT_CALL(objMessageUtils,
+            SetHeader(&objMessage, ACCEPT_CONTACT_VIDEO, ISipHeader::ACCEPT_CONTACT, _))
+            .Times(1);
+
+    pFormatter->FormStartMessage(CallType::VIDEO_RTT);
+}
 }  // namespace android

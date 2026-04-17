@@ -68,6 +68,7 @@
 #include "helper/ISrvccStateListener.h"
 #include "helper/MockICallStateProxy.h"
 #include "helper/MockILastComeFirstServedHelper.h"
+#include "helper/MockIMtcAosConnector.h"
 #include "helper/MockIPassiveTimerHolder.h"
 #include "helper/MockMtcTimerWrapper.h"
 #include "helper/OperationAsyncRunner.h"
@@ -113,6 +114,7 @@ public:
     MockIMtcService objService;
     MockIMtcContext objContext;
     CallInfo objCallInfo;
+    MockIMtcAosConnector objAosConnector;
     MockICallStateProxy objCallStateProxy;
     MockIMtcSipInterfaceFactory objSipInterfaceFactory;
     MockMtcConfigurationProxy* pConfigurationProxy;
@@ -136,6 +138,8 @@ protected:
 
         pConfigurationProxy = new MockMtcConfigurationProxy();
         ON_CALL(objContext, GetConfigurationProxy).WillByDefault(ReturnRef(*pConfigurationProxy));
+
+        ON_CALL(objService, GetAosConnector).WillByDefault(Return(&objAosConnector));
 
         ON_CALL(objCallStateProxy, UpdateCallState(_, _, _, _, _)).WillByDefault(Return());
 
@@ -1179,46 +1183,6 @@ TEST_F(MtcCallTest, CreateJniCallInfoReturnsMatchingWithCrossSim)
     objJniCallInfo = objCall.CreateJniCallInfo();
 
     EXPECT_EQ(objService.IsCrossSimConnected(), objJniCallInfo.bCrossSim);
-}
-
-TEST_F(MtcCallTest, CreateClientConnectionReturnsNullIfNoSessionExists)
-{
-    const SipMethod eAnyMethod = SipMethod::INVITE;
-
-    MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
-
-    EXPECT_EQ(nullptr, objCall.CreateClientConnection(eAnyMethod));
-}
-
-TEST_F(MtcCallTest, CreateClientConnectionReturnsNullIfISessionReturnsNull)
-{
-    const SipMethod eAnyMethod = SipMethod::INVITE;
-
-    MockISession objSession;
-    EXPECT_CALL(objSession, CreateTransaction(IsEqualSipMethod(eAnyMethod)))
-            .Times(1)
-            .WillOnce(Return(nullptr));
-
-    MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
-    objCall.CreateSession(&objSession);
-
-    EXPECT_EQ(nullptr, objCall.CreateClientConnection(eAnyMethod));
-}
-
-TEST_F(MtcCallTest, CreateClientConnectionReturnsConnectionFromISession)
-{
-    const SipMethod eAnyMethod = SipMethod::INVITE;
-
-    MockISipClientConnection objClientConnection;
-    MockISession objSession;
-    EXPECT_CALL(objSession, CreateTransaction(IsEqualSipMethod(eAnyMethod)))
-            .Times(1)
-            .WillOnce(Return(&objClientConnection));
-
-    MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
-    objCall.CreateSession(&objSession);
-
-    EXPECT_EQ(&objClientConnection, objCall.CreateClientConnection(eAnyMethod));
 }
 
 TEST_F(MtcCallTest, CreateUdpKeepAliveSenderReturnsInstance)
@@ -2397,98 +2361,6 @@ TEST_F(MtcCallTest, OnStateTransitionUpdatesCallStateProxy)
     objCall.OnStateTransition(eState);
 }
 
-TEST_F(MtcCallTest, ClientConnection_NotifyResponseCallsState)
-{
-    MockISipClientConnection objConnection;
-    MockISipClientConnection objForkedConnection;
-
-    MockIMtcCallState* pState = new MockIMtcCallState();
-    EXPECT_CALL(*pState, ClientConnection_NotifyResponse(&objConnection, &objForkedConnection))
-            .Times(1);
-
-    MtcCall objCall(
-            objContext, objService, objCallInfo, CreateStateFactory(pState), TEST_CALL_LOG_TAG);
-
-    objCall.ClientConnection_NotifyResponse(&objConnection, &objForkedConnection);
-}
-
-TEST_F(MtcCallTest, ClientConnection_NotifyResponseCallsStateForUssi)
-{
-    objCallInfo.bUssi = IMS_TRUE;
-
-    MockISipClientConnection objConnection;
-    MockISipClientConnection objForkedConnection;
-
-    MockIMtcCallState* pState = new MockIMtcCallState();
-    EXPECT_CALL(*pState, NotifyResponseToUssiInfo(&objConnection, &objForkedConnection)).Times(1);
-
-    MtcCall objCall(
-            objContext, objService, objCallInfo, CreateStateFactory(pState), TEST_CALL_LOG_TAG);
-
-    objCall.ClientConnection_NotifyResponse(&objConnection, &objForkedConnection);
-}
-
-TEST_F(MtcCallTest, ClientConnection_NotifyResponseFailsIfConnectionIsNull)
-{
-    MockISipClientConnection objForkedConnection;
-
-    MockIMtcCallState* pState = new MockIMtcCallState();
-    EXPECT_CALL(*pState, ClientConnection_NotifyResponse(_, _)).Times(0);
-    EXPECT_CALL(*pState, OnInternalFailure).Times(1);
-
-    MtcCall objCall(
-            objContext, objService, objCallInfo, CreateStateFactory(pState), TEST_CALL_LOG_TAG);
-
-    objCall.ClientConnection_NotifyResponse(IMS_NULL, &objForkedConnection);
-}
-
-TEST_F(MtcCallTest, Error_NotifyErrorCallsState)
-{
-    MockISipConnection objConnection;
-    IMS_SINT32 nCode = 1;
-    AString strMessage("some_message");
-
-    MockIMtcCallState* pState = new MockIMtcCallState();
-    EXPECT_CALL(*pState, Error_NotifyError(&objConnection, nCode, strMessage)).Times(1);
-
-    MtcCall objCall(
-            objContext, objService, objCallInfo, CreateStateFactory(pState), TEST_CALL_LOG_TAG);
-
-    objCall.Error_NotifyError(&objConnection, nCode, strMessage);
-}
-
-TEST_F(MtcCallTest, Error_NotifyErrorCallsStateForUssi)
-{
-    objCallInfo.bUssi = IMS_TRUE;
-
-    MockISipConnection objConnection;
-    IMS_SINT32 nCode = 1;
-    AString strMessage("some_message");
-
-    MockIMtcCallState* pState = new MockIMtcCallState();
-    EXPECT_CALL(*pState, NotifyErrorToUssiInfo(&objConnection, nCode, strMessage)).Times(1);
-
-    MtcCall objCall(
-            objContext, objService, objCallInfo, CreateStateFactory(pState), TEST_CALL_LOG_TAG);
-
-    objCall.Error_NotifyError(&objConnection, nCode, strMessage);
-}
-
-TEST_F(MtcCallTest, Error_NotifyErrorFailsIfConnectionIsNull)
-{
-    IMS_SINT32 nCode = 1;
-    AString strMessage("some_message");
-
-    MockIMtcCallState* pState = new MockIMtcCallState();
-    EXPECT_CALL(*pState, Error_NotifyError(_, _, _)).Times(0);
-    EXPECT_CALL(*pState, OnInternalFailure).Times(1);
-
-    MtcCall objCall(
-            objContext, objService, objCallInfo, CreateStateFactory(pState), TEST_CALL_LOG_TAG);
-
-    objCall.Error_NotifyError(IMS_NULL, nCode, strMessage);
-}
-
 TEST_F(MtcCallTest, OnReceivingMediaDataStartedCallsState)
 {
     IMS_UINT32 eMediaType = 1;
@@ -2665,4 +2537,63 @@ TEST_F(MtcCallTest, ToString)
     strCall.Sprintf("[%s][TERMINATING]", strLogTag.GetStr());
 
     EXPECT_EQ(objCall.ToString(), strCall);
+}
+
+TEST_F(MtcCallTest, StashUpdatingInfoInGlareMovesUpdatingInfo)
+{
+    CallType eTargetCallType = CallType::VT;
+    UpdateType eUpdateType = UpdateType::HOLD;
+    MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
+
+    objCall.GetUpdatingInfo().SetTargetCallType(eTargetCallType);
+    objCall.GetUpdatingInfo().SetRequestingType(eUpdateType);
+    objCall.GetUpdatingInfo().SetModifier();
+
+    objCall.StashUpdatingInfoInGlare();
+
+    const UpdatingInfo* pGlareInfo = objCall.GetStashedUpdatingInfoInGlare();
+    EXPECT_NE(IMS_NULL, pGlareInfo);
+    EXPECT_EQ(eTargetCallType, pGlareInfo->GetTargetCallType());
+    EXPECT_EQ(eUpdateType, pGlareInfo->GetRequestingType());
+    EXPECT_TRUE(pGlareInfo->IsModifier());
+
+    // Original UpdatingInfo should be reset
+    EXPECT_NE(pGlareInfo, &objCall.GetUpdatingInfo());
+    EXPECT_NE(eTargetCallType, objCall.GetUpdatingInfo().GetTargetCallType());
+    EXPECT_NE(eUpdateType, objCall.GetUpdatingInfo().GetRequestingType());
+    EXPECT_FALSE(objCall.GetUpdatingInfo().IsModifier());
+}
+
+TEST_F(MtcCallTest, ClearStashedUpdatingInfoInGlareDeletesGlareInfo)
+{
+    CallType eTargetCallType = CallType::VT;
+    UpdateType eUpdateType = UpdateType::HOLD;
+    MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
+
+    objCall.GetUpdatingInfo().SetTargetCallType(eTargetCallType);
+    objCall.GetUpdatingInfo().SetRequestingType(eUpdateType);
+    objCall.GetUpdatingInfo().SetModifier();
+
+    objCall.StashUpdatingInfoInGlare();
+    EXPECT_NE(IMS_NULL, objCall.GetStashedUpdatingInfoInGlare());
+
+    objCall.ClearStashedUpdatingInfoInGlare();
+    EXPECT_EQ(IMS_NULL, objCall.GetStashedUpdatingInfoInGlare());
+}
+
+TEST_F(MtcCallTest, DeleteUpdatingInfoDoesNotClearGlareInfo)
+{
+    CallType eTargetCallType = CallType::VT;
+    UpdateType eUpdateType = UpdateType::HOLD;
+    MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
+
+    objCall.GetUpdatingInfo().SetTargetCallType(eTargetCallType);
+    objCall.GetUpdatingInfo().SetRequestingType(eUpdateType);
+    objCall.GetUpdatingInfo().SetModifier();
+
+    objCall.StashUpdatingInfoInGlare();
+    EXPECT_NE(IMS_NULL, objCall.GetStashedUpdatingInfoInGlare());
+
+    objCall.DeleteUpdatingInfo();
+    EXPECT_NE(IMS_NULL, objCall.GetStashedUpdatingInfoInGlare());
 }

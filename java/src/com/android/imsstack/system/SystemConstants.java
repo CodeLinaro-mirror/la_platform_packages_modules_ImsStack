@@ -130,6 +130,7 @@ public interface SystemConstants {
     int GET_NETWORK_REGISTRATION_REJECT_CAUSE = CATEGORY_BASE + 428;
     int GET_CELLULAR_SERVICE_STATE = CATEGORY_BASE + 429;
     int GET_ACCESS_NETWORK_PLMN = CATEGORY_BASE + 430;
+    int IS_DATA_NETWORK_ROAMING = CATEGORY_BASE + 431;
 
     /**
      * WiFi-related information
@@ -193,4 +194,9 @@ public interface SystemConstants {
     int REMOVE_IPSEC_SA_PARAMETER = CATEGORY_BASE + 1502;
     int APPLY_IPSEC_SA = CATEGORY_BASE + 1503;
     int REMOVE_IPSEC_SA = CATEGORY_BASE + 1504;
+
+    /**
+     * Logging
+     */
+    int LOG_SIP_MESSAGE = CATEGORY_BASE + 1601;
 }

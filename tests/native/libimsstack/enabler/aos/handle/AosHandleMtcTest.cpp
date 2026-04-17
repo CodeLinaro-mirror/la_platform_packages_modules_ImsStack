@@ -83,6 +83,7 @@ using ::testing::SetArgReferee;
     using Base::NConfiguration_NotifyConfigChanged; \
     using Base::ProcessBlockChanged;                \
     using Base::ProcessCapabilitiesChanged;         \
+    using Base::ProcessDataConnectionChanged;       \
     using Base::ProcessFeatureBlock;                \
     using Base::ProcessHoldingSsacState;            \
     using Base::ProcessHoldingVopsState;            \
@@ -1203,7 +1204,7 @@ TEST_F(AosHandleMtcTest, InitializeFeatureTags_Test)
 
 TEST_F(AosHandleMtcTest, UpdateGGsmaRcsTelephonyFeatureTag_Test1)
 {
-    // Test1: vzw vowifi "cs" feature tag for call test. Idle -> Offhook -> Idle
+    // Test1: vowifi "cs" feature tag for call test. Idle -> Offhook -> Idle
     // Expectation: "cs" in idle, "cs,volte" in offhook
 
     m_pAosHandleMtc->AddFeature(ImsAosFeature::VIDEO);
@@ -1251,7 +1252,7 @@ TEST_F(AosHandleMtcTest, UpdateGGsmaRcsTelephonyFeatureTag_Test1)
 
 TEST_F(AosHandleMtcTest, UpdateGGsmaRcsTelephonyFeatureTag_Test2)
 {
-    // Test2: VZW VoWiFi IMS Registration Table Test - Wifi Only.
+    // Test2: VoWiFi IMS Registration Table Test - Wifi Only.
     // Expectation: "cs,volte" if mmtel / "cs" if no mmtel but video / none if no mmtel and video
 
     m_pAosHandleMtc->AddFeature(ImsAosFeature::MMTEL);
@@ -1311,7 +1312,7 @@ TEST_F(AosHandleMtcTest, UpdateGGsmaRcsTelephonyFeatureTag_Test2)
 
 TEST_F(AosHandleMtcTest, UpdateGGsmaRcsTelephonyFeatureTag_Test3)
 {
-    // Test3: VZW VoWiFi IMS Registration Table Test - CS Roam + Wifi
+    // Test3: VoWiFi IMS Registration Table Test - CS Roam + Wifi
     // Expectation: "cs,volte" if mmtel / "cs" if no mmtel but video / none if no mmtel and video
 
     m_pAosHandleMtc->AddFeature(ImsAosFeature::MMTEL);
@@ -1371,7 +1372,7 @@ TEST_F(AosHandleMtcTest, UpdateGGsmaRcsTelephonyFeatureTag_Test3)
 
 TEST_F(AosHandleMtcTest, UpdateGGsmaRcsTelephonyFeatureTag_Test4)
 {
-    // Test4: VZW VoWiFi IMS Registration Table Test - Changing to Wifi Only.
+    // Test4: VoWiFi IMS Registration Table Test - Changing to Wifi Only.
     // Expectation: "cs,volte" if mmtel / "cs" if no mmtel but video / none if no mmtel and video
 
     m_pAosHandleMtc->AddFeature(ImsAosFeature::MMTEL);
@@ -4876,149 +4877,79 @@ TEST_F(AosHandleMtcTest, Timer_TimerExpired_Test)
     AosUtil::GetInstance()->StopTimer(piTestTimer, "AosHandleMtcTest_Timer");
 }
 
-TEST_F(AosHandleMtcTest, StopVolteHysTimer_PdnLost_Then_UmtsGsm)
-{
-    EXPECT_CALL(m_objMockIAosConnection, IsEpdgEnabled())
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(IMS_FALSE));
-    EXPECT_CALL(m_objMockIAosNConfiguration, GetVolteHysTime())
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(60));
-
-    EXPECT_CALL(m_objMockIAosConnection, GetState())
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(IAosConnection::STATE_IDLE));
-
-    EXPECT_CALL(m_objMockIAosNetTracker, GetNetworkType())
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(NW_REPORT_RADIO_LTE));
-
-    EXPECT_CALL(m_objMockIAosNetTracker, IsSuspended())
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(IMS_FALSE));
-
-    m_pAosHandleMtc->SetNetSrvIn(IMS_TRUE);
-    m_pAosHandleMtc->SetHandleState(AosHandle::STATE_CONNECTED);
-    m_pAosHandleMtc->SetDataConnected(IMS_TRUE);
-    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_LTE);
-    m_pAosHandleMtc->AddBlock(AosHandle::BLOCK_SSAC);
-    m_pAosHandleMtc->StartVolteHysTimer(60);
-
-    m_pAosHandleMtc->NetTracker_StatusChanged();  // Data changed
-    EXPECT_FALSE(m_pAosHandleMtc->GetDataConnected());
-    EXPECT_EQ(m_pAosHandleMtc->GetStoredNetworkType(), NW_REPORT_RADIO_LTE);
-    EXPECT_TRUE(m_pAosHandleMtc->IsVolteHysTimerRunning());
-
-    EXPECT_CALL(m_objMockIAosNetTracker, GetNetworkType())
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(NW_REPORT_RADIO_GSM));
-
-    m_pAosHandleMtc->NetTracker_StatusChanged();  // Moves to unsupported RAT(=GSM)
-    EXPECT_EQ(m_pAosHandleMtc->GetStoredNetworkType(), NW_REPORT_RADIO_GSM);
-    EXPECT_FALSE(m_pAosHandleMtc->IsVolteHysTimerRunning());
-    EXPECT_FALSE(m_pAosHandleMtc->IsHandleBlockedBase(AosHandle::BLOCK_SSAC));
-}
-
-TEST_F(AosHandleMtcTest, StopVolteHysTimer_UmtsGsm_Then_PdnLost)
-{
-    EXPECT_CALL(m_objMockIAosConnection, IsEpdgEnabled())
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(IMS_FALSE));
-    EXPECT_CALL(m_objMockIAosNConfiguration, GetVolteHysTime())
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(60));
-
-    EXPECT_CALL(m_objMockIAosConnection, GetState())
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(IAosConnection::STATE_ACTIVE));
-
-    EXPECT_CALL(m_objMockIAosNetTracker, GetNetworkType())
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(NW_REPORT_RADIO_WCDMA));
-
-    EXPECT_CALL(m_objMockIAosNetTracker, IsSuspended())
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(IMS_FALSE));
-
-    m_pAosHandleMtc->SetNetSrvIn(IMS_TRUE);
-    m_pAosHandleMtc->SetHandleState(AosHandle::STATE_CONNECTED);
-    m_pAosHandleMtc->SetDataConnected(IMS_TRUE);
-    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_LTE);
-    m_pAosHandleMtc->AddBlock(AosHandle::BLOCK_SSAC);
-    m_pAosHandleMtc->StartVolteHysTimer(60);
-
-    m_pAosHandleMtc->NetTracker_StatusChanged();  // Moves to unsupported RAT(=WCDMA)
-    EXPECT_EQ(m_pAosHandleMtc->GetStoredNetworkType(), NW_REPORT_RADIO_WCDMA);
-    EXPECT_TRUE(m_pAosHandleMtc->GetDataConnected());
-    EXPECT_TRUE(m_pAosHandleMtc->IsVolteHysTimerRunning());
-
-    EXPECT_CALL(m_objMockIAosConnection, GetState())
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(IAosConnection::STATE_IDLE));
-
-    m_pAosHandleMtc->NetTracker_StatusChanged();  // Data changed
-    EXPECT_FALSE(m_pAosHandleMtc->GetDataConnected());
-    EXPECT_EQ(m_pAosHandleMtc->GetStoredNetworkType(), NW_REPORT_RADIO_WCDMA);
-    EXPECT_FALSE(m_pAosHandleMtc->IsVolteHysTimerRunning());
-    EXPECT_FALSE(m_pAosHandleMtc->IsHandleBlockedBase(AosHandle::BLOCK_SSAC));
-}
-
-TEST_F(AosHandleMtcTest,
-        ShouldBlockVolteHysTimerForVopsIfPdnLostOnNetworkChangeToUmtsOnVopsNotSupported)
+TEST_F(AosHandleMtcTest, ShouldStopVolteHysTimerOnPdnLost)
 {
     // GIVEN
-    m_pAosHandleMtc->SetNetSrvIn(IMS_TRUE);
-    m_pAosHandleMtc->SetHandleState(AosHandle::STATE_CONNECTED);
-    m_pAosHandleMtc->SetDataConnected(IMS_TRUE);
-    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_LTE);
+    m_pAosHandleMtc->SetDataConnected(IMS_FALSE);
+    m_pAosHandleMtc->StartVolteHysTimer(60);
+
+    ON_CALL(m_objMockIAosNConfiguration, GetVolteHysTime()).WillByDefault(Return(60));
+
+    // WHEN
+    m_pAosHandleMtc->ProcessDataConnectionChanged();
+
+    // THEN
+    EXPECT_FALSE(m_pAosHandleMtc->IsVolteHysTimerRunning());
+}
+
+TEST_F(AosHandleMtcTest, ShouldBlockVolteHysTimerForVopsIfPdnLostOnVopsNotSupported)
+{
+    // GIVEN
+    m_pAosHandleMtc->SetDataConnected(IMS_FALSE);
     m_pAosHandleMtc->SetVopsState(IMS_VOICE_OVER_PS_NOT_SUPPORTED);
 
     ON_CALL(m_objMockIAosNConfiguration, GetVolteHysTime()).WillByDefault(Return(60));
-    ON_CALL(m_objMockIAosConnection, GetState())
-            .WillByDefault(Return(IAosConnection::STATE_ACTIVE));
-    ON_CALL(m_objMockIAosNetTracker, GetNetworkType()).WillByDefault(Return(NW_REPORT_RADIO_WCDMA));
-    ON_CALL(m_objMockIAosNetTracker, IsSuspended()).WillByDefault(Return(IMS_FALSE));
-
-    m_pAosHandleMtc->NetTracker_StatusChanged();  // Moves to unsupported RAT(=WCDMA)
-
-    ON_CALL(m_objMockIAosConnection, GetState()).WillByDefault(Return(IAosConnection::STATE_IDLE));
 
     // WHEN
-    m_pAosHandleMtc->NetTracker_StatusChanged();  // Data changed
+    m_pAosHandleMtc->ProcessDataConnectionChanged();
 
     // THEN
-    EXPECT_EQ(m_pAosHandleMtc->GetStoredNetworkType(), NW_REPORT_RADIO_WCDMA);
-    EXPECT_FALSE(m_pAosHandleMtc->GetDataConnected());
     EXPECT_TRUE(m_pAosHandleMtc->IsVolteHysTimerBlockedForVops());
 }
 
-TEST_F(AosHandleMtcTest,
-        ShouldNotBlockVolteHysTimerForVopsIfPdnLostOnNetworkChangeToUmtsOnVopsSupported)
+TEST_F(AosHandleMtcTest, ShouldBlockVolteHysTimerForSsacIfPdnLostOnSsacBarred)
 {
     // GIVEN
-    m_pAosHandleMtc->SetNetSrvIn(IMS_TRUE);
-    m_pAosHandleMtc->SetHandleState(AosHandle::STATE_CONNECTED);
-    m_pAosHandleMtc->SetDataConnected(IMS_TRUE);
-    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_LTE);
+    m_pAosHandleMtc->SetDataConnected(IMS_FALSE);
+    m_pAosHandleMtc->SetSsacBarred(IMS_TRUE);
+
+    ON_CALL(m_objMockIAosNConfiguration, GetVolteHysTime()).WillByDefault(Return(60));
+
+    // WHEN
+    m_pAosHandleMtc->ProcessDataConnectionChanged();
+
+    // THEN
+    EXPECT_TRUE(m_pAosHandleMtc->IsVolteHysTimerBlockedForSsac());
+}
+
+TEST_F(AosHandleMtcTest, ShouldNotBlockVolteHysTimerForVopsIfPdnLostOnVopsSupported)
+{
+    // GIVEN
+    m_pAosHandleMtc->SetDataConnected(IMS_FALSE);
     m_pAosHandleMtc->SetVopsState(IMS_VOICE_OVER_PS_SUPPORTED);
 
     ON_CALL(m_objMockIAosNConfiguration, GetVolteHysTime()).WillByDefault(Return(60));
-    ON_CALL(m_objMockIAosConnection, GetState())
-            .WillByDefault(Return(IAosConnection::STATE_ACTIVE));
-    ON_CALL(m_objMockIAosNetTracker, GetNetworkType()).WillByDefault(Return(NW_REPORT_RADIO_WCDMA));
-    ON_CALL(m_objMockIAosNetTracker, IsSuspended()).WillByDefault(Return(IMS_FALSE));
-
-    m_pAosHandleMtc->NetTracker_StatusChanged();  // Moves to unsupported RAT(=WCDMA)
-
-    ON_CALL(m_objMockIAosConnection, GetState()).WillByDefault(Return(IAosConnection::STATE_IDLE));
 
     // WHEN
-    m_pAosHandleMtc->NetTracker_StatusChanged();  // Data changed
+    m_pAosHandleMtc->ProcessDataConnectionChanged();
 
     // THEN
-    EXPECT_EQ(m_pAosHandleMtc->GetStoredNetworkType(), NW_REPORT_RADIO_WCDMA);
-    EXPECT_FALSE(m_pAosHandleMtc->GetDataConnected());
     EXPECT_FALSE(m_pAosHandleMtc->IsVolteHysTimerBlockedForVops());
+}
+
+TEST_F(AosHandleMtcTest, ShouldNotBlockVolteHysTimerForSsacIfPdnLostOnSsacNotBarred)
+{
+    // GIVEN
+    m_pAosHandleMtc->SetDataConnected(IMS_FALSE);
+    m_pAosHandleMtc->SetSsacBarred(IMS_FALSE);
+
+    ON_CALL(m_objMockIAosNConfiguration, GetVolteHysTime()).WillByDefault(Return(60));
+
+    // WHEN
+    m_pAosHandleMtc->ProcessDataConnectionChanged();
+
+    // THEN
+    EXPECT_FALSE(m_pAosHandleMtc->IsVolteHysTimerBlockedForSsac());
 }
 
 TEST_F(AosHandleMtcTest, ShouldUnblockVolteHysTimerForVopsIfVopsStillNotSupportedOnNetworkChange)
@@ -5045,67 +4976,6 @@ TEST_F(AosHandleMtcTest, ShouldUnblockVolteHysTimerForVopsIfVopsStillNotSupporte
 
     // THEN
     EXPECT_FALSE(m_pAosHandleMtc->IsVolteHysTimerBlockedForVops());
-}
-
-TEST_F(AosHandleMtcTest, ShouldBlockVolteHysTimerForSsacIfPdnLostOnNetworkChangeToUmtsOnSsacBarred)
-{
-    // GIVEN
-    m_pAosHandleMtc->SetNetSrvIn(IMS_TRUE);
-    m_pAosHandleMtc->SetHandleState(AosHandle::STATE_CONNECTED);
-    m_pAosHandleMtc->SetDataConnected(IMS_TRUE);
-    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_LTE);
-    m_pAosHandleMtc->SetSsacBarred(IMS_TRUE);
-
-    ON_CALL(m_objMockIAosNConfiguration, IsRequiredVolteBlockBySsac())
-            .WillByDefault(Return(IMS_TRUE));
-    ON_CALL(m_objMockIAosNConfiguration, GetVolteHysTime()).WillByDefault(Return(60));
-    ON_CALL(m_objMockIAosConnection, GetState())
-            .WillByDefault(Return(IAosConnection::STATE_ACTIVE));
-    ON_CALL(m_objMockIAosNetTracker, GetNetworkType()).WillByDefault(Return(NW_REPORT_RADIO_WCDMA));
-    ON_CALL(m_objMockIAosNetTracker, IsSuspended()).WillByDefault(Return(IMS_FALSE));
-
-    m_pAosHandleMtc->NetTracker_StatusChanged();  // Moves to unsupported RAT(=WCDMA)
-
-    ON_CALL(m_objMockIAosConnection, GetState()).WillByDefault(Return(IAosConnection::STATE_IDLE));
-
-    // WHEN
-    m_pAosHandleMtc->NetTracker_StatusChanged();  // Data changed
-
-    // THEN
-    EXPECT_EQ(m_pAosHandleMtc->GetStoredNetworkType(), NW_REPORT_RADIO_WCDMA);
-    EXPECT_FALSE(m_pAosHandleMtc->GetDataConnected());
-    EXPECT_TRUE(m_pAosHandleMtc->IsVolteHysTimerBlockedForSsac());
-}
-
-TEST_F(AosHandleMtcTest,
-        ShouldNotBlockVolteHysTimerForSsacIfPdnLostOnNetworkChangeToUmtsOnSsacNotBarred)
-{
-    // GIVEN
-    m_pAosHandleMtc->SetNetSrvIn(IMS_TRUE);
-    m_pAosHandleMtc->SetHandleState(AosHandle::STATE_CONNECTED);
-    m_pAosHandleMtc->SetDataConnected(IMS_TRUE);
-    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_LTE);
-    m_pAosHandleMtc->SetSsacBarred(IMS_FALSE);
-
-    ON_CALL(m_objMockIAosNConfiguration, IsRequiredVolteBlockBySsac())
-            .WillByDefault(Return(IMS_TRUE));
-    ON_CALL(m_objMockIAosNConfiguration, GetVolteHysTime()).WillByDefault(Return(60));
-    ON_CALL(m_objMockIAosConnection, GetState())
-            .WillByDefault(Return(IAosConnection::STATE_ACTIVE));
-    ON_CALL(m_objMockIAosNetTracker, GetNetworkType()).WillByDefault(Return(NW_REPORT_RADIO_WCDMA));
-    ON_CALL(m_objMockIAosNetTracker, IsSuspended()).WillByDefault(Return(IMS_FALSE));
-
-    m_pAosHandleMtc->NetTracker_StatusChanged();  // Moves to unsupported RAT(=WCDMA)
-
-    ON_CALL(m_objMockIAosConnection, GetState()).WillByDefault(Return(IAosConnection::STATE_IDLE));
-
-    // WHEN
-    m_pAosHandleMtc->NetTracker_StatusChanged();  // Data changed
-
-    // THEN
-    EXPECT_EQ(m_pAosHandleMtc->GetStoredNetworkType(), NW_REPORT_RADIO_WCDMA);
-    EXPECT_FALSE(m_pAosHandleMtc->GetDataConnected());
-    EXPECT_FALSE(m_pAosHandleMtc->IsVolteHysTimerBlockedForSsac());
 }
 
 TEST_F(AosHandleMtcTest, ShouldUnblockVolteHysTimerForSsacIfSsacStillBarredOnNetworkChange)

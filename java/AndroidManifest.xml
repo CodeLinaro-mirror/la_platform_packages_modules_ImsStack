@@ -43,6 +43,7 @@
     <uses-permission android:name="android.permission.MODIFY_PHONE_STATE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.READ_ACTIVE_EMERGENCY_SESSION"/>
+    <uses-permission android:name="android.permission.READ_BASIC_PHONE_STATE"/>
     <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
     <uses-permission android:name="android.permission.READ_PRECISE_PHONE_STATE"/>
     <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE"/>
@@ -52,8 +53,7 @@
     <uses-permission android:name="android.permission.USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
-    <uses-permission android:name="com.android.telephony.permission.USE_PIXELIMSMEDIA"/>
-    <uses-permission android:name="com.android.telephony.permission.USE_IMS_CALL_EXT_FEATURE"/>
+    <uses-permission android:name="com.android.telephony.permission.USE_IMSMEDIA"/>
 
     <!--  Application -->
     <application
@@ -138,14 +138,16 @@
         <!-- Receiver -->
         <receiver
             android:name=".enabler.aos.CarrierSignalReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:singleUser="true">
             <intent-filter>
                 <action android:name="android.telephony.action.CARRIER_SIGNAL_PCO_VALUE"/>
             </intent-filter>
         </receiver>
         <receiver
             android:name=".core.StkSetupEventReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:singleUser="true">
             <intent-filter>
                 <action android:name="android.telephony.action.STK_SETUP_EVENT_LIST"/>
             </intent-filter>

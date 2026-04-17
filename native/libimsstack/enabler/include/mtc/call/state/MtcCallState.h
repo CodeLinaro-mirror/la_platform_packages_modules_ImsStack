@@ -22,6 +22,7 @@
 #include "MtcDef.h"
 #include "SipStatusCode.h"
 #include "call/IMtcCall.h"
+#include "call/UpdatingInfo.h"
 #include "call/block/IMtcBlockChecker.h"
 #include "call/state/IMtcCallState.h"
 #include "helper/IMtcAosStateListener.h"
@@ -34,7 +35,6 @@ class IMtcSession;
 class IReference;
 class ISession;
 class ISipClientConnection;
-class ISipConnection;
 class ISipServerConnection;
 class MtcSession;
 enum class QosLossPolicy;
@@ -86,10 +86,6 @@ public:
     CallStateName SendUssd(IN const AString& strUssd) override;
     CallStateName UssiInfoReceived(
             IN ISession* piSession, IN ISipServerConnection* piSipServerConnection) override;
-    CallStateName NotifyResponseToUssiInfo(
-            IN ISipClientConnection* piScc, IN ISipClientConnection* piForkedScc) override;
-    CallStateName NotifyErrorToUssiInfo(
-            IN ISipConnection* piSc, IN IMS_SINT32 nCode, IN const AString& strMessage) override;
 
     CallStateName SessionAlerting(IN ISession* piSession) override;
     CallStateName SessionReferenceReceived(
@@ -132,11 +128,6 @@ public:
     CallStateName OnInternalFailure() override;
     CallStateName OnAttached() override;
 
-    CallStateName ClientConnection_NotifyResponse(
-            IN ISipClientConnection* piScc, IN ISipClientConnection* piForkedScc) override;
-    CallStateName Error_NotifyError(
-            IN ISipConnection* piSc, IN IMS_SINT32 nCode, IN const AString& strMessage) override;
-
     CallStateName OnReceivingMediaDataStarted(
             IN IMS_UINT32 eMediaType, IN IMS_UINT32 eProtocolType) override;
     CallStateName OnReceivingMediaDataFailed(
@@ -155,11 +146,14 @@ public:
 
     enum TimerType
     {
+        TIMER_MO_CALL_SETUP_WATCHDOG,
+        TIMER_MO_CONFERENCE_CALL_SETUP_WATCHDOG,
         TIMER_MO_REGISTRATION_FOR_SILENT_REDIAL,
         TIMER_MO_CALL_INITIATION_TO_18X_WAIT,
         TIMER_MO_18X_WAIT,
         TIMER_MO_NOANSWER,
         TIMER_MO_RESPONSE_TIMEOUT_FOR_REASON,
+
         TIMER_MT_ALERTING,
         TIMER_MT_PRACK_WAIT,
 
@@ -185,6 +179,7 @@ protected:
     inline virtual CallStateName HandleAosDisconnectedByAllPcscfFailed() { return GetStateName(); }
 
     void HandleTerminate(IN const CallReasonInfo& objReason) const;
+    void NotifySessionUpdateFailure(IN const UpdatingInfo& objUpdatingInfo) const;
     void NotifyHoldResumeState();
 
     ISession* GetISession();
@@ -204,6 +199,7 @@ protected:
     IMS_BOOL IsAnswerMandatory(IN ISession* piSession, IN const IMessage* piMessage) const;
 
     void StartTimer(IN IMS_UINT32 nType) const;
+    void RestartTimerIfActive(IN IMS_UINT32 nType) const;
     void StopTimer(IN IMS_UINT32 nType) const;
     IMS_SINT32 GetTimeInMilliseconds(IN IMS_UINT32 nType) const;
 
@@ -230,6 +226,8 @@ private:
     {
         return SipStatusCode::SC_180 <= eStatusCode && eStatusCode <= SipStatusCode::SC_183;
     }
+
+    static const IMS_SINT32 TIMER_C_WITH_MARGIN_TIME_MS = 180000 + 20000;
 
     const CallStateName m_eStateName;
 };

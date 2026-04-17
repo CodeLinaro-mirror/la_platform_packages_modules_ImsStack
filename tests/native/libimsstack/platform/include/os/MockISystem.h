@@ -101,6 +101,7 @@ public:
     MOCK_METHOD(AStringArray, GetLastAccessNetworkInfo,
             (IN IMS_SINT32 nNetworkType, IN IMS_SINT32 nSlotId), (override));
     MOCK_METHOD(AString, GetAccessNetworkPlmn, (IN IMS_SINT32 nSlotId), (override));
+    MOCK_METHOD(IMS_BOOL, IsDataNetworkRoaming, (IN IMS_SINT32 nSlotId), (override));
     MOCK_METHOD(IMS_SINT32, RequestNetwork, (IN IMS_SINT32 nApnType, IN IMS_SINT32 nSlotId),
             (override));
     MOCK_METHOD(IMS_SINT32, ReleaseNetwork, (IN IMS_SINT32 nApnType, IN IMS_SINT32 nSlotId),
@@ -225,6 +226,14 @@ public:
     MOCK_METHOD(void, RemoveIpSecSa,
             (IN IMS_SINT32 nIpSecId, IN IMS_SINT32 nSpi, IN IMS_SINT32 nSocketFd,
                     IN IMS_SINT32 nSlotId),
+            (override));
+
+    ////
+    // Logging
+    ////
+    MOCK_METHOD(void, LogSipMessage,
+            (IN const IMS_CHAR* pszMessage, IN IMS_SINT32 nLength, IN IMS_SINT32 nSlotId,
+                    IN IMS_BOOL bOutgoing),
             (override));
 };
 

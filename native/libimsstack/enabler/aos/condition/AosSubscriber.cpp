@@ -70,7 +70,6 @@ PUBLIC VIRTUAL IMS_BOOL AosSubscriber::IsUsim() const
 
 PUBLIC VIRTUAL void AosSubscriber::SetListener(IN IAosSubscriberListener* piListener)
 {
-    A_IMS_TRACE_D(APPPROFILE, "SetListener :: (%" PFLS_x ") is set", piListener, 0, 0);
     m_piListener = piListener;
 
     if (IsReady())
@@ -120,6 +119,12 @@ PUBLIC VIRTUAL const ISubscriberConfig* AosSubscriber::GetSubscriberConfig(
                                                : IMS_NULL;
 }
 
+PUBLIC VIRTUAL SimState AosSubscriber::GetSimState() const
+{
+    return (m_piSubscriberManager != IMS_NULL) ? m_piSubscriberManager->GetSimState()
+                                               : SimState::UNKNOWN;
+}
+
 PROTECTED VIRTUAL void AosSubscriber::CreateTemporaryPublicUserIdForGiba()
 {
     m_strTempPuidForGiba = AString(ImsIdentity::CreateTemporaryPublicUserId(m_nSlotId));
@@ -166,7 +171,6 @@ IMS_BOOL AosSubscriber::Init()
     {
         m_piSubscriberManager->AddListener(this);
     }
-    A_IMS_TRACE_D(APPPROFILE, "Init - AddListener :: (%" PFLS_X ")", this, 0, 0);
 
     return IMS_TRUE;
 }

@@ -166,6 +166,7 @@ public:
     static const IMS_UINT32 GET_NETWORK_REGISTRATION_REJECT_CAUSE = CATEGORY_BASE + 428;
     static const IMS_UINT32 GET_CELLULAR_SERVICE_STATE = CATEGORY_BASE + 429;
     static const IMS_UINT32 GET_ACCESS_NETWORK_PLMN = CATEGORY_BASE + 430;
+    static const IMS_UINT32 IS_DATA_NETWORK_ROAMING = CATEGORY_BASE + 431;
 
     ////
     // WiFi-related information
@@ -229,6 +230,11 @@ public:
     static const IMS_UINT32 REMOVE_IPSEC_SA_PARAMETER = CATEGORY_BASE + 1502;
     static const IMS_UINT32 APPLY_IPSEC_SA = CATEGORY_BASE + 1503;
     static const IMS_UINT32 REMOVE_IPSEC_SA = CATEGORY_BASE + 1504;
+
+    ////
+    // Logging
+    ////
+    static const IMS_UINT32 LOG_SIP_MESSAGE = CATEGORY_BASE + 1601;
 };
 
 #endif

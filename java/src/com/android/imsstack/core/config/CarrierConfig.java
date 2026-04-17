@@ -437,6 +437,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "call_end_and_pdn_reactivation_by_reg_terminated_bool";
         public static final String KEY_DESTROY_UNSECURE_TCP_SOCKET_ON_ACCOMPLISHING_REG_BOOL =
                 KEY_PREFIX + "destroy_unsecure_tcp_socket_on_accomplishing_reg_bool";
+        public static final String KEY_DISABLE_N1_MODE_ON_IMS_PDU_ESTABLISH_FAILURE_BOOL =
+                KEY_PREFIX + "disable_n1_mode_on_ims_pdu_establish_failure_bool";
         public static final String KEY_HOLD_REG_WITH_IPCAN_CHANGED_DURING_IMS_CALL_BOOL =
                 KEY_PREFIX + "hold_reg_with_ipcan_changed_during_ims_call_bool";
         public static final String KEY_IMS_DEREG_ON_3G_NETWORK_BOOL =
@@ -669,7 +671,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "information_level_of_geolocation_pidf_int_array";
         public static final String KEY_GEOLOCATION_POLICY_FOR_LOCATION_BASED_CALL_INT =
                 KEY_PREFIX + "geolocation_policy_for_location_based_call_int";
-
+        public static final String KEY_GEOLOCATION_ROUTING_HEADER_MODE_INT =
+                KEY_PREFIX + "geolocation_routing_header_mode_int";
         // Indicates preferred IP version
         public static final int IPV4_PREFERRED = 0;
         public static final int IPV6_PREFERRED = 1;
@@ -686,34 +689,10 @@ public class CarrierConfig {
         // Indicates the policy of USAT Registration event download.
         public static final int USAT_REG_EVENT_NOT_DOWNLOAD = 0;
         public static final int USAT_REG_EVENT_UNCONDITIONAL_DOWNLOAD = 1;
-        public static final int USAT_REG_EVENT_CONDITIONAL_DOWNLOAD = 2;
+        public static final int USAT_REG_EVENT_SETUP_EVENT_LIST_CONDITIONAL_DOWNLOAD = 2;
+        public static final int USAT_REG_EVENT_ALL_CONDITIONAL_DOWNLOAD = 3;
 
         private Ims() {}
-    }
-
-    /** Configuration items for ACS. */
-    public static class ImsAcs {
-        public static final String KEY_PREFIX = "imsacs.";
-        public static final String KEY_REFRESH_RATIO_INT =
-                KEY_PREFIX + "refresh_ratio_int";
-        public static final String KEY_THROTTLING_TIME_SEC_INT =
-                KEY_PREFIX + "throttling_time_sec_int";
-        public static final String KEY_INITIAL_REQUEST_HTTPS_BOOL =
-                KEY_PREFIX + "initial_request_https_bool";
-        public static final String KEY_ALWAYS_USE_HTTP_PARAMS_STRING_ARRAY =
-                KEY_PREFIX + "always_use_http_params_string_array";
-        public static final String KEY_HTTP_PARAMS_STRING_ARRAY =
-                KEY_PREFIX + "http_params_string_array";
-        public static final String KEY_PERMANENT_ERROR_CODE_INT_ARRAY =
-                KEY_PREFIX + "permanent_error_code_int_array";
-        public static final String KEY_PDN_TYPE_STRING =
-                KEY_PREFIX + "pdn_type_string";
-        public static final String KEY_ALWAYS_WORKING_BOOL =
-                KEY_PREFIX + "always_working_bool";
-        public static final String KEY_USE_PRE_PROVISIONING_BOOL =
-                KEY_PREFIX + "use_pre_provisioning_bool";
-
-        private ImsAcs() {}
     }
 
     /** Configuration items for emergency calling. */
@@ -734,8 +713,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "ipcan_release_emergency_pdn_upon_emergency_call_end_int";
         public static final String KEY_PREFERRED_EMERGENCY_REGISTRATION_INT =
                 KEY_PREFIX + "preferred_emergency_registration_int";
-        public static final String KEY_WAIT_TIME_MILLIS_FOR_RELEASE_EPDN_AFTER_ECALL_END_INT =
-                KEY_PREFIX + "wait_time_millis_for_release_epdn_after_ecall_end_int";
+        public static final String KEY_DELAY_EPDN_RELEASE_WHEN_ECALL_FAILURE_BOOL =
+                KEY_PREFIX + "delay_epdn_release_when_ecall_failure_bool";
         public static final String KEY_ECALL_BASED_ON_P_ASSOCIATED_URI_OF_NORMAL_REG_BOOL =
                 KEY_PREFIX + "ecall_based_on_p_associated_uri_of_normal_reg_bool";
         public static final String KEY_EREG_ON_RANDOM_PCSCF_BOOL =
@@ -744,8 +723,6 @@ public class CarrierConfig {
                 KEY_PREFIX + "ereg_set_tcp_only_in_roaming_bool";
         public static final String KEY_EREG_USING_FIRST_IMPU_IN_ISIM_BOOL =
                 KEY_PREFIX + "ereg_using_first_impu_in_isim_bool";
-        public static final String KEY_KEEP_EPDN_UPON_PCSCF_UNAVAILABLE_BOOL =
-                KEY_PREFIX + "keep_epdn_upon_pcscf_unavailable_bool";
         public static final String KEY_KEEP_EREG_RETRY_ON_WLAN_BOOL =
                 KEY_PREFIX + "keep_ereg_retry_on_wlan_bool";
         public static final String KEY_REG_TIMER_FOR_ECALL_TIMEOUT_AS_FAILURE_BOOL =
@@ -778,6 +755,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "reg_timer_for_ecall_millis_int";
         public static final String KEY_ROAMING_PREFERRED_EREG_INT =
                 KEY_PREFIX + "roaming_preferred_ereg_int";
+        public static final String KEY_WAIT_TIME_MILLIS_FOR_RELEASE_EPDN_AFTER_EMC_MODE_EXIT_IN_FAKE_MODE_WITH_UICC_INT =
+                KEY_PREFIX + "wait_time_millis_for_release_epdn_after_emc_mode_exit_in_fake_mode_with_uicc_int";
         public static final String KEY_EPDN_REJECT_CAUSES_FOR_CROSS_STACK_REDIAL_INT_ARRAY =
                 KEY_PREFIX + "epdn_reject_causes_for_cross_stack_redial_int_array";
         public static final String KEY_EREG_ERR_CODE_NOT_SUPPORTED_COMMON_POLICY_INT_ARRAY =
@@ -793,6 +772,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "exclude_uri_parameters_for_emergency_test_number_bool";
         public static final String KEY_EMERGENCY_RETRY_WITHOUT_CHECKING_380_CONTENT_FOR_NON_UE_DETECTABLE_EMERGENCY_CALL_BOOL =
                 KEY_PREFIX + "emergency_retry_without_checking_380_content_for_non_ue_detectable_emergency_call_bool";
+        public static final String KEY_SKIP_AUDIO_DEDICATED_BEARER_WAIT_TIMER_FOR_EMERGENCY_BOOL =
+                KEY_PREFIX + "skip_audio_dedicated_bearer_wait_timer_for_emergency_bool";
         public static final String KEY_EMERGENCY_TCALL_TIMER_MILLIS_INT =
                 KEY_PREFIX + "emergency_tcall_timer_millis_int";
         public static final String KEY_EMERGENCY_RINGBACK_TIMER_MILLIS_INT =
@@ -803,7 +784,7 @@ public class CarrierConfig {
                 KEY_PREFIX + "p_emergency_info_header_in_invite_string";
         public static final String KEY_CONTACT_HEADER_ADDRESS_IN_INVITE_STRING_ARRAY =
                 KEY_PREFIX + "contact_header_address_in_invite_string_array";
-        public static final String KEY_P_PREFERRED_IDENTITY_INFO_HEADER_IN_INVITE_STRING_ARRAY =
+        public static final String KEY_P_PREFERRED_IDENTITY_HEADER_IN_INVITE_STRING_ARRAY =
                 KEY_PREFIX + "p_preferred_identity_header_in_invite_string_array";
         public static final String KEY_SUPPORT_ECBM_FOR_VOLTE_BOOL =
                 KEY_PREFIX + "support_ecbm_for_volte_bool";
@@ -813,12 +794,6 @@ public class CarrierConfig {
                 KEY_PREFIX + "emergency_rtt_guard_timer_millis_int";
         public static final String KEY_POLICY_FOR_TCALL_TIMER_EXPIRY_OF_VOLTE_EMERGENCY_CALL_INT =
                 KEY_PREFIX + "policy_for_tcall_timer_expiry_of_volte_emergency_call_int";
-        public static final String KEY_POLICY_FOR_REQUIRING_EMERGENCY_CALL_WHEN_VIDEO_EMERGENCY_CALL_FAILED_INT_ARRAY =
-                KEY_PREFIX + "policy_for_requiring_emergency_call_when_video_emergency_call_failed_int_array";
-        public static final String KEY_USE_EMERGENCY_NUMBER_TRANSLATION_IN_ROAMING_STATUS_BOOL =
-                KEY_PREFIX + "use_emergency_number_translation_in_roaming_status_bool";
-        public static final String KEY_BLOCK_WIFI_EMERGENCY_CALL_IF_NOT_PROVISIONED_BOOL =
-                KEY_PREFIX + "block_wifi_emergency_call_if_not_provisioned_bool";
         public static final String KEY_WIFI_EMERGENCY_18X_TIMER_MILLIS_INT =
                 KEY_PREFIX + "wifi_emergency_18x_timer_millis_int";
         public static final String KEY_RELEASE_EMERGENCY_PDN_ON_FAILURE_AFTER_100_BOOL =
@@ -848,6 +823,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "plmn_allowing_geolocation_pidf_in_sip_invite_no_uicc_string_array";
         public static final String KEY_DYNAMIC_ROUTING_NUMBER_PER_PLMN_STRING_ARRAY =
                 KEY_PREFIX + "dynamic_routing_number_per_plmn_string_array";
+        public static final String KEY_EMERGENCY_SERVICE_CATEGORY_PER_PLMN_STRING_ARRAY =
+                KEY_PREFIX + "emergency_service_category_per_plmn_string_array";
 
         /** Emergency URN policy **/
         public static final int NOT_USE_SERVICE_CATEGORY = 1;
@@ -881,6 +858,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "text_rtcp_interval_int_array";
         public static final String KEY_TEXT_HOLD_WITH_DIRECTION_INACTIVE_BOOL =
                 KEY_PREFIX + "text_hold_with_direction_inactive_bool";
+        public static final String KEY_CHECK_LOCAL_RESOURCE_AFTER_ESTABLISHED_OR_MODIFIED_BOOL =
+                KEY_PREFIX + "check_local_resource_after_established_or_modified_bool";
 
         private ImsRtt() {}
     }
@@ -1001,7 +980,6 @@ public class CarrierConfig {
                 KEY_PREFIX + "ut_insert_new_rule_bool";
         public static final String KEY_UT_URI_TYPE_FOR_CF_TARGET_NUMBER_INT =
                 KEY_PREFIX + "ut_uri_type_for_cf_target_number_int";
-        public static final String KEY_UT_NAF_FQDN_STRING = KEY_PREFIX + "ut_naf_fqdn_string";
         public static final String KEY_UT_TRANSACTION_TIMER_SEC_INT =
                 KEY_PREFIX + "ut_transaction_timer_sec_int";
         public static final String KEY_UT_SYNC_WITH_CS_FOR_TB_SS_BOOL =
@@ -1010,6 +988,10 @@ public class CarrierConfig {
                 KEY_PREFIX + "ut_network_query_for_tb_oir_network_default_bool";
         public static final String KEY_UT_UPDATE_CB_WITHOUT_PASSWORD_BOOL =
                 KEY_PREFIX + "ut_update_cb_without_password_bool";
+        public static final String KEY_UT_UPDATE_CB_WITH_CONDITIONS_ELEMENT_BOOL =
+                KEY_PREFIX + "ut_update_cb_with_conditions_element_bool";
+        public static final String KEY_UT_USE_ROOT_ELEMENT_WHEN_DOC_QUERY_BOOL =
+                KEY_PREFIX + "ut_use_root_element_when_doc_query_bool";
 
         private ImsSs() {}
     }
@@ -1092,12 +1074,14 @@ public class CarrierConfig {
                 KEY_PREFIX + "18x_timer_millis_int";
         public static final String KEY_REQUIRE_PRACK_FOR_ALERT_BOOL =
                 KEY_PREFIX + "require_prack_for_alert_bool";
-        public static final String KEY_FORCE_183_FOR_ALERTING_ON_NON_100REL_INVITE_BOOL =
-                KEY_PREFIX + "force_183_for_alerting_on_non_100rel_invite_bool";
+        public static final String KEY_FORCE_183_BEFORE_ALERTING_ON_NON_100REL_INVITE_BOOL =
+                KEY_PREFIX + "force_183_before_alerting_on_non_100rel_invite_bool";
         public static final String KEY_SUPPORT_CONFERENCE_REFER_SUBSCRIBE_BOOL =
                 KEY_PREFIX + "support_conference_refer_subscribe_bool";
         public static final String KEY_ENABLE_CONFERENCE_SUBSCRIBE_BY_PARTICIPANT_BOOL =
                 KEY_PREFIX + "enable_conference_subscribe_by_participant_bool";
+        public static final String KEY_CONFERENCE_CALL_SETUP_WATCHDOG_TIMER_MILLIS_INT =
+                KEY_PREFIX + "conference_call_setup_watchdog_timer_millis_int";
         public static final String KEY_CONFERENCE_SIP_FLOW_ORDER_INT =
                 KEY_PREFIX + "conference_sip_flow_order_int";
         public static final String KEY_CONFERENCE_INVITING_REFER_TYPE_INT =
@@ -1118,6 +1102,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "registration_restoration_mode_on_504_for_invite_int";
         public static final String KEY_REGISTRATION_RESTORATION_FOR_INVITE_REQUIRE_HEADER_VALIDATION_BOOL =
                 KEY_PREFIX + "registration_restoration_for_invite_require_header_validation_bool";
+        public static final String KEY_RELEASE_CALL_ON_QOS_LOST_DURING_SETUP_BOOL =
+                KEY_PREFIX + "release_call_on_qos_lost_during_setup_bool";
         public static final String KEY_POLICY_ON_AUDIO_QOS_DEACTIVATION_INT =
                 KEY_PREFIX + "policy_on_audio_qos_deactivation_int";
         public static final String KEY_ENABLE_SEND_REINVITE_ON_RAT_CHANGE_BOOL =
@@ -1146,8 +1132,6 @@ public class CarrierConfig {
                 KEY_PREFIX + "caller_id_service_codes_for_restriction_string_array";
         public static final String KEY_CALLER_ID_SERVICE_CODES_FOR_IDENTITY_STRING_ARRAY =
                 KEY_PREFIX + "caller_id_service_codes_for_identity_string_array";
-        public static final String KEY_SHORT_CALL_CODE_INT_ARRAY =
-                KEY_PREFIX + "short_call_code_int_array";
         public static final String KEY_LOCAL_NUMBER_PRESENTATION_SET_STRING =
                 KEY_PREFIX + "local_number_presentation_set_string";
         public static final String KEY_ALLOW_MULTIPLE_CALL_INCLUDING_VIDEO_CALL_BOOL =
@@ -1241,16 +1225,6 @@ public class CarrierConfig {
                 KEY_PREFIX + "policy_for_tcall_timer_expiry_of_volte_call_int";
         public static final String KEY_CARRIER_SPECIFIC_SIP_HEADERS_STRING_ARRAY =
                 KEY_PREFIX + "carrier_specific_sip_headers_string_array";
-        public static final String KEY_SUPPORT_REGISTRATION_RECOVERY_FOR_FAILURE_OF_SESSION_REFRESH_BOOL =
-                KEY_PREFIX + "support_registration_recovery_for_failure_of_session_refresh_bool";
-        public static final String KEY_POLICY_FOR_CALL_MAINTAINING_ON_REGISTRATION_SUSPENDED_INT_ARRAY =
-                KEY_PREFIX + "policy_for_call_maintaining_on_registration_suspended_int_array";
-        public static final String KEY_USE_LTE_PREFERRED_STATUS_FOR_SERVICE_CAPABILITY_BOOL =
-                KEY_PREFIX + "use_lte_preferred_status_for_service_capability_bool";
-        public static final String KEY_ALLOW_INCOMING_HOLD_REQUEST_DURING_CONFERENCE_CALL_BOOL =
-                KEY_PREFIX + "allow_incoming_hold_request_during_conference_call_bool";
-        public static final String KEY_IGNORE_180_AFTER_183_RESPONSE_BOOL =
-                KEY_PREFIX + "ignore_180_after_183_response_bool";
         public static final String KEY_ADD_REPLACE_HEADER_FOR_CONFERENCE_BOOL =
                 KEY_PREFIX + "add_replace_header_for_conference_bool";
         public static final String KEY_POLICY_FOR_PRACK_DELIVERY_FAILURE_INT =
@@ -1261,14 +1235,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "use_carrier_specific_reject_phrase_for_incoming_call_during_no_registration_bool";
         public static final String KEY_ENABLE_REGISTRATION_RECOVERY_ON_PRACK_TIMEOUT_BOOL =
                 KEY_PREFIX + "enable_registration_recovery_on_prack_timeout_bool";
-        public static final String KEY_ENABLE_REGISTRATION_RECOVERY_WHEN_CALL_REJECTED_BY_SERVER_ERROR_BOOL =
-                KEY_PREFIX + "enable_registration_recovery_when_call_rejected_by_server_error_bool";
-        public static final String KEY_ENABLE_REGISTRATION_RECOVERY_WHEN_CALL_RETRY_UNAVAILABLE_BOOL =
-                KEY_PREFIX + "enable_registration_recovery_when_call_retry_unavailable_bool";
         public static final String KEY_ENABLE_REGISTRATION_RECOVERY_WHEN_BYE_TRANSACTION_TIMEOUT_BOOL =
                 KEY_PREFIX + "enable_registration_recovery_when_bye_transaction_timeout_bool";
-        public static final String KEY_CHECK_SERVER_OUTAGE_REASON_FOR_VXLTE_CALL_BOOL =
-                KEY_PREFIX + "check_server_outage_reason_for_vxlte_call_bool";
         public static final String KEY_MAINTAIN_MULTIPLE_EARLY_SESSIONS_BY_FORKING_BOOL =
                 KEY_PREFIX + "maintain_multiple_early_sessions_by_forking_bool";
         public static final String KEY_DESTROY_INACTIVE_EARLY_SESSIONS_WHEN_ESTABLISHED_BOOL =
@@ -1283,8 +1251,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "incoming_resume_event_support_bool";
         public static final String KEY_SIP_STATUS_CODE_FOR_REJECTING_CALL_TYPE_CHANGE_INT =
                 KEY_PREFIX + "sip_status_code_for_rejecting_call_type_change_int";
-        public static final String KEY_INITIALIZE_P_EARLY_MEDIA_WHEN_NO_HEADER_BOOL =
-                KEY_PREFIX + "initialize_p_early_media_when_no_header_bool";
+        public static final String KEY_SET_INACTIVE_P_EARLY_MEDIA_WHEN_NO_HEADER_BOOL =
+                KEY_PREFIX + "set_inactive_p_early_media_when_no_header_bool";
         public static final String KEY_POLICY_FOR_LOCAL_RINGBACK_TONE_WITH_180_RESPONSE_INT =
                 KEY_PREFIX + "policy_for_local_ringback_tone_with_180_response_int";
         public static final String KEY_USER_CANCEL_REASON_AFTER_RESPONSE_TIMEOUT_TIMER_MILLIS_INT =
@@ -1325,8 +1293,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "qos_lost_guard_timer_millis_int";
         public static final String KEY_QOS_FORCED_ACQUISITION_TIMER_MILLIS_INT =
                 KEY_PREFIX + "qos_forced_acquisition_timer_millis_int";
-        public static final String KEY_RAT_CONDITION_FOR_NOT_WAITING_DEDICATED_BEARER_INT_ARRAY =
-                KEY_PREFIX + "rat_condition_for_not_waiting_dedicated_bearer_int_array";
+        public static final String KEY_RAT_CONDITION_FOR_NOT_WAITING_DEDICATED_BEARER_BEFORE_ESTABLISHED_INT_ARRAY =
+                KEY_PREFIX + "rat_condition_for_not_waiting_dedicated_bearer_before_established_int_array";
         public static final String KEY_TRIGGER_DEDICATED_BEARER_WAIT_TIMER_BY_SENDING_INITIAL_INVITE_BOOL =
                 KEY_PREFIX + "trigger_dedicated_bearer_wait_timer_by_sending_initial_invite_bool";
         public static final String KEY_RESTART_DEDICATED_BEARER_WAIT_TIMER_BY_EPS_FALLBACK_BOOL =
@@ -1402,8 +1370,12 @@ public class CarrierConfig {
                 KEY_PREFIX + "audio_hold_with_direction_inactive_bool";
         public static final String KEY_MEDIA_RECVONLY_EARLY_SESSION_BOOL =
                 KEY_PREFIX + "media_recvonly_early_session_bool";
+        public static final String KEY_EARLY_MEDIA_INACTIVE_DIRECTION_ON_PEM_INACTIVE_BOOL =
+                KEY_PREFIX + "early_media_inactive_direction_on_pem_inactive_bool";
         public static final String KEY_AMR_CODEC_ATTRIBUTE_DTX_BOOL =
                 KEY_PREFIX + "amr_codec_attribute_dtx_bool";
+        public static final String KEY_CODEC_BASED_DYNAMIC_AS_ENABLED_BOOL =
+                KEY_PREFIX + "codec_based_dynamic_as_enabled_bool";
         public static final String KEY_CODEC_ATTRIBUTE_VISIBLE_MODE_CHANGE_CAPABILITY_BOOL =
                 KEY_PREFIX + "codec_attribute_visible_mode_change_capability_bool";
         public static final String KEY_CODEC_ATTRIBUTE_VISIBLE_MODE_CHANGE_PERIOD_BOOL =
@@ -1443,6 +1415,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "support_video_call_only_in_vops_off_status_bool";
         public static final String KEY_SET_VIDEO_TEXT_FEATURE_EXCLUSIVELY_IN_CONTACT_HEADER_BY_SESSION_TYPE_BOOL =
                 KEY_PREFIX + "set_video_text_feature_exclusively_in_contact_header_by_session_type_bool";
+        public static final String KEY_ADD_VIDEO_FEATURE_TAG_IN_ACCEPT_CONTACT_ALWAYS_BOOL =
+                KEY_PREFIX + "add_video_feature_tag_in_accept_contact_always_bool";
         public static final String KEY_ONE_WAY_VIDEO_CALL_BY_LOCAL_END_SUPPORTED_BOOL =
                 KEY_PREFIX + "one_way_video_call_by_local_end_supported_bool";
         public static final String KEY_ONE_WAY_VIDEO_CALL_BY_REMOTE_END_SUPPORTED_BOOL =
@@ -1451,6 +1425,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "video_hold_with_direction_inactive_bool";
         public static final String KEY_REQUIRE_SIP_SIGNALING_ON_MULTITASKING_BOOL =
                 KEY_PREFIX + "require_sip_signaling_on_multitasking_bool";
+        public static final String KEY_CHECK_LOCAL_RESOURCE_AFTER_ESTABLISHED_OR_MODIFIED_BOOL =
+                KEY_PREFIX + "check_local_resource_after_established_or_modified_bool";
         // Media
         public static final String KEY_VIDEO_RTP_PORT_RANGE_INT_ARRAY =
                 KEY_PREFIX + "video_rtp_port_range_int_array";
@@ -1559,6 +1535,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "enable_fake_qos_call_flow_on_wifi_bool";
         public static final String KEY_POLICY_FOR_TCALL_TIMER_EXPIRY_OF_VOWIFI_CALL_INT =
                 KEY_PREFIX + "policy_for_tcall_timer_expiry_of_vowifi_call_int";
+        public static final String KEY_USE_MO_CALL_REQUEST_TIMEOUT_TIMER_BOOL =
+                KEY_PREFIX + "use_mo_call_request_timeout_timer_bool";
         public static final String KEY_REJECT_VOWIFI_VOICE_CALL_WHEN_VOWIFI_SETTING_OFF_BOOL =
                 KEY_PREFIX + "reject_vowifi_voice_call_when_vowifi_setting_off_bool";
         public static final String KEY_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_BOOL =
@@ -1823,14 +1801,9 @@ public class CarrierConfig {
                     case "MANUFACTURE":
                         sb.append(Build.MANUFACTURER.replaceAll("\\s", ""));
                         break;
-                    case "MODEL": {
-                        String model = Build.MODEL.replaceAll("\\s", "");
-                        if (model.contains("eepspace") || model.contains("pacecraft")) {
-                            model = "Pixel9";
-                        }
-                        sb.append(model);
+                    case "MODEL":
+                        sb.append(Build.MODEL.replaceAll("\\s", ""));
                         break;
-                    }
                     case "AV":
                         sb.append(Build.VERSION.RELEASE.replaceAll("\\s", ""));
                         break;

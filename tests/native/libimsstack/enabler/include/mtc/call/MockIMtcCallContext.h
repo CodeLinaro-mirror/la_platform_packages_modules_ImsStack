@@ -40,7 +40,6 @@ class IMtcUiNotifier;
 class IMultiEndpointManager;
 class IPassiveTimerHolder;
 class ISession;
-class ISipClientConnection;
 class MessageUtils;
 class MtcPendingOperationHolder;
 class MtcSupplementaryService;
@@ -73,6 +72,9 @@ public:
     MOCK_METHOD(MtcTimerWrapper&, GetTimer, (), (const, override));
     MOCK_METHOD(MtcSupplementaryService&, GetSupplementaryService, (), (override));
     MOCK_METHOD(UpdatingInfo&, GetUpdatingInfo, (), (override));
+    MOCK_METHOD(void, StashUpdatingInfoInGlare, (), (override));
+    MOCK_METHOD(UpdatingInfo*, GetStashedUpdatingInfoInGlare, (), (override));
+    MOCK_METHOD(void, ClearStashedUpdatingInfoInGlare, (), (override));
     MOCK_METHOD(EpsFallbackTrigger&, GetEpsFallbackTrigger, (), (override));
     MOCK_METHOD(CurrentLocationDiscoveryController&, GetCurrentLocationDiscoveryController, (),
             (override));
@@ -87,7 +89,6 @@ public:
     MOCK_METHOD(IMtcBlockChecker*, CreateBlockChecker, (IN const ImsList<IMtcBlockRule*>& lstRules),
             (override));
     MOCK_METHOD(JniCallInfo, CreateJniCallInfo, (), (override));
-    MOCK_METHOD(ISipClientConnection*, CreateClientConnection, (IN SipMethod eMethod), (override));
     MOCK_METHOD(UdpKeepAliveSender*, CreateUdpKeepAliveSender, (), (override));
     MOCK_METHOD(void, RemoveSession, (IN IMtcSession & objSession), (override));
     MOCK_METHOD(void, RemoveAllSessions, (), (override));

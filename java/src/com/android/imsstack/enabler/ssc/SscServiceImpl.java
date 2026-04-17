@@ -829,7 +829,6 @@ public class SscServiceImpl implements IUtInterface {
     }
 
     private void startTransaction(SscData data) {
-        ImsLog.d("");
         if (data instanceof SscServiceQueryData) { // Query Case
             mSscTransaction = mSscTransactionFactory.getSscTransaction(data.getSlotId(),
                     mSscCallbackHandler);
@@ -1248,6 +1247,7 @@ public class SscServiceImpl implements IUtInterface {
 
             SscRequestData requestData = mSscRequestQueue.peekFirst();
             if (requestData == null) {
+                ImsLog.e(mSlotId, "no request in queue");
                 return;
             }
 
@@ -1277,7 +1277,7 @@ public class SscServiceImpl implements IUtInterface {
                         && SscConfig.isLocalUpdateRequiredForOir(mSlotId)) {
                     OirServiceData oirData = (OirServiceData) requestData.peakSscData();
                     if (!mSscPreferenceHelper.updateOir(oirData.getState())) {
-                        ImsLog.d(mSlotId, "local update error");
+                        ImsLog.e(mSlotId, "local update error");
                     }
                 }
 
@@ -1314,7 +1314,7 @@ public class SscServiceImpl implements IUtInterface {
             SscXmlGov.getInstance(mSlotId).clear();
             SscXmlGov.getInstance(mSlotId).init();
 
-            if (requestData.getPreconditionFailedCount() > 1) {
+            if (requestData.getPreconditionFailedCount() > 0) {
                 return false;
             }
 
@@ -1362,6 +1362,12 @@ public class SscServiceImpl implements IUtInterface {
             SscData nextRequest = requestData.peakSscData();
             if (nextRequest == null) {
                 return false;
+            }
+
+            // Reset the precondition failure count if 200 OK was received for the previous HTTP PUT
+            // request.
+            if (SscUtils.isHttpPutEvent(previousRequest.getEventNumber())) {
+                requestData.resetPreconditionFailedCount();
             }
 
             processQueueData();

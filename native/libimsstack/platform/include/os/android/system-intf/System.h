@@ -127,6 +127,7 @@ public:
     IMS_BOOL IsIpv6Preferred(IN IMS_SINT32 nApnType, IN IMS_SINT32 nSlotId) override;
     IMS_SINT32 GetNetworkRegistrationRejectCause(IN IMS_SINT32 nSlotId) override;
     AString GetAccessNetworkPlmn(IN IMS_SINT32 nSlotId) override;
+    IMS_BOOL IsDataNetworkRoaming(IN IMS_SINT32 nSlotId) override;
 
     ////
     // WiFi-related information
@@ -202,6 +203,12 @@ public:
             IN IMS_SINT32 nSlotId) override;
     void RemoveIpSecSa(IN IMS_SINT32 nIpSecId, IN IMS_SINT32 nSpi, IN IMS_SINT32 nSocketFd,
             IN IMS_SINT32 nSlotId) override;
+
+    ////
+    // Logging
+    ////
+    void LogSipMessage(IN const IMS_CHAR* pszMessage, IN IMS_SINT32 nLength, IN IMS_SINT32 nSlotId,
+            IN IMS_BOOL bOutgoing) override;
 
 private:
     IMS_SINT32 GetInt(IN IMS_SINT32 nOperation, IN IMS_SINT32 nDefaultValue = 0,

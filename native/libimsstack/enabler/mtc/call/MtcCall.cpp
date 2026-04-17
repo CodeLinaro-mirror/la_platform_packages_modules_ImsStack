@@ -74,9 +74,8 @@ MtcCall::MtcCall(IN IMtcContext& objContext, IN IMtcService& objService,
         m_objCallInfo(objCallInfo),
         m_objParticipantInfo(ParticipantInfo(*this)),
         m_pUpdatingInfo(IMS_NULL),
+        m_pStashedUpdatingInfoInGlare(IMS_NULL),
         m_lstSessions(ImsList<IMtcSession*>()),
-        m_objStateMachine(
-                MtcCallStateMachine(*this, CallStateName::IDLE, std::move(pStateFactory), this)),
         m_objPendingOperationHolder(),
         m_pTimer(objContext.CreateTimer()),
         m_objUiNotifier(MtcUiNotifier(*this)),
@@ -87,7 +86,9 @@ MtcCall::MtcCall(IN IMtcContext& objContext, IN IMtcService& objService,
         m_objMessageMediator(MtcMessageMediator(*this)),
         m_pUssiController(IMS_NULL),
         m_pEpsFallbackTrigger(IMS_NULL),
-        m_pCurrentLocationDiscoveryController(IMS_NULL)
+        m_pCurrentLocationDiscoveryController(IMS_NULL),
+        m_objStateMachine(
+                MtcCallStateMachine(*this, CallStateName::IDLE, std::move(pStateFactory), this))
 {
     IMS_TRACE_D("%s - +MtcCall key[%lu]", ToString().GetStr(), m_nKey, 0);
 
@@ -102,7 +103,7 @@ MtcCall::MtcCall(IN IMtcContext& objContext, IN IMtcService& objService,
 
 PUBLIC VIRTUAL MtcCall::~MtcCall()
 {
-    IMS_TRACE_I("%s - ~MtcCall key[%lu]", ToString().GetStr(), m_nKey, 0);
+    IMS_TRACE_D("%s - ~MtcCall key[%lu]", ToString().GetStr(), m_nKey, 0);
 
     m_objService.RemoveAosStateListener(this);
     m_objService.RemoveSrvccStateListener(this);
@@ -119,6 +120,7 @@ PUBLIC VIRTUAL MtcCall::~MtcCall()
     delete m_pUssiController;
     delete m_pEpsFallbackTrigger;
     delete m_pCurrentLocationDiscoveryController;
+    delete m_pStashedUpdatingInfoInGlare;
 }
 
 PUBLIC VIRTUAL void MtcCall::HandleIncoming(IN ISession* piSession)
@@ -541,7 +543,7 @@ PUBLIC VIRTUAL JniCallInfo MtcCall::CreateJniCallInfo()
     objJniCallInfo.bOffline = m_objCallInfo.bOffline;
     objJniCallInfo.bUssi = m_objCallInfo.bUssi;
     objJniCallInfo.bConference = m_objCallInfo.bConference;
-    objJniCallInfo.bConferenceEnabled = IMS_FALSE;  // Conference extension for SKT
+    objJniCallInfo.bConferenceEnabled = IMS_FALSE;  // Enabled when Conference expansion is enabled.
     objJniCallInfo.bConferenceSubscriptionRequired =
             m_objContext.GetConfigurationProxy().GetInt(
                     ConfigVoice::KEY_CONFERENCE_SUBSCRIBE_TYPE_INT) !=
@@ -552,26 +554,6 @@ PUBLIC VIRTUAL JniCallInfo MtcCall::CreateJniCallInfo()
     objJniCallInfo.eRatType = GetService().GetRatType();
 
     return objJniCallInfo;
-}
-
-PUBLIC VIRTUAL ISipClientConnection* MtcCall::CreateClientConnection(IN SipMethod eMethod)
-{
-    IMtcSession* pSession = GetSession();
-    if (!pSession)
-    {
-        return IMS_NULL;
-    }
-
-    ISipClientConnection* piSipClientConnection =
-            pSession->GetISession().CreateTransaction(eMethod);
-
-    if (piSipClientConnection)
-    {
-        piSipClientConnection->SetListener(this);
-        piSipClientConnection->SetErrorListener(this);
-    }
-
-    return piSipClientConnection;
 }
 
 PUBLIC VIRTUAL UdpKeepAliveSender* MtcCall::CreateUdpKeepAliveSender()
@@ -602,6 +584,29 @@ PUBLIC VIRTUAL void MtcCall::DeleteUpdatingInfo()
 {
     delete m_pUpdatingInfo;
     m_pUpdatingInfo = IMS_NULL;
+}
+
+PUBLIC VIRTUAL void MtcCall::StashUpdatingInfoInGlare()
+{
+    IMS_TRACE_I("%s - StashUpdatingInfoInGlare", ToString().GetStr(), 0, 0);
+    delete m_pStashedUpdatingInfoInGlare;
+    m_pStashedUpdatingInfoInGlare = m_pUpdatingInfo;
+
+    // Transfer ownership to m_pStashedUpdatingInfoInGlare and nullify m_pUpdatingInfo
+    // to prevent double-frees.
+    m_pUpdatingInfo = IMS_NULL;
+}
+
+PUBLIC VIRTUAL UpdatingInfo* MtcCall::GetStashedUpdatingInfoInGlare()
+{
+    return m_pStashedUpdatingInfoInGlare;
+}
+
+PUBLIC VIRTUAL void MtcCall::ClearStashedUpdatingInfoInGlare()
+{
+    IMS_TRACE_I("%s - ClearStashedUpdatingInfoInGlare", ToString().GetStr(), 0, 0);
+    delete m_pStashedUpdatingInfoInGlare;
+    m_pStashedUpdatingInfoInGlare = IMS_NULL;
 }
 
 PUBLIC VIRTUAL void MtcCall::RunPendingOperationIfPossible()
@@ -1161,63 +1166,6 @@ PUBLIC VIRTUAL void MtcCall::OnStateTransition(IN CallStateName eState)
         m_bEstablished = IMS_TRUE;
     }
     GetCallStateProxy().UpdateCallState(m_nKey, eState, GetCallType(), m_objCallInfo.IsEmergency());
-}
-
-PUBLIC VIRTUAL void MtcCall::ClientConnection_NotifyResponse(
-        IN ISipClientConnection* piScc, IN ISipClientConnection* piForkedScc /*= IMS_NULL*/)
-{
-    IMS_TRACE_I("%s - ClientConnection_NotifyResponse", ToString().GetStr(), 0, 0);
-    if (piScc == IMS_NULL)
-    {
-        OnInternalFailure();
-        return;
-    }
-
-    if (IsUssi())
-    {
-        m_objStateMachine.RunStateOperation(
-                [&](IMtcCallState* pState)
-                {
-                    return pState->NotifyResponseToUssiInfo(piScc, piForkedScc);
-                });
-    }
-    else
-    {
-        m_objStateMachine.RunStateOperation(
-                [&](IMtcCallState* pState)
-                {
-                    return pState->ClientConnection_NotifyResponse(piScc, piForkedScc);
-                });
-    }
-}
-
-PUBLIC VIRTUAL void MtcCall::Error_NotifyError(
-        IN ISipConnection* piSc, IN IMS_SINT32 nCode, IN const AString& strMessage)
-{
-    IMS_TRACE_I("%s - Error_NotifyError : code[%d] message[%s]", ToString().GetStr(), nCode,
-            strMessage.GetStr());
-    if (piSc == IMS_NULL)
-    {
-        OnInternalFailure();
-        return;
-    }
-
-    if (IsUssi())
-    {
-        m_objStateMachine.RunStateOperation(
-                [&](IMtcCallState* pState)
-                {
-                    return pState->NotifyErrorToUssiInfo(piSc, nCode, strMessage);
-                });
-    }
-    else
-    {
-        m_objStateMachine.RunStateOperation(
-                [&](IMtcCallState* pState)
-                {
-                    return pState->Error_NotifyError(piSc, nCode, strMessage);
-                });
-    }
 }
 
 PUBLIC VIRTUAL void MtcCall::OnReceivingMediaDataStarted(

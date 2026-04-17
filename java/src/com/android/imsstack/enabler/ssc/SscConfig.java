@@ -357,10 +357,6 @@ public final class SscConfig {
         return getInt(slotId, CarrierConfig.ImsSs.KEY_UT_URI_TYPE_FOR_CF_TARGET_NUMBER_INT);
     }
 
-    static String getNafFqdn(int slotId) {
-        return getString(slotId, CarrierConfig.ImsSs.KEY_UT_NAF_FQDN_STRING);
-    }
-
     static int getUtTransactionTimer(int slotId) {
         return getInt(slotId, CarrierConfig.ImsSs.KEY_UT_TRANSACTION_TIMER_SEC_INT);
     }
@@ -376,6 +372,15 @@ public final class SscConfig {
 
     static boolean isUpdateCbWithoutPassword(int slotId) {
         return getBoolean(slotId, CarrierConfig.ImsSs.KEY_UT_UPDATE_CB_WITHOUT_PASSWORD_BOOL);
+    }
+
+    static boolean isUpdateCbWithConditionsElement(int slotId) {
+        return getBoolean(slotId,
+                CarrierConfig.ImsSs.KEY_UT_UPDATE_CB_WITH_CONDITIONS_ELEMENT_BOOL);
+    }
+
+    static boolean useRootElementWhenDocQuery(int slotId) {
+        return getBoolean(slotId, CarrierConfig.ImsSs.KEY_UT_USE_ROOT_ELEMENT_WHEN_DOC_QUERY_BOOL);
     }
 
     // Specific APIs

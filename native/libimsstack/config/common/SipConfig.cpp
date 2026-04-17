@@ -72,6 +72,7 @@ SipConfig::SipConfig(IN IMS_SINT32 nSlotId) :
         m_strTagPrefix(TAG_PREFIX),
         m_nListenChannel(DEFAULT_CHANNEL),
         m_nTransportType(TRANSPORT_TYPE_UDP),
+        m_nMaxAllowedNetworkMtu(-1),
         m_nTimerValue100Trying(200),
         m_nTcpCriterionLength(TCP_CRITERION_LEN),
         m_objTcpTimerValues(SipConfig::TcpTimerValues()),
@@ -186,8 +187,8 @@ PROTECTED VIRTUAL IMS_BOOL SipConfig::ReadFrom()
             ImsPrivateProperties::Persistent::KEY_SIP_DEVICE_ID, GetSlotId());
 
     m_nTcpCriterionLength = piCc->GetInt(CarrierConfig::Ims::KEY_IPV6_SIP_MTU_SIZE_CELLULAR_INT);
-
     m_nTransportType = piCc->GetInt(CarrierConfig::Ims::KEY_SIP_PREFERRED_TRANSPORT_INT);
+    m_nMaxAllowedNetworkMtu = piCc->GetInt(CarrierConfig::Ims::KEY_MAX_ALLOWED_NETWORK_MTU_INT);
 
     m_nHideMacInPaniHeader = piCc->GetInt(
             CarrierConfig::Ims::KEY_HIDE_MAC_ADDRESS_IN_PANI_HEADER_INT, HIDE_MAC_IN_PANI);
@@ -253,7 +254,7 @@ PROTECTED VIRTUAL IMS_BOOL SipConfig::Update(
     {
         case IConfigurable::CP_I_START_SIP:
         case IConfigurable::CP_I_END_SIP:
-            // Control messages MUST be notified to the application...
+            // Control messages MUST be notified to the application.
             break;
 
         case IConfigurable::CP_I_TIMER_T1:  // FALL-THROUGH
@@ -274,7 +275,7 @@ PROTECTED VIRTUAL IMS_BOOL SipConfig::Update(
                 m_nTimerValue100Trying = strValue.ToInt32();
             }
 
-            IMS_TRACE_D("Timer value for 100 TRYING :: %d", m_nTimerValue100Trying, 0, 0);
+            IMS_TRACE_D("Timer value for 100 TRYING: %d", m_nTimerValue100Trying, 0, 0);
             break;
         }
         case IConfigurable::CP_I_SIP_FEATURES:
@@ -288,7 +289,7 @@ PROTECTED VIRTUAL IMS_BOOL SipConfig::Update(
                 m_nSipFeatureCaps = ReadSipFeatureCaps(GetCarrierConfig());
             }
 
-            IMS_TRACE_D("SIP_FEATURES :: %08X", m_nSipFeatureCaps, 0, 0);
+            IMS_TRACE_D("SIP_FEATURES: %08X", m_nSipFeatureCaps, 0, 0);
             break;
         }
         case IConfigurable::CP_I_TCP_CRITERION_LENGTH:
@@ -304,7 +305,7 @@ PROTECTED VIRTUAL IMS_BOOL SipConfig::Update(
                         piCc->GetInt(CarrierConfig::Ims::KEY_IPV6_SIP_MTU_SIZE_CELLULAR_INT);
             }
 
-            IMS_TRACE_D("TCP_CRITERION_LENGTH :: %d", m_nTcpCriterionLength, 0, 0);
+            IMS_TRACE_D("TCP_CRITERION_LENGTH: %d", m_nTcpCriterionLength, 0, 0);
             break;
         }
         case IConfigurable::CP_I_REG_EXPIRES:
@@ -315,7 +316,7 @@ PROTECTED VIRTUAL IMS_BOOL SipConfig::Update(
                 return IMS_FALSE;
             }
 
-            IMS_TRACE_D("REG_EXPIRES :: %d", m_nRegExpiration, 0, 0);
+            IMS_TRACE_D("REG_EXPIRES: %d", m_nRegExpiration, 0, 0);
             break;
         }
         case IConfigurable::CP_I_REG_SUB:
@@ -331,7 +332,7 @@ PROTECTED VIRTUAL IMS_BOOL SipConfig::Update(
                         CarrierConfig::Ims::KEY_REGISTRATION_EVENT_PACKAGE_SUPPORTED_BOOL);
             }
 
-            IMS_TRACE_D("REG_SUB :: %s", _TRACE_B_(m_bRegSubscription), 0, 0);
+            IMS_TRACE_D("REG_SUB: %s", _TRACE_B_(m_bRegSubscription), 0, 0);
             break;
         }
         case IConfigurable::CP_I_REG_SUB_EXPIRES:
@@ -343,13 +344,13 @@ PROTECTED VIRTUAL IMS_BOOL SipConfig::Update(
                 return IMS_FALSE;
             }
 
-            IMS_TRACE_D("REG_SUB_EXPIRES :: %d", m_nRegSubExpiration, 0, 0);
+            IMS_TRACE_D("REG_SUB_EXPIRES: %d", m_nRegSubExpiration, 0, 0);
             break;
         }
         default:
         {
             bUpdateResult = IMS_FALSE;
-            IMS_TRACE_D("No configurable parameter item (%d)", nCpi, 0, 0);
+            IMS_TRACE_D("No configurable parameter item(%d)", nCpi, 0, 0);
             break;
         }
     }
@@ -430,7 +431,7 @@ void SipConfig::UpdateTcpTimerValues()
         m_objTcpTimerValues.m_nTvWouldblockWaiting = nTimerValueT1 * 32;
     }
 
-    IMS_TRACE_D("TcpTimerValues :: ka=%d, cw=%d, ww=%d", m_objTcpTimerValues.m_nTvKeepAlive,
+    IMS_TRACE_D("TcpTimerValues: ka=%d, cw=%d, ww=%d", m_objTcpTimerValues.m_nTvKeepAlive,
             m_objTcpTimerValues.m_nTvConnectionWaiting, m_objTcpTimerValues.m_nTvWouldblockWaiting);
 }
 

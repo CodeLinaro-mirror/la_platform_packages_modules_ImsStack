@@ -1127,6 +1127,14 @@ TEST_F(SystemTest, GetAccessNetworkPlmn)
     EXPECT_EQ(m_pSystem->GetAccessNetworkPlmn(0), strPlmn);
 }
 
+TEST_F(SystemTest, IsDataNetworkRoaming)
+{
+    EXPECT_CALL(m_objMockSystemCallback, SendDataToJava(_, _, _))
+            .Times(AnyNumber())
+            .WillRepeatedly(Return(1));
+    EXPECT_EQ(m_pSystem->IsDataNetworkRoaming(0), 0);
+}
+
 TEST_F(SystemTest, IsImsEmergencyCallSupported)
 {
     EXPECT_CALL(m_objMockSystemCallback, SendDataToJava(_, _, _))
@@ -1874,5 +1882,19 @@ TEST_F(SystemTest, RemoveIpSecSa)
             .Times(AnyNumber())
             .WillRepeatedly(Return(0));
     m_pSystem->RemoveIpSecSa(1, 1102393271, 124, 0);
+}
+
+TEST_F(SystemTest, LogSipMessage)
+{
+    const AString strMessage("SIP/2.0 200 OK");
+
+    EXPECT_CALL(m_objMockSystemCallback, SendDataToJava(_, _, -1))
+            .Times(1)
+            .WillOnce(Return(1));
+
+    m_pSystem->LogSipMessage(strMessage.GetStr(), strMessage.GetLength(), IMS_SLOT_0, IMS_TRUE);
+
+    m_pSystem->SetCallback(IMS_NULL);
+    m_pSystem->LogSipMessage(strMessage.GetStr(), strMessage.GetLength(), IMS_SLOT_0, IMS_TRUE);
 }
 }  // namespace android

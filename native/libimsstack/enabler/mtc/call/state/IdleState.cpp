@@ -22,6 +22,7 @@
 #include "ISession.h"
 #include "ISipHeader.h"
 #include "ISipMessage.h"
+#include "ImsAosParameter.h"
 #include "ImsVector.h"
 #include "IuMtcService.h"
 #include "MediaDef.h"
@@ -66,6 +67,7 @@
 #include "media/MtcMediaUtil.h"
 #include "precondition/IMtcPreconditionManager.h"
 #include "ussi/UssiController.h"
+#include "utility/CallTypeUtil.h"
 #include "utility/IMessageUtils.h"
 #include <memory>
 
@@ -84,6 +86,13 @@ PUBLIC VIRTUAL IdleState::~IdleState() {}
 
 PUBLIC VIRTUAL void IdleState::OnEnter()
 {
+    if (!m_objContext.GetCallInfo().IsEmergency())
+    {
+        if (m_objContext.GetCallInfo().ePeerType == PeerType::MO)
+        {
+            StartTimer(TIMER_MO_CALL_SETUP_WATCHDOG);
+        }
+    }
     PerformPreRadioCheckForMo();
 }
 
@@ -102,7 +111,9 @@ PUBLIC VIRTUAL CallStateName IdleState::Start(IN CallType eCallType, IN const AS
     }
     else
     {
-        m_objContext.GetCallInfo().eInitialCallType = eCallType;
+        m_objContext.GetCallInfo().eInitialCallType =
+                CallTypeUtil::RestrictCallTypeByRegisteredFeature(
+                        eCallType, m_objContext.GetService().GetAosConnector());
         objMediaInfoToStart = objMediaInfo;
     }
 
@@ -136,7 +147,8 @@ PUBLIC VIRTUAL CallStateName IdleState::StartConference(IN CallType eCallType,
         IN const ImsList<SuppService*>& objSuppServices, IN const ImsList<ConfUser*>& lstUsers)
 {
     m_objContext.GetSupplementaryService().UpdateServices(objSuppServices);
-    m_objContext.GetCallInfo().eInitialCallType = eCallType;
+    m_objContext.GetCallInfo().eInitialCallType = CallTypeUtil::RestrictCallTypeByRegisteredFeature(
+            eCallType, m_objContext.GetService().GetAosConnector());
     m_objContext.GetCallInfo().ePeerType = PeerType::MO;
     m_objContext.GetCallInfo().bConference = IMS_TRUE;
     m_objContext.GetParticipantInfo().UpdateFromRemoteNumber(strTarget);
@@ -155,7 +167,8 @@ PUBLIC VIRTUAL CallStateName IdleState::StartConference(IN CallType eCallType,
 PUBLIC VIRTUAL CallStateName IdleState::StartConference(
         IN CallType eCallType, IN const AString& strTarget, IN const ImsList<ConfUser*>& lstUsers)
 {
-    m_objContext.GetCallInfo().eInitialCallType = eCallType;
+    m_objContext.GetCallInfo().eInitialCallType = CallTypeUtil::RestrictCallTypeByRegisteredFeature(
+            eCallType, m_objContext.GetService().GetAosConnector());
     m_objContext.GetCallInfo().ePeerType = PeerType::MO;
     m_objContext.GetCallInfo().bConference = IMS_TRUE;
     m_objContext.GetParticipantInfo().UpdateFromRemoteNumber(strTarget);
@@ -335,8 +348,17 @@ PUBLIC VIRTUAL CallStateName IdleState::OnTimerExpired(IN IMS_SINT32 nType)
 {
     switch (nType)
     {
+        case TIMER_MO_CALL_SETUP_WATCHDOG:
+        {
+            IMS_TRACE_E(0, "call setup watchdog timer expired.", 0, 0, 0);
+            const IMtcAosConnector* pAosConnector = m_objContext.GetService().GetAosConnector();
+            if (pAosConnector)
+            {
+                pAosConnector->Control(ImsAosControl::REGISTER_REINITIATE);
+            }
+            return Terminate(CallReasonInfo(CODE_LOCAL_INTERNAL_ERROR));
+        }
         case TIMER_MT_ALERTING:
-            IMS_TRACE_D("TIMER_MT_ALERTING expires in IdleState", 0, 0, 0);
             return RejectIncomingAndToTerminating(CallReasonInfo(CODE_LOCAL_INTERNAL_ERROR));
         default:
             break;
@@ -373,8 +395,6 @@ PROTECTED VIRTUAL const CallReasonInfo IdleState::GetCallReasonInfoByAosDisconne
 
 PUBLIC VIRTUAL CallStateName IdleState::HandleIncomingUssi(IN ISession* piSession)
 {
-    IMS_TRACE_D("HandleIncomingUssi", 0, 0, 0);
-
     m_objContext.GetCallInfo().bUssi = IMS_TRUE;
     m_objContext.CreateSession(piSession);
 
@@ -403,8 +423,6 @@ PUBLIC VIRTUAL CallStateName IdleState::HandleIncomingUssi(IN ISession* piSessio
 
 PUBLIC VIRTUAL CallStateName IdleState::OnUssiAttached()
 {
-    IMS_TRACE_D("OnUssiAttached", 0, 0, 0);
-
     ISession* piSession = GetISession();
 
     IMessage* piMessage = piSession->GetPreviousRequest(IMessage::SESSION_START);
@@ -449,6 +467,11 @@ CallStateName IdleState::ContinueStart(IN const MediaInfo& objMediaInfo)
 
     if (m_objContext.GetSession()->Start() == IMS_FAILURE)
     {
+        if (MaybeStopEmergencyRegistration())
+        {
+            return GetStateName();
+        }
+
         m_objContext.GetUiNotifier().SendStartFailed(GetInternalErrorReason());
         return CallStateName::TERMINATING;
     }
@@ -489,6 +512,7 @@ CallStateName IdleState::ContinueConference(IN const MediaInfo& objMediaInfo)
 
     m_objContext.GetUiNotifier().SendInitiating();
     StartTimer(TIMER_MO_RESPONSE_TIMEOUT_FOR_REASON);
+    StartTimer(TIMER_MO_CONFERENCE_CALL_SETUP_WATCHDOG);
 
     return CallStateName::OUTGOING;
 }
@@ -553,7 +577,6 @@ void IdleState::SetResourceListForConference(IN_OUT IMessage& objMessage)
         objUsers.Append(m_pConfUsers.GetAt(i).get());
     }
 
-    // LGU needs to set bMultiPart = false
     m_objContext.GetMessageUtils().SetResourceList(&objMessage, objUsers, IMS_TRUE, IMS_TRUE);
 }
 
@@ -651,7 +674,6 @@ AString IdleState::RemoveCallerIdServiceCodeAndUpdateSuppService(IN const AStrin
     if (m_objContext.GetCallInfo().IsEmergency())
     {
         // TODO: b/382332088
-        // imsemergency.caller_id_service_codes_for_restriction_string_array for JP carriers.
         return strTarget;
     }
 
@@ -712,4 +734,27 @@ void IdleState::PerformPreRadioCheckForMo()
                 m_objContext.GetService().GetRatType(), objCallInfo.bUssi,
                 m_objContext.GetCallKey());
     }
+}
+
+PRIVATE
+IMS_BOOL IdleState::MaybeStopEmergencyRegistration()
+{
+    if (!m_objContext.GetService().IsEmergency())
+    {
+        return IMS_FALSE;
+    }
+
+    const IMtcAosConnector* pAosConnector = m_objContext.GetService().GetAosConnector();
+    if (!pAosConnector)
+    {
+        return IMS_FALSE;
+    }
+
+    // Clear the current emergency registration.
+    // By stopping the service, AoS will emit a DISCONNECTED event.
+    // This event, under specific conditions triggers the retry mechanism.
+    // IEmergencyCallFailureListener::onEmergencyCallFailedByAlreadyOpenedServiceClosed
+    // will be invoked, prompting a new emergency registration attempt on the currently selected
+    // RAT by Telephony.
+    return pAosConnector->Control(ImsAosControl::REGISTER_STOP);
 }

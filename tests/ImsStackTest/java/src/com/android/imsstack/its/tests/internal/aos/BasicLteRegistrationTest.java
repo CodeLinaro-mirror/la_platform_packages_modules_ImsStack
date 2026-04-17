@@ -70,7 +70,9 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @After
     public void tearDown() throws Exception {
-        mServerControlConnection.disconnect();
+        if (mServerControlConnection != null) {
+            mServerControlConnection.disconnect();
+        }
         tearDownBase(SLOT0);
 
         mEventLatch.sleep(SingleLatch.LONG_SLEEP_MS);
@@ -100,12 +102,9 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         generator.addMessages("<200-REGISTER | >SUBSCRIBE | <200-SUBSCRIBE");
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
-        RegistrationInfo regInfo = mInfoBuilder.build();
+        triggerRegistration();
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -145,10 +144,9 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
                         REGISTRATION_TECH_LTE, REGISTRATION_TECH_NR, REGISTRATION_TECH_IWLAN)
                 .build();
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
+        triggerRegistration(regInfo);
 
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -188,10 +186,9 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
                         REGISTRATION_TECH_LTE, REGISTRATION_TECH_NR, REGISTRATION_TECH_IWLAN)
                 .build();
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
+        triggerRegistration(regInfo);
 
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -228,10 +225,9 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
                         REGISTRATION_TECH_LTE, REGISTRATION_TECH_NR, REGISTRATION_TECH_IWLAN)
                 .build();
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
+        triggerRegistration(regInfo);
 
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -274,18 +270,14 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         generator.addMessages("<200-REGISTER");
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
-        RegistrationInfo regInfo = mInfoBuilder.build();
+        triggerRegistration();
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
 
         changeMmTelCapability(false, CAPABILITY_TYPE_VIDEO,
                 REGISTRATION_TECH_LTE, REGISTRATION_TECH_NR, REGISTRATION_TECH_IWLAN);
 
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -338,16 +330,105 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
                         REGISTRATION_TECH_LTE, REGISTRATION_TECH_NR, REGISTRATION_TECH_IWLAN)
                 .build();
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
+        triggerRegistration(regInfo);
 
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
 
         changeMmTelCapability(true, CAPABILITY_TYPE_VIDEO,
                 REGISTRATION_TECH_LTE, REGISTRATION_TECH_NR, REGISTRATION_TECH_IWLAN);
 
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
+    }
+
+    @Test
+    @P2
+    public void register_onLte_withAccessTypeDisabled_verifiesTagNotPresent() throws Exception {
+        // 1. Set up the server to expect a REGISTER request and verify its Contact header
+        //    does not include the '+g.3gpp.accesstype' feature tag.
+        // 2. The server then completes the registration and subscription flow.
+        // 3. Configure the device via CarrierConfig to disable the preferred access type feature
+        //    tag.
+        // 4. Trigger IMS registration on the device.
+        // 5. Verify that the device successfully registers on LTE.
+
+        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
+        generator.addMessage(MessageBuildUtils.getDefaultRegister()
+                .addRuleSet(new RuleSet.Builder("REGISTER : No access-type tag")
+                        .addRule(new RuleSet.Rule.RuleBuilder("Contact")
+                                .addNotContainRule("+g.3gpp.accesstype")
+                                .build())
+                        .build())
+                .build());
+        generator.addMessages("<200-REGISTER | >SUBSCRIBE | <200-SUBSCRIBE");
+        mServerControlConnection.sendControlCommand(generator.build().toString());
+
+        mConfig.putInt(CarrierConfig.Ims.KEY_REGISTRATION_PREFERRED_ACCESSTYPE_FEATURE_TAG_INT,
+                PREFERRED_ACCESSTYPE_FEATURE_TAG_DISABLED);
+
+        triggerRegistration(mConfig);
+
+        verifyRegistered(REGISTRATION_TECH_LTE);
+    }
+
+    @Test
+    @P1
+    public void register_onLte_withAccessTypeEnabled_verifiesNumericalTag() throws Exception {
+        // 1. Set up the server to expect a REGISTER request and verify its Contact header
+        //    includes the '+g.3gpp.accesstype="cellular2"' feature tag.
+        // 2. The server then completes the registration and subscription flow.
+        // 3. Configure the device via CarrierConfig to enable the preferred access type
+        //    feature tag with a numerical value.
+        // 4. Trigger IMS registration on the device.
+        // 5. Verify that the device successfully registers on LTE.
+
+        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
+        generator.addMessage(MessageBuildUtils.getDefaultRegister()
+                .addRuleSet(new RuleSet.Builder("REGISTER : Numerical access-type tag")
+                        .addRule(new RuleSet.Rule.RuleBuilder("Contact")
+                                .addContainRule("+g.3gpp.accesstype=\"cellular2\"")
+                                .build())
+                        .build())
+                .build());
+        generator.addMessages("<200-REGISTER | >SUBSCRIBE | <200-SUBSCRIBE");
+        mServerControlConnection.sendControlCommand(generator.build().toString());
+
+        mConfig.putInt(CarrierConfig.Ims.KEY_REGISTRATION_PREFERRED_ACCESSTYPE_FEATURE_TAG_INT,
+                PREFERRED_ACCESSTYPE_FEATURE_TAG_ENABLED);
+
+        triggerRegistration(mConfig);
+
+        verifyRegistered(REGISTRATION_TECH_LTE);
+    }
+
+    @Test
+    @P2
+    public void register_onLte_withAccessTypeWithoutNumericalValue_verifiesTag()
+            throws Exception {
+        // 1. Set up the server to expect a REGISTER request and verify its Contact header
+        //    includes the '+g.3gpp.accesstype="cellular"' feature tag.
+        // 2. The server then completes the registration and subscription flow.
+        // 3. Configure the device via CarrierConfig to enable the preferred access type
+        //    feature tag without a numerical value.
+        // 4. Trigger IMS registration on the device.
+        // 5. Verify that the device successfully registers on LTE.
+
+        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
+        generator.addMessage(MessageBuildUtils.getDefaultRegister()
+                .addRuleSet(new RuleSet.Builder("REGISTER : Plain access-type tag")
+                        .addRule(new RuleSet.Rule.RuleBuilder("Contact")
+                                .addContainRule("+g.3gpp.accesstype=\"cellular\"")
+                                .build())
+                        .build())
+                .build());
+        generator.addMessages("<200-REGISTER | >SUBSCRIBE | <200-SUBSCRIBE");
+        mServerControlConnection.sendControlCommand(generator.build().toString());
+
+        mConfig.putInt(CarrierConfig.Ims.KEY_REGISTRATION_PREFERRED_ACCESSTYPE_FEATURE_TAG_INT,
+                PREFERRED_ACCESSTYPE_FEATURE_TAG_ENABLED_WITHOUT_NUMERICAL_VALUE);
+
+        triggerRegistration(mConfig);
+
+        verifyRegistered(REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -365,16 +446,9 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         generator.addMessages("<305-REGISTER");
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
-        RegistrationInfo regInfo = mInfoBuilder.build();
+        triggerRegistration();
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registering();
-
-        mRegistration.expect().deregistered(
-                info -> info.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                action -> action == RegistrationManager.SUGGESTED_ACTION_NONE,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregistered(REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -393,13 +467,9 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
                 "<423-REGISTER | >REGISTER | <200-REGISTER | >SUBSCRIBE | <200-SUBSCRIBE");
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
-        RegistrationInfo regInfo = mInfoBuilder.build();
-        mRegistrationHelper.triggerRegistration(this, regInfo);
+        triggerRegistration();
 
-        mRegistration.expect().registering();
-
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -427,18 +497,9 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         mConfig.putPersistableBundle(
                 CarrierConfig.Ims.KEY_EXTRA_REG_ERR_BUNDLE, objExtraRegErrBundle);
 
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .build();
+        triggerRegistration(mConfig);
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registering();
-
-        mRegistration.expect().deregistered(
-                info -> info.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                action -> action == RegistrationManager.SUGGESTED_ACTION_NONE,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregistered(REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -466,18 +527,11 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         mConfig.putPersistableBundle(
                 CarrierConfig.Ims.KEY_EXTRA_REG_ERR_BUNDLE, objExtraRegErrBundle);
 
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .build();
+        triggerRegistration(mConfig);
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registering();
-
-        mRegistration.expect().deregistered(
-                info -> info.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                action -> action == RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregisteredWithAction(
+                RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK,
+                REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -505,19 +559,11 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         mConfig.putPersistableBundle(
                 CarrierConfig.Ims.KEY_EXTRA_REG_ERR_BUNDLE, objExtraRegErrBundle);
 
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .build();
+        triggerRegistration(mConfig);
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registering();
-
-        mRegistration.expect().deregistered(
-                info -> info.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                action -> action
-                        == RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregisteredWithAction(
+                RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
+                REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -545,18 +591,11 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         mConfig.putPersistableBundle(
                 CarrierConfig.Ims.KEY_EXTRA_REG_ERR_BUNDLE, objExtraRegErrBundle);
 
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .build();
+        triggerRegistration(mConfig);
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registering();
-
-        mRegistration.expect().deregistered(
-                info -> info.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                action -> action == RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregisteredWithAction(
+                RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK,
+                REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -584,19 +623,11 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         mConfig.putPersistableBundle(
                 CarrierConfig.Ims.KEY_EXTRA_REG_ERR_BUNDLE, objExtraRegErrBundle);
 
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .build();
+        triggerRegistration(mConfig);
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registering();
-
-        mRegistration.expect().deregistered(
-                info -> info.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                action -> action
-                        == RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregisteredWithAction(
+                RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
+                REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -625,19 +656,9 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         mConfig.putPersistableBundle(
                 CarrierConfig.Ims.KEY_EXTRA_REG_ERR_BUNDLE, objExtraRegErrBundle);
 
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .build();
+        triggerRegistration(mConfig);
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registering();
-
-        mRegistration.expect().deregistered(
-                info -> info.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                action -> action
-                        == RegistrationManager.SUGGESTED_ACTION_NONE,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregistered(REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -671,15 +692,11 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
                 .setServiceState(buildLteEpsOnlyServiceState())
                 .build();
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
+        triggerRegistration(regInfo);
 
-        mRegistration.expect().registering();
-
-        mRegistration.expect().deregistered(
-                info -> info.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                action -> action
-                        == RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregisteredWithAction(
+                RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
+                REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -707,19 +724,11 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         mConfig.putPersistableBundle(
                 CarrierConfig.Ims.KEY_EXTRA_REG_ERR_BUNDLE, objExtraRegErrBundle);
 
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .build();
+        triggerRegistration(mConfig);
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registering();
-
-        mRegistration.expect().deregistered(
-                info -> info.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                action -> action
-                        == RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregisteredWithAction(
+                RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
+                REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -751,20 +760,11 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         mConfig.putPersistableBundle(
                 CarrierConfig.Ims.KEY_EXTRA_REG_ERR_BUNDLE, objExtraRegErrBundle);
 
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .build();
+        triggerRegistration(mConfig);
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registering();
-
-        mRegistration.expect().deregistered(
-                info -> info.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                action -> action
-                        == RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
-
+        verifyDeregisteredWithAction(
+                RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
+                REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -792,19 +792,11 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         mConfig.putPersistableBundle(
                 CarrierConfig.Ims.KEY_EXTRA_REG_ERR_BUNDLE, objExtraRegErrBundle);
 
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .build();
+        triggerRegistration(mConfig);
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registering();
-
-        mRegistration.expect().deregistered(
-                info -> info.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                action -> action
-                        == RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregisteredWithAction(
+                RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
+                REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -836,19 +828,11 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         mConfig.putPersistableBundle(
                 CarrierConfig.Ims.KEY_EXTRA_REG_ERR_BUNDLE, objExtraRegErrBundle);
 
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .build();
+        triggerRegistration(mConfig);
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registering();
-
-        mRegistration.expect().deregistered(
-                info -> info.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                action -> action
-                        == RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregisteredWithAction(
+                RegistrationManager.SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT,
+                REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -872,10 +856,9 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
                 .addConfig(mConfig)
                 .build();
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
+        triggerRegistration(regInfo);
 
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
 
         mRegistration.expect(3000).nothing();
 
@@ -885,8 +868,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         notifyPreciseDataConnectionState(getIwlanPreciseDataConnectionState(
                 TelephonyManager.DATA_CONNECTED), regInfo.getSlotId());
 
-        mRegistration.expect(20000).registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_IWLAN);
+        verifyRegistered(REGISTRATION_TECH_IWLAN);
     }
 
     @Test
@@ -911,12 +893,9 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         generator.addMessages("<200-SUBSCRIBE");
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
-        RegistrationInfo regInfo = mInfoBuilder.build();
+        triggerRegistration();
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -934,18 +913,14 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         generator.addMessages(">200-NOTIFY");
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
-        RegistrationInfo regInfo = mInfoBuilder.build();
+        triggerRegistration();
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
+        verifyRegistered(REGISTRATION_TECH_LTE);
 
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
-
-        mRegistration.expect().deregistered(
-                reason -> reason.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR
-                        && reason.getExtraCode() == ImsReasonInfo.CODE_NETWORK_DETACH,
-                action -> action == RegistrationManager.SUGGESTED_ACTION_NONE,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregisteredWithReason(
+                ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                ImsReasonInfo.CODE_NETWORK_DETACH,
+                REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -973,23 +948,16 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
                 CarrierConfig.Ims.KEY_NOTIFY_TERMINATED_FOR_INIT_REG_BUNDLE,
                 objNotifyTerminatedForInitRegUsedEvenBundle);
 
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .build();
+        triggerRegistration(mConfig);
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
+        verifyRegistered(REGISTRATION_TECH_LTE);
 
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyDeregisteredWithReason(
+                ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                ImsReasonInfo.CODE_NETWORK_DETACH,
+                REGISTRATION_TECH_LTE);
 
-        mRegistration.expect().deregistered(
-                reason -> reason.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR
-                        && reason.getExtraCode() == ImsReasonInfo.CODE_NETWORK_DETACH,
-                action -> action == RegistrationManager.SUGGESTED_ACTION_NONE,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
-
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -1006,15 +974,12 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         generator.addMessages(">200-NOTIFY");
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
-        RegistrationInfo regInfo = mInfoBuilder.build();
+        triggerRegistration();
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().deregistered(
-                reason -> reason.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR
-                        && reason.getExtraCode() == ImsReasonInfo.CODE_NETWORK_DETACH,
-                action -> action == RegistrationManager.SUGGESTED_ACTION_NONE,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregisteredWithReason(
+                ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                ImsReasonInfo.CODE_NETWORK_DETACH,
+                REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -1042,20 +1007,14 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
                 CarrierConfig.Ims.KEY_NOTIFY_TERMINATED_FOR_INIT_REG_BUNDLE,
                 objNotifyTerminatedForInitRegUsedEvenBundle);
 
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .build();
+        triggerRegistration(mConfig);
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
+        verifyDeregisteredWithReason(
+                ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                ImsReasonInfo.CODE_NETWORK_DETACH,
+                REGISTRATION_TECH_LTE);
 
-        mRegistration.expect().deregistered(
-                reason -> reason.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR
-                        && reason.getExtraCode() == ImsReasonInfo.CODE_NETWORK_DETACH,
-                action -> action == RegistrationManager.SUGGESTED_ACTION_NONE,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
-
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -1073,15 +1032,12 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
         generator.addMessages(">200-NOTIFY");
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
-        RegistrationInfo regInfo = mInfoBuilder.build();
+        triggerRegistration();
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
-
-        mRegistration.expect().deregistered(
-                reason -> reason.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR
-                        && reason.getExtraCode() == ImsReasonInfo.CODE_NETWORK_DETACH,
-                action -> action == RegistrationManager.SUGGESTED_ACTION_NONE,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
+        verifyDeregisteredWithReason(
+                ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                ImsReasonInfo.CODE_NETWORK_DETACH,
+                REGISTRATION_TECH_LTE);
     }
 
     @Test
@@ -1110,19 +1066,13 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
                 CarrierConfig.Ims.KEY_NOTIFY_TERMINATED_FOR_INIT_REG_BUNDLE,
                 objNotifyTerminatedForInitRegUsedEvenBundle);
 
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .build();
+        triggerRegistration(mConfig);
 
-        mRegistrationHelper.triggerRegistration(this, regInfo);
+        verifyDeregisteredWithReason(
+                ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                ImsReasonInfo.CODE_NETWORK_DETACH,
+                REGISTRATION_TECH_LTE);
 
-        mRegistration.expect().deregistered(
-                reason -> reason.getCode() == ImsReasonInfo.CODE_REGISTRATION_ERROR
-                        && reason.getExtraCode() == ImsReasonInfo.CODE_NETWORK_DETACH,
-                action -> action == RegistrationManager.SUGGESTED_ACTION_NONE,
-                networkType -> networkType == REGISTRATION_TECH_LTE);
-
-        mRegistration.expect().registered(
-                attributes -> attributes.getRegistrationTechnology() == REGISTRATION_TECH_LTE);
+        verifyRegistered(REGISTRATION_TECH_LTE);
     }
 }

@@ -70,7 +70,6 @@ import com.android.imsstack.enabler.mtc.SuppInfo;
 import com.android.imsstack.enabler.mtc.SuppServiceUtils.SuppService;
 import com.android.imsstack.enabler.mtc.conf.UsersInfo;
 import com.android.imsstack.enabler.mtc.reg.MtcServiceState;
-import com.android.imsstack.imsservice.mmtel.ImsCallSessionImpl.ImsCallExtManagerProxy;
 import com.android.imsstack.imsservice.mmtel.base.ICallContext;
 import com.android.imsstack.imsservice.mmtel.internal.ConferenceProxy;
 import com.android.imsstack.util.MessageExecutor;
@@ -281,9 +280,23 @@ public class ImsCallSessionImplTest extends ImsStackTest {
         mImsCallSession.start("1234", mImsCallProfile);
 
         assertTrue(mCallDetails.is(mCallDetails.CALL_END_CALLBACK_NOTIFIED));
-        verify(mMockImsCallSessionCallback).invokeStartFailed(any(ImsCallSessionImplBase.class),
-                any(ImsReasonInfo.class));
-        verify(mMockMtcCall, times(0)).isEmergencyCall();
+        verify(mMockImsCallSessionCallback, times(1)).invokeStartFailed(
+                any(ImsCallSessionImplBase.class), any(ImsReasonInfo.class));
+        verify(mMockMtcCall, times(1)).isEmergencyCall();
+
+        when(mMockMtcCall.isEmergencyCall()).thenReturn(true);
+        when(mMockMtcApp.getMtcEmergencyServiceManager())
+                .thenReturn(mMockMtcEmergencyServiceManager);
+
+        mImsCallSession = new TestImsCallSessionImpl(
+                mMockCallContext, mMockCallTracker, mMockMtcCall,
+                mCallId, mImsCallProfile, true, mMockImsCallSessionCallback, mVideoCallSession);
+
+        mImsCallSession.start("1234", mImsCallProfile);
+
+        verify(mMockImsCallSessionCallback, times(1)).invokeStartFailed(
+                any(ImsCallSessionImplBase.class), any(ImsReasonInfo.class));
+        verify(mMockMtcCall, times(3)).isEmergencyCall();
     }
 
     @Test
@@ -622,17 +635,17 @@ public class ImsCallSessionImplTest extends ImsStackTest {
     @Test
     public void testMerge() {
         mImsCallSession.setState(ImsCallSessionImplBase.State.RENEGOTIATING);
+        when(mMockCallContext.getApp()).thenReturn(mMockImsCallApp);
+        when(mMockImsCallApp.getCallManager()).thenReturn(mMockImsCallManager);
         when(mMockImsCallSessionCallback.hasListener()).thenReturn(true);
         mImsCallSession.merge();
-        processAllMessages();
         verify(mMockImsCallSessionCallback).invokeMergeFailed(any(ImsCallSessionImplBase.class),
                 any(ImsReasonInfo.class));
 
         mImsCallSession = createImsCallSession("2", true);
         mImsCallSession.merge();
-        processAllMessages();
-        verify(mMockImsCallSessionCallback).invokeMergeFailed(any(ImsCallSessionImplBase.class),
-                any(ImsReasonInfo.class));
+        verify(mMockImsCallSessionCallback, times(2)).invokeMergeFailed(
+                any(ImsCallSessionImplBase.class), any(ImsReasonInfo.class));
     }
 
     @Test
@@ -939,6 +952,24 @@ public class ImsCallSessionImplTest extends ImsStackTest {
     }
 
     @Test
+    public void testOnCallInitiatingChecksRatType() {
+        CallInfo callInfo = new CallInfo();
+        int ratType = 13; // TelephonyManager.NETWORK_TYPE_LTE
+        MtcCallInfo.setRatType(callInfo, ratType);
+
+        mImsCallSession.getCallListenerProxy().onCallInitiating(mMockMtcCall, callInfo,
+                mMockMediaInfo);
+
+        ArgumentCaptor<ImsCallProfile> profileCaptor =
+                ArgumentCaptor.forClass(ImsCallProfile.class);
+        verify(mMockImsCallSessionCallback).invokeInitiating(
+                any(ImsCallSessionImplBase.class), profileCaptor.capture());
+
+        assertEquals(ratType, profileCaptor.getValue().getCallExtraInt(
+                ImsCallProfile.EXTRA_CALL_NETWORK_TYPE));
+    }
+
+    @Test
     public void testOnCallProgressing() {
         SuppInfo suppInfo = new SuppInfo();
         suppInfo.addServiceBool(SuppInfo.SUPP_TYPE_CW, false);
@@ -969,8 +1000,6 @@ public class ImsCallSessionImplTest extends ImsStackTest {
         suppServiceSessionId.strValue = SESSION_ID;
         suppInfo.updateService(SuppInfo.SUPP_TYPE_SESSION_ID, suppServiceSessionId);
         mImsCallSession = createImsCallSession("2", true);
-        ImsCallExtManagerProxy mockProxy = Mockito.mock(ImsCallExtManagerProxy.class);
-        mImsCallSession.setImsCallExtManagerProxy(mockProxy);
         when(mMockMtcCall.getRemoteNumber()).thenReturn("123");
         mImsCallSession.getCallListenerProxy().onCallProgressing(mMockMtcCall, mMockCallInfo,
                 mediaInfo, suppInfo);
@@ -981,8 +1010,6 @@ public class ImsCallSessionImplTest extends ImsStackTest {
                 ImsCallSessionImplBase.class), any(ImsStreamMediaProfile.class));
         verify(mMockImsCallSessionCallback).invokeSuppServiceReceived(any(
                 ImsCallSessionImplBase.class), any(ImsSuppServiceNotification.class));
-        verify(mockProxy).reportCallInfo(anyInt(), anyString(), any(byte[].class),
-                any(byte[].class), anyString());
     }
 
     @Test
@@ -1046,8 +1073,6 @@ public class ImsCallSessionImplTest extends ImsStackTest {
         suppServiceSessionId.strValue = SESSION_ID;
         suppInfo.updateService(SuppInfo.SUPP_TYPE_SESSION_ID, suppServiceSessionId);
         mImsCallSession = createImsCallSession("1", true);
-        ImsCallExtManagerProxy mockProxy = Mockito.mock(ImsCallExtManagerProxy.class);
-        mImsCallSession.setImsCallExtManagerProxy(mockProxy);
         when(mMockMtcCall.getRemoteNumber()).thenReturn("123");
         mImsCallSession.getCallListenerProxy().onCallStarted(mMockMtcCall, mMockCallInfo,
                 mMockMediaInfo, suppInfo);
@@ -1062,8 +1087,6 @@ public class ImsCallSessionImplTest extends ImsStackTest {
                 ImsCallSessionImplBase.class), any(Integer.class));
         //MO_STARTED
         assertTrue(mCallDetails.is(mCallDetails.MO_STARTED));
-        verify(mockProxy).reportCallInfo(anyInt(), anyString(), any(byte[].class),
-                any(byte[].class), anyString());
 
         //verify onTtyModeReceived() onwards
         mMockMediaInfo.gttMode = MediaInfo.GTTMODE_FULL;
@@ -1593,6 +1616,8 @@ public class ImsCallSessionImplTest extends ImsStackTest {
                 any(ImsCallSessionImplBase.class),
                 eq(RttModifyStatus.SESSION_MODIFY_REQUEST_FAIL));
         assertFalse(mCallDetails.is(ImsCallSessionImpl.CallDetails.RTT_TURNING_ON));
+        verify(mMockImsCallSessionCallback, times(1)).invokeUpdateFailed(
+                any(ImsCallSessionImplBase.class), any(ImsReasonInfo.class));
 
         // RTT Turning Off Failed
         mImsCallSession = createImsCallSession("5", true);
@@ -1602,6 +1627,8 @@ public class ImsCallSessionImplTest extends ImsStackTest {
                 any(ImsCallSessionImplBase.class),
                 eq(RttModifyStatus.SESSION_MODIFY_REQUEST_FAIL));
         assertFalse(mCallDetails.is(ImsCallSessionImpl.CallDetails.RTT_TURNING_OFF));
+        verify(mMockImsCallSessionCallback, times(2)).invokeUpdateFailed(
+                any(ImsCallSessionImplBase.class), any(ImsReasonInfo.class));
 
         // Video Session Modification in Progress
         mImsCallSession = createImsCallSession("6", true);
@@ -1618,17 +1645,9 @@ public class ImsCallSessionImplTest extends ImsStackTest {
         mImsCallSession.getCallListenerProxy().onCallUpdateFailed(mMockMtcCall, mockCallReasonInfo);
         verify(mVideoCallSession).finalizeSessionModification();
 
-        // Call Controlled by IMS
-        mImsCallSession = createImsCallSession("8", true);
-        when(mVideoCallSession.isSessionModificationFinalizing()).thenReturn(false);
-        mImsCallSession.getLocalCallProfile().setCallExtraBoolean("call_controlled_by_ims", true);
-        mImsCallSession.getCallListenerProxy().onCallUpdateFailed(mMockMtcCall, mockCallReasonInfo);
-
-        assertFalse(mImsCallSession.getLocalCallProfile().getCallExtraBoolean(
-                "call_controlled_by_ims", false));
-
         // Generic Update Failed
-        mImsCallSession = createImsCallSession("9", true);
+        when(mVideoCallSession.isSessionModificationFinalizing()).thenReturn(false);
+        mImsCallSession = createImsCallSession("8", true);
         mImsCallSession.getCallListenerProxy().onCallUpdateFailed(mMockMtcCall, mockCallReasonInfo);
         verify(mMockImsCallSessionCallback, times(3)).invokeUpdateFailed(
                 any(ImsCallSessionImplBase.class), any(ImsReasonInfo.class));
@@ -1828,6 +1847,9 @@ public class ImsCallSessionImplTest extends ImsStackTest {
         CallInfo callInfo = new CallInfo();
         MtcCallInfo.setCrossSim(callInfo, true);
         MtcCallInfo.setRatType(callInfo, 1);
+        MediaInfo mediaInfo = new MediaInfo();
+        mediaInfo.videoDir = MediaInfo.DIRECTION_INACTIVE;
+        when(mMockMtcCall.getMediaInfo()).thenReturn(mediaInfo);
         mImsCallSession.getCallListenerProxy().onCallInfoChanged(mMockMtcCall, callInfo);
         processAllMessages();
 
@@ -1841,6 +1863,19 @@ public class ImsCallSessionImplTest extends ImsStackTest {
                 ImsCallProfile.EXTRA_IS_CROSS_SIM_CALL));
         assertEquals(1, profileCaptor.getValue().getCallExtraInt(
                 ImsCallProfile.EXTRA_CALL_NETWORK_TYPE));
+
+        // Test video direction change updates call type
+        Mockito.clearInvocations(mMockImsCallSessionCallback);
+        MtcCallInfo.setVideoCapable(callInfo, true);
+        MtcCallInfo.setCallType(callInfo, IUMtcCall.CALLTYPE_VT);
+        mediaInfo.videoDir = MediaInfo.DIRECTION_RECEIVE;
+        mediaInfo.videoQuality = MediaInfo.VIDEO_QUALITY_QVGA_LS;
+        mImsCallSession.getCallListenerProxy().onCallInfoChanged(mMockMtcCall, callInfo);
+        processAllMessages();
+
+        verify(mMockImsCallSessionCallback).invokeUpdated(
+                any(ImsCallSessionImplBase.class), profileCaptor.capture());
+        assertEquals(ImsCallProfile.CALL_TYPE_VT_RX, profileCaptor.getValue().getCallType());
     }
 
     @Test
@@ -2192,7 +2227,7 @@ public class ImsCallSessionImplTest extends ImsStackTest {
     }
 
     private TestImsCallSessionImpl createImsCallSession(String callId, boolean isMo) {
-        TestImsCallSessionImpl callSession =  new TestImsCallSessionImpl(mMockCallContext,
+        TestImsCallSessionImpl callSession = new TestImsCallSessionImpl(mMockCallContext,
                 mMockCallTracker, mMockMtcCall, callId, mImsCallProfile, isMo,
                 mMockImsCallSessionCallback, mVideoCallSession);
         mCallFeaturemap = new HashMap<Integer, Boolean>();

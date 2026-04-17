@@ -35,6 +35,8 @@ import androidx.annotation.Nullable;
 import com.android.imsstack.base.MSimUtils;
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ConfigInterface;
+import com.android.imsstack.core.agents.EmergencyStateInterface;
+import com.android.imsstack.core.agents.EmergencyStateInterface.EmergencyCallbackModeState;
 import com.android.imsstack.core.agents.IPhoneStateNotifier;
 import com.android.imsstack.core.agents.ImsPhoneStateListener;
 import com.android.imsstack.core.agents.LocationInterface;
@@ -72,7 +74,6 @@ import com.android.imsstack.util.IndentingPrintWriter;
 import com.android.imsstack.util.LocalLog;
 import com.android.internal.annotations.VisibleForTesting;
 
-import java.util.Arrays;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -142,6 +143,23 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
             sendRequest(IIAosService.J2N_NOTIFY_WIFI_SETTING, isEnabled);
         }
     };
+    final EmergencyStateInterface.EmergencyStateListener mEmergencyStateListener =
+            new EmergencyStateInterface.EmergencyStateListener() {
+                @Override
+                public void onEmergencyModeChanged(int type, boolean entered) {
+                    notifyEmergencyModeChanged(type, entered);
+                }
+
+                @Override
+                public void onEmergencyCallbackModeChanged(
+                        @TelephonyManager.EmergencyCallbackModeType int type,
+                        EmergencyCallbackModeState state, long duration) {
+                    EmergencyCallbackModeType emergencyCbmType =
+                            (type == TelephonyManager.EMERGENCY_CALLBACK_MODE_CALL)
+                            ? EmergencyCallbackModeType.CALL : EmergencyCallbackModeType.SMS;
+                    notifyEmergencyCallbackModeChanged(emergencyCbmType, state, duration);
+                }
+            };
 
     public void init(int slotId) {
         mSlotId = slotId;
@@ -232,12 +250,24 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
         if (wifi != null) {
             wifi.addListener(mWifiListener);
         }
+
+        EmergencyStateInterface emergencyState = AgentFactory.getInstance().getAgent(
+                EmergencyStateInterface.class, mSlotId);
+        if (emergencyState != null) {
+            emergencyState.addListener(mEmergencyStateListener);
+        }
     }
 
     /**
      * Stop the necessary information that was previously initialized for AoS service.
      */
     public void stop() {
+        EmergencyStateInterface emergencyState = AgentFactory.getInstance().getAgent(
+                EmergencyStateInterface.class, mSlotId);
+        if (emergencyState != null) {
+            emergencyState.removeListener(mEmergencyStateListener);
+        }
+
         WifiInterface wifi = AgentFactory.getInstance().getAgent(WifiInterface.class);
         if (wifi != null) {
             wifi.removeListener(mWifiListener);
@@ -516,6 +546,20 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
     }
 
     @Override
+    public void notifyEmergencyModeChanged(int type, boolean entered) {
+        ImsLog.d(mSlotId, "AosService: notifyEmergencyModeChanged - type=" + type + ", entered="
+                + entered);
+        mLocalLog.log("J2N_NOTIFY_EMERGENCY_MODE_CHANGED: type=" + type + ", entered="
+                + entered);
+
+        Parcel parcel = Parcel.obtain();
+        parcel.writeInt(IIAosService.J2N_NOTIFY_EMERGENCY_MODE_CHANGED);
+        parcel.writeInt(type);
+        parcel.writeInt(entered ? 1 : 0);
+        sendRequest(parcel);
+    }
+
+    @Override
     public void onIsimStateChanged() {
         ImsLog.d(mSlotId, "AosService: onIsimStateChanged");
         SimInterface sim = AgentFactory.getInstance().getAgent(SimInterface.class, mSlotId);
@@ -638,10 +682,13 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
 
     @Override
     public void onCrossSimStatusChanged(boolean isCrossSimUsed, boolean isNetworkTypeIwlan) {
-        ImsLog.d(mSlotId, "AosService: onCrossSimStatusChanged");
         if (mIsConnectedOverCrossSim == isCrossSimUsed) {
             return;
         }
+
+        ImsLog.d(mSlotId, "AosService: onCrossSimStatusChanged - isCrossSimUsed=" + isCrossSimUsed
+                + ", isNetworkTypeIwlan=" + isNetworkTypeIwlan
+                + ", currentStatus=" + mIsConnectedOverCrossSim);
 
         mIsConnectedOverCrossSim = isCrossSimUsed;
         notifyCrossSimStatus();
@@ -785,16 +832,15 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
     private int getPcoValue(byte[] values) {
         int value = PCO_NONE_VALUE;
         if (values == null) {
-            ImsLog.d("PCO Values are null");
             return value;
         }
-        ImsLog.d("PCO values : " + Arrays.toString(values));
+
         switch (values.length) {
             case 1 -> value = values[0];
             case 4 -> value = values[3];
-            default -> ImsLog.i("Invalid PCO values length : " + values.length);
+            default -> ImsLog.d(mSlotId, "Invalid PCO values length : " + values.length);
         }
-        ImsLog.d("Returns PCO value : " + value);
+        ImsLog.d(mSlotId, "Returns PCO value : " + value);
         return value;
     }
 
@@ -1025,7 +1071,7 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
 
     private void updateAssociatedUriChanged(Uri[] uris) {
         ImsLog.d(mSlotId, "updateAssociatedUriChanged :: URIs : " +
-                java.util.Arrays.toString(uris));
+                ImsLog.hiddenString(java.util.Arrays.toString(uris)));
         mHandler.post(() -> onAssociatedUriChanged(uris));
     }
 
@@ -1048,8 +1094,8 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
     }
 
     private void notifyRegEventStateChanged(int statusCode, Set<Uri> impus) {
-        ImsLog.d(mSlotId, "notifyRegEventStateChanged :: statusCode(" + statusCode + "), IMPU: "
-                + impus);
+        ImsLog.d(mSlotId, "notifyRegEventStateChanged :: statusCode(" + statusCode
+                + "), IMPU: " + ImsLog.hiddenString(String.valueOf(impus)));
         mHandler.post(() -> onRegEventStateChanged(statusCode, impus));
     }
 
@@ -1272,7 +1318,7 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
                 case IIAosService.N2J_NOTIFY_ASSOCIATED_URI_CHANGED -> {
                     int count = parcel.readInt();
                     if (count <= 0) {
-                        ImsLog.d("No URIs");
+                        ImsLog.d(mSlotId, "No URIs");
                         mLocalLog.log("N2J_NOTIFY_ASSOCIATED_URI_CHANGED: count=0 uris=null");
                         updateAssociatedUriChanged(null);
                         break;

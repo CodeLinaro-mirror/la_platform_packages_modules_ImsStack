@@ -16,6 +16,7 @@
 
 #include "audio/AudioSdpParser.h"
 
+#include "SdpAttribute.h"
 #include "ServiceTrace.h"
 #include "audio/AudioProfileUtil.h"
 #include "offeranswer/SdpAvCodec.h"
@@ -68,7 +69,12 @@ void AudioSdpParser::ParsePayloads(
 
     for (IMS_UINT32 i = 0; i < lstMediaFormat.GetSize(); i++)
     {
-        const SdpAvCodec* pSdpCodec = DYNAMIC_CAST(SdpAvCodec*, lstMediaFormat.GetAt(i));
+        SdpMediaFormat* pFormat = lstMediaFormat.GetAt(i);
+        if (pFormat == IMS_NULL || pFormat->GetType() != SdpMediaFormat::TYPE_RTP)
+        {
+            continue;
+        }
+        const SdpAvCodec* pSdpCodec = static_cast<SdpAvCodec*>(pFormat);
         ParsePayload(pSdpCodec, pProfile);
     }
 }
@@ -522,8 +528,14 @@ IMS_BOOL AudioSdpParser::ParseEvsSwitchMode(
         pFmtp->SetEvsModeSwitch((IMS_UINT32)objSplitEqual.GetAt(1).ToInt32());
         pFmtp->SetShowEvsModeSwitch(IMS_TRUE);
 
-        IMS_TRACE_D("ParseEvsSwitchMode(): evs-mode-switch[%d], visible[%d]",
-                pFmtp->GetEvsModeSwitch(), pFmtp->IsEvsModeSwitchVisible(), 0);
+        if (pFmtp->GetModeSetList() == 0)
+        {
+            pFmtp->SetModeSetList(CodecAudioConfig::FULL_MODESET_AMRWB);
+        }
+
+        IMS_TRACE_D("ParseEvsSwitchMode(): evs-mode-switch[%d], visible[%d] modeSetList[%d]",
+                pFmtp->GetEvsModeSwitch(), pFmtp->IsEvsModeSwitchVisible(),
+                pFmtp->GetModeSetList());
 
         return IMS_TRUE;
     }

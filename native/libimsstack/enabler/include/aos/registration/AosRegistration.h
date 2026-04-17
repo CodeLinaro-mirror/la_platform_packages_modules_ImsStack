@@ -162,6 +162,7 @@ protected:
     void NotifyDeregistered();
 
     IMS_BOOL UpdateCallingNumberVerification();
+    IMS_BOOL UpdateNetworkFeatureRtt();
     IMS_BOOL IsPdnReconnectWithDelayRequiredOnWfcSetupFailure();
 
     void ProcessStopForPdnReconnectWithAwt();
@@ -266,6 +267,7 @@ protected:
     virtual void CloseUnsecureTcpSocket();
     virtual void ClearReasonCode();
     virtual void ClearSipRtConfig();
+    virtual void ClearRegCreateFailureCount();
 
     virtual void CheckPending();
     virtual IMS_BOOL CheckRadioReadyAndSetTxnPending();
@@ -283,6 +285,7 @@ protected:
     virtual void ProcessReinitiate(IN IMS_BOOL bClearPcscf = IMS_TRUE);
     virtual void ProcessUpdatePending();
     virtual void ProcessReconfigPending();
+    virtual void ProcessReStart();
     virtual void ProcessUnpredictableFailure();
     virtual void ProcessNextPcscfUnsuccessful(
             IN IMS_UINT32 nPdnReactivateWaitTimeValue, IN IMS_UINT32 nReason);
@@ -369,6 +372,7 @@ protected:
     virtual void ProcessTransactionTimerExpired();
     virtual void ProcessInternalErrorTimerExpired();
     virtual void ProcessWaitEmergencyNetworkTimerExpired();
+    virtual void ProcessExitEmergencyModeTimerExpired();
 
     virtual void StartTimer(IN IMS_UINT32 nType, IN IMS_UINT32 nDuration);
     virtual void StopTimer(IN IMS_UINT32 nType);
@@ -466,6 +470,7 @@ public:
         MSG_REG_TERMINATED_BY_NOTIFY,
         MSG_REG_FORBIDDEN_IN_WIFI,
         MSG_REG_PROCESS_GIBA,
+        MSG_REG_RESTART,
 
         MSG_SUB_REINITIATE,
         MSG_SUB_TERMINATED,
@@ -482,7 +487,8 @@ public:
         TIMER_MODE,
         TIMER_TRANSACTION,
         TIMER_INTERNAL_ERROR,
-        TIMER_WAIT_EMERGENCY_NETWORK
+        TIMER_WAIT_EMERGENCY_NETWORK,
+        TIMER_EXIT_EMERGENCY_MODE
     };
 
     enum
@@ -605,6 +611,8 @@ protected:
     ITimer* m_piInternalErrorTimer;
     /// this is used to wait for updates to the emergency network.
     ITimer* m_piWaitEmergencyNetworkTimer;
+    /// this is used to exit emergency mode
+    ITimer* m_piExitEmergencyModeTimer;
 
     /// authentication failure counter
     IMS_UINT32 m_nAuthChallengeCount;
@@ -617,6 +625,9 @@ protected:
 
     /// socket error counter
     IMS_UINT32 m_nErrorCountForServerSocket;
+
+    /// create reg failure count
+    IMS_UINT32 m_nCreateRegFailureCount;
 
     /// Calling number verification supported
     IMS_BOOL m_bCallingNumberVerificationSupported;
@@ -664,6 +675,7 @@ protected:
     static const IMS_UINT32 MTU_MAX_SIZE_VIA_MOBILE = 1500;
     static const IMS_UINT32 MTU_MAX_SIZE_VIA_WIFI = 1280;
     static const IMS_UINT32 MIN_RETRY_NUMBER_DURING_ACCESS_BARRING = 10;
+    static const IMS_UINT32 CREATE_REG_FAILURE_MAX_COUNT = 3;
 
 private:
     /// IPCAN category being registered

@@ -107,8 +107,6 @@ PUBLIC VIRTUAL IJniEnablerThread* JniAosService::GetJniThread() const
 
 PRIVATE VIRTUAL void JniAosService::HandleMessage(IN IMS_SINT32 nMsg, IN const Parcel& objParcel)
 {
-    IMS_TRACE_D("HandleMessage() MSG=[%d]", nMsg, 0, 0);
-
     switch (nMsg)
     {
         case IIAosService::J2N_REQUEST_REGISTRATION:
@@ -245,6 +243,10 @@ PRIVATE VIRTUAL void JniAosService::HandleMessage(IN IMS_SINT32 nMsg, IN const P
 
         case IIAosService::J2N_NOTIFY_SIM_STATE_CHANGED:
             NotifySimStateChanged(objParcel);
+            break;
+
+        case IIAosService::J2N_NOTIFY_EMERGENCY_MODE_CHANGED:
+            NotifyEmergencyModeChanged(objParcel);
             break;
 
         default:
@@ -623,6 +625,16 @@ void JniAosService::NotifySimStateChanged(IN const android::Parcel& objParcel)
     if (piAosService)
     {
         piAosService->NotifySimStateChanged(objParcel.readInt32());
+    }
+}
+
+PRIVATE
+void JniAosService::NotifyEmergencyModeChanged(IN const android::Parcel& objParcel)
+{
+    IAosService* piAosService = GetNativeService();
+    if (piAosService)
+    {
+        piAosService->NotifyEmergencyModeChanged(objParcel.readInt32(), objParcel.readInt32());
     }
 }
 

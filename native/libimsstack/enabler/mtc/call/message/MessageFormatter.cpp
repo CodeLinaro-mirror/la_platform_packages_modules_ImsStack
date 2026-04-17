@@ -43,6 +43,7 @@
 #include "helper/MtcLocationObject.h"
 #include "helper/MtcSupplementaryService.h"
 #include "utility/CallComposerUtil.h"
+#include "utility/CallTypeUtil.h"
 #include "utility/IMessageUtils.h"
 #include "utility/MessageUtil.h"
 
@@ -120,13 +121,14 @@ PUBLIC VIRTUAL void MessageFormatter::ReasonHeaderSetter_SetPrivateHeader(
     if (objConfig.Contains(ConfigVoice::KEY_CARRIER_SPECIFIC_SIP_HEADERS_STRING_ARRAY,
                 MessageUtil::STR_P_SKT_BYE_CAUSE))
     {
-        const AString strPSktByeCause(MessageUtil::STR_P_SKT_BYE_CAUSE);
-        AString strByeCause = piOldSipMsg->GetHeader(ISipHeader::UNKNOWN, 0, strPSktByeCause);
+        const AString strCarrierSpecificByeCause(MessageUtil::STR_P_SKT_BYE_CAUSE);
+        AString strByeCause =
+                piOldSipMsg->GetHeader(ISipHeader::UNKNOWN, 0, strCarrierSpecificByeCause);
         IMS_TRACE_D("ReasonHeaderSetter_SetPrivateHeader [%s]", strByeCause.GetStr(), 0, 0);
 
         if (strByeCause.GetLength() > 0)
         {
-            piNewSipMsg->SetHeader(ISipHeader::UNKNOWN, strByeCause, strPSktByeCause);
+            piNewSipMsg->SetHeader(ISipHeader::UNKNOWN, strByeCause, strCarrierSpecificByeCause);
         }
     }
 }
@@ -359,7 +361,7 @@ PROTECTED VIRTUAL void MessageFormatter::SetLocation()
         return;
     }
 
-    MtcLocationObject(m_objContext).SetLocationToMessage(*m_piNextMessage, IMS_TRUE);
+    MtcLocationObject(m_objContext).SetLocationToMessage(*m_piNextMessage);
 }
 
 PROTECTED VIRTUAL void MessageFormatter::SetCallerIdHeader()
@@ -443,7 +445,9 @@ void MessageFormatter::SetAcceptContactHeader(IN CallType eCallType)
     strAcceptContact.Append(AString(Const3GPP::ICSI_MMTEL).Replace(":", "%3A"));
     strAcceptContact.Append(TextParser::CHAR_DQUOT);
 
-    if (eCallType == CallType::VT || eCallType == CallType::VIDEO_RTT)
+    if (CallTypeUtil::IsVideoCall(eCallType) ||
+            m_objContext.GetConfigurationProxy().GetBoolean(
+                    ConfigVt::KEY_ADD_VIDEO_FEATURE_TAG_IN_ACCEPT_CONTACT_ALWAYS_BOOL))
     {
         strAcceptContact.Append(TextParser::CHAR_SEMICOLON);
         strAcceptContact.Append(MessageUtil::STR_VIDEO);
@@ -581,7 +585,6 @@ void MessageFormatter::SetCarrierSpecificHeaders()
         if (m_eFormType == FormType::START || m_eFormType == FormType::ACCEPT ||
                 m_eFormType == FormType::UPDATE || m_eFormType == FormType::ACCEPT_UPDATE)
         {
-            IMS_TRACE_D("SetCarrierSpecificHeaders : avchange", 0, 0, 0);
             m_objContext.GetMessageUtils().AddValueIfNotExists(m_piNextMessage,
                     MessageUtil::STR_AVCHANGE, ISipHeader::UNKNOWN,
                     MessageUtil::STR_P_TTA_VOLTE_INFO);
@@ -598,7 +601,8 @@ void MessageFormatter::SetCarrierSpecificHeaders()
         }
     }
 
-    // Assumes only VZW supports CALL_PULL and it's a carrier specific feature.
+    // If there comes more carriers require CALL PULL feature but no P_Com. header, this should be
+    // updated.
     if (m_objContext.GetSupplementaryService().Get(SuppType::CALL_PULL))
     {
         if (m_eFormType == FormType::START)

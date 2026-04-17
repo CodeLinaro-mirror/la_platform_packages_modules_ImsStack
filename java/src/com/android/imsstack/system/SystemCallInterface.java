@@ -572,4 +572,20 @@ public interface SystemCallInterface {
      * operator. 5 or 6 decimal digits.
      */
     @NonNull String getAccessNetworkPlmn();
+
+
+    /**
+     * Returns whether mobile data is registered on roaming network.
+     * This value is not affected by any carrier config or resource overlay override.
+     */
+    boolean isDataNetworkRoaming();
+
+    //// Logging {
+    /**
+     * Logs the SIP message.
+     *
+     * @param sipMessage The SIP message to be logged.
+     */
+    void logSipMessage(@NonNull String sipMessage, int slotId, int direction);
+    //// }
 }

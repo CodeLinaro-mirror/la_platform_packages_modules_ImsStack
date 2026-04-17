@@ -32,6 +32,7 @@
 #include "IMtcImsEventReceiver.h"
 #include "IMtcService.h"
 #include "IPageMessage.h"
+#include "IPhoneInfoSubscriber.h"
 #include "IReference.h"
 #include "IServiceFilterCriteria.h"
 #include "ISipRoutingRejectNotifier.h"
@@ -49,6 +50,7 @@
 #include "SipFactory.h"
 #include "SipMethod.h"
 #include "SipStatusCode.h"
+#include "TriggerPoint.h"
 #include "common/IAppConfig.h"
 #include "common/ICoreServiceConfig.h"
 #include "common/IMediaConfig.h"
@@ -86,13 +88,15 @@ MtcService::MtcService(IN IMtcContext& objContext, IN ServiceType eType) :
         m_objSsacTimerHandler(SsacTimerHandler(m_objContext)),
         m_pPermanentSuppService(std::make_unique<MtcPermanentSupplementaryService>())
 {
-    IMS_TRACE_I("+MtcService [slot_%d][type:%d]", m_objContext.GetSlotId(), m_eType, 0);
+    IMS_TRACE_I("+MtcService [%d][%s]", m_objContext.GetSlotId(),
+            m_eType == ServiceType::EMERGENCY ? "emergency" : "normal", 0);
     Init();
 }
 
 PUBLIC VIRTUAL MtcService::~MtcService()
 {
-    IMS_TRACE_I("~MtcService [slot_%d][type:%d]", m_objContext.GetSlotId(), m_eType, 0);
+    IMS_TRACE_I("~MtcService [%d][%s]", m_objContext.GetSlotId(),
+            m_eType == ServiceType::EMERGENCY ? "emergency" : "normal", 0);
 
     if (m_eType == ServiceType::NORMAL)
     {
@@ -214,6 +218,44 @@ PUBLIC VIRTUAL IMS_BOOL MtcService::IsRoaming() const
             IMS_ROAMING_STATE_ON;
 }
 
+PUBLIC VIRTUAL IMS_SINT32 MtcService::GetNetworkRoamingType() const
+{
+    INetworkWatcher* piNetworkWatcher =
+            PhoneInfoService::GetPhoneInfoService()->GetNetworkWatcher(m_objContext.GetSlotId());
+    IMS_SINT32 nDataRoamingType = piNetworkWatcher->GetDataRoamingType();
+
+    if (nDataRoamingType == INetworkWatcher::ROAMING_TYPE_DOMESTIC ||
+            nDataRoamingType == INetworkWatcher::ROAMING_TYPE_INTERNATIONAL)
+    {
+        return nDataRoamingType;
+    }
+
+    if (nDataRoamingType == INetworkWatcher::ROAMING_TYPE_NOT_ROAMING &&
+            !piNetworkWatcher->IsDataNetworkRoaming())
+    {
+        return INetworkWatcher::ROAMING_TYPE_NOT_ROAMING;
+    }
+
+    ISubscriberInfo* piSubscriberInfo =
+            PhoneInfoService::GetPhoneInfoService()->GetSubscriberInfo(m_objContext.GetSlotId());
+    AString strSimCountryIso;
+    piSubscriberInfo->GetSimCountryIso(strSimCountryIso);
+    AString strNetworkCountryIso;
+    piSubscriberInfo->GetNetworkCountryIso(strNetworkCountryIso);
+
+    if (strSimCountryIso.IsEmpty() || strNetworkCountryIso.IsEmpty())
+    {
+        return INetworkWatcher::ROAMING_TYPE_UNKNOWN;
+    }
+
+    if (strSimCountryIso.Equals(strNetworkCountryIso))
+    {
+        return INetworkWatcher::ROAMING_TYPE_DOMESTIC;
+    }
+
+    return INetworkWatcher::ROAMING_TYPE_INTERNATIONAL;
+}
+
 PUBLIC VIRTUAL IMS_BOOL MtcService::IsWlanIpCanType() const
 {
     if (m_pAosConnector == IMS_NULL)
@@ -239,7 +281,6 @@ PUBLIC VIRTUAL IJniMtcServiceThread* MtcService::GetJniServiceThread() const
 
 PUBLIC VIRTUAL void MtcService::UpdateSrvccState(IN SrvccState eState)
 {
-    IMS_TRACE_I("UpdateSrvccState", 0, 0, 0);
     m_pSrvccStateManager->UpdateSrvccState(eState);
     if (m_eType == ServiceType::NORMAL)
     {
@@ -336,7 +377,7 @@ PUBLIC VIRTUAL void MtcService::CoreService_CapabilityQueryReceived(
 
 PUBLIC VIRTUAL void MtcService::ImsAos_Connected(IN IMS_UINT32 nFeatures, IN IMS_UINT32 nIpcan)
 {
-    IMS_TRACE_I("ImsAos_Connected ipcan[%d]", nIpcan, 0, 0);
+    IMS_TRACE_I("ImsAos_Connected emergency[%s], ipcan[%d]", _TRACE_B_(IsEmergency()), nIpcan, 0);
     SetStatus(ServiceStatus::SERVICE_ACTIVE);
     m_bCrossSimConnected = m_pAosConnector->IsCrossSimConnected();
     if (!IsEmergency())
@@ -351,12 +392,17 @@ PUBLIC VIRTUAL void MtcService::ImsAos_Connected(IN IMS_UINT32 nFeatures, IN IMS
 
 PUBLIC VIRTUAL void MtcService::ImsAos_Disconnecting(IN IMS_UINT32 nReason)
 {
+    IMS_TRACE_I(
+            "ImsAos_Disconnecting emergency[%s] nReason[%d]", _TRACE_B_(IsEmergency()), nReason, 0);
     m_pAosEventHandler->OnDisconnecting(nReason);
 }
 
 PUBLIC VIRTUAL void MtcService::ImsAos_Disconnected(
         IN IMS_UINT32 nReason, IN IMS_SINT32 nDataFailureReason)
 {
+    IMS_TRACE_I(
+            "ImsAos_Disconnected emergency[%s] nReason[%d]", _TRACE_B_(IsEmergency()), nReason, 0);
+
     SetStatus(ServiceStatus::SERVICE_IDLE);
     m_pNetworkWatcher->OnDisconnected();
     m_pAosEventHandler->OnDisconnected(nReason, nDataFailureReason);
@@ -364,12 +410,14 @@ PUBLIC VIRTUAL void MtcService::ImsAos_Disconnected(
 
 PUBLIC VIRTUAL void MtcService::ImsAos_Suspended(IN IMS_UINT32 nReason)
 {
+    IMS_TRACE_I("ImsAos_Suspended emergency[%s] nReason[%d]", _TRACE_B_(IsEmergency()), nReason, 0);
     SetStatus(ServiceStatus::SERVICE_SUSPENDED);
     m_pAosEventHandler->OnSuspended(nReason);
 }
 
 PUBLIC VIRTUAL void MtcService::ImsAos_Resumed()
 {
+    IMS_TRACE_I("ImsAos_Resumed emergency[%s]", _TRACE_B_(IsEmergency()), 0, 0);
     SetStatus(ServiceStatus::SERVICE_ACTIVE);
     m_pAosEventHandler->OnResumed();
 }
@@ -409,8 +457,6 @@ PUBLIC VIRTUAL void MtcService::ImsAosMonitor_Notify(IN IMS_UINT32 nType, IN IMS
 PRIVATE
 void MtcService::Init()
 {
-    IMS_TRACE_I("Init", 0, 0, 0);
-
     if (m_eType == ServiceType::NORMAL)
     {
         JniEnablerConnector::GetInstance().SetNativeEnabler(

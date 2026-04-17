@@ -47,8 +47,6 @@ CodecEvsConfig::CodecEvsConfig(IN IMS_SINT32 nType, IN IMS_SINT32 nPayloadTypeNu
         m_bVisibleHfOnly(IMS_FALSE),
         m_bVisibleCmr(IMS_FALSE),
         m_bVisibleEvsModeSwitch(IMS_FALSE),
-        m_bVisibleChannelAwMode(IMS_FALSE),
-        m_bVisibleAmrIOModeSet(IMS_FALSE),
         m_bVisibleChAwRecv(IMS_FALSE),
         m_bDtxRecv(DEFAULT_DTX_RECV),
         m_nHfOnly(DEFAULT_HF_ONLY),
@@ -56,11 +54,8 @@ CodecEvsConfig::CodecEvsConfig(IN IMS_SINT32 nType, IN IMS_SINT32 nPayloadTypeNu
         m_nBrList(DEFAULT_BR_LIST),
         m_nBwList(DEFAULT_BW_LIST),
         m_nCmr(DEFAULT_CMR),
-        m_nAmrIOModeSetList(DEFAULT_MODESET_AMRWB),
-        m_nDefaultAmrIOModeSetList(DEFAULT_MODESET_AMRWB),
         m_nChAwRecv(DEFAULT_CH_AW_RECV)
 {
-    IMS_TRACE_I("+CodecEvsConfig - Type[%d]", nType, 0, 0);
 }
 
 PUBLIC VIRTUAL CodecEvsConfig::~CodecEvsConfig()
@@ -108,8 +103,6 @@ PUBLIC VIRTUAL IMS_BOOL CodecEvsConfig::Create(IN ICarrierConfig* piCc)
         {
             m_bVisibleDtx = IMS_TRUE;
         }
-        IMS_TRACE_D("Create - VisibleDtx[%d], Dtx[%d], DtxRecv[%d], ", m_bVisibleDtx, GetDtx(),
-                m_bDtxRecv);
 
         m_nHfOnly = piCcSubBundle->GetInt(
                 CarrierConfig::ImsVoice::KEY_EVS_CODEC_ATTRIBUTE_HF_ONLY_INT, NOT_DEFINED);
@@ -122,7 +115,6 @@ PUBLIC VIRTUAL IMS_BOOL CodecEvsConfig::Create(IN ICarrierConfig* piCc)
             m_nHfOnly = DEFAULT_HF_ONLY;
             m_bVisibleHfOnly = IMS_FALSE;
         }
-        IMS_TRACE_D("Create - HfOnly[%d], VisibleHfOnly[%d]", m_nHfOnly, m_bVisibleHfOnly, 0);
 
         m_nEvsModeSwitch = piCcSubBundle->GetInt(
                 CarrierConfig::ImsVoice::KEY_EVS_CODEC_ATTRIBUTE_MODE_SWITCH_INT, NOT_DEFINED);
@@ -135,8 +127,6 @@ PUBLIC VIRTUAL IMS_BOOL CodecEvsConfig::Create(IN ICarrierConfig* piCc)
             m_nEvsModeSwitch = DEFAULT_EVS_MODESWITCH;
             m_bVisibleEvsModeSwitch = IMS_FALSE;
         }
-        IMS_TRACE_D("Create - EvsModeSwitch[%d], VisibleEvsModeSwitch[%d]", m_nEvsModeSwitch,
-                m_bVisibleEvsModeSwitch, 0);
 
         ImsVector<IMS_SINT32> objBitrateList = piCcSubBundle->GetIntArray(
                 CarrierConfig::ImsVoice::KEY_EVS_CODEC_ATTRIBUTE_BITRATE_INT_ARRAY);
@@ -273,28 +263,23 @@ PUBLIC VIRTUAL IMS_BOOL CodecEvsConfig::Create(IN ICarrierConfig* piCc)
         }
 
         // From the internal Asset.
-        m_bVisibleAmrIOModeSet = piCc->GetBoolean(
-                CarrierConfig::ImsVoice::KEY_AUDIO_SHOW_CODEC_ATTRIBUTE_AMRWBIO_MODESET_BOOL,
-                IMS_FALSE);
-        SetVisibleModeSet(m_bVisibleAmrIOModeSet);
-
-        m_nAmrIOModeSetList = static_cast<IMS_UINT32>(
-                piCc->GetInt(CarrierConfig::ImsVoice::KEY_EVS_AMRWB_IO_MODE_SET_INT,
-                        CodecAudioConfig::DEFAULT_MODESET_AMRWB));
-        SetModeSetList(m_nAmrIOModeSetList);
-
         ImsVector<IMS_SINT32> objCodecDefaultModeset = piCc->GetIntArray(
                 CarrierConfig::ImsVoice::KEY_AUDIO_AMRWB_CODEC_ATTRIBUTE_DEFAULT_MODESET_INT_ARRAY);
-        IMS_SINT32 nDefaultModeSetList = ConvertModeSetList(objCodecDefaultModeset);
-        SetDefaultModeSetList(nDefaultModeSetList);
-        // TODO(b/414484057) : need to change the default value like the amrcodec and check the
-        // display asset for the AMR-IO mode again
+
+        IMS_SINT32 nModeSetList = CodecAudioConfig::FULL_MODESET_AMRWB;
+        if (!objCodecDefaultModeset.IsEmpty())
+        {
+            nModeSetList = ConvertModeSetList(objCodecDefaultModeset);
+        }
+        SetModeSetList(nModeSetList);
+        SetDefaultModeSetList(nModeSetList);
+        SetVisibleModeSet(IMS_FALSE);
+
         piCcSubBundle->ReleaseBundle();
     }
 
     piCcBundle->ReleaseBundle();
 
-    ToDebugString();
     return IMS_TRUE;
 }
 
@@ -342,7 +327,6 @@ IMS_SINT32 CodecEvsConfig::CheckEvsBandwidthWithBitrate(
             case EVS_ENCODED_BW_TYPE_NB:  // FALL-THROUGH
             case EVS_ENCODED_BW_TYPE_WB:  // FALL-THROUGH
             case EVS_ENCODED_BW_TYPE_NB_WB:
-                IMS_TRACE_D("CheckEvsBandwidthWithBitrate - no change", 0, 0, 0);
                 break;
             case EVS_ENCODED_BW_TYPE_SWB:  // FALL-THROUGH
             case EVS_ENCODED_BW_TYPE_FB:
@@ -364,7 +348,6 @@ IMS_SINT32 CodecEvsConfig::CheckEvsBandwidthWithBitrate(
             case EVS_ENCODED_BW_TYPE_NB_WB:      // FALL-THROUGH
             case EVS_ENCODED_BW_TYPE_SWB:        // FALL-THROUGH
             case EVS_ENCODED_BW_TYPE_NB_WB_SWB:  // FALL-THROUGH
-                IMS_TRACE_D("CheckEvsBandwidthWithBitrate - no change", 0, 0, 0);
                 break;
             case EVS_ENCODED_BW_TYPE_FB:
                 IMS_TRACE_D("CheckEvsBandwidthWithBitrate - br and bw mismatched", 0, 0, 0);
@@ -525,9 +508,10 @@ PUBLIC VIRTUAL void CodecEvsConfig::CreateDefaultEvsCodec()
     m_nBwList = CheckEvsBandwidthWithBitrate(DEFAULT_BW_LIST, m_nBrList);
 
     m_nCmr = DEFAULT_CMR;
-    m_bVisibleChAwRecv = IMS_FALSE;
+    m_bVisibleCmr = IMS_FALSE;
 
     m_nChAwRecv = DEFAULT_CH_AW_RECV;
+    m_bVisibleChAwRecv = IMS_FALSE;
 
     SetModeSetList(CodecAudioConfig::FULL_MODESET_AMRWB);
 
@@ -540,7 +524,5 @@ PUBLIC VIRTUAL void CodecEvsConfig::CreateDefaultEvsCodec()
     SetModeChangeNeighbor(CodecAudioConfig::DEFAULT_MODECHANGE_NEIGHBOR);
     SetVisibleModeChangeNeighbor(IMS_FALSE);
 
-    m_bVisibleAmrIOModeSet = IMS_FALSE;
-    m_nAmrIOModeSetList = CodecAudioConfig::DEFAULT_MODESET_AMRWB;
     SetDefaultModeSetList(CodecAudioConfig::FULL_MODESET_AMRWB);
 }

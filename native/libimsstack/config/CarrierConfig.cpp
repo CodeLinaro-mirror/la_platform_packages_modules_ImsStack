@@ -139,6 +139,8 @@ const IMS_CHAR CarrierConfig::Ims::KEY_IMS_USER_AGENT_STRING[] =
         KEY_IMS_PREFIX "ims_user_agent_string";
 const IMS_CHAR CarrierConfig::Ims::KEY_SUPPORTED_RATS_INT_ARRAY[] =
         KEY_IMS_PREFIX "supported_rats_int_array";
+const IMS_CHAR CarrierConfig::Ims::KEY_GEOLOCATION_ROUTING_HEADER_MODE_INT[] =
+        KEY_IMS_PREFIX "geolocation_routing_header_mode_int";
 // Bundle {
 const IMS_CHAR CarrierConfig::Ims::KEY_MMTEL_REQUIRES_PROVISIONING_BUNDLE[] =
         KEY_IMS_PREFIX "mmtel_requires_provisioning_bundle";
@@ -262,6 +264,8 @@ const IMS_CHAR CarrierConfig::Ims::KEY_CALL_END_AND_PDN_REACTIVATION_BY_REG_TERM
         KEY_IMS_PREFIX "call_end_and_pdn_reactivation_by_reg_terminated_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_DESTROY_UNSECURE_TCP_SOCKET_ON_ACCOMPLISHING_REG_BOOL[] =
         KEY_IMS_PREFIX "destroy_unsecure_tcp_socket_on_accomplishing_reg_bool";
+const IMS_CHAR CarrierConfig::Ims::KEY_DISABLE_N1_MODE_ON_IMS_PDU_ESTABLISH_FAILURE_BOOL[] =
+        KEY_IMS_PREFIX "disable_n1_mode_on_ims_pdu_establish_failure_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_HOLD_REG_WITH_IPCAN_CHANGED_DURING_IMS_CALL_BOOL[] =
         KEY_IMS_PREFIX "hold_reg_with_ipcan_changed_during_ims_call_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_IMS_DEREG_ON_3G_NETWORK_BOOL[] =
@@ -518,9 +522,8 @@ const IMS_CHAR
                 KEY_IMS_EMERGENCY_PREFIX "ipcan_release_emergency_pdn_upon_emergency_call_end_int";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_PREFERRED_EMERGENCY_REGISTRATION_INT[] =
         KEY_IMS_EMERGENCY_PREFIX "preferred_emergency_registration_int";
-const IMS_CHAR
-        CarrierConfig::ImsEmergency::KEY_WAIT_TIME_MILLIS_FOR_RELEASE_EPDN_AFTER_ECALL_END_INT[] =
-                KEY_IMS_EMERGENCY_PREFIX "wait_time_millis_for_release_epdn_after_ecall_end_int";
+const IMS_CHAR CarrierConfig::ImsEmergency::KEY_DELAY_EPDN_RELEASE_WHEN_ECALL_FAILURE_BOOL[] =
+        KEY_IMS_EMERGENCY_PREFIX "delay_epdn_release_when_ecall_failure_bool";
 const IMS_CHAR
         CarrierConfig::ImsEmergency::KEY_ECALL_BASED_ON_P_ASSOCIATED_URI_OF_NORMAL_REG_BOOL[] =
                 KEY_IMS_EMERGENCY_PREFIX "ecall_based_on_p_associated_uri_of_normal_reg_bool";
@@ -530,8 +533,6 @@ const IMS_CHAR CarrierConfig::ImsEmergency::KEY_EREG_SET_TCP_ONLY_IN_ROAMING_BOO
         KEY_IMS_EMERGENCY_PREFIX "ereg_set_tcp_only_in_roaming_bool";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_EREG_USING_FIRST_IMPU_IN_ISIM_BOOL[] =
         KEY_IMS_EMERGENCY_PREFIX "ereg_using_first_impu_in_isim_bool";
-const IMS_CHAR CarrierConfig::ImsEmergency::KEY_KEEP_EPDN_UPON_PCSCF_UNAVAILABLE_BOOL[] =
-        KEY_IMS_EMERGENCY_PREFIX "keep_epdn_upon_pcscf_unavailable_bool";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_KEEP_EREG_RETRY_ON_WLAN_BOOL[] =
         KEY_IMS_EMERGENCY_PREFIX "keep_ereg_retry_on_wlan_bool";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_REG_TIMER_FOR_ECALL_TIMEOUT_AS_FAILURE_BOOL[] =
@@ -564,6 +565,10 @@ const IMS_CHAR CarrierConfig::ImsEmergency::KEY_REG_TIMER_FOR_ECALL_MILLIS_INT[]
         KEY_IMS_EMERGENCY_PREFIX "reg_timer_for_ecall_millis_int";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_ROAMING_PREFERRED_EREG_INT[] =
         KEY_IMS_EMERGENCY_PREFIX "roaming_preferred_ereg_int";
+const IMS_CHAR CarrierConfig::ImsEmergency::
+        KEY_WAIT_TIME_MILLIS_FOR_RELEASE_EPDN_AFTER_EMC_MODE_EXIT_IN_FAKE_MODE_WITH_UICC_INT[] =
+                KEY_IMS_EMERGENCY_PREFIX
+        "wait_time_millis_for_release_epdn_after_emc_mode_exit_in_fake_mode_with_uicc_int";
 const IMS_CHAR
         CarrierConfig::ImsEmergency::KEY_EPDN_REJECT_CAUSES_FOR_CROSS_STACK_REDIAL_INT_ARRAY[] =
                 KEY_IMS_EMERGENCY_PREFIX "epdn_reject_causes_for_cross_stack_redial_int_array";
@@ -589,6 +594,9 @@ const IMS_CHAR CarrierConfig::ImsEmergency::
 const IMS_CHAR CarrierConfig::ImsEmergency::
         KEY_EMERGENCY_EXCLUDE_URI_PARAMETERS_FOR_EMERGENCY_TEST_NUMBER_BOOL[] =
                 KEY_IMS_EMERGENCY_PREFIX "exclude_uri_parameters_for_emergency_test_number_bool";
+const IMS_CHAR CarrierConfig::ImsEmergency::
+        KEY_SKIP_AUDIO_DEDICATED_BEARER_WAIT_TIMER_FOR_EMERGENCY_BOOL[] = KEY_IMS_EMERGENCY_PREFIX
+        "skip_audio_dedicated_bearer_wait_timer_for_emergency_bool";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_EMERGENCY_TCALL_TIMER_MILLIS_INT[] =
         KEY_IMS_EMERGENCY_PREFIX "emergency_tcall_timer_millis_int";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_EMERGENCY_RINGBACK_TIMER_MILLIS_INT[] =
@@ -610,6 +618,8 @@ const IMS_CHAR CarrierConfig::ImsEmergency::
         "plmn_allowing_geolocation_pidf_in_sip_invite_no_uicc_string_array";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_DYNAMIC_ROUTING_NUMBER_PER_PLMN_STRING_ARRAY[] =
         KEY_IMS_EMERGENCY_PREFIX "dynamic_routing_number_per_plmn_string_array";
+const IMS_CHAR CarrierConfig::ImsEmergency::KEY_EMERGENCY_SERVICE_CATEGORY_PER_PLMN_STRING_ARRAY[] =
+        KEY_IMS_EMERGENCY_PREFIX "emergency_service_category_per_plmn_string_array";
 
 //// ImsRtt
 #define KEY_IMS_RTT_PREFIX "imsrtt."
@@ -649,6 +659,9 @@ const IMS_CHAR CarrierConfig::ImsRtt::KEY_TEXT_RTCP_INACTIVITY_TIMER_MILLIS_INT[
         KEY_IMS_RTT_PREFIX "text_rtcp_inactivity_timer_millis_int";
 const IMS_CHAR CarrierConfig::ImsRtt::KEY_TEXT_RTCP_INTERVAL_INT_ARRAY[] =
         KEY_IMS_RTT_PREFIX "text_rtcp_interval_int_array";
+const IMS_CHAR
+        CarrierConfig::ImsRtt::KEY_CHECK_LOCAL_RESOURCE_AFTER_ESTABLISHED_OR_MODIFIED_BOOL[] =
+                KEY_IMS_RTT_PREFIX "check_local_resource_after_established_or_modified_bool";
 
 //// ImsSms
 #define KEY_IMS_SMS_PREFIX "imssms."
@@ -851,12 +864,14 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_18X_TIMER_MILLIS_INT[] =
         KEY_IMS_VOICE_PREFIX "18x_timer_millis_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_REQUIRE_PRACK_FOR_ALERT_BOOL[] =
         KEY_IMS_VOICE_PREFIX "require_prack_for_alert_bool";
-const IMS_CHAR CarrierConfig::ImsVoice::KEY_FORCE_183_FOR_ALERTING_ON_NON_100REL_INVITE_BOOL[] =
-        KEY_IMS_VOICE_PREFIX "force_183_for_alerting_on_non_100rel_invite_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_FORCE_183_BEFORE_ALERTING_ON_NON_100REL_INVITE_BOOL[] =
+        KEY_IMS_VOICE_PREFIX "force_183_before_alerting_on_non_100rel_invite_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_SUPPORT_CONFERENCE_REFER_SUBSCRIBE_BOOL[] =
         KEY_IMS_VOICE_PREFIX "support_conference_refer_subscribe_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_ENABLE_CONFERENCE_SUBSCRIBE_BY_PARTICIPANT_BOOL[] =
         KEY_IMS_VOICE_PREFIX "enable_conference_subscribe_by_participant_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_CONFERENCE_CALL_SETUP_WATCHDOG_TIMER_MILLIS_INT[] =
+        KEY_IMS_VOICE_PREFIX "conference_call_setup_watchdog_timer_millis_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_CONFERENCE_SIP_FLOW_ORDER_INT[] =
         KEY_IMS_VOICE_PREFIX "conference_sip_flow_order_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_CONFERENCE_INVITING_REFER_TYPE_INT[] =
@@ -879,6 +894,8 @@ const IMS_CHAR CarrierConfig::ImsVoice::
         KEY_REGISTRATION_RESTORATION_FOR_INVITE_REQUIRE_HEADER_VALIDATION_BOOL[] =
                 KEY_IMS_VOICE_PREFIX
         "registration_restoration_for_invite_require_header_validation_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_RELEASE_CALL_ON_QOS_LOST_DURING_SETUP_BOOL[] =
+        KEY_IMS_VOICE_PREFIX "release_call_on_qos_lost_during_setup_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_POLICY_ON_AUDIO_QOS_DEACTIVATION_INT[] =
         KEY_IMS_VOICE_PREFIX "policy_on_audio_qos_deactivation_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_ENABLE_SEND_REINVITE_ON_RAT_CHANGE_BOOL[] =
@@ -908,8 +925,6 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_CALLER_ID_SERVICE_CODES_FOR_RESTRICT
         KEY_IMS_VOICE_PREFIX "caller_id_service_codes_for_restriction_string_array";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_CALLER_ID_SERVICE_CODES_FOR_IDENTITY_STRING_ARRAY[] =
         KEY_IMS_VOICE_PREFIX "caller_id_service_codes_for_identity_string_array";
-const IMS_CHAR CarrierConfig::ImsVoice::KEY_SHORT_CALL_CODE_INT_ARRAY[] =
-        KEY_IMS_VOICE_PREFIX "short_call_code_int_array";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_LOCAL_NUMBER_PRESENTATION_SET_STRING[] =
         KEY_IMS_VOICE_PREFIX "local_number_presentation_set_string";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_ALLOW_MULTIPLE_CALL_INCLUDING_VIDEO_CALL_BOOL[] =
@@ -1017,9 +1032,10 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_QOS_LOST_GUARD_TIMER_MILLIS_INT[] =
         KEY_IMS_VOICE_PREFIX "qos_lost_guard_timer_millis_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_QOS_FORCED_ACQUISITION_TIMER_MILLIS_INT[] =
         KEY_IMS_VOICE_PREFIX "qos_forced_acquisition_timer_millis_int";
-const IMS_CHAR
-        CarrierConfig::ImsVoice::KEY_RAT_CONDITION_FOR_NOT_WAITING_DEDICATED_BEARER_INT_ARRAY[] =
-                KEY_IMS_VOICE_PREFIX "rat_condition_for_not_waiting_dedicated_bearer_int_array";
+const IMS_CHAR CarrierConfig::ImsVoice::
+        KEY_RAT_CONDITION_FOR_NOT_WAITING_DEDICATED_BEARER_BEFORE_ESTABLISHED_INT_ARRAY[] =
+                KEY_IMS_VOICE_PREFIX
+        "rat_condition_for_not_waiting_dedicated_bearer_before_established_int_array";
 const IMS_CHAR CarrierConfig::ImsVoice::
         KEY_TRIGGER_DEDICATED_BEARER_WAIT_TIMER_BY_SENDING_INITIAL_INVITE_BOOL[] =
                 KEY_IMS_VOICE_PREFIX
@@ -1093,6 +1109,8 @@ const IMS_CHAR CarrierConfig::ImsVt::KEY_POLICY_FOR_TEXT_WITH_VIDEO_INT[] =
         KEY_IMS_VT_PREFIX "policy_for_text_with_video_int";
 const IMS_CHAR CarrierConfig::ImsVt::KEY_MINIMUM_BATTERY_LEVEL_FOR_LIMIT_VIDEO_CALL_INT[] =
         KEY_IMS_VT_PREFIX "minimum_battery_level_for_limit_video_call_int";
+const IMS_CHAR CarrierConfig::ImsVt::KEY_CHECK_LOCAL_RESOURCE_AFTER_ESTABLISHED_OR_MODIFIED_BOOL[] =
+        KEY_IMS_VT_PREFIX "check_local_resource_after_established_or_modified_bool";
 // Media
 const IMS_CHAR CarrierConfig::ImsVt::KEY_VIDEO_RTCP_INTERVAL_INT_ARRAY[] =
         KEY_IMS_VT_PREFIX "video_rtcp_interval_int_array";
@@ -1202,43 +1220,21 @@ const IMS_CHAR CarrierConfig::ImsEmergency::
         "policy_for_tcall_timer_expiry_of_volte_emergency_call_int";
 const IMS_CHAR CarrierConfig::ImsWfc::KEY_POLICY_FOR_TCALL_TIMER_EXPIRY_OF_VOWIFI_CALL_INT[] =
         KEY_IMS_WFC_PREFIX "policy_for_tcall_timer_expiry_of_vowifi_call_int";
+const IMS_CHAR CarrierConfig::ImsWfc::KEY_USE_MO_CALL_REQUEST_TIMEOUT_TIMER_BOOL[] =
+        KEY_IMS_WFC_PREFIX "use_mo_call_request_timeout_timer_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_CARRIER_SPECIFIC_SIP_HEADERS_STRING_ARRAY[] =
         KEY_IMS_VOICE_PREFIX "carrier_specific_sip_headers_string_array";
 const IMS_CHAR
         CarrierConfig::ImsVt::KEY_CHECK_AVCHANGE_FEATURE_FOR_CALL_CONVERTING_CAPABILITY_BOOL[] =
                 KEY_IMS_VT_PREFIX "check_avchange_feature_for_call_converting_capability_bool";
-const IMS_CHAR CarrierConfig::ImsVoice::
-        KEY_SUPPORT_REGISTRATION_RECOVERY_FOR_FAILURE_OF_SESSION_REFRESH_BOOL[] =
-                KEY_IMS_VOICE_PREFIX
-        "support_registration_recovery_for_failure_of_session_refresh_bool";
-const IMS_CHAR CarrierConfig::ImsVoice::
-        KEY_POLICY_FOR_CALL_MAINTAINING_ON_REGISTRATION_SUSPENDED_INT_ARRAY[] = KEY_IMS_VOICE_PREFIX
-        "policy_for_call_maintaining_on_registration_suspended_int_array";
-const IMS_CHAR CarrierConfig::ImsEmergency::
-        KEY_POLICY_FOR_REQUIRING_EMERGENCY_CALL_WHEN_VIDEO_EMERGENCY_CALL_FAILED_INT_ARRAY[] =
-                KEY_IMS_EMERGENCY_PREFIX
-        "policy_for_requiring_emergency_call_when_video_emergency_call_failed_int_array";
-const IMS_CHAR CarrierConfig::ImsVoice::KEY_USE_LTE_PREFERRED_STATUS_FOR_SERVICE_CAPABILITY_BOOL[] =
-        KEY_IMS_VOICE_PREFIX "use_lte_preferred_status_for_service_capability_bool";
-const IMS_CHAR
-        CarrierConfig::ImsVoice::KEY_ALLOW_INCOMING_HOLD_REQUEST_DURING_CONFERENCE_CALL_BOOL[] =
-                KEY_IMS_VOICE_PREFIX "allow_incoming_hold_request_during_conference_call_bool";
-const IMS_CHAR CarrierConfig::ImsVoice::KEY_IGNORE_180_AFTER_183_RESPONSE_BOOL[] =
-        KEY_IMS_VOICE_PREFIX "ignore_180_after_183_response_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_ADD_REPLACE_HEADER_FOR_CONFERENCE_BOOL[] =
         KEY_IMS_VOICE_PREFIX "add_replace_header_for_conference_bool";
 const IMS_CHAR CarrierConfig::ImsVt::KEY_VILTE_TO_VOLTE_RETRY_FAILURE_RESPONSE_CODE_INT_ARRAY[] =
         KEY_IMS_VT_PREFIX "vilte_to_volte_retry_failure_response_code_int_array";
-const IMS_CHAR
-        CarrierConfig::ImsEmergency::KEY_USE_EMERGENCY_NUMBER_TRANSLATION_IN_ROAMING_STATUS_BOOL[] =
-                KEY_IMS_EMERGENCY_PREFIX "use_emergency_number_translation_in_roaming_status_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_POLICY_FOR_PRACK_DELIVERY_FAILURE_INT[] =
         KEY_IMS_VOICE_PREFIX "policy_for_prack_delivery_failure_int";
 const IMS_CHAR CarrierConfig::ImsVt::KEY_SUPPORT_VIDEO_CALL_ONLY_IN_VOPS_OFF_STATUS_BOOL[] =
         KEY_IMS_VT_PREFIX "support_video_call_only_in_vops_off_status_bool";
-const IMS_CHAR
-        CarrierConfig::ImsEmergency::KEY_BLOCK_WIFI_EMERGENCY_CALL_IF_NOT_PROVISIONED_BOOL[] =
-                KEY_IMS_EMERGENCY_PREFIX "block_wifi_emergency_call_if_not_provisioned_bool";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_WIFI_EMERGENCY_18X_TIMER_MILLIS_INT[] =
         KEY_IMS_EMERGENCY_PREFIX "wifi_emergency_18x_timer_millis_int";
 const IMS_CHAR CarrierConfig::ImsVoice::
@@ -1251,23 +1247,16 @@ const IMS_CHAR CarrierConfig::ImsVoice::
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_ENABLE_REGISTRATION_RECOVERY_ON_PRACK_TIMEOUT_BOOL[] =
         KEY_IMS_VOICE_PREFIX "enable_registration_recovery_on_prack_timeout_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::
-        KEY_ENABLE_REGISTRATION_RECOVERY_WHEN_CALL_REJECTED_BY_SERVER_ERROR_BOOL[] =
-                KEY_IMS_VOICE_PREFIX
-        "enable_registration_recovery_when_call_rejected_by_server_error_bool";
-const IMS_CHAR CarrierConfig::ImsVoice::
-        KEY_ENABLE_REGISTRATION_RECOVERY_WHEN_CALL_RETRY_UNAVAILABLE_BOOL[] = KEY_IMS_VOICE_PREFIX
-        "enable_registration_recovery_when_call_retry_unavailable_bool";
-const IMS_CHAR CarrierConfig::ImsVoice::
         KEY_ENABLE_REGISTRATION_RECOVERY_WHEN_BYE_TRANSACTION_TIMEOUT_BOOL[] = KEY_IMS_VOICE_PREFIX
         "enable_registration_recovery_when_bye_transaction_timeout_bool";
 const IMS_CHAR CarrierConfig::ImsWfc::KEY_REJECT_VOWIFI_VOICE_CALL_WHEN_VOWIFI_SETTING_OFF_BOOL[] =
         KEY_IMS_WFC_PREFIX "reject_vowifi_voice_call_when_vowifi_setting_off_bool";
-const IMS_CHAR CarrierConfig::ImsVoice::KEY_CHECK_SERVER_OUTAGE_REASON_FOR_VXLTE_CALL_BOOL[] =
-        KEY_IMS_VOICE_PREFIX "check_server_outage_reason_for_vxlte_call_bool";
 const IMS_CHAR CarrierConfig::ImsVt::
         KEY_SET_VIDEO_TEXT_FEATURE_EXCLUSIVELY_IN_CONTACT_HEADER_BY_SESSION_TYPE_BOOL[] =
                 KEY_IMS_VT_PREFIX
         "set_video_text_feature_exclusively_in_contact_header_by_session_type_bool";
+const IMS_CHAR CarrierConfig::ImsVt::KEY_ADD_VIDEO_FEATURE_TAG_IN_ACCEPT_CONTACT_ALWAYS_BOOL[] =
+        KEY_IMS_VT_PREFIX "add_video_feature_tag_in_accept_contact_always_bool";
 const IMS_CHAR CarrierConfig::ImsVt::KEY_REQUIRE_SIP_SIGNALING_ON_MULTITASKING_BOOL[] =
         KEY_IMS_VT_PREFIX "require_sip_signaling_on_multitasking_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_MAINTAIN_MULTIPLE_EARLY_SESSIONS_BY_FORKING_BOOL[] =
@@ -1287,8 +1276,8 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_INCOMING_RESUME_EVENT_SUPPORT_BOOL[]
         KEY_IMS_VOICE_PREFIX "incoming_resume_event_support_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_SIP_STATUS_CODE_FOR_REJECTING_CALL_TYPE_CHANGE_INT[] =
         KEY_IMS_VOICE_PREFIX "sip_status_code_for_rejecting_call_type_change_int";
-const IMS_CHAR CarrierConfig::ImsVoice::KEY_INITIALIZE_P_EARLY_MEDIA_WHEN_NO_HEADER_BOOL[] =
-        KEY_IMS_VOICE_PREFIX "initialize_p_early_media_when_no_header_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_SET_INACTIVE_P_EARLY_MEDIA_WHEN_NO_HEADER_BOOL[] =
+        KEY_IMS_VOICE_PREFIX "set_inactive_p_early_media_when_no_header_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_POLICY_FOR_LOCAL_RINGBACK_TONE_WITH_180_RESPONSE_INT[] =
         KEY_IMS_VOICE_PREFIX "policy_for_local_ringback_tone_with_180_response_int";
 const IMS_CHAR
@@ -1323,7 +1312,7 @@ const IMS_CHAR CarrierConfig::ImsEmergency::KEY_P_EMERGENCY_INFO_HEADER_IN_INVIT
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_CONTACT_HEADER_ADDRESS_IN_INVITE_STRING_ARRAY[] =
         KEY_IMS_EMERGENCY_PREFIX "contact_header_address_in_invite_string_array";
 const IMS_CHAR
-        CarrierConfig::ImsEmergency::KEY_P_PREFERRED_IDENTITY_INFO_HEADER_IN_INVITE_STRING_ARRAY[] =
+        CarrierConfig::ImsEmergency::KEY_P_PREFERRED_IDENTITY_HEADER_IN_INVITE_STRING_ARRAY[] =
                 KEY_IMS_EMERGENCY_PREFIX "p_preferred_identity_header_in_invite_string_array";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_REJECT_CODE_AND_REASON_CODE_SET_STRING_ARRAY[] =
         KEY_IMS_EMERGENCY_PREFIX "reject_code_and_reason_code_set_string_array";
@@ -1399,14 +1388,20 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_SDP_ANSWER_FULL_CAPABILITY_BOOL[] =
         KEY_IMS_VOICE_PREFIX "sdp_answer_full_capability_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_SDP_REOFFER_FULL_CAPABILITY_BOOL[] =
         KEY_IMS_VOICE_PREFIX "sdp_reoffer_full_capability_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_MEDIA_ADD_C_LINE_FOR_EACH_MEDIA_BOOL[] =
+        KEY_IMS_VOICE_PREFIX "media_add_c_line_for_each_media_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_SESSION_REFRESH_SDP_SESSION_VERSION_INCREMENT_INT[] =
         KEY_IMS_VOICE_PREFIX "session_refresh_sdp_session_version_increment_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_INCOMING_DTMF_TONE_PLAY_SUPPORT_BOOL[] =
         KEY_IMS_VOICE_PREFIX "incoming_dtmf_tone_play_support_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_MEDIA_RECVONLY_EARLY_SESSION_BOOL[] =
         KEY_IMS_VOICE_PREFIX "media_recvonly_early_session_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_EARLY_MEDIA_INACTIVE_DIRECTION_ON_PEM_INACTIVE_BOOL[] =
+        KEY_IMS_VOICE_PREFIX "early_media_inactive_direction_on_pem_inactive_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_AMR_CODEC_ATTRIBUTE_DTX_BOOL[] =
         KEY_IMS_VOICE_PREFIX "amr_codec_attribute_dtx_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_CODEC_BASED_DYNAMIC_AS_ENABLED_BOOL[] =
+        KEY_IMS_VOICE_PREFIX "codec_based_dynamic_as_enabled_bool";
 const IMS_CHAR CarrierConfig::ImsVt::KEY_AVC_SPROP_PARAMETER_SETS_STRING[] =
         KEY_IMS_VT_PREFIX "avc_sprop_parameter_sets_string";
 const IMS_CHAR CarrierConfig::ImsVt::KEY_HEVC_PAYLOAD_TYPE_INT_ARRAY[] =
