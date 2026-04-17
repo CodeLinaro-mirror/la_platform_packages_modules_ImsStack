@@ -1473,10 +1473,6 @@ public class MtcCall extends Call implements ConferenceTracker {
         int callType = getCallType();
 
         if (!MtcCallUtils.hasVideo(callType)) {
-            if (MtcCallUtils.isHoldMediaOnVoiceCall(mediaInfo)) {
-                setOnHold(true);
-            }
-
             if (MtcCallUtils.isHoldMediaOnVoiceCallByRemoteEnd(mediaInfo)) {
                 setOnHeld(true);
             }
@@ -1484,11 +1480,6 @@ public class MtcCall extends Call implements ConferenceTracker {
             boolean isVideoDirectionInactiveOnVideoCallHold
                     = CallFeature.isVideoDirectionInactiveOnVideoCallHold(
                         mContext.getSlotId());
-
-            if (MtcCallUtils.isHoldMediaOnVideoCall(mediaInfo,
-                    isVideoDirectionInactiveOnVideoCallHold)) {
-                setOnHold(true);
-            }
 
             if (MtcCallUtils.isHoldMediaOnVideoCallByRemoteEnd(mediaInfo,
                     isVideoDirectionInactiveOnVideoCallHold)) {
@@ -1511,8 +1502,7 @@ public class MtcCall extends Call implements ConferenceTracker {
         }
     }
 
-    @VisibleForTesting
-    void setNonVideoHoldState(MediaInfo mediaInfo) {
+    private void setNonVideoHoldState(MediaInfo mediaInfo) {
         if (MtcCallUtils.hasVideo(getCallType())) {
             return;
         }
