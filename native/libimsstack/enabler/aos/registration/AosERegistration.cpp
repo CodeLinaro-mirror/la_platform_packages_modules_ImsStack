@@ -57,6 +57,7 @@ PUBLIC
 AosERegistration::AosERegistration(IN IAosAppContext* piAppContext, IN AString& strRegId) :
         AosRegistration(piAppContext, strRegId),
         m_bIpVersionFallbackPerformed(IMS_FALSE),
+        m_bIsTransactionTimerDelayed(IMS_FALSE),
         m_pEModeInfo(IMS_NULL)
 {
     IMS_TRACE_MEM("AOS_MEM", "AOS_M : [%s] AosERegistration = %" PFLS_u "/%" PFLS_x, REGID,
@@ -603,6 +604,20 @@ PROTECTED VIRTUAL void AosERegistration::ProcessTransactionTimerExpired()
         return;
     }
 
+    IMS_SINT32 nStatusCode = m_pUtil->GetResponseCode(m_piRegistration->GetPreviousResponse());
+    if (!m_bIsTransactionTimerDelayed && SipStatusCode::IsFinal(nStatusCode) &&
+            nStatusCode != SipStatusCode::SC_401 && nStatusCode != SipStatusCode::SC_407)
+    {
+        A_IMS_TRACE_D(REGID,
+                "ProcessTransactionTimerExpired :: The response was received but not delivered. "
+                "Waiting for one additional second",
+                0, 0, 0);
+        m_bIsTransactionTimerDelayed = IMS_TRUE;
+        StartTimer(TIMER_TRANSACTION, 1000);
+        return;
+    }
+
+    m_bIsTransactionTimerDelayed = IMS_FALSE;
     m_nConsecutiveFailure++;
     ClearAuthChallengedCount();
 
@@ -1449,6 +1464,7 @@ PROTECTED void AosERegistration::StartRegRetryTimer()
 
     if (nERegRetryTimer > 0)
     {
+        m_bIsTransactionTimerDelayed = IMS_FALSE;
         StartTimer(TIMER_TRANSACTION, nERegRetryTimer);
     }
 }

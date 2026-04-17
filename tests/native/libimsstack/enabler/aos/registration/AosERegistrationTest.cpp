@@ -1427,6 +1427,106 @@ TEST_F(AosERegistrationTest, StartWhenProcessWaitEmergencyNetworkTimerExpired)
     EXPECT_EQ(m_pAosERegistration->GetWaitEmergencyNetworkTimer(), nullptr);
 }
 
+TEST_F(AosERegistrationTest,
+        TransactionTimerExpiredWaitOneAdditionalSecondWhenResponseWasReceivedButNotDelivered)
+{
+    m_pAosERegistration->SetState(IAosRegistration::STATE_REGISTERING);
+    m_pAosERegistration->SetRegistration(&m_objMockIRegistration);
+
+    EXPECT_CALL(m_objMockISipMessage, GetStatusCode())
+            .WillRepeatedly(Return(SipStatusCode::SC_200));
+
+    m_pAosERegistration->ProcessTransactionTimerExpired();
+
+    EXPECT_EQ(m_pAosERegistration->GetInvokedCount("StartTimer"), 1);
+    EXPECT_EQ(m_pAosERegistration->GetState(), IAosRegistration::STATE_REGISTERING);
+}
+
+TEST_F(AosERegistrationTest,
+        TransactionTimerExpiredWaitOneAdditionalSecondWhenResponseWasReceivedButNotDeliveredTwice)
+{
+    m_pAosERegistration->SetState(IAosRegistration::STATE_REGISTERING);
+    m_pAosERegistration->SetRegistration(&m_objMockIRegistration);
+    m_pAosERegistration->SetConsecutiveFailure(1);
+    ON_CALL(m_objMockIAosNConfiguration, GetEmcRegRetryMaxCnt()).WillByDefault(Return(2));
+    ON_CALL(m_objMockIAosNConfiguration, GetPreferredEmergencyRegistration())
+            .WillByDefault(
+                    Return(CarrierConfig::ImsEmergency::PREFERRED_EMERGENCY_REGISTRATION_NORMAL));
+
+    EXPECT_CALL(m_objMockISipMessage, GetStatusCode())
+            .WillRepeatedly(Return(SipStatusCode::SC_200));
+
+    // First expiration will delay 1s
+    m_pAosERegistration->ProcessTransactionTimerExpired();
+
+    EXPECT_EQ(m_pAosERegistration->GetInvokedCount("StartTimer"), 1);
+    EXPECT_EQ(m_pAosERegistration->GetState(), IAosRegistration::STATE_REGISTERING);
+
+    // Second expiration will not delay, and proceed to retry
+    m_pAosERegistration->ProcessTransactionTimerExpired();
+
+    EXPECT_EQ(m_pAosERegistration->GetState(), IAosRegistration::STATE_OFFLINE);
+}
+
+TEST_F(AosERegistrationTest, TransactionTimerExpiredProcessNormalWhenResponseIsNull)
+{
+    m_pAosERegistration->SetState(IAosRegistration::STATE_REGISTERING);
+    m_pAosERegistration->SetRegistration(&m_objMockIRegistration);
+    m_pAosERegistration->SetConsecutiveFailure(2);
+    ON_CALL(m_objMockIAosNConfiguration, GetEmcRegRetryMaxCnt()).WillByDefault(Return(2));
+    ON_CALL(m_objMockIAosNConfiguration, GetPreferredEmergencyRegistration())
+            .WillByDefault(
+                    Return(CarrierConfig::ImsEmergency::PREFERRED_EMERGENCY_REGISTRATION_NORMAL));
+
+    EXPECT_CALL(m_objMockIRegistration, GetPreviousResponse()).WillRepeatedly(Return(IMS_NULL));
+    EXPECT_CALL(m_objMockIRegistration, DestroyContact(_)).Times(1);
+
+    m_pAosERegistration->ProcessTransactionTimerExpired();
+
+    EXPECT_EQ(m_pAosERegistration->GetInvokedCount("StartTimer"), 0);
+    EXPECT_EQ(m_pAosERegistration->GetState(), IAosRegistration::STATE_OFFLINE);
+}
+
+TEST_F(AosERegistrationTest, TransactionTimerExpiredProcessNormalWhenResponseIs401)
+{
+    m_pAosERegistration->SetState(IAosRegistration::STATE_REGISTERING);
+    m_pAosERegistration->SetRegistration(&m_objMockIRegistration);
+    m_pAosERegistration->SetConsecutiveFailure(2);
+    ON_CALL(m_objMockIAosNConfiguration, GetEmcRegRetryMaxCnt()).WillByDefault(Return(2));
+    ON_CALL(m_objMockIAosNConfiguration, GetPreferredEmergencyRegistration())
+            .WillByDefault(
+                    Return(CarrierConfig::ImsEmergency::PREFERRED_EMERGENCY_REGISTRATION_NORMAL));
+
+    EXPECT_CALL(m_objMockISipMessage, GetStatusCode())
+            .WillRepeatedly(Return(SipStatusCode::SC_401));
+    EXPECT_CALL(m_objMockIRegistration, DestroyContact(_)).Times(1);
+
+    m_pAosERegistration->ProcessTransactionTimerExpired();
+
+    EXPECT_EQ(m_pAosERegistration->GetInvokedCount("StartTimer"), 0);
+    EXPECT_EQ(m_pAosERegistration->GetState(), IAosRegistration::STATE_OFFLINE);
+}
+
+TEST_F(AosERegistrationTest, TransactionTimerExpiredProcessNormalWhenResponseIs407)
+{
+    m_pAosERegistration->SetState(IAosRegistration::STATE_REGISTERING);
+    m_pAosERegistration->SetRegistration(&m_objMockIRegistration);
+    m_pAosERegistration->SetConsecutiveFailure(2);
+    ON_CALL(m_objMockIAosNConfiguration, GetEmcRegRetryMaxCnt()).WillByDefault(Return(2));
+    ON_CALL(m_objMockIAosNConfiguration, GetPreferredEmergencyRegistration())
+            .WillByDefault(
+                    Return(CarrierConfig::ImsEmergency::PREFERRED_EMERGENCY_REGISTRATION_NORMAL));
+
+    EXPECT_CALL(m_objMockISipMessage, GetStatusCode())
+            .WillRepeatedly(Return(SipStatusCode::SC_407));
+    EXPECT_CALL(m_objMockIRegistration, DestroyContact(_)).Times(1);
+
+    m_pAosERegistration->ProcessTransactionTimerExpired();
+
+    EXPECT_EQ(m_pAosERegistration->GetInvokedCount("StartTimer"), 0);
+    EXPECT_EQ(m_pAosERegistration->GetState(), IAosRegistration::STATE_OFFLINE);
+}
+
 TEST_F(AosERegistrationTest, TransactionTimerExpiredWhenRetryIsAllowed)
 {
     m_pAosERegistration->SetState(IAosRegistration::STATE_REGISTERING);
