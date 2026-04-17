@@ -73,8 +73,16 @@ PRIVATE void AudioSession::NetworkToneTimerExpired()
     {
         if (m_piMediaSessionListener != IMS_NULL)
         {
-            m_piMediaSessionListener->MediaSession_NotifyToClient(
-                    REPORT_NW_TONE_RTP_RECEIVE_FAILED, MEDIA_TYPE_AUDIO, MEDIA_PROTOCOL_RTP);
+            if (MEDIA_DIRECTION_INVOLVED_RECV(GetDirection()))
+            {
+                m_piMediaSessionListener->MediaSession_NotifyToClient(
+                        REPORT_NW_TONE_RTP_RECEIVE_STARTED, MEDIA_TYPE_AUDIO, MEDIA_PROTOCOL_RTP);
+            }
+            else
+            {
+                m_piMediaSessionListener->MediaSession_NotifyToClient(
+                        REPORT_NW_TONE_RTP_RECEIVE_FAILED, MEDIA_TYPE_AUDIO, MEDIA_PROTOCOL_RTP);
+            }
         }
     }
 }

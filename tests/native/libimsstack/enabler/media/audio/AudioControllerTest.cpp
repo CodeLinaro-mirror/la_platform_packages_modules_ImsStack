@@ -546,3 +546,22 @@ TEST_F(AudioControllerTest, RequestRtpReceptionStats_InvalidNegoId)
     // Act & Assert
     EXPECT_FALSE(m_pController->RequestRtpReceptionStats(3000));
 }
+
+TEST_F(AudioControllerTest, testSetNetworkToneTimerCallsSetMediaQuality)
+{
+    // Arrange
+    IMS_UINT32 nTimerValue = 1000;
+    m_pController->CreateSession(&m_objListener, m_pConfig.get(), MEDIA_SERVICE_DEFAULT);
+
+    // Expect REQUEST_SET_MEDIA_QUALITY to be called
+    EXPECT_CALL(m_objListener,
+            MediaSession_SendMsgToMediaManager(IJniMedia::REQUEST_SET_MEDIA_QUALITY, _))
+            .Times(1)
+            .WillOnce(Return(IMS_TRUE));
+
+    // Act
+    m_pController->SetNetworkToneTimer(nTimerValue);
+
+    // Assert
+    EXPECT_EQ(m_pController->GetInactivityTimer(NETWORK_TONE_INACTIVITY), nTimerValue);
+}
