@@ -321,3 +321,37 @@ SIP_CHAR* SipPf_StripFileName(SIP_CHAR* pszFileName)
 
     return pTemp;
 }
+
+SIP_VOID SipPf_ByteToHex(SIP_CHAR* pDest, SIP_UINT32 nDestSize, SIP_UCHAR uByte)
+{
+    if (pDest == SIP_NULL || nDestSize < 3)
+    {
+        return;
+    }
+
+    static const SIP_CHAR HEX_CHARS[] = "0123456789ABCDEF";
+
+    pDest[0] = HEX_CHARS[(uByte >> 4) & 0x0F];
+    pDest[1] = HEX_CHARS[uByte & 0x0F];
+    pDest[2] = '\0';
+}
+
+SIP_UCHAR SipPf_HexCharToValue(SIP_CHAR cChar)
+{
+    if (cChar >= '0' && cChar <= '9')
+    {
+        return cChar - '0';
+    }
+
+    if (cChar >= 'A' && cChar <= 'F')
+    {
+        return cChar - 'A' + 10;
+    }
+
+    if (cChar >= 'a' && cChar <= 'f')
+    {
+        return cChar - 'a' + 10;
+    }
+
+    return 0;
+}
