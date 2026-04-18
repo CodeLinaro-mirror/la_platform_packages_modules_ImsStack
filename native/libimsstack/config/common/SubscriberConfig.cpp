@@ -1617,6 +1617,25 @@ void SubscriberConfig::UpdatePublicUserIds(
 
     pSubsInfo->m_objPublicUserIds.RemoveAllElements();
 
+    if (objPublicUserIds.IsEmpty() &&
+            piCc->GetBoolean(
+                    CarrierConfig::Ims::KEY_SUPPORT_IMSI_BASED_IMPU_WHEN_EF_IMPU_EMPTY_BOOL,
+                    IMS_FALSE))
+    {
+        AString strCreatedImpu = ImsIdentity::CreateTemporaryPublicUserId(GetSlotId());
+
+        if (strCreatedImpu.GetLength() > 0)
+        {
+            pSubsInfo->m_objPublicUserIds.AddElement(strCreatedImpu);
+            SetPrimaryImpu(pSubsInfo);
+
+            IMS_TRACE_D(
+                    "UpdatePublicUserIds: Constructed 3GPP standard IMPU and returning early: %s",
+                    strCreatedImpu.GetStr(), 0, 0);
+            return;
+        }
+    }
+
     IMS_BOOL bUriSchemeRequiredWhenAbsent = IMS_TRUE;
 
     for (IMS_SINT32 i = 0; i < objPublicUserIds.GetCount(); ++i)

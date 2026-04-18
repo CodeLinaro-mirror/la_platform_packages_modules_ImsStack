@@ -205,6 +205,8 @@ const IMS_CHAR
                 KEY_IMS_PREFIX "ignore_transport_parameter_for_contact_uri_comparison_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_IGNORE_UDP_TRANSPORT_PARAMETER_FOR_OUTGOING_REQUEST_BOOL[] =
         KEY_IMS_PREFIX "ignore_udp_transport_parameter_for_outgoing_request_bool";
+const IMS_CHAR CarrierConfig::Ims::KEY_SUPPORT_IMSI_BASED_IMPU_WHEN_EF_IMPU_EMPTY_BOOL[] =
+        KEY_IMS_PREFIX "support_imsi_based_impu_when_ef_impu_empty_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_USE_IMPLICIT_ROUTE_FOR_OUTGOING_REQUEST_BOOL[] =
         KEY_IMS_PREFIX "use_implicit_route_for_outgoing_request_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_SIP_TIMER_100_TRYING_MILLIS_INT[] =
