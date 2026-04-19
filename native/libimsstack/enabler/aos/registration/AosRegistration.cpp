@@ -1452,17 +1452,23 @@ void AosRegistration::UpdateDetailState(IN IMS_UINT32 nState)
                     nImsRegType, m_eImsRegNetwork, eReason, m_nDataFailureReason);
             ClearReasonCode();
         }
-        else if (m_nImsRegState == IMS_REG_STATE_REGISTERING)
+        else
         {
             ImsList<AString> objFeatureTags = ImsList<AString>();
-            piService->NotifyRegistering(
-                    nImsRegType, m_eImsRegNetwork, m_nImsRegFeatures, objFeatureTags);
-        }
-        else if (m_nImsRegState == IMS_REG_STATE_REGISTERED)
-        {
-            ImsList<AString> objFeatureTags = ImsList<AString>();
-            piService->NotifyRegistered(
-                    nImsRegType, m_eImsRegNetwork, m_nImsRegFeatures, objFeatureTags);
+            AString strPcscfAddress =
+                    GET_N_CONFIG(m_nSlotId)->IsPcscfAddressOnRegistrationSupported() ? m_strPcscf
+                                                                                     : AString("");
+
+            if (m_nImsRegState == IMS_REG_STATE_REGISTERING)
+            {
+                piService->NotifyRegistering(nImsRegType, m_eImsRegNetwork, m_nImsRegFeatures,
+                        objFeatureTags, strPcscfAddress);
+            }
+            else if (m_nImsRegState == IMS_REG_STATE_REGISTERED)
+            {
+                piService->NotifyRegistered(nImsRegType, m_eImsRegNetwork, m_nImsRegFeatures,
+                        objFeatureTags, strPcscfAddress);
+            }
         }
     }
 }

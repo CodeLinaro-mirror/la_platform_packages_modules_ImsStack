@@ -17,6 +17,7 @@
 package com.android.imsstack.imsservice.mmtel.reg;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.net.Uri;
 
 import com.android.imsstack.enabler.aos.IAosRegistrationListener.ReasonCode;
@@ -31,8 +32,10 @@ public interface IRegistrationNotifier {
      * @param networkType the radio access technology.
      * @param featureTags set of strings containing the MMTEL feature tags associated with the IMS
      * registration.
+     * @param pcscfAddress the P-CSCF address used for registration.
      */
-    void notifyRegistered(int regType, int networkType, @NonNull Set<String> featureTags);
+    void notifyRegistered(int regType, int networkType, @NonNull Set<String> featureTags,
+            @Nullable String pcscfAddress);
 
     /**
      * Notify the application that the device is trying to connect to the IMS network.
@@ -41,8 +44,10 @@ public interface IRegistrationNotifier {
      * @param networkType the radio access technology.
      * @param featureTags set of strings containing the MMTEL feature tags associated with the IMS
      * registration.
+     * @param pcscfAddress the P-CSCF address being used for registration.
      */
-    void notifyRegistering(int regType, int networkType, @NonNull Set<String> featureTags);
+    void notifyRegistering(int regType, int networkType, @NonNull Set<String> featureTags,
+            @Nullable String pcscfAddress);
 
     /**
      * Notify the application that the device is disconnected from the IMS network.

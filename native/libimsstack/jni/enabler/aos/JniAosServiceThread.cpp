@@ -38,7 +38,8 @@ PUBLIC VIRTUAL JniAosServiceThread::~JniAosServiceThread()
 
 PUBLIC
 IMS_BOOL JniAosServiceThread::NotifyRegistered(IN IMS_SINT32 nRegType, IN IMS_SINT32 nNetworkType,
-        IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags)
+        IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags,
+        IN const AString& strPcscfAddress)
 {
     Parcel objParcel;
     objParcel.writeInt32(IIAosService::N2J_NOTIFY_REGISTERED);
@@ -54,12 +55,15 @@ IMS_BOOL JniAosServiceThread::NotifyRegistered(IN IMS_SINT32 nRegType, IN IMS_SI
         objParcel.writeString16(String16(objFeatureTags.GetAt(i).GetStr()));
     }
 
+    objParcel.writeString16(String16(strPcscfAddress.GetStr()));
+
     return SendData2Java(objParcel);
 }
 
 PUBLIC
 IMS_BOOL JniAosServiceThread::NotifyRegistering(IN IMS_SINT32 nRegType, IN IMS_SINT32 nNetworkType,
-        IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags)
+        IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags,
+        IN const AString& strPcscfAddress)
 {
     Parcel objParcel;
     objParcel.writeInt32(IIAosService::N2J_NOTIFY_REGISTERING);
@@ -74,6 +78,8 @@ IMS_BOOL JniAosServiceThread::NotifyRegistering(IN IMS_SINT32 nRegType, IN IMS_S
     {
         objParcel.writeString16(String16(objFeatureTags.GetAt(i).GetStr()));
     }
+
+    objParcel.writeString16(String16(strPcscfAddress.GetStr()));
 
     return SendData2Java(objParcel);
 }

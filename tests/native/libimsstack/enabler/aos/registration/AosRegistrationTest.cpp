@@ -7726,7 +7726,7 @@ TEST_F(AosRegistrationTest, ShouldNotifyRegisteredForEmergencyTypeWhenRegistrati
     m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERING);
 
     EXPECT_CALL(m_objMockIAosService,
-            NotifyRegistered(IAosRegistration::IMS_REG_TYPE_EMERGENCY, _, _, _));
+            NotifyRegistered(IAosRegistration::IMS_REG_TYPE_EMERGENCY, _, _, _, _));
 
     // WHEN
     m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERED);
@@ -7742,8 +7742,8 @@ TEST_F(AosRegistrationTest,
     m_pAosRegistration->SetFakeReg(IMS_TRUE);
     m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERING);
 
-    EXPECT_CALL(
-            m_objMockIAosService, NotifyRegistered(IAosRegistration::IMS_REG_TYPE_FAKE, _, _, _));
+    EXPECT_CALL(m_objMockIAosService,
+            NotifyRegistered(IAosRegistration::IMS_REG_TYPE_FAKE, _, _, _, _));
 
     // WHEN
     m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERED);
@@ -7757,11 +7757,87 @@ TEST_F(AosRegistrationTest, ShouldNotifyRegisteredForFakeTypeWhenRegistrationSuc
     m_pAosRegistration->SetRegType(AosRegistrationType::FAKE);
     m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERING);
 
-    EXPECT_CALL(
-            m_objMockIAosService, NotifyRegistered(IAosRegistration::IMS_REG_TYPE_FAKE, _, _, _));
+    EXPECT_CALL(m_objMockIAosService,
+            NotifyRegistered(IAosRegistration::IMS_REG_TYPE_FAKE, _, _, _, _));
 
     // WHEN
     m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERED);
+
+    // THEN: The GIVEN condition should be met.
+}
+
+TEST_F(AosRegistrationTest, ShouldNotifyRegisteredWithPcscfAddressIfCarrierConfigSupported)
+{
+    // GIVEN
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+    m_pAosRegistration->SetPcscfString(AString("1.2.3.4"));
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERING);
+
+    ON_CALL(m_objMockIAosNConfiguration, IsPcscfAddressOnRegistrationSupported())
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(m_objMockIAosService,
+            NotifyRegistered(IAosRegistration::IMS_REG_TYPE_NORMAL, _, _, _, AString("1.2.3.4")));
+
+    // WHEN
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERED);
+
+    // THEN: The GIVEN condition should be met.
+}
+
+TEST_F(AosRegistrationTest, ShouldNotNotifyRegisteredWithPcscfAddressIfCarrierConfigNotSupported)
+{
+    // GIVEN
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+    m_pAosRegistration->SetPcscfString(AString("1.2.3.4"));
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERING);
+
+    ON_CALL(m_objMockIAosNConfiguration, IsPcscfAddressOnRegistrationSupported())
+            .WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(m_objMockIAosService,
+            NotifyRegistered(IAosRegistration::IMS_REG_TYPE_NORMAL, _, _, _, AString("")));
+
+    // WHEN
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERED);
+
+    // THEN: The GIVEN condition should be met.
+}
+
+TEST_F(AosRegistrationTest, ShouldNotifyRegisteringWithPcscfAddressIfCarrierConfigSupported)
+{
+    // GIVEN
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+    m_pAosRegistration->SetPcscfString(AString("1.2.3.4"));
+    m_pAosRegistration->SetState(IAosRegistration::STATE_OFFLINE);
+
+    ON_CALL(m_objMockIAosNConfiguration, IsPcscfAddressOnRegistrationSupported())
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(m_objMockIAosService,
+            NotifyRegistering(IAosRegistration::IMS_REG_TYPE_NORMAL, _, _, _, AString("1.2.3.4")));
+
+    // WHEN
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERING);
+
+    // THEN: The GIVEN condition should be met.
+}
+
+TEST_F(AosRegistrationTest, ShouldNotNotifyRegisteringWithPcscfAddressIfCarrierConfigNotSupported)
+{
+    // GIVEN
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+    m_pAosRegistration->SetPcscfString(AString("1.2.3.4"));
+    m_pAosRegistration->SetState(IAosRegistration::STATE_OFFLINE);
+
+    ON_CALL(m_objMockIAosNConfiguration, IsPcscfAddressOnRegistrationSupported())
+            .WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(m_objMockIAosService,
+            NotifyRegistering(IAosRegistration::IMS_REG_TYPE_NORMAL, _, _, _, AString("")));
+
+    // WHEN
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERING);
 
     // THEN: The GIVEN condition should be met.
 }
@@ -7772,7 +7848,7 @@ TEST_F(AosRegistrationTest, ShouldNotifyRegisteringForEmergencyTypeWhenTryRegist
     m_pAosRegistration->SetRegType(AosRegistrationType::EMERGENCY);
 
     EXPECT_CALL(m_objMockIAosService,
-            NotifyRegistering(IAosRegistration::IMS_REG_TYPE_EMERGENCY, _, _, _));
+            NotifyRegistering(IAosRegistration::IMS_REG_TYPE_EMERGENCY, _, _, _, _));
 
     // WHEN
     m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERING);
@@ -7787,8 +7863,8 @@ TEST_F(AosRegistrationTest,
     m_pAosRegistration->SetRegType(AosRegistrationType::EMERGENCY);
     m_pAosRegistration->SetFakeReg(IMS_TRUE);
 
-    EXPECT_CALL(
-            m_objMockIAosService, NotifyRegistering(IAosRegistration::IMS_REG_TYPE_FAKE, _, _, _));
+    EXPECT_CALL(m_objMockIAosService,
+            NotifyRegistering(IAosRegistration::IMS_REG_TYPE_FAKE, _, _, _, _));
 
     // WHEN
     m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERING);
@@ -7801,8 +7877,8 @@ TEST_F(AosRegistrationTest, ShouldNotifyRegisteringForFakeTypeWhenTryRegistratio
     // GIVEN
     m_pAosRegistration->SetRegType(AosRegistrationType::FAKE);
 
-    EXPECT_CALL(
-            m_objMockIAosService, NotifyRegistering(IAosRegistration::IMS_REG_TYPE_FAKE, _, _, _));
+    EXPECT_CALL(m_objMockIAosService,
+            NotifyRegistering(IAosRegistration::IMS_REG_TYPE_FAKE, _, _, _, _));
 
     // WHEN
     m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERING);

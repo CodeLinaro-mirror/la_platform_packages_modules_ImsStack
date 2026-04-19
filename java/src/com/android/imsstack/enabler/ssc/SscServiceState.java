@@ -23,6 +23,7 @@ import static android.telephony.ims.feature.MmTelFeature.MmTelCapabilities.CAPAB
 import static android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -747,12 +748,13 @@ public class SscServiceState {
         @Override
         public void notifyRegistered(@RegistrationType.RegistrationTypeDef int regType,
                 NetworkType networkType, @FeatureTagMask.FeatureTagMaskDef int featureTagBits,
-                java.util.Set<String> featureTags) {
+                java.util.Set<String> featureTags, @Nullable String pcscfAddress) {
             if (regType != RegistrationType.NORMAL) {
                 return;
             }
 
-            ImsLog.d(mSlotId, "Registered : network = " + networkType.toString());
+            ImsLog.d(mSlotId, "Registered : network = " + networkType.toString()
+                    + ", pcscfAddress = " + pcscfAddress);
 
             if (!mImsRegistrationState) {
                 mImsRegistrationState = true;
@@ -763,7 +765,7 @@ public class SscServiceState {
         @Override
         public void notifyRegistering(@RegistrationType.RegistrationTypeDef int regType,
                 NetworkType networkType, @FeatureTagMask.FeatureTagMaskDef int featureTagBits,
-                java.util.Set<String> featureTags) {
+                java.util.Set<String> featureTags, @Nullable String pcscfAddress) {
             if (regType != RegistrationType.NORMAL) {
                 return;
             }

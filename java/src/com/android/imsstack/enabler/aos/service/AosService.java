@@ -111,6 +111,7 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
     int mPreciseCallState = PreciseCallState.PRECISE_CALL_STATE_IDLE;
     boolean mIsEmergencyAttached = false;
     boolean mIsConnectedOverCrossSim = false;
+    String mPcscfAddress = null;
     CapabilityPairs mCapabilityPairs;
 
     /** Final collections */
@@ -875,7 +876,7 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
         mRegisteredNetworkType = networkType;
         for (IAosRegistrationListener l : mAosRegistrationListeners) {
             l.notifyRegistered(RegistrationType.NORMAL, mRegisteredNetworkType, mFeatureTagBits,
-                    mFeatureTags);
+                    mFeatureTags, mPcscfAddress);
         }
     }
 
@@ -895,37 +896,39 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
     }
 
     private void onRegistered(NetworkType networkType, int featureTagBits,
-            Set<String> featureTags) {
+            Set<String> featureTags, String pcscfAddress) {
         mRegState = RegistrationState.REGISTERED;
+        mPcscfAddress = pcscfAddress;
         mRegisteredNetworkType = adjustedNetworkType(networkType, featureTagBits, featureTags);
         for (IAosRegistrationListener l : mAosRegistrationListeners) {
             l.notifyRegistered(RegistrationType.NORMAL, mRegisteredNetworkType, featureTagBits,
-                    featureTags);
+                    featureTags, mPcscfAddress);
         }
     }
 
     private void onRegisteredForEmergency(int regType, NetworkType networkType, int featureTagBits,
-            Set<String> featureTags) {
+            Set<String> featureTags, String pcscfAddress) {
         for (IAosRegistrationListener l : mAosRegistrationListeners) {
-            l.notifyRegistered(regType, networkType, featureTagBits, featureTags);
+            l.notifyRegistered(regType, networkType, featureTagBits, featureTags, pcscfAddress);
         }
     }
 
     private void onRegistering(NetworkType networkType, int featureTagBits,
-            Set<String> featureTags) {
+            Set<String> featureTags, String pcscfAddress) {
         NetworkType adjustedNetworkType = adjustedNetworkType(networkType, featureTagBits,
                 featureTags);
         mRegState = RegistrationState.REGISTERING;
+        mPcscfAddress = pcscfAddress;
         for (IAosRegistrationListener l : mAosRegistrationListeners) {
             l.notifyRegistering(RegistrationType.NORMAL, adjustedNetworkType, featureTagBits,
-                    featureTags);
+                    featureTags, mPcscfAddress);
         }
     }
 
     private void onRegisteringForEmergency(int regType, NetworkType networkType, int featureTagBits,
-            Set<String> featureTags) {
+            Set<String> featureTags, String pcscfAddress) {
         for (IAosRegistrationListener l : mAosRegistrationListeners) {
-            l.notifyRegistering(regType, networkType, featureTagBits, featureTags);
+            l.notifyRegistering(regType, networkType, featureTagBits, featureTags, pcscfAddress);
         }
     }
 
@@ -938,6 +941,7 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
         mRegisteredNetworkType = NetworkType.NONE;
         mFeatureTagBits = 0;
         mFeatureTags.clear();
+        mPcscfAddress = null;
 
         if (networkType == NetworkType.NONE) {
             if (reason == ReasonCode.PLMN_BLOCK
@@ -1021,30 +1025,32 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
     }
 
     private void updateRegistered(int regType, NetworkType networkType, int featureTagBits,
-            Set<String> featureTags) {
+            Set<String> featureTags, String pcscfAddress) {
         ImsLog.d(mSlotId, "updateRegistered :: regType(" + regType + "), networkType("
                 + networkType + "), featureTagBits (" + featureTagBits + "), featureTags : "
-                + featureTags);
+                + featureTags + ", pcscfAddress : " + pcscfAddress);
 
         if (regType == RegistrationType.EMERGENCY || regType == RegistrationType.FAKE) {
             mHandler.post(() -> onRegisteredForEmergency(
-                    regType, networkType, featureTagBits, featureTags));
+                    regType, networkType, featureTagBits, featureTags, pcscfAddress));
         } else {
-            mHandler.post(() -> onRegistered(networkType, featureTagBits, featureTags));
+            mHandler.post(() -> onRegistered(networkType, featureTagBits, featureTags,
+                    pcscfAddress));
         }
     }
 
     private void updateRegistering(int regType, NetworkType networkType, int featureTagBits,
-            Set<String> featureTags) {
+            Set<String> featureTags, String pcscfAddress) {
         ImsLog.d(mSlotId, "updateRegistering :: regType(" + regType + "), networkType("
                 + networkType + "), featureTagBits (" + featureTagBits + "), featureTags : "
-                + featureTags);
+                + featureTags + ", pcscfAddress : " + pcscfAddress);
 
         if (regType == RegistrationType.EMERGENCY || regType == RegistrationType.FAKE) {
             mHandler.post(() -> onRegisteringForEmergency(
-                    regType, networkType, featureTagBits, featureTags));
+                    regType, networkType, featureTagBits, featureTags, pcscfAddress));
         } else {
-            mHandler.post(() -> onRegistering(networkType, featureTagBits, featureTags));
+            mHandler.post(() -> onRegistering(networkType, featureTagBits, featureTags,
+                    pcscfAddress));
         }
     }
 
@@ -1284,13 +1290,16 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
                     for (int i = 0; i < count; i++) {
                         featureTags.add(parcel.readString());
                     }
+                    String pcscfAddress = parcel.readString();
 
                     mLocalLog.log("N2J_NOTIFY_REGISTERED: type="
                             + RegistrationType.toString(regType)
                             + " net=" + networkType
                             + " bits=" + FeatureTagMask.toString(featureTagBits)
-                            + " tags=" + featureTags);
-                    updateRegistered(regType, networkType, featureTagBits, featureTags);
+                            + " tags=" + featureTags
+                            + " pcscf=" + pcscfAddress);
+                    updateRegistered(regType, networkType, featureTagBits, featureTags,
+                            pcscfAddress);
                 }
                 case IIAosService.N2J_NOTIFY_REGISTERING -> {
                     int regType = parcel.readInt();
@@ -1302,13 +1311,16 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
                     for (int i = 0; i < count; i++) {
                         featureTags.add(parcel.readString());
                     }
+                    String pcscfAddress = parcel.readString();
 
                     mLocalLog.log("N2J_NOTIFY_REGISTERING: type="
                             + RegistrationType.toString(regType)
                             + " net=" + networkType
                             + " bits=" + FeatureTagMask.toString(featureTagBits)
-                            + " tags=" + featureTags);
-                    updateRegistering(regType, networkType, featureTagBits, featureTags);
+                            + " tags=" + featureTags
+                            + " pcscf=" + pcscfAddress);
+                    updateRegistering(regType, networkType, featureTagBits, featureTags,
+                            pcscfAddress);
                 }
                 case IIAosService.N2J_NOTIFY_DEREGISTERED -> {
                     int regType = parcel.readInt();

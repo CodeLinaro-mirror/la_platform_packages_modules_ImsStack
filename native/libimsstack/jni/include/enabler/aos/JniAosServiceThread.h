@@ -26,10 +26,12 @@ public:
     ~JniAosServiceThread() override;
 
     IMS_BOOL NotifyRegistered(IN IMS_SINT32 nRegType, IN IMS_SINT32 nNetworkType,
-            IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags) override;
+            IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags,
+            IN const AString& strPcscfAddress) override;
 
     IMS_BOOL NotifyRegistering(IN IMS_SINT32 nRegType, IN IMS_SINT32 nNetworkType,
-            IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags) override;
+            IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags,
+            IN const AString& strPcscfAddress) override;
 
     IMS_BOOL NotifyDeregistered(IN IMS_SINT32 nRegType, IN IMS_SINT32 nNetworkType,
             IN IMS_SINT32 nReason, IN IMS_SINT32 nDataFailureReason) override;

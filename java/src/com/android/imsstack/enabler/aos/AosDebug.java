@@ -16,6 +16,7 @@
 package com.android.imsstack.enabler.aos;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Notification;
@@ -1134,10 +1135,11 @@ public class AosDebug implements IAosDebug {
         @Override
         public void notifyRegistered(@RegistrationType.RegistrationTypeDef int regType,
                 NetworkType networkType, @FeatureTagMask.FeatureTagMaskDef int featureTagBits,
-                java.util.Set<String> featureTags) {
+                java.util.Set<String> featureTags, @Nullable String pcscfAddress) {
             logi(mSlotId, "notifyRegistered - regType:" + regType
                     + ", networkType:" + networkType
-                    + ", featureTagBits:" + featureTagBits + ", featureTags:" + featureTags);
+                    + ", featureTagBits:" + featureTagBits + ", featureTags:" + featureTags
+                    + ", pcscfAddress:" + pcscfAddress);
             Message.obtain(mHandler,
                     DEBUG_NOTIFY_REGISTERED, networkType.getValue(), featureTagBits).sendToTarget();
         }
@@ -1157,7 +1159,7 @@ public class AosDebug implements IAosDebug {
         @Override
         public void notifyRegistering(@RegistrationType.RegistrationTypeDef int regType,
                 NetworkType networkType, @FeatureTagMask.FeatureTagMaskDef int featureTagBits,
-                java.util.Set<String> featureTags) {
+                java.util.Set<String> featureTags, @Nullable String pcscfAddress) {
             // Do nothing.
         }
 
