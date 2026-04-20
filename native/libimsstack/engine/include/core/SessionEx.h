@@ -70,6 +70,13 @@ protected:
     // ITimerListener
     void Timer_TimerExpired(IN ITimer* piTimer) override;
 
+    inline ReliableProvResponseHelper* GetRprHelper() const { return m_pRprHelper; }
+    inline void SetRprHelper(IN ReliableProvResponseHelper* pRprHelper)
+    {
+        m_pRprHelper = pRprHelper;
+    }
+    void HandlePendingRpr();
+
 private:
     AString AdjustSessionExpiresHeader(
             IN const AString& strRequestSe, IN const AString& strResponseSe);

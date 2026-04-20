@@ -1,0 +1,212 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <gtest/gtest.h>
+
+#include "CoreService.h"
+#include "ISipMessage.h"
+#include "ReliableProvResponseHelper.h"
+#include "SessionEx.h"
+#include "SipError.h"
+#include "SipMessage.h"
+#include "SipMethod.h"
+#include "SipStatusCode.h"
+
+#include "MockISipClientConnection.h"
+#include "MockISipDialog.h"
+#include "TestCoreBase.h"
+
+using ::testing::_;
+using ::testing::Eq;
+using ::testing::Return;
+using ::testing::ReturnRef;
+
+namespace android
+{
+
+class TestSessionEx : public SessionEx
+{
+public:
+    inline explicit TestSessionEx(IN Service* pService) :
+            SessionEx(pService)
+    {
+    }
+
+    // Expose protected members for testing
+    using SessionEx::GetRprHelper;
+    using SessionEx::HandlePendingRpr;
+    using SessionEx::NotifySipError;
+    using SessionEx::NotifySipResponse;
+    using SessionEx::SetRprHelper;
+    using SessionEx::SetState;
+};
+
+class SessionExTest : public TestCoreBase
+{
+public:
+    inline SessionExTest() :
+            TestCoreBase(),
+            m_pSession(IMS_NULL),
+            m_objInviteMethod(SipMethod(SipMethod::INVITE))
+    {
+    }
+    inline ~SessionExTest() override
+    {
+        if (m_pSession != IMS_NULL)
+        {
+            delete m_pSession;
+        }
+    }
+
+protected:
+    void SetUp() override
+    {
+        TestCoreBase::SetUp();
+        m_pSession = new TestSessionEx(GetCoreService());
+        InitMethod(m_pSession);
+    }
+
+    void TearDown() override
+    {
+        if (m_pSession != IMS_NULL)
+        {
+            delete m_pSession;
+            m_pSession = IMS_NULL;
+        }
+        TestCoreBase::TearDown();
+    }
+
+    void SetUpMessageForRpr(
+            MockISipMessage& objSipMsg, const AString& strRSeq, const AString& strCSeq)
+    {
+        ON_CALL(objSipMsg, GetMethod()).WillByDefault(ReturnRef(m_objInviteMethod));
+        ON_CALL(objSipMsg, GetType()).WillByDefault(Return(ISipMessage::TYPE_RESPONSE));
+        ON_CALL(objSipMsg, IsMessageRpr()).WillByDefault(Return(IMS_TRUE));
+        ON_CALL(objSipMsg, GetStatusCode()).WillByDefault(Return(SipStatusCode::SC_183));
+        ON_CALL(objSipMsg, GetHeader(Eq(ISipHeader::RSEQ), _, _)).WillByDefault(Return(strRSeq));
+        ON_CALL(objSipMsg, GetHeader(Eq(ISipHeader::CSEQ), _, _)).WillByDefault(Return(strCSeq));
+    }
+
+    void SetUpSccForRpr(
+            MockISipClientConnection& objScc, MockISipMessage& objSipMsg, const AString& strRSeq)
+    {
+        ON_CALL(objScc, GetMethod()).WillByDefault(ReturnRef(m_objInviteMethod));
+        ON_CALL(objScc, GetStatusCode()).WillByDefault(Return(SipStatusCode::SC_183));
+        ON_CALL(objScc, GetMessage()).WillByDefault(Return(&objSipMsg));
+        ON_CALL(objScc, GetDialog()).WillByDefault(Return(&GetDialog()));
+        SetUpMessageForRpr(objSipMsg, strRSeq, "1 INVITE");
+    }
+
+protected:
+    TestSessionEx* m_pSession;
+    SipMethod m_objInviteMethod;
+};
+
+TEST_F(SessionExTest, NotifySipResponse_AddPendingRprWhenPrackSent)
+{
+    SetUpClientConnection();
+    SetMethodForSipConnection(m_objInviteMethod);
+
+    MockISipClientConnection& objScc = GetScc();
+    ON_CALL(objScc, GetStatusCode()).WillByDefault(Return(SipStatusCode::SC_183));
+
+    MockISipMessage& objSipMsg = GetSipMsg();
+    SetUpMessageForRpr(objSipMsg, "1", "1 INVITE");
+
+    // RPR received
+    m_pSession->NotifySipResponse(&objScc);
+
+    ReliableProvResponseHelper* pRprHelper = m_pSession->GetRprHelper();
+    ASSERT_NE(pRprHelper, IMS_NULL);
+
+    // Simulate PRACK_SENT state
+    sipcore::SipMessage objPrack(ISipMessage::TYPE_REQUEST);
+    objPrack.SetMethod(SipMethod(SipMethod::PRACK));
+    pRprHelper->UpdateOnMessageSent(&objPrack);
+    ASSERT_EQ(pRprHelper->GetState(), ReliableProvResponseHelper::STATE_PRACK_SENT);
+
+    // Second RPR received
+    SetUpSccForRpr(objScc, objSipMsg, "2");
+
+    // RPR should be added as a pending RPR
+    m_pSession->NotifySipResponse(&objScc);
+
+    EXPECT_EQ(pRprHelper->RemovePendingRpr(), &objScc);
+
+    TearDownClientConnection();
+}
+
+TEST_F(SessionExTest, NotifySipResponse_AbortPrackOnFinalInviteResponse)
+{
+    SetUpClientConnection();
+    SetMethodForSipConnection(m_objInviteMethod);
+
+    MockISipClientConnection& objScc = GetScc();
+    MockISipMessage& objSipMsg = GetSipMsg();
+    SetUpMessageForRpr(objSipMsg, "1", "1 INVITE");
+
+    m_pSession->NotifySipResponse(&objScc);
+
+    ReliableProvResponseHelper* pRprHelper = m_pSession->GetRprHelper();
+    ASSERT_NE(pRprHelper, IMS_NULL);
+
+    // Simulate PRACK_SENT state
+    sipcore::SipMessage objPrack(ISipMessage::TYPE_REQUEST);
+    objPrack.SetMethod(SipMethod(SipMethod::PRACK));
+    pRprHelper->UpdateOnMessageSent(&objPrack);
+
+    // 200 OK for INVITE is received
+    ON_CALL(objScc, GetStatusCode()).WillByDefault(Return(SipStatusCode::SC_200));
+    ON_CALL(objSipMsg, GetType()).WillByDefault(Return(ISipMessage::TYPE_RESPONSE));
+    ON_CALL(objSipMsg, IsMessageRpr()).WillByDefault(Return(IMS_FALSE));
+
+    m_pSession->NotifySipResponse(&objScc);
+
+    // PRACK should be aborted (state becomes IDLE)
+    EXPECT_EQ(pRprHelper->GetState(), ReliableProvResponseHelper::STATE_IDLE);
+
+    TearDownClientConnection();
+}
+
+TEST_F(SessionExTest, NotifySipError_PrackErrorAndHandlePendingRpr)
+{
+    SetUpClientConnection();
+    SetMethodForSipConnection(SipMethod(SipMethod::PRACK));
+
+    ReliableProvResponseHelper* pRprHelper = new ReliableProvResponseHelper(IMS_TRUE);
+    m_pSession->SetRprHelper(pRprHelper);
+
+    sipcore::SipMessage objPrack(ISipMessage::TYPE_REQUEST);
+    objPrack.SetMethod(SipMethod(SipMethod::PRACK));
+    pRprHelper->UpdateOnMessageSent(&objPrack);
+
+    // Add a pending RPR
+    MockISipClientConnection objSccForRpr;
+    MockISipMessage objSipMsgForRpr;
+    SetUpSccForRpr(objSccForRpr, objSipMsgForRpr, "2");
+    pRprHelper->AddPendingRpr(&objSccForRpr);
+
+    m_pSession->NotifySipError(
+            &GetScc(), SipError::TRANSACTION_TIMER_EXPIRED, AString("Transaction Timer Expired"));
+
+    // PRACK state should be reset, and then the pending RPR is processed (RPR_RECEIVED)
+    EXPECT_EQ(pRprHelper->GetState(), ReliableProvResponseHelper::STATE_RPR_RECEIVED);
+    EXPECT_EQ(pRprHelper->RemovePendingRpr(), IMS_NULL);
+
+    TearDownClientConnection();
+}
+
+}  // namespace android
