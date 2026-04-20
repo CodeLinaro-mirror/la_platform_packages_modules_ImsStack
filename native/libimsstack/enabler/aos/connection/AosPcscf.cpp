@@ -34,6 +34,7 @@
 #include "provider/AosUtil.h"
 #include "interface/IAosAppContext.h"
 #include "interface/IAosConnection.h"
+#include "interface/IAosNetTracker.h"
 #include "interface/IAosNConfiguration.h"
 #include "interface/IAosRegistration.h"
 #include "interface/IAosSubscriber.h"
@@ -506,55 +507,65 @@ PUBLIC VIRTUAL IMS_BOOL AosPcscf::CheckAndProcessChangeFromPco()
 {
     A_IMS_TRACE_I(APPPROFILE, "CheckAndProcessChangeFromPco", 0, 0, 0);
 
+    // 1. Validate current P-CSCF information
     const AStringArray& objCurrPcscfs = GetPcscfs();
     AString strCurrPcscf;
     IMS_UINT32 nNa;
-    if (!GetCurrentPcscf(strCurrPcscf, nNa))
-    {
-        return IMS_FALSE;
-    }
-
     IpAddress objCurrPcscf;
-    if (!objCurrPcscf.Parse(strCurrPcscf))
+    if (!GetCurrentPcscf(strCurrPcscf, nNa) || !objCurrPcscf.Parse(strCurrPcscf))
     {
         return IMS_FALSE;
     }
 
+    // 2. Retrieve new P-CSCFs
     AStringArray objNewPcscfs;
-    if (GetChangedPcscfs(objNewPcscfs, objCurrPcscf.GetVersion()))
+    IMS_BOOL bVersionMatched = GetChangedPcscfs(objNewPcscfs, objCurrPcscf.GetVersion());
+    if (!bVersionMatched && !GetChangedPcscfs(objNewPcscfs, IpAddress::UNKNOWN))
     {
-        if (AosUtil::GetInstance()->IsListEqual(objCurrPcscfs, objNewPcscfs, IMS_TRUE))
-        {
-            return IMS_FALSE;
-        }
-        else
-        {
-            if (AosUtil::GetInstance()->IsStrExistInList(strCurrPcscf, objNewPcscfs, IMS_TRUE))
-            {
-                ProcessReorder(strCurrPcscf, objNewPcscfs);
-                m_nChangedType = TYPE_CHANGED_REORDER;
-            }
-            else
-            {
-                UpdatePcscfs(objNewPcscfs, GetPcscfPort());
-                m_nChangedType = TYPE_CHANGED_DIFFERENT;
-            }
-
-            SetFirstPcscfIndex();
-            return IMS_TRUE;
-        }
+        return IMS_FALSE;
     }
-    else if (GetChangedPcscfs(objNewPcscfs, IpAddress::UNKNOWN))
+
+    // 3. Early exit if the new list is identical to the current one
+    if (AosUtil::GetInstance()->IsListEqual(objCurrPcscfs, objNewPcscfs, IMS_TRUE))
     {
-        UpdatePcscfs(objNewPcscfs, GetPcscfPort());
-        m_nChangedType = TYPE_CHANGED_DIFFERENT;
-        SetFirstPcscfIndex();
-        return IMS_TRUE;
+        return IMS_FALSE;
+    }
+
+    // 4. Determine change type (Different vs Reorder)
+    IMS_BOOL bIsDifferent = IMS_FALSE;
+
+    if (!bVersionMatched)
+    {
+        // Treat as different if obtained via version-mismatched fallback
+        bIsDifferent = IMS_TRUE;
     }
     else
     {
-        return IMS_FALSE;
+        IMS_SINT32 nAccessNetworkType = AosUtil::GetInstance()->GetAccessNetworkType(
+                m_piAppContext->GetNetTracker()->GetMobileNetworkType());
+
+        // Different if RAT matches or current P-CSCF is missing
+        if (GET_N_CONFIG(m_nSlotId)->GetRegInitialOnPcscfUpdateRat().Contains(nAccessNetworkType) ||
+                !AosUtil::GetInstance()->IsStrExistInList(strCurrPcscf, objNewPcscfs, IMS_TRUE))
+        {
+            bIsDifferent = IMS_TRUE;
+        }
     }
+
+    // 5. Apply update based on determined change type
+    if (bIsDifferent)
+    {
+        UpdatePcscfs(objNewPcscfs, GetPcscfPort());
+        m_nChangedType = TYPE_CHANGED_DIFFERENT;
+    }
+    else
+    {
+        ProcessReorder(strCurrPcscf, objNewPcscfs);
+        m_nChangedType = TYPE_CHANGED_REORDER;
+    }
+
+    SetFirstPcscfIndex();
+    return IMS_TRUE;
 }
 
 PUBLIC VIRTUAL IMS_UINT32 AosPcscf::GetChangedType()

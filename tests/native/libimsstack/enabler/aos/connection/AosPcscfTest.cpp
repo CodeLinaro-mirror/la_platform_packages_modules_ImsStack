@@ -18,6 +18,7 @@
 #include <gmock/gmock.h>
 
 #include "connection/AosPcscf.h"
+#include "INetworkWatcher.h"
 #include "MockITimer.h"
 #include "PlatformContext.h"
 #include "ServerAddress.h"
@@ -25,6 +26,7 @@
 
 #include "interface/MockIAosAppContext.h"
 #include "interface/MockIAosConnection.h"
+#include "interface/MockIAosNetTracker.h"
 #include "interface/MockIAosNConfiguration.h"
 #include "interface/MockIAosPcscf.h"
 #include "interface/MockIAosSubscriber.h"
@@ -115,9 +117,11 @@ public:
     ImsVector<ServerAddress*> m_objConfiguredPcscfs;
     IAosNConfiguration* m_piAosNConfiguration;
     ImsVector<IMS_SINT32> m_objEmptyDiscoveryMethods;
+    ImsVector<IMS_SINT32> m_objRegInitialOnPcscfUpdateRat;
 
     MockIAosAppContext m_objMockIAosAppContext;
     MockIAosConnection m_objMockIAosConnection;
+    MockIAosNetTracker m_objMockIAosNetTracker;
     MockIAosNConfiguration m_objMockIAosNConfiguration;
     // cppcheck-suppress unusedStructMember
     MockIAosPcscfListener objMockIAosPcscfListener;
@@ -137,9 +141,15 @@ protected:
                 .WillByDefault(Return(&objMockIAosRegistration));
         ON_CALL(m_objMockIAosAppContext, GetSubscriber())
                 .WillByDefault(Return(&m_objMockIAosSubscriber));
+        ON_CALL(m_objMockIAosAppContext, GetNetTracker())
+                .WillByDefault(Return(&m_objMockIAosNetTracker));
+        ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+                .WillByDefault(Return(NW_REPORT_RADIO_LTE));
         ON_CALL(m_objMockIAosSubscriber, GetSubscriberConfig(_))
                 .WillByDefault(Return(&m_objMockISubscriberConfig));
         ON_CALL(m_objMockIAosNConfiguration, GetPcscfPort()).WillByDefault(Return(DEFAULT_PORT));
+        ON_CALL(m_objMockIAosNConfiguration, GetRegInitialOnPcscfUpdateRat())
+                .WillByDefault(ReturnRef(m_objRegInitialOnPcscfUpdateRat));
         ON_CALL(m_objMockIAosNConfiguration, GetRegRetryCountPerPcscf()).WillByDefault(Return(0));
         ON_CALL(m_objMockIAosNConfiguration, GetRegRetryCountOnSinglePcscf())
                 .WillByDefault(Return(2));
@@ -760,6 +770,52 @@ TEST_F(AosPcscfTest, ReorderPcscfsIfCurrentPcscfExistWhenCheckAndProcessChangeFr
 
     EXPECT_EQ(m_pAosPcscf->GetChangedType(), IAosPcscf::TYPE_CHANGED_REORDER);
     EXPECT_EQ(m_pAosPcscf->GetCurrentPcscfIndex(), 0);
+}
+
+TEST_F(AosPcscfTest, UpdatePcscfsIfRatMatchesWhenCheckAndProcessChangeFromPco)
+{
+    // Setup: Current P-CSCF exists in new list (would normally be REORDER)
+    PreparePcscfPreset();
+    m_pAosPcscf->SetCurrentPcscfIndex(1);
+    AString strNewPcscfs = "0.0.0.4, 0.0.0.2, 0.0.0.5";
+    AStringArray objNewPcscfs = strNewPcscfs.Split(',');
+    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(_)).WillByDefault(ReturnRef(objNewPcscfs));
+
+    // Asset config: Add NR(6) to the force initial reg list
+    m_objRegInitialOnPcscfUpdateRat.Clear();
+    m_objRegInitialOnPcscfUpdateRat.Add(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN);
+
+    // Current RAT: Set to NR (mapped from NW_REPORT_RADIO_NR)
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_NR));
+
+    m_pAosPcscf->CheckAndProcessChangeFromPco();
+
+    // Verify: Should be DIFFERENT because of RAT match, even though P-CSCF exists
+    EXPECT_EQ(m_pAosPcscf->GetChangedType(), IAosPcscf::TYPE_CHANGED_DIFFERENT);
+}
+
+TEST_F(AosPcscfTest, ReorderPcscfsIfRatMismatchesWhenCheckAndProcessChangeFromPco)
+{
+    // Setup: Current P-CSCF exists in new list
+    PreparePcscfPreset();
+    m_pAosPcscf->SetCurrentPcscfIndex(1);
+    AString strNewPcscfs = "0.0.0.4, 0.0.0.2, 0.0.0.5";
+    AStringArray objNewPcscfs = strNewPcscfs.Split(',');
+    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(_)).WillByDefault(ReturnRef(objNewPcscfs));
+
+    // Asset config: Add NR(6) only
+    m_objRegInitialOnPcscfUpdateRat.Clear();
+    m_objRegInitialOnPcscfUpdateRat.Add(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN);
+
+    // Current RAT: Set to LTE (mapped to ACCESS_NETWORK_TYPE_EUTRAN)
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_LTE));
+
+    m_pAosPcscf->CheckAndProcessChangeFromPco();
+
+    // Verify: Should be REORDER because LTE is not in the Asset list
+    EXPECT_EQ(m_pAosPcscf->GetChangedType(), IAosPcscf::TYPE_CHANGED_REORDER);
 }
 
 TEST_F(AosPcscfTest, UpdatePcscfsIfCurrentPcscfNotExistWhenCheckAndProcessChangeFromPco)

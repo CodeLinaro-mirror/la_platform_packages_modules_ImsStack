@@ -775,6 +775,35 @@ AosNetworkType AosUtil::GetAosNetworkType(IN IMS_UINT32 nNetworkType) const
 }
 
 PUBLIC
+IMS_SINT32 AosUtil::GetAccessNetworkType(IN IMS_UINT32 nNetworkType) const
+{
+    switch (nNetworkType)
+    {
+        case NW_REPORT_RADIO_NR:
+            return CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN;
+
+        case NW_REPORT_RADIO_LTE:
+            return CarrierConfig::Ims::ACCESS_NETWORK_TYPE_EUTRAN;
+
+        case NW_REPORT_RADIO_EHRPD:  // FALL-THROUGH
+        case NW_REPORT_RADIO_WCDMA:  // FALL-THROUGH
+        case NW_REPORT_RADIO_HSPA:
+            return CarrierConfig::Ims::ACCESS_NETWORK_TYPE_UTRAN;
+
+        case NW_REPORT_RADIO_GSM:   // FALL-THROUGH
+        case NW_REPORT_RADIO_EDGE:  // FALL-THROUGH
+        case NW_REPORT_RADIO_AMPS:
+            return CarrierConfig::Ims::ACCESS_NETWORK_TYPE_GERAN;
+
+        case NW_REPORT_RADIO_WLAN:
+            return CarrierConfig::Ims::ACCESS_NETWORK_TYPE_IWLAN;
+
+        default:
+            return -1;
+    }
+}
+
+PUBLIC
 void AosUtil::GetUserInfo(IN const AString& strSipAddress, OUT AString& strUserInfo)
 {
     strUserInfo = AString::ConstNull();

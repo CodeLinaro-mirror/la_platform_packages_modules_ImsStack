@@ -106,6 +106,7 @@ public:
     IMS_BOOL IsDifferentCountry(IN AString strSimCountry, IN IMS_SINT32 nSlotId) const;
 
     AosNetworkType GetAosNetworkType(IN IMS_UINT32 nNetworkType) const;
+    IMS_SINT32 GetAccessNetworkType(IN IMS_UINT32 nNetworkType) const;
 
     void GetUserInfo(IN const AString& strSipAddress, OUT AString& strUserInfo);
 

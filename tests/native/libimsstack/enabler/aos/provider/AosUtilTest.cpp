@@ -814,6 +814,28 @@ TEST_F(AosUtilTest, ReturnMappedAosNetworkTypeForGivenNetworkType)
     EXPECT_EQ(m_pAosUtil->GetAosNetworkType(NW_REPORT_RADIO_EHRPD), AosNetworkType::NONE);
 }
 
+TEST_F(AosUtilTest, ReturnMappedAccessNetworkTypeForGivenNetworkType)
+{
+    EXPECT_EQ(m_pAosUtil->GetAccessNetworkType(NW_REPORT_RADIO_NR),
+            CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN);
+    EXPECT_EQ(m_pAosUtil->GetAccessNetworkType(NW_REPORT_RADIO_LTE),
+            CarrierConfig::Ims::ACCESS_NETWORK_TYPE_EUTRAN);
+    EXPECT_EQ(m_pAosUtil->GetAccessNetworkType(NW_REPORT_RADIO_EHRPD),
+            CarrierConfig::Ims::ACCESS_NETWORK_TYPE_UTRAN);
+    EXPECT_EQ(m_pAosUtil->GetAccessNetworkType(NW_REPORT_RADIO_WCDMA),
+            CarrierConfig::Ims::ACCESS_NETWORK_TYPE_UTRAN);
+    EXPECT_EQ(m_pAosUtil->GetAccessNetworkType(NW_REPORT_RADIO_HSPA),
+            CarrierConfig::Ims::ACCESS_NETWORK_TYPE_UTRAN);
+    EXPECT_EQ(m_pAosUtil->GetAccessNetworkType(NW_REPORT_RADIO_GSM),
+            CarrierConfig::Ims::ACCESS_NETWORK_TYPE_GERAN);
+    EXPECT_EQ(m_pAosUtil->GetAccessNetworkType(NW_REPORT_RADIO_EDGE),
+            CarrierConfig::Ims::ACCESS_NETWORK_TYPE_GERAN);
+    EXPECT_EQ(m_pAosUtil->GetAccessNetworkType(NW_REPORT_RADIO_AMPS),
+            CarrierConfig::Ims::ACCESS_NETWORK_TYPE_GERAN);
+    EXPECT_EQ(m_pAosUtil->GetAccessNetworkType(NW_REPORT_RADIO_WLAN),
+            CarrierConfig::Ims::ACCESS_NETWORK_TYPE_IWLAN);
+}
+
 TEST_F(AosUtilTest, UserInfoIsNullIfSipAddressIsNull)
 {
     // GIVEN
