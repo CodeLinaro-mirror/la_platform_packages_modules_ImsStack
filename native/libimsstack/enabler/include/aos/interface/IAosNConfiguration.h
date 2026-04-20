@@ -745,6 +745,14 @@ public:
     virtual IMS_BOOL IsRegRequiredAfterImsECallEndOnRegHeld() const = 0;
 
     /**
+     * @brief Check if providing P-CSCF address during registration is supported.
+     *
+     * @return IMS_TRUE if supported, IMS_FALSE if not supported.
+     * @see {@code support_pcscf_address_on_registration_bool}
+     */
+    virtual IMS_BOOL IsPcscfAddressOnRegistrationSupported() const = 0;
+
+    /**
      * @brief Returns flag indicating whether to support sms based on network for reg.
      *
      * @return IMS_TRUE if supported, else IMS_FALSE
