@@ -468,6 +468,44 @@ public class MtcMediaSessionTest {
     }
 
     @Test
+    public void testConvertToTransportType() throws Exception {
+        android.telephony.imsmedia.MediaQualityStatus status =
+                new android.telephony.imsmedia.MediaQualityStatus.Builder().build();
+
+        // WWAN types
+        int[] wwanTypes = {
+            AccessNetworkType.GERAN,
+            AccessNetworkType.UTRAN,
+            AccessNetworkType.EUTRAN,
+            AccessNetworkType.CDMA2000,
+            AccessNetworkType.NGRAN
+        };
+
+        for (int rat : wwanTypes) {
+            mMtcMediaSession.mediaQualityStatusChanged(MEDIA_TYPE_AUDIO, rat, status);
+            verify(mMockMediaQualityReporter).notifyMediaQualityStatusChanged(
+                    anyInt(), eq(AccessNetworkConstants.TRANSPORT_TYPE_WWAN),
+                    anyInt(), anyInt(), anyLong());
+            Mockito.clearInvocations(mMockMediaQualityReporter);
+        }
+
+        // WLAN type
+        mMtcMediaSession.mediaQualityStatusChanged(
+                MEDIA_TYPE_AUDIO, AccessNetworkType.IWLAN, status);
+        verify(mMockMediaQualityReporter).notifyMediaQualityStatusChanged(
+                anyInt(), eq(AccessNetworkConstants.TRANSPORT_TYPE_WLAN),
+                anyInt(), anyInt(), anyLong());
+        Mockito.clearInvocations(mMockMediaQualityReporter);
+
+        // Invalid type
+        mMtcMediaSession.mediaQualityStatusChanged(
+                MEDIA_TYPE_AUDIO, AccessNetworkType.UNKNOWN, status);
+        verify(mMockMediaQualityReporter).notifyMediaQualityStatusChanged(
+                anyInt(), eq(AccessNetworkConstants.TRANSPORT_TYPE_INVALID),
+                anyInt(), anyInt(), anyLong());
+    }
+
+    @Test
     public void testDispose() {
         mMtcMediaSession.audioSessionOpened();
         mMtcMediaSession.audioSessionClosed();
