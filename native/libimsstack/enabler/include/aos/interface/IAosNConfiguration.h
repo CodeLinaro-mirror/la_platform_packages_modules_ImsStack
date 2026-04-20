@@ -1993,6 +1993,19 @@ public:
      */
     virtual ImsVector<IMS_SINT32>& GetRegPermanentErrCode() = 0;
 
+    /*
+     * @brief Get the list of RATs where receiving a new P-CSCF list from the network
+     *        triggers a initial registration to the highest-priority entry.
+     *        For the specified RATs, the UE treats any updated P-CSCF list as a different
+     *        configuration, ensuring a new connection is established based on the network's
+     *        provided priority, regardless of whether the currently connected P-CSCF
+     *        remains in the list.
+     *
+     * @return vector of integer RAT network types
+     * @see {@code ims.reg_initial_on_pcscf_update_rat_int_array}
+     */
+    virtual ImsVector<IMS_SINT32>& GetRegInitialOnPcscfUpdateRat() = 0;
+
     /**
      * @brief Indicate the number of error code considered the final result.
      *

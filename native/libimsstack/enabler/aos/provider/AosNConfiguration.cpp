@@ -1010,6 +1010,11 @@ PUBLIC VIRTUAL ImsVector<IMS_SINT32>& AosNConfiguration::GetRegPermanentErrCode(
     return m_objCarrierConfig.objRegistrationPermanentErrorCode;
 }
 
+PUBLIC VIRTUAL ImsVector<IMS_SINT32>& AosNConfiguration::GetRegInitialOnPcscfUpdateRat()
+{
+    return m_objAsset.objRegInitialOnPcscfUpdateRat;
+}
+
 PUBLIC VIRTUAL ImsVector<IMS_SINT32>& AosNConfiguration::GetRegPermanentErrMaxCount()
 {
     return m_objAsset.objRegPermanentErrMaxCnt;
@@ -1875,6 +1880,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             CarrierConfig::Ims::KEY_KEEP_REG_WITH_MMTEL_FEATURE_TAG_POLICY_INT_ARRAY);
     m_objAsset.objRegErrCodeForPcscfDiscovery =
             piCc->GetIntArray(CarrierConfig::Ims::KEY_REG_ERR_CODE_FOR_PCSCF_DISCOVERY_INT_ARRAY);
+    m_objAsset.objRegInitialOnPcscfUpdateRat =
+            piCc->GetIntArray(CarrierConfig::Ims::KEY_REG_INITIAL_ON_PCSCF_UPDATE_RAT_INT_ARRAY);
     m_objAsset.objRegPermanentErrMaxCnt =
             piCc->GetIntArray(CarrierConfig::Ims::KEY_REG_PERMANENT_ERR_MAX_CNT_INT_ARRAY);
     m_objAsset.objRegRetryErrCodeWithoutIpsec =

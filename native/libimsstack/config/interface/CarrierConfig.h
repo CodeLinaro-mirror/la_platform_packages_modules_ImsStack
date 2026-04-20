@@ -1039,6 +1039,20 @@ public:
         static const IMS_CHAR KEY_REG_ERR_CODE_FOR_PCSCF_DISCOVERY_INT_ARRAY[];
 
         /**
+         * Specifies the list of RATs where receiving a new P-CSCF list from the network
+         * triggers a initial registration to the highest-priority entry.
+         * For the specified RATs, the UE treats any updated P-CSCF list as a different
+         * configuration, ensuring a new connection is established based on the network's
+         * provided priority, regardless of whether the currently connected P-CSCF
+         * remains in the list.
+         *
+         * Possible Values:
+         *   {@code CarrierConfig::Ims::ACCESS_NETWORK_TYPE_EUTRAN} (3)
+         *   {@code CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN} (6)
+         */
+        static const IMS_CHAR KEY_REG_INITIAL_ON_PCSCF_UPDATE_RAT_INT_ARRAY[];
+
+        /**
          * Specifies the number of error code considered the final result.
          * (This value is indicated by two numbers if the value is different
          * in the home and roaming network.

@@ -125,6 +125,7 @@ public:
             nSubConsecutiveRetryCntForRegForbiddenInWifi(0),
             objKeepRegWithMmtelFeatureTagPolicy(ImsVector<IMS_SINT32>()),
             objRegErrCodeForPcscfDiscovery(ImsVector<IMS_SINT32>()),
+            objRegInitialOnPcscfUpdateRat(ImsVector<IMS_SINT32>()),
             objRegPermanentErrMaxCnt(ImsVector<IMS_SINT32>()),
             objRegRetryErrCodeWithoutIpsec(ImsVector<IMS_SINT32>()),
             objTempPlmnBlockRats(ImsVector<IMS_SINT32>()),
@@ -247,6 +248,7 @@ public:
     IMS_SINT32 nSubConsecutiveRetryCntForRegForbiddenInWifi;
     ImsVector<IMS_SINT32> objKeepRegWithMmtelFeatureTagPolicy;
     ImsVector<IMS_SINT32> objRegErrCodeForPcscfDiscovery;
+    ImsVector<IMS_SINT32> objRegInitialOnPcscfUpdateRat;
     ImsVector<IMS_SINT32> objRegPermanentErrMaxCnt;
     ImsVector<IMS_SINT32> objRegRetryErrCodeWithoutIpsec;
     ImsVector<IMS_SINT32> objTempPlmnBlockRats;

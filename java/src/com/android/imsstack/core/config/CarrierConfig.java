@@ -561,6 +561,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "permanent_pdn_failure_int_array";
         public static final String KEY_REG_ERR_CODE_FOR_PCSCF_DISCOVERY_INT_ARRAY =
                 KEY_PREFIX + "reg_err_code_for_pcscf_discovery_int_array";
+        public static final String KEY_REG_INITIAL_ON_PCSCF_UPDATE_RAT_INT_ARRAY =
+                KEY_PREFIX + "reg_initial_on_pcscf_update_rat_int_array";
         public static final String KEY_REG_PERMANENT_ERR_MAX_CNT_INT_ARRAY =
                 KEY_PREFIX + "reg_permanent_err_max_cnt_int_array";
         public static final String KEY_REG_RETRY_ERR_CODE_WITHOUT_IPSEC_INT_ARRAY =

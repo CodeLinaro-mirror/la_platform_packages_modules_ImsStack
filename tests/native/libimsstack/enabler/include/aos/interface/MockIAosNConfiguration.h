@@ -210,6 +210,7 @@ public:
     MOCK_METHOD(
             ImsVector<IMS_SINT32>&, GetReregRetryErrCodeForInitRegWithSamePcscf, (), (override));
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetRegPermanentErrCode, (), (override));
+    MOCK_METHOD(ImsVector<IMS_SINT32>&, GetRegInitialOnPcscfUpdateRat, (), (override));
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetRegPermanentErrMaxCount, (), (override));
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetRegErrCodeWithoutIpsec, (), (override));
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetRegErrCodeWithRetryAfterTime, (), (override));
