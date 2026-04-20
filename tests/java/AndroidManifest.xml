@@ -50,6 +50,12 @@
             android:theme="@style/Theme.AppCompat"/>
         <activity android:name="com.android.imsstack.test.menu.TestConfigMenu"
             android:theme="@style/Theme.AppCompat"/>
+        <service android:name="com.android.imsstack.diagnostics.ImsDiagnosticService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.telephony.ims.diagnostics.IImsDiagnosticService"/>
+            </intent-filter>
+        </service>
     </application>
 
     <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner"
