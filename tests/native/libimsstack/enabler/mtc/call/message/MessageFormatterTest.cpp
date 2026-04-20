@@ -628,15 +628,54 @@ TEST_F(MessageFormatterTest, AddSrvccFeatureByStartMessage)
     MockIFeatureCaps objFeatureCaps;
     ON_CALL(objCoreService, GetFeatureCaps).WillByDefault(Return(&objFeatureCaps));
 
+    ON_CALL(objConfigurationProxy,
+            Contains(ConfigVoice::KEY_SRVCC_TYPE_INT_ARRAY, ::testing::A<IMS_SINT32>()))
+            .WillByDefault(Return(IMS_TRUE));
+
     EXPECT_CALL(objFeatureCaps,
             AddFeature(SRVCC_FEATURE_A, AString::ConstEmpty(), SipMethod::INVITE,
-                    ISipMessage::TYPE_REQUEST));
+                    ISipMessage::TYPE_REQUEST))
+            .Times(1);
     EXPECT_CALL(objFeatureCaps,
             AddFeature(SRVCC_FEATURE_B, AString::ConstEmpty(), SipMethod::INVITE,
-                    ISipMessage::TYPE_REQUEST));
+                    ISipMessage::TYPE_REQUEST))
+            .Times(1);
     EXPECT_CALL(objFeatureCaps,
             AddFeature(SRVCC_FEATURE_M, AString::ConstEmpty(), SipMethod::INVITE,
-                    ISipMessage::TYPE_REQUEST));
+                    ISipMessage::TYPE_REQUEST))
+            .Times(1);
+    pFormatter->FormStartMessage(CallType::VOIP);
+}
+
+TEST_F(MessageFormatterTest, AddPartialSrvccFeatureByStartMessage)
+{
+    MockICoreService objCoreService;
+    ON_CALL(objService, GetICoreService).WillByDefault(Return(&objCoreService));
+    MockIFeatureCaps objFeatureCaps;
+    ON_CALL(objCoreService, GetFeatureCaps).WillByDefault(Return(&objFeatureCaps));
+
+    ON_CALL(objConfigurationProxy,
+            Contains(ConfigVoice::KEY_SRVCC_TYPE_INT_ARRAY, ConfigVoice::ALERTING_SRVCC_SUPPORT))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(objConfigurationProxy,
+            Contains(ConfigVoice::KEY_SRVCC_TYPE_INT_ARRAY, ConfigVoice::PREALERTING_SRVCC_SUPPORT))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objConfigurationProxy,
+            Contains(ConfigVoice::KEY_SRVCC_TYPE_INT_ARRAY, ConfigVoice::MIDCALL_SRVCC_SUPPORT))
+            .WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(objFeatureCaps,
+            AddFeature(SRVCC_FEATURE_A, AString::ConstEmpty(), SipMethod::INVITE,
+                    ISipMessage::TYPE_REQUEST))
+            .Times(1);
+    EXPECT_CALL(objFeatureCaps,
+            AddFeature(SRVCC_FEATURE_B, AString::ConstEmpty(), SipMethod::INVITE,
+                    ISipMessage::TYPE_REQUEST))
+            .Times(0);
+    EXPECT_CALL(objFeatureCaps,
+            AddFeature(SRVCC_FEATURE_M, AString::ConstEmpty(), SipMethod::INVITE,
+                    ISipMessage::TYPE_REQUEST))
+            .Times(0);
     pFormatter->FormStartMessage(CallType::VOIP);
 }
 
@@ -646,6 +685,9 @@ TEST_F(MessageFormatterTest, AddNoSrvccFeatureByPrAnswerMessage)
     ON_CALL(objService, GetICoreService).WillByDefault(Return(&objCoreService));
     MockIFeatureCaps objFeatureCaps;
     ON_CALL(objCoreService, GetFeatureCaps).WillByDefault(Return(&objFeatureCaps));
+    ON_CALL(objConfigurationProxy,
+            Contains(ConfigVoice::KEY_SRVCC_TYPE_INT_ARRAY, ::testing::A<IMS_SINT32>()))
+            .WillByDefault(Return(IMS_TRUE));
 
     // Previous Message is null case
     ON_CALL(objSession, GetPreviousRequest).WillByDefault(Return(nullptr));
@@ -673,15 +715,48 @@ TEST_F(MessageFormatterTest, AddSrvccFeatureByPrAnswerMessage)
             ContainsValue(&objMessage, AnyOf(SRVCC_FEATURE_A, SRVCC_FEATURE_B, SRVCC_FEATURE_M),
                     ISipHeader::FEATURE_CAPS, AString::ConstNull()))
             .WillByDefault(Return(IMS_TRUE));
+
+    ON_CALL(objConfigurationProxy,
+            Contains(ConfigVoice::KEY_SRVCC_TYPE_INT_ARRAY, ::testing::A<IMS_SINT32>()))
+            .WillByDefault(Return(IMS_TRUE));
+
     EXPECT_CALL(objFeatureCaps,
             AddFeature(SRVCC_FEATURE_A, AString::ConstEmpty(), SipMethod::INVITE,
-                    ISipMessage::TYPE_RESPONSE));
+                    ISipMessage::TYPE_RESPONSE))
+            .Times(1);
     EXPECT_CALL(objFeatureCaps,
             AddFeature(SRVCC_FEATURE_B, AString::ConstEmpty(), SipMethod::INVITE,
-                    ISipMessage::TYPE_RESPONSE));
+                    ISipMessage::TYPE_RESPONSE))
+            .Times(1);
     EXPECT_CALL(objFeatureCaps,
             AddFeature(SRVCC_FEATURE_M, AString::ConstEmpty(), SipMethod::INVITE,
-                    ISipMessage::TYPE_RESPONSE));
+                    ISipMessage::TYPE_RESPONSE))
+            .Times(1);
+    pFormatter->FormProvisionalResponseMessage(IMS_TRUE);
+}
+
+TEST_F(MessageFormatterTest, AddSrvccFeatureNotAddedIfConfigDisabled)
+{
+    MockICoreService objCoreService;
+    ON_CALL(objService, GetICoreService).WillByDefault(Return(&objCoreService));
+    MockIFeatureCaps objFeatureCaps;
+    ON_CALL(objCoreService, GetFeatureCaps).WillByDefault(Return(&objFeatureCaps));
+    ON_CALL(objConfigurationProxy,
+            Contains(ConfigVoice::KEY_SRVCC_TYPE_INT_ARRAY, ::testing::A<IMS_SINT32>()))
+            .WillByDefault(Return(IMS_FALSE));
+
+    // Test for Start Message
+    EXPECT_CALL(objFeatureCaps, AddFeature(_, _, _, _)).Times(0);
+    pFormatter->FormStartMessage(CallType::VOIP);
+
+    // Test for Provisional Response Message
+    ON_CALL(objSession, GetPreviousRequest).WillByDefault(Return(&objMessage));
+    ON_CALL(objMessageUtils,
+            ContainsValue(&objMessage, AnyOf(SRVCC_FEATURE_A, SRVCC_FEATURE_B, SRVCC_FEATURE_M),
+                    ISipHeader::FEATURE_CAPS, AString::ConstNull()))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(objFeatureCaps, AddFeature(_, _, _, _)).Times(0);
     pFormatter->FormProvisionalResponseMessage(IMS_TRUE);
 }
 
@@ -691,11 +766,36 @@ TEST_F(MessageFormatterTest, SetSrvccContactParameter)
     pFormatter->FormAcceptMessage();
 
     ON_CALL(objSession, GetPreviousRequest).WillByDefault(Return(&objMessage));
-    ImsList<AString> lstHeaders;
-    lstHeaders.Append(MessageUtil::STR_SRVCC_FEATURE_A);
-    lstHeaders.Append(MessageUtil::STR_SRVCC_FEATURE_B);
-    lstHeaders.Append(MessageUtil::STR_SRVCC_FEATURE_M);
-    ON_CALL(objSipMessage, GetHeaders).WillByDefault(Return(lstHeaders));
+    ON_CALL(objMessageUtils,
+            ContainsValue(&objMessage, AnyOf(SRVCC_FEATURE_A, SRVCC_FEATURE_B, SRVCC_FEATURE_M),
+                    ISipHeader::FEATURE_CAPS, AString::ConstNull()))
+            .WillByDefault(Return(IMS_TRUE));
+
+    ON_CALL(objConfigurationProxy,
+            Contains(ConfigVoice::KEY_SRVCC_TYPE_INT_ARRAY, ::testing::A<IMS_SINT32>()))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(objSession, SetContactParameter(SRVCC_FEATURE_A, 0)).Times(1);
+    EXPECT_CALL(objSession, SetContactParameter(SRVCC_FEATURE_B, 0)).Times(1);
+    EXPECT_CALL(objSession, SetContactParameter(SRVCC_FEATURE_M, 0)).Times(1);
+
+    pFormatter->FormAcceptMessage();
+}
+
+TEST_F(MessageFormatterTest, SetSrvccContactParameterNotAddedIfConfigDisabled)
+{
+    ON_CALL(objSession, GetPreviousRequest).WillByDefault(Return(&objMessage));
+    ON_CALL(objMessageUtils,
+            ContainsValue(&objMessage, AnyOf(SRVCC_FEATURE_A, SRVCC_FEATURE_B, SRVCC_FEATURE_M),
+                    ISipHeader::FEATURE_CAPS, AString::ConstNull()))
+            .WillByDefault(Return(IMS_TRUE));
+
+    ON_CALL(objConfigurationProxy,
+            Contains(ConfigVoice::KEY_SRVCC_TYPE_INT_ARRAY, ::testing::A<IMS_SINT32>()))
+            .WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(objSession, SetContactParameter(_, _)).Times(0);
+
     pFormatter->FormAcceptMessage();
 }
 
