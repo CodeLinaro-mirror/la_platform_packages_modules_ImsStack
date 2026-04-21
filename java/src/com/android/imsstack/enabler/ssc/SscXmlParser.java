@@ -141,6 +141,25 @@ public class SscXmlParser {
         }
 
         Node newElement = doc.getDocumentElement();
+
+        if (SscUtils.isQueryByRuleId(queryData)) {
+            String ruleId = ((Element) newElement).getAttribute(SscXmlFormat.ID);
+
+            if (!TextUtils.isEmpty(ruleId)) {
+                NodeList ruleList = SscUtils.getNodeListByName((Element) serviceElement,
+                        SscXmlFormat.RULE);
+                for (int i = 0; i < ruleList.getLength(); i++) {
+                    Element ruleElement = (Element) ruleList.item(i);
+                    if (ruleId.equals(ruleElement.getAttribute(SscXmlFormat.ID))) {
+                        ruleElement.getParentNode().replaceChild(
+                                cachedDoc.importNode(newElement, true), ruleElement);
+                        return;
+                    }
+                }
+            }
+            return;
+        }
+
         serviceElement.getParentNode()
                 .replaceChild(cachedDoc.importNode(newElement, true), serviceElement);
     }
@@ -388,13 +407,20 @@ public class SscXmlParser {
 
     private SscServiceData getCfServiceData(SscServiceQueryData queryData, Document doc) {
         int slotId = queryData.getSlotId();
-        Element cdElement = SscUtils.getElementByName(doc.getDocumentElement(), SscXmlFormat.CD);
+        Element cdElement;
+        if (SscUtils.isQueryByRuleId(queryData)) {
+            cdElement = SscUtils.getElementByName(doc.getDocumentElement(), SscXmlFormat.RULE);
+        } else {
+            cdElement = SscUtils.getElementByName(doc.getDocumentElement(), SscXmlFormat.CD);
+        }
+
         if (cdElement == null) {
-            ImsLog.e(slotId, SscXmlFormat.CD + " element is null");
+            ImsLog.e(slotId, "cd element is null");
             return null;
         }
 
-        int active = getActiveAttribute(cdElement);
+        int active = SscUtils.isQueryByRuleId(queryData) ? SscConstant.STATUS_ENABLE
+                : getActiveAttribute(cdElement);
         int noReplyTimer = getNoPeplyTimer(slotId, cdElement);
 
         ArrayList<SscRuleData> ruleSet = getRuleSetData(queryData, cdElement);
@@ -479,10 +505,14 @@ public class SscXmlParser {
     private SscServiceData getCbServiceData(SscServiceQueryData queryData, Document doc) {
         int slotId = queryData.getSlotId();
         Element cbElement;
-        if (queryData.getSsType() == ESsType.ICB) {
-            cbElement = SscUtils.getElementByName(doc.getDocumentElement(), SscXmlFormat.ICB);
-        } else { // ESsType.OCB
-            cbElement = SscUtils.getElementByName(doc.getDocumentElement(), SscXmlFormat.OCB);
+        if (SscUtils.isQueryByRuleId(queryData)) {
+            cbElement = SscUtils.getElementByName(doc.getDocumentElement(), SscXmlFormat.RULE);
+        } else {
+            if (queryData.getSsType() == ESsType.ICB) {
+                cbElement = SscUtils.getElementByName(doc.getDocumentElement(), SscXmlFormat.ICB);
+            } else { // ESsType.OCB
+                cbElement = SscUtils.getElementByName(doc.getDocumentElement(), SscXmlFormat.OCB);
+            }
         }
 
         if (cbElement == null) {
@@ -490,7 +520,8 @@ public class SscXmlParser {
             return null;
         }
 
-        int active = getActiveAttribute(cbElement);
+        int active = SscUtils.isQueryByRuleId(queryData) ? SscConstant.STATUS_ENABLE
+                : getActiveAttribute(cbElement);
 
         ArrayList<SscRuleData> ruleSet = getRuleSetData(queryData, cbElement);
 
