@@ -74,6 +74,15 @@ public class SscUrl {
                     + "/" + SscXmlFormat.getSsElement(slotId, SscXmlFormat.SIMSERVS)
                     + "/" + SscXmlFormat.getSsElement(slotId, data.getSsType().getSsName());
 
+            if (SscUtils.isQueryByRuleId(data)) {
+                String ruleIdPostfix = getRuleIdPostfix(data.getSlotId(), data.getSsType(),
+                        data.getCondition(), data.getServiceClass());
+                if (ruleIdPostfix == null) {
+                    return null;
+                }
+                queryUri += ruleIdPostfix;
+            }
+
             if (SscXmlFormat.isNamespaceSsSupported(slotId)
                     || SscXmlFormat.isNamespaceCpSupported(slotId)) {
                 queryUri += "?";
@@ -106,13 +115,18 @@ public class SscUrl {
                         updateUri += getCfnrTimerUri(data);
                     }
                 } else {
+                    String uriPostfix;
                     if (data.getState() == SscConstant.ACTION_ACTIVATION ||
                             data.getState() == SscConstant.ACTION_DEACTIVATION) {
-                        updateUri += getRuleConditionUri(data);
-
+                        uriPostfix = getRuleConditionUri(data);
                     } else {
-                        updateUri += getRuleUri(data);
+                        uriPostfix = getRuleUri(data);
                     }
+
+                    if (uriPostfix == null) {
+                        return null;
+                    }
+                    updateUri += uriPostfix;
                 }
                 break;
             case ICB:
@@ -120,11 +134,17 @@ public class SscUrl {
                 if (data.getEventNumber() == SscConstant.EVENT_SSC_INSERT_CB) {
                     updateUri += getServiceUri(data);
                 } else {
+                    String uriPostfix;
                     if (SscConfig.isUpdateCbWithConditionsElement(slotId)) {
-                        updateUri += getRuleConditionUri(data);
+                        uriPostfix = getRuleConditionUri(data);
                     } else {
-                        updateUri += getRuleUri(data);
+                        uriPostfix = getRuleUri(data);
                     }
+
+                    if (uriPostfix == null) {
+                        return null;
+                    }
+                    updateUri += uriPostfix;
                 }
                 break;
             case CW:
@@ -159,21 +179,36 @@ public class SscUrl {
     }
 
     private String getRuleUri(SscServiceData data) {
-        int mediaType = (data.getServiceClass() == SscServiceClassUtil.SERVICE_CLASS_VIDEO)
-                ? SscXmlFormat.MEDIA_TYPE_VIDEO : SscXmlFormat.MEDIA_TYPE_AUDIO;
-        String ruleId = SscXmlFormat.getRuleId(
-                data.getSlotId(), mediaType, data.getSsType().getSsName(), data.getCondition());
+        String ruleIdPostfix = getRuleIdPostfix(data.getSlotId(), data.getSsType(),
+                data.getCondition(), data.getServiceClass());
+        if (ruleIdPostfix == null) {
+            return null;
+        }
 
         String uri = getServiceUri(data);
-        uri += "/" + SscXmlFormat.getCpElement(data.getSlotId(), SscXmlFormat.RULESET)
-                + "/" + SscXmlFormat.getCpElement(data.getSlotId(), SscXmlFormat.RULE)
-                + "%5B@id=%22" + ruleId + "%22%5D";
+        uri += ruleIdPostfix;
 
         return uri;
     }
 
+    private String getRuleIdPostfix(int slotId, ESsType ssType, int condition, int serviceClass) {
+        int mediaType = (serviceClass == SscServiceClassUtil.SERVICE_CLASS_VIDEO)
+                ? SscXmlFormat.MEDIA_TYPE_VIDEO : SscXmlFormat.MEDIA_TYPE_AUDIO;
+        String ruleId = SscXmlFormat.getRuleId(slotId, mediaType, ssType.getSsName(), condition);
+        if (TextUtils.isEmpty(ruleId)) {
+            return null;
+        }
+
+        return "/" + SscXmlFormat.getCpElement(slotId, SscXmlFormat.RULESET)
+                + "/" + SscXmlFormat.getCpElement(slotId, SscXmlFormat.RULE)
+                + "%5B@id=%22" + ruleId + "%22%5D";
+    }
+
     private String getRuleConditionUri(SscServiceData data) {
         String uri = getRuleUri(data);
+        if (uri == null) {
+            return null;
+        }
         uri += "/" + SscXmlFormat.getCpElement(data.getSlotId(), SscXmlFormat.CONDITIONS);
 
         return uri;

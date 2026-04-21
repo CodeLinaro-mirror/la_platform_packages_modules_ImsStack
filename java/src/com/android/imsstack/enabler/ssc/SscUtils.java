@@ -27,6 +27,7 @@ import com.android.imsstack.core.agents.SubsInfoInterface;
 import com.android.imsstack.core.agents.TelephonyInterface;
 import com.android.imsstack.enabler.ssc.SscConfig.CarrierConfigServiceType;
 import com.android.imsstack.enabler.ssc.SscConstant.AccessNetworkTypes;
+import com.android.imsstack.enabler.ssc.data.SscServiceQueryData;
 import com.android.imsstack.util.ImsLog;
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -408,6 +409,22 @@ public class SscUtils {
             case SscConfig.SERVICE_TYPE_ACR -> SscConstant.CONDITION_ACR;
             default -> SscConstant.CONDITION_INVALID;
         };
+    }
+
+    protected static boolean isQueryByRuleId(SscServiceQueryData data) {
+        if (!SscConfig.isQueryByRuleId(data.getSlotId())) {
+            return false;
+        }
+
+        if (data.getSsType() == ESsType.CF) {
+            return data.getCondition() != SscConstant.CONDITION_CFNR
+                    && data.getCondition() != SscConstant.CONDITION_CFA
+                    && data.getCondition() != SscConstant.CONDITION_CFAC;
+        } else if (data.getSsType() == ESsType.OCB || data.getSsType() == ESsType.ICB) {
+            return true;
+        }
+
+        return false;
     }
 
     protected static boolean isHttpPutEvent(int event) {

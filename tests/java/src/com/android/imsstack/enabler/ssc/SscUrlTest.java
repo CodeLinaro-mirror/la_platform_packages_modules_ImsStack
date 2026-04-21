@@ -18,6 +18,7 @@ package com.android.imsstack.enabler.ssc;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.when;
 
@@ -252,6 +253,89 @@ public class SscUrlTest {
     }
 
     @Test
+    public void getQueryUri_cfWithRuleId() {
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_QUERY_BY_RULE_ID_BOOL))
+                .thenReturn(true);
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.RULESET, "cp");
+
+        int[] conditions = {
+                SscConstant.CONDITION_CFU,
+                SscConstant.CONDITION_CFB,
+                SscConstant.CONDITION_CFNRC
+        };
+        String[] ruleIds = {"cfu", "cfb", "cfnrc"};
+
+        for (int i = 0; i < conditions.length; i++) {
+            SscXmlFormat.setRuleId(SLOT_0, SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.CD,
+                    conditions[i], ruleIds[i]);
+
+            String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
+                    + "/~~/simservs/communication-diversion/cp:ruleset/cp:rule%5B@id=%22"
+                    + ruleIds[i] + "%22%5D"
+                    + "?xmlns(cp=urn:ietf:params:xml:ns:common-policy)";
+
+            SscServiceQueryData queryData = getQueryData(ESsType.CF);
+            queryData.setCondition(conditions[i]);
+            String queryUri = mSscUrl.getQueryUri(queryData, mXui);
+
+            assertEquals(expectedUri, queryUri);
+        }
+    }
+
+    @Test
+    public void getQueryUri_cfWithRuleId_nullRuleId() {
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_QUERY_BY_RULE_ID_BOOL))
+                .thenReturn(true);
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.RULESET, "cp");
+
+        SscXmlFormat.setRuleId(SLOT_0, SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.CD,
+                SscConstant.CONDITION_CFU, null);
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CF);
+        queryData.setCondition(SscConstant.CONDITION_CFU);
+        String queryUri = mSscUrl.getQueryUri(queryData, mXui);
+
+        assertNull(queryUri);
+    }
+
+    @Test
+    public void getQueryUri_cbWithRuleId() {
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_QUERY_BY_RULE_ID_BOOL))
+                .thenReturn(true);
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.RULESET, "cp");
+
+        int[] conditions = {
+                SscConstant.CONDITION_BAIC,
+                SscConstant.CONDITION_BAOC
+        };
+        String[] ruleIds = {"baic", "baoc"};
+        ESsType[] ssTypes = {ESsType.ICB, ESsType.OCB};
+        String[] ssNames = {
+                "incoming-communication-barring",
+                "outgoing-communication-barring"
+        };
+
+        for (int i = 0; i < conditions.length; i++) {
+            SscXmlFormat.setRuleId(SLOT_0, SscXmlFormat.MEDIA_TYPE_AUDIO, ssTypes[i].getSsName(),
+                    conditions[i], ruleIds[i]);
+
+            String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
+                    + "/~~/simservs/" + ssNames[i] + "/cp:ruleset/cp:rule%5B@id=%22"
+                    + ruleIds[i] + "%22%5D"
+                    + "?xmlns(cp=urn:ietf:params:xml:ns:common-policy)";
+
+            SscServiceQueryData queryData = getQueryData(ssTypes[i]);
+            queryData.setCondition(conditions[i]);
+            String queryUri = mSscUrl.getQueryUri(queryData, mXui);
+
+            assertEquals(expectedUri, queryUri);
+        }
+    }
+
+    @Test
     public void getUpdateUri_cfRuleForAudio() {
         String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
                 + "/~~/simservs/communication-diversion/ruleset/rule%5B@id=%22cfb-audio%22%5D";
@@ -264,6 +348,18 @@ public class SscUrlTest {
         String updateUri = mSscUrl.getUpdateUri(updateData, mXui);
 
         assertEquals(expectedUri, updateUri);
+    }
+
+    @Test
+    public void getUpdateUri_cfRuleForAudio_nullRuleId() {
+        SscXmlFormat.setRuleId(SLOT_0, SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.CD,
+                SscConstant.CONDITION_CFB, null);
+
+        SscServiceData updateData = getUpdateData(ESsType.CF, SscConstant.ACTION_REGISTRATION,
+                SscConstant.CONDITION_CFB, SscServiceClassUtil.SERVICE_CLASS_VOICE);
+        String updateUri = mSscUrl.getUpdateUri(updateData, mXui);
+
+        assertNull(updateUri);
     }
 
     @Test

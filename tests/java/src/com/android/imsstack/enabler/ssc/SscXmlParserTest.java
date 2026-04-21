@@ -48,6 +48,7 @@ import org.junit.runners.JUnit4;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 
 @RunWith(JUnit4.class)
 public class SscXmlParserTest {
@@ -522,6 +523,114 @@ public class SscXmlParserTest {
         assertEquals(SscConstant.CONDITION_CFU, ruleData.getSsCondition());
         assertEquals(SscServiceClassUtil.SERVICE_CLASS_VOICE, ruleData.getServiceClass());
         assertEquals(SscConstant.STATUS_ENABLE, ruleData.getState());
+    }
+
+    @Test
+    public void getSscServiceFromDoc_cfWhenQueriedByRuleId() {
+        String xml = "<cp:rule id=\"call-diversion-unconditional\" "
+                + "xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\" "
+                + "xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
+                + "<cp:conditions>"
+                + "<ss:media>audio</ss:media>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:forward-to>"
+                + "<ss:target>tel:+1234567890</ss:target>"
+                + "</ss:forward-to>"
+                + "</cp:actions>"
+                + "</cp:rule>";
+
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_QUERY_BY_RULE_ID_BOOL))
+                .thenReturn(true);
+        processEntireDocumentQuery();
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CF, SscConstant.CONDITION_CFU,
+                SscServiceClassUtil.SERVICE_CLASS_NONE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+        CfServiceData data = (CfServiceData) mSscXmlParser.getSscServiceFromDoc(queryData,
+                getDocumentFromString(xml), null);
+
+        assertNotNull(data);
+        assertEquals(SscConstant.CONDITION_CFU, data.getCondition());
+        assertEquals(SscConstant.STATUS_ENABLE, data.getState());
+        assertNotNull(data.getRuleSet());
+        assertEquals(1, data.getRuleSet().size());
+        SscRuleData ruleData = data.getRuleSet().get(0);
+        assertEquals(SscConstant.CONDITION_CFU, ruleData.getSsCondition());
+        assertEquals(SscServiceClassUtil.SERVICE_CLASS_VOICE, ruleData.getServiceClass());
+        assertEquals(SscConstant.STATUS_ENABLE, ruleData.getState());
+    }
+
+    @Test
+    public void getSscServiceFromDoc_cfWhenQueriedByRuleId_activeAssumedTrue() {
+        String xml = "<cp:rule id=\"call-diversion-unconditional\" "
+                + "xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\" "
+                + "xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
+                + "<cp:conditions>"
+                + "<ss:media>audio</ss:media>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:forward-to>"
+                + "<ss:target>tel:+1234567890</ss:target>"
+                + "</ss:forward-to>"
+                + "</cp:actions>"
+                + "</cp:rule>";
+
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_QUERY_BY_RULE_ID_BOOL))
+                .thenReturn(true);
+        processEntireDocumentQuery();
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CF, SscConstant.CONDITION_CFU,
+                SscServiceClassUtil.SERVICE_CLASS_NONE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+        CfServiceData data = (CfServiceData) mSscXmlParser.getSscServiceFromDoc(queryData,
+                getDocumentFromString(xml), null);
+
+        assertNotNull(data);
+        assertEquals(SscConstant.STATUS_ENABLE, data.getState());
+    }
+
+    @Test
+    public void getSscServiceFromDoc_cfnrWhenQueriedByRuleId() {
+        String xml = "<ss:communication-diversion active=\"true\">"
+                + "<ss:NoReplyTimer>25</ss:NoReplyTimer>"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"call-diversion-no-reply\">"
+                + "<cp:conditions>"
+                + "<ss:rule-deactivated/>"
+                + "<ss:no-answer/>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:forward-to>"
+                + "<ss:target>tel:+1234567890</ss:target>"
+                + "</ss:forward-to>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:communication-diversion>";
+
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_QUERY_BY_RULE_ID_BOOL))
+                .thenReturn(true);
+        processEntireDocumentQuery();
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CF, SscConstant.CONDITION_CFNR,
+                SscServiceClassUtil.SERVICE_CLASS_NONE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+        CfServiceData data = (CfServiceData) mSscXmlParser.getSscServiceFromDoc(queryData,
+                getDocumentFromString(xml), null);
+
+        assertNotNull(data);
+        assertEquals(SscConstant.CONDITION_CFNR, data.getCondition());
+        assertEquals(25, data.getNoReplyTimer());
+        assertNotNull(data.getRuleSet());
+        assertEquals(1, data.getRuleSet().size());
+        SscRuleData ruleData = data.getRuleSet().get(0);
+        assertEquals(SscConstant.CONDITION_CFNR, ruleData.getSsCondition());
+        assertEquals(SscServiceClassUtil.SERVICE_CLASS_NONE, ruleData.getServiceClass());
+        assertEquals(SscConstant.STATUS_DISABLE, ruleData.getState());
     }
 
     @Test
@@ -1136,6 +1245,41 @@ public class SscXmlParserTest {
     }
 
     @Test
+    public void getSscServiceFromDoc_icbWhenQueriedByRuleId() {
+        String xml = "<cp:rule id=\"call-barring-all-incoming\" "
+                + "xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\" "
+                + "xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
+                + "<cp:conditions>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:allow>false</ss:allow>"
+                + "</cp:actions>"
+                + "</cp:rule>";
+
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_QUERY_BY_RULE_ID_BOOL))
+                .thenReturn(true);
+        processEntireDocumentQuery();
+
+        SscServiceQueryData queryData = getQueryData(ESsType.ICB, SscConstant.CONDITION_BAIC,
+                SscServiceClassUtil.SERVICE_CLASS_NONE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+        CbServiceData data = (CbServiceData) mSscXmlParser.getSscServiceFromDoc(queryData,
+                getDocumentFromString(xml), null);
+
+        assertNotNull(data);
+        assertEquals(SscConstant.CONDITION_BAIC, data.getCondition());
+        assertEquals(mTransactionId, data.getTransactionId());
+        assertEquals(ESsType.ICB, data.getSsType());
+        assertNotNull(data.getRuleSet());
+        assertEquals(1, data.getRuleSet().size());
+        SscRuleData ruleData = data.getRuleSet().get(0);
+        assertEquals(SscConstant.CONDITION_BAIC, ruleData.getSsCondition());
+        assertEquals(SscServiceClassUtil.SERVICE_CLASS_NONE, ruleData.getServiceClass());
+        assertEquals(SscConstant.STATUS_ENABLE, ruleData.getState());
+    }
+
+    @Test
     public void getSscServiceFromDoc_icbAnonymous() {
         String xml = "<ss:incoming-communication-barring>"
                 + "<cp:ruleset>"
@@ -1264,6 +1408,64 @@ public class SscXmlParserTest {
         mSscXmlParser.getSscServiceFromDoc(queryData, getDocumentFromString(xml), cachedDoc);
 
         assertEquals("false", cachedDoc.getDocumentElement().getAttribute("active"));
+    }
+
+    @Test
+    public void getSscServiceFromDoc_updateCacheWithRule() {
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_QUERY_BY_RULE_ID_BOOL))
+                .thenReturn(true);
+
+        String xml = "<cp:rule id=\"call-diversion-unconditional\">"
+                + "<cp:conditions>"
+                + "<ss:media>audio</ss:media>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:forward-to>"
+                + "<ss:target>tel:+1234567890</ss:target>"
+                + "</ss:forward-to>"
+                + "</cp:actions>"
+                + "</cp:rule>";
+
+        String xmlForCache = "<ss:communication-diversion active=\"true\" "
+                + "xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\" "
+                + "xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"call-diversion-unconditional\">"
+                + "<cp:conditions>"
+                + "<ss:rule-deactivated/>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:forward-to>"
+                + "<ss:target>tel:+0987654321</ss:target>"
+                + "</ss:forward-to>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:communication-diversion>";
+
+        Document cachedDoc = getDocumentFromString(xmlForCache);
+
+        processEntireDocumentQuery();
+        SscServiceQueryData queryData = getQueryData(ESsType.CF, SscConstant.CONDITION_CFU,
+                SscServiceClassUtil.SERVICE_CLASS_NONE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+        mSscXmlParser.getSscServiceFromDoc(queryData, getDocumentFromString(xml), cachedDoc);
+
+        Element cdivElement = SscUtils.getElementByName(cachedDoc.getDocumentElement(),
+                "communication-diversion");
+        assertNotNull(cdivElement);
+        Element rulesetElement = SscUtils.getElementByName(cdivElement, "ruleset");
+        assertNotNull(rulesetElement);
+        Element ruleElement = SscUtils.getElementByName(rulesetElement, "rule");
+        assertNotNull(ruleElement);
+        Element actionsElement = SscUtils.getElementByName(ruleElement, "actions");
+        assertNotNull(actionsElement);
+        Element forwardToElement = SscUtils.getElementByName(actionsElement, "forward-to");
+        assertNotNull(forwardToElement);
+        Element targetElement = SscUtils.getElementByName(forwardToElement, "target");
+        assertNotNull(targetElement);
+        assertEquals("tel:+1234567890", targetElement.getTextContent());
     }
 
     @Test
