@@ -18,6 +18,10 @@
 
 #include "ImsTypeDef.h"
 
+#define IMS_LLONG_MAX  (0x7FFFFFFFFFFFFFFFLL)
+#define IMS_LLONG_MIN  (-IMS_LLONG_MAX - 1LL)
+#define IMS_ULLONG_MAX (0xFFFFFFFFFFFFFFFFULL)
+
 #if defined(__IMS_LP64__)
 #define IMS_LONG_MAX  (0x7FFFFFFFFFFFFFFFL)
 #define IMS_LONG_MIN  (-IMS_LONG_MAX - 1L)

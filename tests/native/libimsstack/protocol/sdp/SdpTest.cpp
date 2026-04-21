@@ -16,6 +16,7 @@
 #include <gtest/gtest.h>
 
 #include "AStringArray.h"
+#include "ImsLib.h"
 
 #include "Sdp.h"
 
@@ -282,6 +283,9 @@ TEST_F(SdpTest, ConvertTypedTimeToSeconds)
 
     EXPECT_EQ(Sdp::ConvertTypedTimeToSeconds("1"), 1);
     EXPECT_EQ(Sdp::ConvertTypedTimeToSeconds("5"), 5);
+
+    // Overflow case
+    EXPECT_EQ(Sdp::ConvertTypedTimeToSeconds("42949673d"), IMS_UINT_MAX);
 }
 
 TEST_F(SdpTest, GetPayloadTypeFromAttribute)

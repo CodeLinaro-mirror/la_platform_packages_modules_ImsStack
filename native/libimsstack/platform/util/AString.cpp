@@ -229,7 +229,10 @@ static IMS_SINT64 astring_AToLL(IN const IMS_CHAR* pszLL, IN IMS_SINT32 nBase, O
     }
     else if (nNegative)
     {
-        nAcc = (~nAcc) + 1;
+        if (nAcc != static_cast<IMS_ULONG>(IMS_LONG_MIN))
+        {
+            nAcc = (~nAcc) + 1;
+        }
     }
 
     if (ppEndPtr)
@@ -237,7 +240,7 @@ static IMS_SINT64 astring_AToLL(IN const IMS_CHAR* pszLL, IN IMS_SINT32 nBase, O
         *ppEndPtr = (nAny ? p - 1 : pszLL);
     }
 
-    return nAcc;
+    return static_cast<IMS_SINT64>(nAcc);
 }
 
 static IMS_UINT64 astring_AToULL(IN const IMS_CHAR* pszULL, IN IMS_SINT32 nBase, OUT IMS_BOOL* pbOk,
@@ -421,6 +424,10 @@ static AString astring_ULLToA(IN IMS_UINT64 nULL, IN IMS_SINT32 nBase)
 
 static AString astring_LLToA(IN IMS_SINT64 nLL, IN IMS_SINT32 nBase)
 {
+    if (nLL == IMS_LLONG_MIN)
+    {
+        return astring_ULLToA(IMS_LLONG_MAX + 1ULL, nBase);
+    }
     return astring_ULLToA(nLL < 0 ? -nLL : nLL, nBase);
 }
 
