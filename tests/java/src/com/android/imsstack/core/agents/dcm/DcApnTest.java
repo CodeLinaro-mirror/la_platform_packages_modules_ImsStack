@@ -23,7 +23,9 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -55,6 +57,7 @@ import com.android.imsstack.core.agents.dcmif.EApnType;
 import com.android.imsstack.core.agents.dcmif.EDataState;
 import com.android.imsstack.core.agents.dcmif.EIpVersion;
 import com.android.imsstack.core.agents.dcmif.IApn;
+import com.android.imsstack.util.IndentingPrintWriter;
 
 import org.junit.After;
 import org.junit.Before;
@@ -806,6 +809,17 @@ public class DcApnTest {
         verify(mTelephonyManagerProxy).unregisterTelephonyCallback(any());
         // register callback when init() and updateSubscription()
         verify(mTelephonyManagerProxy, times(2)).registerTelephonyCallback(any(), any());
+    }
+
+    @Test
+    public void testDump() {
+        IndentingPrintWriter mockIpw = Mockito.mock(IndentingPrintWriter.class);
+
+        mDcApn.dump(mockIpw);
+
+        verify(mockIpw, atLeastOnce()).println(anyString());
+        verify(mockIpw, atLeastOnce()).increaseIndent();
+        verify(mockIpw, atLeastOnce()).decreaseIndent();
     }
 
     private class FakeDcApn extends DcApn {

@@ -744,6 +744,7 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
             }
             default -> { }
         }
+        notifyPreciseDataConnectionState(state);
     }
 
     private synchronized void initNativeHandler() {
@@ -870,6 +871,11 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
     private void notifySimStateChanged(@Sim.State int simState) {
         mLocalLog.log("J2N_NOTIFY_SIM_STATE_CHANGED: simState=" + simState);
         sendRequest(IIAosService.J2N_NOTIFY_SIM_STATE_CHANGED, simState);
+    }
+
+    private void notifyPreciseDataConnectionState(int state) {
+        mLocalLog.log("J2N_NOTIFY_PRECISE_DATA_CONNECTION_STATE: state=" + state);
+        sendRequest(IIAosService.J2N_NOTIFY_PRECISE_DATA_CONNECTION_STATE, state);
     }
 
     private void updateRegisteredNetworkType(NetworkType networkType) {

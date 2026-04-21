@@ -20,6 +20,10 @@ import android.content.Context;
 import android.net.Network;
 import android.os.Message;
 
+import androidx.annotation.NonNull;
+
+import com.android.imsstack.util.IndentingPrintWriter;
+
 public interface IApn {
     int IPCAN_CATEGORY_MOBILE = 0;
     int IPCAN_CATEGORY_WLAN = 1;
@@ -156,4 +160,12 @@ public interface IApn {
      * Returns cached network of APN.
      */
     Network getCachedNetwork();
+
+    /**
+     * Dumps this instance into a readable format for dumpsys usage.
+     *
+     * @param pw A {@link IndentingPrintWriter} object used to write the formatted logs.
+     */
+    default void dump(@NonNull IndentingPrintWriter pw) {
+    }
 }

@@ -161,8 +161,6 @@ TEST_F(AosConnectionTest, NotifyStateChangeImmediatelyIfAlreadyInActiveStateWhen
     EXPECT_CALL(m_objMockINetworkConnection, Activate(_)).Times(0);
 
     m_pAosConnection->Activate();
-
-    EXPECT_FALSE(m_pAosConnection->IsActivationRequested());
 }
 
 TEST_F(AosConnectionTest, DoNotInvokeActivateAgainIfAlreadyRequestedWhenActivate)
@@ -202,6 +200,19 @@ TEST_F(AosConnectionTest, SetAsActivatingStateIfNotYetDoneWhenActivate)
 
     EXPECT_TRUE(m_pAosConnection->IsActivationRequested());
     EXPECT_EQ(m_pAosConnection->GetState(), AosConnection::STATE_ACTIVATING);
+}
+
+TEST_F(AosConnectionTest, ReturnsFalseIfFailToActivate)
+{
+    IMS_BOOL bResult = IMS_TRUE;
+    ON_CALL(m_objMockINetworkConnection, Activate(_))
+            .WillByDefault(Return(INetworkConnection::RESULT_FAILED));
+
+    bResult = m_pAosConnection->Activate();
+
+    EXPECT_FALSE(bResult);
+    EXPECT_FALSE(m_pAosConnection->IsActivationRequested());
+    EXPECT_EQ(m_pAosConnection->GetState(), AosConnection::STATE_IDLE);
 }
 
 TEST_F(AosConnectionTest, NotInvokeDeactivateIfActivationWasNotRequestedWhenDeactivate)

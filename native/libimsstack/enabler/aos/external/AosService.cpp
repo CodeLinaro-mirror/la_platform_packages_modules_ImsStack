@@ -737,6 +737,28 @@ PUBLIC VIRTUAL void AosService::NotifySimStateChanged(IN IMS_SINT32 nSimState)
     }
 }
 
+PUBLIC VIRTUAL void AosService::NotifyPreciseDataConnectionState(IN IMS_SINT32 nState)
+{
+    A_IMS_TRACE_I(AOSTAG, "NotifyPreciseDataConnectionState :: nState(%d)", nState, 0, 0);
+
+    for (IMS_UINT32 i = 0; i < m_objAosServicePhoneListeners.GetSize(); ++i)
+    {
+        IAosServicePhoneListener* piListener = m_objAosServicePhoneListeners.GetAt(i);
+
+        if (piListener != IMS_NULL)
+        {
+            DataConnectionState eState = static_cast<DataConnectionState>(nState);
+            if (eState < DataConnectionState::DATA_UNKNOWN ||
+                    eState > DataConnectionState::DATA_HANDOVER_IN_PROGRESS)
+            {
+                A_IMS_TRACE_I(AOSTAG, "Invalid DataConnectionState received: %d", nState, 0, 0);
+                return;
+            }
+            piListener->ServicePhone_PreciseDataConnectionStateChanged(eState);
+        }
+    }
+}
+
 PUBLIC VIRTUAL IMS_BOOL AosService::NotifyRegistered(IN IMS_SINT32 nRegType,
         IN AosNetworkType eNetworkType, IN IMS_UINT32 nFeatureTagBits,
         IN const ImsList<AString>& objFeatureTags)

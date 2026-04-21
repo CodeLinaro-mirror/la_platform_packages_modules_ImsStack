@@ -82,7 +82,8 @@ public:
         TIMER_IPV6 = 0,
         TIMER_STOP_DELAY,
         TIMER_READY_RECOVERY,
-        TIMER_PCO_WAITING
+        TIMER_PCO_WAITING,
+        TIMER_START_RECOVERY
     };
 
     enum
@@ -102,6 +103,7 @@ public:
 
     static const IMS_SINT32 PCO_INVALID_VALUE = -1;
     static const IMS_UINT32 IPV6_ADDRESS_WAIT_TIME_SEC = 4;
+    static const IMS_UINT32 ACTIVATION_RECOVERY_TIMEOUT_SEC = 10;
     static const IMS_UINT32 WAITING_PCO_VALUE_TIMEOUT_MILLIS = 2000;
 
 protected:
@@ -136,6 +138,7 @@ protected:
 
     virtual void ProcessIpv6TimerExpired();
     virtual void ProcessStopDelayTimerExpired();
+    virtual void ProcessStartRecoveryTimerExpired();
     virtual void ProcessReadyRecoveryTimerExpired();
     virtual void ProcessPcoWaitingTimerExpired();
     virtual void ProcessCheckingPcscfAndIpa();
@@ -158,6 +161,7 @@ protected:
     // AosServicePhoneListener
     void ServicePhone_PcoValueChanged(IN IMS_SINT32 nValue) override;
     void ServicePhone_CrossSimStatusChanged(IN IMS_BOOL bCrossSimConnected) override;
+    void ServicePhone_PreciseDataConnectionStateChanged(IN DataConnectionState eState) override;
 
     // ITimerListener
     void Timer_TimerExpired(IN ITimer* piTimer) override;
@@ -173,6 +177,7 @@ protected:
     IAosPcscf* m_piPcscf;
     ITimer* m_piIpv6Timer;
     ITimer* m_piStopDelayTimer;
+    ITimer* m_piStartRecoveryTimer;
     ITimer* m_piReadyRecoveryTimer;
     ITimer* m_piPcoWaitingTimer;
     IAosConnectorListener* m_piListener;
@@ -188,6 +193,8 @@ protected:
     IMS_BOOL m_bEmergencyType;
     IMS_BOOL m_bIsTerminating;
     IMS_BOOL m_bIsPcscfChangeIgnored;
+
+    DataConnectionState m_ePreciseDataState;
 
     AString strTag;
 
