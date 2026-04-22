@@ -87,6 +87,7 @@ public:
     MOCK_METHOD(IMS_BOOL, IsPreviewMode, (IN ISession * piSession), (const, override));
     MOCK_METHOD(IMS_BOOL, IsForkedSession, (IN const ISession* piSession), (const, override));
     MOCK_METHOD(void, Set180Received, (), (override));
+    MOCK_METHOD(IMS_BOOL, Is180Received, (), (const, override));
 };
 
 #endif

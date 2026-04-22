@@ -645,6 +645,11 @@ PUBLIC VIRTUAL void MtcMediaManager::Set180Received()
     m_b180Received = IMS_TRUE;
 }
 
+PUBLIC VIRTUAL IMS_BOOL MtcMediaManager::Is180Received() const
+{
+    return m_b180Received;
+}
+
 PRIVATE void MtcMediaManager::DestroySessionMedia(IN const ISession& objISession)
 {
     IMS_SLONG nIndex = m_objSessionMedias.GetIndexOfKey(&objISession);

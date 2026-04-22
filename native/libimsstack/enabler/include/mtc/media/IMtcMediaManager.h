@@ -373,6 +373,12 @@ public:
      * @brief Sets the flag indicating that a 180 Ringing response has been received for the call.
      */
     virtual void Set180Received() = 0;
+
+    /**
+     * @brief Checks if a 180 Ringing response has been received for the call.
+     * @return IMS_TRUE if 180 Ringing was received, otherwise IMS_FALSE.
+     */
+    virtual IMS_BOOL Is180Received() const = 0;
 };
 
 #endif
