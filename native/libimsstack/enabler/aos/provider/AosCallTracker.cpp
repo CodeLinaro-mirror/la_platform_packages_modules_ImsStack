@@ -20,6 +20,7 @@
 #include "IAosService.h"
 #include "ImsEventDef.h"
 
+#include "../../interface/mtc/IMtcService.h"
 #include "../../interface/mtc/MtcConnector.h"
 #include "interface/IAosNConfiguration.h"
 #include "interface/IAosCallTrackerListener.h"
@@ -458,16 +459,19 @@ PUBLIC VIRTUAL void AosCallTracker::ServicePhone_PreciseCallStateChanged(IN Prec
 }
 
 PROTECTED VIRTUAL void AosCallTracker::OnCallStateChanged(IN CallKey nCallKey, IN State eState,
-        IN CallType eType, IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason)
+        IN CallType eType, IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason,
+        IN ServiceType eServiceType)
 {
     CallState eCallState = GetConvertedState(eState);
 
     AString strLog;
-    strLog.Sprintf("CallKey=%" PFLS_x ", State=%s, Type=%s, Emergency=%s, Reason=%d", nCallKey,
-            StateToString(eCallState), CallTypeToString(eType), _TRACE_B_(bEmergency), nReason);
+    strLog.Sprintf("CallKey=%" PFLS_x
+                   ", State=%s, Type=%s, Emergency=%s, ServiceType=%s, Reason=%d",
+            nCallKey, StateToString(eCallState), CallTypeToString(eType), _TRACE_B_(bEmergency),
+            ServiceTypeToString(eServiceType), nReason);
     A_IMS_TRACE_I(AOSTAG, "OnCallStateChanged :: (%s)", strLog.GetStr(), 0, 0);
 
-    if (bEmergency)
+    if (eServiceType == ServiceType::EMERGENCY)
     {
         ProcessEmergencyChanged(nCallKey, eCallState);
         return;
@@ -489,15 +493,16 @@ PROTECTED VIRTUAL void AosCallTracker::OnCallStateChanged(IN CallKey nCallKey, I
 
 PROTECTED VIRTUAL void AosCallTracker::OnTotalCallStateChanged(IN State /* eState */) {}
 
-PROTECTED VIRTUAL void AosCallTracker::OnCallSessionReleased(
-        CallKey nCallKey, IN IMS_BOOL bEmergency, IN IMS_BOOL bEstablished)
+PROTECTED VIRTUAL void AosCallTracker::OnCallSessionReleased(CallKey nCallKey,
+        IN IMS_BOOL bEmergency, IN IMS_BOOL bEstablished, IN ServiceType eServiceType)
 {
     AString strLog;
-    strLog.Sprintf("CallKey=%" PFLS_x ", IsEmergency=%s, IsEstablished=%s", nCallKey,
-            _TRACE_B_(bEmergency), _TRACE_B_(bEstablished));
+    strLog.Sprintf("CallKey=%" PFLS_x ", IsEmergency=%s, ServiceType=%s, IsEstablished=%s ",
+            nCallKey, _TRACE_B_(bEmergency), ServiceTypeToString(eServiceType),
+            _TRACE_B_(bEstablished));
     A_IMS_TRACE_I(AOSTAG, "OnCallSessionReleased :: (%s)", strLog.GetStr(), 0, 0);
 
-    if (bEmergency)
+    if (eServiceType == ServiceType::EMERGENCY)
     {
         IMS_BOOL bCallRemoved = RemoveCall(m_objEmergencyCalls, nCallKey);
         SetState(TYPE_EMERGENCY, GetTotalState(m_objEmergencyCalls));
@@ -533,6 +538,21 @@ PROTECTED GLOBAL const IMS_CHAR* AosCallTracker::TypeToString(IN IMS_UINT32 nTyp
             return "TYPE_NORMAL";
 
         case TYPE_EMERGENCY:
+            return "TYPE_EMERGENCY";
+
+        default:
+            return "__INVALID__";
+    }
+}
+
+PROTECTED GLOBAL const IMS_CHAR* AosCallTracker::ServiceTypeToString(IN ServiceType eServiceType)
+{
+    switch (eServiceType)
+    {
+        case ServiceType::NORMAL:
+            return "TYPE_NORMAL";
+
+        case ServiceType::EMERGENCY:
             return "TYPE_EMERGENCY";
 
         default:

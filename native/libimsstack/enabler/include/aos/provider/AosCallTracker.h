@@ -79,13 +79,14 @@ protected:
 
     // IMtcCallStateListener
     void OnCallStateChanged(IN CallKey nCallKey, IN State eState, IN Type eType,
-            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason) override;
+            IN IMS_BOOL bEmergency, IN IMS_SINT32 nReason, IN ServiceType eServiceType) override;
     void OnTotalCallStateChanged(IN State eState) override;
-    void OnCallSessionReleased(
-            IN CallKey nCallKey, IN IMS_BOOL bEmergency, IN IMS_BOOL bEstablished) override;
+    void OnCallSessionReleased(IN CallKey nCallKey, IN IMS_BOOL bEmergency,
+            IN IMS_BOOL bEstablished, IN ServiceType eServiceType) override;
 
     // Log
     static const IMS_CHAR* TypeToString(IN IMS_UINT32 nType);
+    static const IMS_CHAR* ServiceTypeToString(IN ServiceType eServiceType);
     static const IMS_CHAR* StateToString(IN CallState eState);
     static const IMS_CHAR* CallTypeToString(IN CallType eType);
 

@@ -22,6 +22,7 @@
 #include "provider/AosProvider.h"
 #include "../../interface/aos/IAosService.h"
 #include "../../interface/mtc/IMtcCallStateListener.h"
+#include "../../interface/mtc/IMtcService.h"
 
 #include "interface/MockIAosCallTrackerListener.h"
 
@@ -48,6 +49,7 @@ const IMS_SINT32 SLOT_ID = 0;
     using Base::OnTotalCallStateChanged;              \
     using Base::OnCallSessionReleased;                \
     using Base::TypeToString;                         \
+    using Base::ServiceTypeToString;                  \
     using Base::StateToString;                        \
     using Base::CallTypeToString;                     \
     using Base::PrintCallTypes;
@@ -901,6 +903,24 @@ TEST_F(AosCallTrackerTest, ServicePhone_PreciseCallStateChanged_CallStateOffhook
     m_pAosCallTracker->ServicePhone_PreciseCallStateChanged(PreciseCallState::HOLDING);
 }
 
+TEST_F(AosCallTrackerTest,
+        UpdateNormalCallStateWhenOnCallStateChangeWithEmergenCallAndImsServiceType)
+{
+    m_pAosCallTracker->GetListeners().Clear();
+
+    MockIAosCallTrackerListener objListener;
+    m_pAosCallTracker->SetListener(&objListener);
+
+    EXPECT_CALL(objListener,
+            CallTracker_StateChanged(IAosCallTracker::TYPE_NORMAL, CallState::OFFHOOK));
+
+    m_pAosCallTracker->SetState(IAosCallTracker::TYPE_NORMAL, CallState::IDLE);
+
+    IMS_ULONG nKey = 1000;
+    m_pAosCallTracker->OnCallStateChanged(
+            nKey, IMtcCall::State::ESTABLISHED, CallType::VOIP, IMS_TRUE, -1, ServiceType::NORMAL);
+}
+
 TEST_F(AosCallTrackerTest, OnCallStateChanged_Emergency)
 {
     m_pAosCallTracker->GetListeners().Clear();
@@ -915,8 +935,8 @@ TEST_F(AosCallTrackerTest, OnCallStateChanged_Emergency)
     m_pAosCallTracker->SetState(IAosCallTracker::TYPE_EMERGENCY, CallState::IDLE);
 
     IMS_ULONG nKey = 1000;
-    m_pAosCallTracker->OnCallStateChanged(
-            nKey, IMtcCall::State::ESTABLISHED, CallType::UNKNOWN, IMS_TRUE, -1);
+    m_pAosCallTracker->OnCallStateChanged(nKey, IMtcCall::State::ESTABLISHED, CallType::UNKNOWN,
+            IMS_TRUE, -1, ServiceType::EMERGENCY);
 }
 
 TEST_F(AosCallTrackerTest, OnCallStateChanged_CallTypeVoip)
@@ -934,7 +954,7 @@ TEST_F(AosCallTrackerTest, OnCallStateChanged_CallTypeVoip)
 
     IMS_ULONG nKey = 1000;
     m_pAosCallTracker->OnCallStateChanged(
-            nKey, IMtcCall::State::ESTABLISHED, CallType::VOIP, IMS_FALSE, -1);
+            nKey, IMtcCall::State::ESTABLISHED, CallType::VOIP, IMS_FALSE, -1, ServiceType::NORMAL);
 }
 
 TEST_F(AosCallTrackerTest, OnCallStateChanged_CallTypeVt)
@@ -952,7 +972,7 @@ TEST_F(AosCallTrackerTest, OnCallStateChanged_CallTypeVt)
 
     IMS_ULONG nKey = 1000;
     m_pAosCallTracker->OnCallStateChanged(
-            nKey, IMtcCall::State::ESTABLISHED, CallType::VT, IMS_FALSE, -1);
+            nKey, IMtcCall::State::ESTABLISHED, CallType::VT, IMS_FALSE, -1, ServiceType::NORMAL);
 }
 
 TEST_F(AosCallTrackerTest, OnCallStateChanged_CallTypeRtt)
@@ -970,7 +990,7 @@ TEST_F(AosCallTrackerTest, OnCallStateChanged_CallTypeRtt)
 
     IMS_ULONG nKey = 1000;
     m_pAosCallTracker->OnCallStateChanged(
-            nKey, IMtcCall::State::ESTABLISHED, CallType::RTT, IMS_FALSE, -1);
+            nKey, IMtcCall::State::ESTABLISHED, CallType::RTT, IMS_FALSE, -1, ServiceType::NORMAL);
 }
 
 TEST_F(AosCallTrackerTest, OnCallStateChanged_CallTypeVideoRtt)
@@ -987,8 +1007,8 @@ TEST_F(AosCallTrackerTest, OnCallStateChanged_CallTypeVideoRtt)
     m_pAosCallTracker->SetState(IAosCallTracker::TYPE_NORMAL, CallState::IDLE);
 
     IMS_ULONG nKey = 1000;
-    m_pAosCallTracker->OnCallStateChanged(
-            nKey, IMtcCall::State::ESTABLISHED, CallType::VIDEO_RTT, IMS_FALSE, -1);
+    m_pAosCallTracker->OnCallStateChanged(nKey, IMtcCall::State::ESTABLISHED, CallType::VIDEO_RTT,
+            IMS_FALSE, -1, ServiceType::NORMAL);
 }
 
 TEST_F(AosCallTrackerTest, OnTotalCallStateChanged)
@@ -1011,7 +1031,7 @@ TEST_F(AosCallTrackerTest, ShouldNotifyIncludingIdleStateOnCallSessionReleasedAn
             CallTracker_StateChanged(IAosCallTracker::TYPE_EMERGENCY, CallState::IDLE));
     EXPECT_CALL(objListener, CallTracker_ECallSessionReleased(IMS_TRUE));
 
-    m_pAosCallTracker->OnCallSessionReleased(nKey, IMS_TRUE, IMS_TRUE);
+    m_pAosCallTracker->OnCallSessionReleased(nKey, IMS_TRUE, IMS_TRUE, ServiceType::EMERGENCY);
 }
 
 TEST_F(AosCallTrackerTest, ShouldNotifyListenersOnCallSessionReleasedForEmergencyType)
@@ -1024,7 +1044,7 @@ TEST_F(AosCallTrackerTest, ShouldNotifyListenersOnCallSessionReleasedForEmergenc
     EXPECT_CALL(objListener, CallTracker_ECallSessionReleased(IMS_TRUE));
 
     IMS_ULONG nKey = 1000;
-    m_pAosCallTracker->OnCallSessionReleased(nKey, IMS_TRUE, IMS_TRUE);
+    m_pAosCallTracker->OnCallSessionReleased(nKey, IMS_TRUE, IMS_TRUE, ServiceType::EMERGENCY);
 }
 
 TEST_F(AosCallTrackerTest, ShouldNotNotifyListenersOnCallSessionReleasedIfRemainingCallIsExist)
@@ -1042,7 +1062,21 @@ TEST_F(AosCallTrackerTest, ShouldNotNotifyListenersOnCallSessionReleasedIfRemain
 
     EXPECT_CALL(objListener, CallTracker_ECallSessionReleased(IMS_TRUE)).Times(0);
 
-    m_pAosCallTracker->OnCallSessionReleased(nKey2, IMS_TRUE, IMS_TRUE);
+    m_pAosCallTracker->OnCallSessionReleased(nKey2, IMS_TRUE, IMS_TRUE, ServiceType::EMERGENCY);
+}
+
+TEST_F(AosCallTrackerTest,
+        ShouldNotNotifyListenersOnCallSessionReleasedIfEmergencyCallButImsServiceType)
+{
+    m_pAosCallTracker->GetListeners().Clear();
+
+    MockIAosCallTrackerListener objListener;
+    m_pAosCallTracker->SetListener(&objListener);
+
+    EXPECT_CALL(objListener, CallTracker_ECallSessionReleased(IMS_TRUE)).Times(0);
+
+    IMS_ULONG nKey = 1000;
+    m_pAosCallTracker->OnCallSessionReleased(nKey, IMS_TRUE, IMS_TRUE, ServiceType::NORMAL);
 }
 
 TEST_F(AosCallTrackerTest, TypeToString)
@@ -1052,6 +1086,13 @@ TEST_F(AosCallTrackerTest, TypeToString)
     EXPECT_STREQ(
             m_pAosCallTracker->TypeToString(IAosCallTracker::TYPE_EMERGENCY), "TYPE_EMERGENCY");
     EXPECT_STREQ(m_pAosCallTracker->TypeToString(-1), "__INVALID__");
+}
+
+TEST_F(AosCallTrackerTest, VerifyServiceTypeToString)
+{
+    EXPECT_STREQ("TYPE_NORMAL", m_pAosCallTracker->ServiceTypeToString(ServiceType::NORMAL));
+    EXPECT_STREQ("TYPE_EMERGENCY", m_pAosCallTracker->ServiceTypeToString(ServiceType::EMERGENCY));
+    EXPECT_STREQ("__INVALID__", m_pAosCallTracker->ServiceTypeToString(ServiceType::UNKNOWN));
 }
 
 TEST_F(AosCallTrackerTest, StateToString)
