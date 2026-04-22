@@ -32,6 +32,7 @@ import com.android.imsstack.core.agents.dcmif.IDcApn;
 import com.android.imsstack.core.agents.dcmif.IDcNetWatcher;
 import com.android.imsstack.core.agents.dcmif.IDcUtils;
 import com.android.imsstack.core.config.CarrierConfig;
+import com.android.imsstack.metrics.ImsMetricsLogger;
 import com.android.imsstack.system.ISystem;
 import com.android.imsstack.system.IpSecSaParameter;
 import com.android.imsstack.system.SystemCallInterface;
@@ -972,12 +973,7 @@ public final class SystemCallAgent implements SystemCallInterface {
 
     @Override
     public void logSipMessage(@NonNull String sipMessage, int slotId, int direction) {
-        //TODO: Enable this later to verify the logging in separate gerrit with Nimbus
-        /*try {
-            ImsNimbusLogger.getInstance().logSipMessage(sipMessage, slotId, direction);
-        } catch (IllegalStateException e) {
-            Log.w(this, "ImsNimbusLogger not initialized: " + e.getMessage());
-        }*/
+        ImsMetricsLogger.logSipMessage(sipMessage, slotId, direction);
     }
 
     private IDcApn getDcApn() {

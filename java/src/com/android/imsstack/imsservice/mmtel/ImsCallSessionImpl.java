@@ -73,6 +73,8 @@ import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.ImsUtils;
 import com.android.internal.annotations.VisibleForTesting;
 
+import com.android.imsstack.metrics.ImsMetricsLogger;
+
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -2015,7 +2017,34 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
             logi("ImsCallSession :: " + mState + " >> " + state);
 
             mState = state;
+            updatePreciseCallState();
         }
+    }
+
+    @VisibleForTesting
+    protected void updatePreciseCallState() {
+        if (mCall == null) {
+            return;
+        }
+        logCallState(this.getPreciseState());
+    }
+
+    private void logCallState(int preciseState) {
+        int networkType = TelephonyManager.NETWORK_TYPE_UNKNOWN;
+        boolean isRtt = false;
+        boolean isVideo = false;
+
+        if (mCallProfile != null) {
+            networkType = mCallProfile.getCallExtraInt(ImsCallProfile.EXTRA_CALL_NETWORK_TYPE,
+                    TelephonyManager.NETWORK_TYPE_UNKNOWN);
+            isVideo = ImsCallUtils.isVideoCall(mCallProfile.getCallType());
+            if (mCallProfile.getMediaProfile() != null) {
+                isRtt = mCallProfile.getMediaProfile().isRttCall();
+            }
+        }
+
+        ImsMetricsLogger.logCallState(getCallId(), preciseState,
+                mCallContext.getSlotId(), isRtt, isVideo, networkType);
     }
 
     private void startInternal(String callee, ImsCallProfile profile) {

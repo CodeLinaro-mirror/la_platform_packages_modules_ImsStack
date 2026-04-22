@@ -44,6 +44,7 @@ import com.android.imsstack.core.agents.dcmif.IApn;
 import com.android.imsstack.core.agents.dcmif.IDcApn;
 import com.android.imsstack.core.agents.dcmif.IDcNetWatcher;
 import com.android.imsstack.core.agents.dcmif.IDcUtils;
+import com.android.imsstack.diagnostics.ImsDiagnosticService;
 import com.android.imsstack.system.ISystem;
 import com.android.imsstack.system.SystemCallInterface;
 import com.android.imsstack.system.SystemInterface;
@@ -75,6 +76,7 @@ public class SystemCallAgentTest {
     @Mock private IDcUtils mDcUtils;
     @Mock private SimAgent mSimAgent;
     @Mock private NativeStateAgent mNativeStateAgent;
+    @Mock private ImsDiagnosticService mMockDiagnosticService;
 
     private SystemCallAgent mSystemCallAgent;
 
@@ -96,6 +98,8 @@ public class SystemCallAgentTest {
         replaceDcNetWatcher(mDcNetWatcher);
         replaceDcUtils(mDcUtils);
 
+        setMockDiagnosticService(mMockDiagnosticService);
+
         mSystemCallAgent = new SystemCallAgent(SLOT0);
     }
 
@@ -105,6 +109,8 @@ public class SystemCallAgentTest {
             mSystemCallAgent.destroy();
             mSystemCallAgent = null;
         }
+
+        setMockDiagnosticService(null);
 
         replaceDcApn(null);
         replaceDcNetWatcher(null);
@@ -1050,6 +1056,13 @@ public class SystemCallAgentTest {
         verifyNoMoreInteractions(mLocationInterface);
     }
 
+    @Test
+    @SmallTest
+    public void testLogSipMessage() {
+        mSystemCallAgent.logSipMessage("SIP message", SLOT0, 1);
+        verify(mMockDiagnosticService).notifySipEvent(any());
+    }
+
     private void replaceDcApn(IDcApn apn) {
         DcFactory.setDcAgent(IDcApn.class, apn, SLOT0);
     }
@@ -1060,5 +1073,12 @@ public class SystemCallAgentTest {
 
     private void replaceDcUtils(IDcUtils utils) {
         DcFactory.setDcAgent(IDcUtils.class, utils, SLOT0);
+    }
+
+    private void setMockDiagnosticService(ImsDiagnosticService service) throws Exception {
+        java.lang.reflect.Field instanceField =
+                ImsDiagnosticService.class.getDeclaredField("sInstance");
+        instanceField.setAccessible(true);
+        instanceField.set(null, service);
     }
 }
