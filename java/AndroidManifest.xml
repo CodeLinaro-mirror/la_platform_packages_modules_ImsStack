@@ -139,6 +139,16 @@
                 <action android:name="android.telephony.ims.ImsService"/>
             </intent-filter>
         </service>
+        <service
+            android:name=".diagnostics.ImsDiagnosticService"
+            android:exported="true"
+            android:singleUser="true"
+            android:permission="com.android.imsstack.permission.IMS"
+            android:process="com.android.imsstack">
+            <intent-filter>
+                <action android:name="android.telephony.ims.diagnostics.IImsDiagnosticService"/>
+            </intent-filter>
+        </service>
         <!-- Receiver -->
         <receiver
             android:name=".enabler.aos.CarrierSignalReceiver"

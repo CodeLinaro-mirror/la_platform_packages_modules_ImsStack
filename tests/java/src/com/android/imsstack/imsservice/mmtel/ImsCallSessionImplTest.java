@@ -27,6 +27,7 @@ import static org.mockito.Mockito.anyBoolean;
 import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -42,6 +43,7 @@ import android.telephony.ims.ImsReasonInfo;
 import android.telephony.ims.ImsStreamMediaProfile;
 import android.telephony.ims.ImsSuppServiceNotification;
 import android.telephony.ims.RtpHeaderExtension;
+import android.telephony.ims.diagnostics.ImsCallDiagnosticsInfo;
 import android.telephony.ims.stub.ImsCallSessionImplBase;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
@@ -52,6 +54,7 @@ import com.android.imsstack.base.MSimUtils;
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ConfigInterface;
 import com.android.imsstack.core.config.CarrierConfig;
+import com.android.imsstack.diagnostics.ImsDiagnosticService;
 import com.android.imsstack.enabler.media.MediaTestUtils;
 import com.android.imsstack.enabler.mtc.Call;
 import com.android.imsstack.enabler.mtc.CallInfo;
@@ -111,6 +114,7 @@ public class ImsCallSessionImplTest extends ImsStackTest {
     private Map<Integer, Boolean> mCallFeaturemap = new HashMap<Integer, Boolean>();
     private ImsCallSessionImpl.CallDetails mCallDetails;
     private ImsVideoCallSession mVideoCallSession;
+    private ImsDiagnosticService mMockImsDiagnosticService;
     public static final String SESSION_ID = "f81d4fae7dec11d0a76500a0c91e6bf6";
 
     @Before
@@ -118,6 +122,8 @@ public class ImsCallSessionImplTest extends ImsStackTest {
         super.setUp(getClass().getSimpleName());
         mMockContext = Mockito.mock(Context.class);
         AppContext.init(mMockContext);
+        mMockImsDiagnosticService = Mockito.mock(ImsDiagnosticService.class);
+        replaceInstance(ImsDiagnosticService.class, "sInstance", null, mMockImsDiagnosticService);
 
         mMockCallContext = Mockito.mock(ImsCallContext.class);
         mMockCallTracker = Mockito.mock(CallTracker.class);
@@ -861,6 +867,69 @@ public class ImsCallSessionImplTest extends ImsStackTest {
         mImsCallSession.setState(ImsCallSessionImplBase.State.INVALID);
         assertEquals(PreciseCallState.PRECISE_CALL_STATE_NOT_VALID,
                 mImsCallSession.getPreciseState());
+    }
+
+    @Test
+    public void testUpdatePreciseCallState_logsWithLteRttEnabledVideoDisabled() {
+        mImsCallSession.setState(ImsCallSessionImplBase.State.ESTABLISHED);
+        reset(mMockImsDiagnosticService);
+        ImsCallProfile callProfile = mImsCallSession.getCallProfile();
+        callProfile.setCallExtraInt(ImsCallProfile.EXTRA_CALL_NETWORK_TYPE,
+                android.telephony.TelephonyManager.NETWORK_TYPE_LTE);
+        callProfile.getMediaProfile().setRttMode(ImsStreamMediaProfile.RTT_MODE_FULL);
+        callProfile.updateCallType(new ImsCallProfile(ImsCallProfile.SERVICE_TYPE_NORMAL,
+                ImsCallProfile.CALL_TYPE_VOICE));
+
+        mImsCallSession.updatePreciseCallState();
+
+        verify(mMockImsDiagnosticService).notifyCallStateEvent(any(ImsCallDiagnosticsInfo.class));
+    }
+
+    @Test
+    public void testUpdatePreciseCallState_networkTypeUnknown_logsCorrectly() {
+        mImsCallSession.setState(ImsCallSessionImplBase.State.ESTABLISHING);
+        reset(mMockImsDiagnosticService);
+        ImsCallProfile callProfile = mImsCallSession.getCallProfile();
+        // By default, EXTRA_CALL_NETWORK_TYPE might not be set or set to UNKNOWN
+        callProfile.updateCallType(new ImsCallProfile(ImsCallProfile.SERVICE_TYPE_NORMAL,
+                ImsCallProfile.CALL_TYPE_VT));
+        callProfile.getMediaProfile().setRttMode(ImsStreamMediaProfile.RTT_MODE_DISABLED);
+
+        mImsCallSession.updatePreciseCallState();
+
+        verify(mMockImsDiagnosticService).notifyCallStateEvent(any(ImsCallDiagnosticsInfo.class));
+    }
+
+    @Test
+    public void testUpdatePreciseCallState_withNullCallProfile_doesNotThrowNPE() throws Exception {
+        mImsCallSession.setState(ImsCallSessionImplBase.State.ESTABLISHED);
+        reset(mMockImsDiagnosticService);
+        // Use reflection to set mCallProfile to null to simulate the edge case
+        replaceInstance(ImsCallSessionImpl.class, "mCallProfile", mImsCallSession, null);
+
+        // This should not throw NPE
+        mImsCallSession.updatePreciseCallState();
+
+        verify(mMockImsDiagnosticService).notifyCallStateEvent(any(ImsCallDiagnosticsInfo.class));
+    }
+
+    @Test
+    public void testUpdatePreciseCallState_withNullMediaProfile_doesNotThrowNPE() throws Exception {
+        mImsCallSession.setState(ImsCallSessionImplBase.State.ESTABLISHED);
+        reset(mMockImsDiagnosticService);
+        ImsCallProfile callProfile = mImsCallSession.getCallProfile();
+        callProfile.setCallExtraInt(ImsCallProfile.EXTRA_CALL_NETWORK_TYPE,
+                android.telephony.TelephonyManager.NETWORK_TYPE_IWLAN);
+        callProfile.updateCallType(new ImsCallProfile(ImsCallProfile.SERVICE_TYPE_NORMAL,
+                ImsCallProfile.CALL_TYPE_VOICE));
+
+        // Nullify the media profile
+        replaceInstance(ImsCallProfile.class, "mMediaProfile", callProfile, null);
+
+        // This should not throw NPE
+        mImsCallSession.updatePreciseCallState();
+
+        verify(mMockImsDiagnosticService).notifyCallStateEvent(any(ImsCallDiagnosticsInfo.class));
     }
 
     @Test
