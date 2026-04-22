@@ -45,6 +45,7 @@
 #include "precondition/MtcPreconditionManager.h"
 #include <functional>
 #include <memory>
+#include <optional>
 
 class CallConnectionIdManager;
 class CurrentLocationDiscoveryController;
@@ -165,6 +166,7 @@ public:
     {
         return GetCallManager().GetCallsExcluding(GetKey());
     }
+    std::optional<IMS_SINT32> GetRatAtTermination() override;
     UpdatingInfo& GetUpdatingInfo() override;
     EpsFallbackTrigger& GetEpsFallbackTrigger() override;
     CurrentLocationDiscoveryController& GetCurrentLocationDiscoveryController() override;
@@ -274,6 +276,8 @@ public:
     {
         m_bUnconfirmedRemoteHold = bUnconfirmedRemoteHold;
     }
+    void SetRatAtTermination(IN IMS_SINT32 eRatType) override;
+
     inline void SetHadInviteTransactionTimeout(IN IMS_BOOL bHadTimeout) override
     {
         m_bHadInviteTransactionTimeout = bHadTimeout;
@@ -376,6 +380,7 @@ private:
     UssiController* m_pUssiController;
     EpsFallbackTrigger* m_pEpsFallbackTrigger;
     CurrentLocationDiscoveryController* m_pCurrentLocationDiscoveryController;
+    std::optional<IMS_SINT32> m_eRatAtTermination;
 
     // Ensure MtcCallStateMachine is created last to guarantee other IMtcCallContext resources
     // are initialized first.

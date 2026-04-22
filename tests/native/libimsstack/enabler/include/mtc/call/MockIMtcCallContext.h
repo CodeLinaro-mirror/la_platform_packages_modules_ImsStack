@@ -82,8 +82,10 @@ public:
     MOCK_METHOD(MtcPendingOperationHolder&, GetPendingOperationHolder, (), (override));
     MOCK_METHOD(IMtcCall&, GetCall, (), (override));
     MOCK_METHOD(ImsList<IMtcCall*>, GetOtherCalls, (), (override));
+    MOCK_METHOD(std::optional<IMS_SINT32>, GetRatAtTermination, (), (override));
     MOCK_METHOD(void, SetHeldByMe, (IMS_BOOL), (override));
     MOCK_METHOD(void, SetUnconfirmedRemoteHold, (IMS_BOOL), (override));
+    MOCK_METHOD(void, SetRatAtTermination, (IMS_SINT32), (override));
     MOCK_METHOD(void, SetHadInviteTransactionTimeout, (IMS_BOOL), (override));
     MOCK_METHOD(IMS_BOOL, HadInviteTransactionTimeout, (), (const, override));
     MOCK_METHOD(IMtcSession*, CreateSession, (IN ISession* piSession), (override));

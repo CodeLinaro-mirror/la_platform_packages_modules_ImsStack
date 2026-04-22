@@ -52,6 +52,7 @@ PUBLIC VIRTUAL TerminatingState::~TerminatingState()
 
 PUBLIC VIRTUAL void TerminatingState::OnEnter()
 {
+    m_objContext.SetRatAtTermination(m_objContext.GetService().GetRatType());
     m_objContext.GetMediaManager().DestroyMediaSession();
 
     const ISession* piSession = GetISession();

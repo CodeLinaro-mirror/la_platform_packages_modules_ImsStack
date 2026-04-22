@@ -19,6 +19,7 @@
 #include "INetworkWatcher.h"
 #include "ISession.h"
 #include "MockIMessage.h"
+#include "MockIMtcService.h"
 #include "MockISession.h"
 #include "call/IMtcCall.h"
 #include "call/MockIMtcCallContext.h"
@@ -59,6 +60,7 @@ public:
     }
 
     MockIMtcCallContext objCallContext;
+    MockIMtcService objMtcService;
     MockICallStateProxy objStateProxy;
     MockMtcConfigurationProxy objConfigurationProxy;
     MockIMtcUiNotifier objUiNotifier;
@@ -76,6 +78,7 @@ public:
 protected:
     virtual void SetUp() override
     {
+        ON_CALL(objCallContext, GetService).WillByDefault(ReturnRef(objMtcService));
         ON_CALL(objCallContext, GetCallStateProxy).WillByDefault(ReturnRef(objStateProxy));
         ON_CALL(objCallContext, GetConfigurationProxy)
                 .WillByDefault(ReturnRef(objConfigurationProxy));
@@ -84,6 +87,8 @@ protected:
         ON_CALL(objCallContext, GetTimer).WillByDefault(ReturnRef(objTimerWrapper));
         ON_CALL(objCallContext, GetCallInfo).WillByDefault(ReturnRef(objCallInfo));
         ON_CALL(objCallContext, GetSession()).WillByDefault(Return(&objMtcSession));
+        ON_CALL(objMtcService, GetRatType())
+                .WillByDefault(Return(INetworkWatcher::RADIOTECH_TYPE_LTE));
         ON_CALL(objMtcSession, GetISession).WillByDefault(ReturnRef(objSession));
         ON_CALL(objSession, GetState).WillByDefault(Return(ISession::STATE_TERMINATING));
         ON_CALL(objSession, GetPreviousResponse(IMessage::SESSION_START))
@@ -244,6 +249,24 @@ TEST_F(TerminatingStateTest, OnEnterInvokesOnTerminatedBeforeCreatingSession)
 
     ON_CALL(objCallContext, GetSession()).WillByDefault(Return(IMS_NULL));
     EXPECT_CALL(objMtcRadioChecker, OnTerminatedBeforeCreatingSession(_)).Times(1);
+
+    objTerminatingState.OnEnter();
+}
+
+TEST_F(TerminatingStateTest, OnEnterCachesCurrentRat)
+{
+    const IMS_SINT32 eRatType = INetworkWatcher::RADIOTECH_TYPE_NR;
+    EXPECT_CALL(objMtcService, GetRatType()).WillOnce(Return(eRatType));
+    EXPECT_CALL(objCallContext, SetRatAtTermination(eRatType)).Times(1);
+
+    objTerminatingState.OnEnter();
+}
+
+TEST_F(TerminatingStateTest, OnEnterCachesCurrentRatWhenInvalid)
+{
+    const IMS_SINT32 eRatType = INetworkWatcher::RADIOTECH_TYPE_INVALID;
+    EXPECT_CALL(objMtcService, GetRatType()).WillOnce(Return(eRatType));
+    EXPECT_CALL(objCallContext, SetRatAtTermination(eRatType)).Times(1);
 
     objTerminatingState.OnEnter();
 }
