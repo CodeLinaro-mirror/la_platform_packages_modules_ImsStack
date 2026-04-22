@@ -61,6 +61,7 @@ public:
         return m_objMtsDynamicLoader;
     }
     IJniMtsAppThread* GetJniAppThread() const override;
+    IMS_BOOL ShouldUseEmergencyPdnForSms() const override;
 
     // IMtsJni
     inline void NotifyJniEnablerSet() override {}
@@ -72,7 +73,6 @@ public:
 
 private:
     void AttachJni();
-    IMS_BOOL ShouldUseEmergencyPdnForSms() const;
 
     IMS_SINT32 m_nSlotId;
     MtsService m_objNormalService;

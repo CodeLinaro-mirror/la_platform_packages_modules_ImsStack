@@ -2474,6 +2474,13 @@ public:
         };
 
         static const IMS_CHAR KEY_SMS_OVER_IMS_SUPPORTED_RATS_INT_ARRAY[];
+
+        static const IMS_CHAR KEY_EMERGENCY_SMS_OVER_EMERGENCY_PDN_INT_ARRAY[];
+        enum
+        {
+            NETWORK_TYPE_HOME = 0,
+            NETWORK_TYPE_ROAMING = 1
+        };
         // Public carrier-config - ends
 
         // Aos

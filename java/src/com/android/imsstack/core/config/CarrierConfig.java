@@ -231,7 +231,8 @@ public class CarrierConfig {
         CarrierConfigManager.ImsSms.KEY_SMS_TR1_TIMER_MILLIS_INT,
         CarrierConfigManager.ImsSms.KEY_SMS_TR2_TIMER_MILLIS_INT,
         CarrierConfigManager.ImsSms.KEY_SMS_RP_CAUSE_VALUES_TO_RETRY_OVER_IMS_INT_ARRAY,
-        CarrierConfigManager.ImsSms.KEY_SMS_RP_CAUSE_VALUES_TO_FALLBACK_INT_ARRAY
+        CarrierConfigManager.ImsSms.KEY_SMS_RP_CAUSE_VALUES_TO_FALLBACK_INT_ARRAY,
+        CarrierConfigManager.ImsSms.KEY_EMERGENCY_SMS_OVER_EMERGENCY_PDN_INT_ARRAY
     };
 
     public static final String[] IMS_RTT_PREFIX_KEYS = {
