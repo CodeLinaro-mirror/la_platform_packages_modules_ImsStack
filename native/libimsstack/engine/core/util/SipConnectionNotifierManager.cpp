@@ -158,6 +158,7 @@ private:
     SipServerConnectionListenerProxy* GetServerConnectionListener(IN IMS_SINT32 nSlotId);
     IMS_BOOL IsConnectionNotifierPresent(IN const ISipConnectionNotifier* piScn) const;
 
+    static IMS_BOOL AreAllElementsEqual(IN const IMS_SINT32 nArray[], IN IMS_UINT32 nSize);
     static IMS_BOOL CheckMessageValidity(IN const ISipMessage* piSipMsg, OUT AString& strReason);
     static AString CreateConnectionNotifierKey(IN const IpAddress& objIpAddr, IN IMS_SINT32 nPort);
     static void CreateExtraFeatures(
@@ -456,6 +457,27 @@ IMS_BOOL SipConnectionNotifierManagerPrivate::IsConnectionNotifierPresent(
     }
 
     return IMS_FALSE;
+}
+
+PRIVATE GLOBAL IMS_BOOL SipConnectionNotifierManagerPrivate::AreAllElementsEqual(
+        IN const IMS_SINT32 nArray[], IN IMS_UINT32 nSize)
+{
+    if (nSize <= 1)
+    {
+        return IMS_TRUE;
+    }
+
+    IMS_SINT32 nFirst = nArray[0];
+
+    for (IMS_UINT32 i = 1; i < nSize; ++i)
+    {
+        if (nArray[i] != nFirst)
+        {
+            return IMS_FALSE;
+        }
+    }
+
+    return IMS_TRUE;
 }
 
 PRIVATE GLOBAL IMS_BOOL SipConnectionNotifierManagerPrivate::CheckMessageValidity(
@@ -1108,17 +1130,21 @@ PRIVATE GLOBAL Service* SipConnectionNotifierManagerPrivate::RouteSipRequest(
     }
 
     Service* pService = objCandidates.GetAt(0);
-    IMS_SINT32 nMaxScore = 0;
     IMS_SINT32 nTotalScore = 0;
 
-    for (IMS_UINT32 j = 0; j < objCandidates.GetSize(); ++j)
+    if (!AreAllElementsEqual(pnScore, objCandidates.GetSize()))
     {
-        nTotalScore += pnScore[j];
+        IMS_SINT32 nMaxScore = 0;
 
-        if (pnScore[j] > nMaxScore)
+        for (IMS_UINT32 j = 0; j < objCandidates.GetSize(); ++j)
         {
-            nMaxScore = pnScore[j];
-            pService = objCandidates.GetAt(j);
+            nTotalScore += pnScore[j];
+
+            if (pnScore[j] > nMaxScore)
+            {
+                nMaxScore = pnScore[j];
+                pService = objCandidates.GetAt(j);
+            }
         }
     }
 
