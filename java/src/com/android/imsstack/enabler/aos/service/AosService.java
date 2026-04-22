@@ -216,6 +216,7 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
         JniImsProxy.releaseInterface(mNativeObject);
         mNativeObject = 0;
         mSlotId = MSimUtils.DEFAULT_SLOT_ID;
+        mRegState = RegistrationState.DEREGISTERED;
     }
 
     /**

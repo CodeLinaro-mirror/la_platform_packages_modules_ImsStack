@@ -72,6 +72,7 @@ import com.android.imsstack.enabler.aos.IAosRegistration;
 import com.android.imsstack.enabler.aos.IAosRegistration.CapabilityPairs;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener.ReasonCode;
+import com.android.imsstack.enabler.aos.IAosRegistrationListener.RegistrationState;
 import com.android.imsstack.enabler.aos.service.AosService;
 import com.android.imsstack.imsservice.mmtel.base.IMmTelFeatureCapabilityListener;
 import com.android.imsstack.internal.ImsStackRegistry;
@@ -1314,6 +1315,43 @@ public class ImsRegistrationTrackerTest {
         assertFalse(mRegTracker.isRegistered());
         assertEquals(IAosRegistrationListener.NetworkType.NONE,
                 mRegTracker.getRegisteredNetworkType());
+    }
+
+    @Test
+    public void testOnImsServiceStopped_shouldNotifyDeregisteredWhileNotifyDeregistering() {
+        ImsRegistrationImpl regImpl = Mockito.spy(new ImsRegistrationImpl());
+
+        mRegTracker = new FakeImsRegistrationTracker(mMockBaseContext, regImpl);
+        ImsStackRegistry.ImsServiceListener listener = mRegTracker.getImsServiceListener();
+        mAosReg.getListener().notifyDeregistering(IAosRegistrationListener.RegistrationType.NORMAL);
+
+        assertFalse("Precondition: isRegistered() must be false", mRegTracker.isRegistered());
+        assertEquals(RegistrationState.REGISTERED, mAosReg.getRegistrationState());
+
+        listener.onImsServiceStopped(SLOT0);
+
+        verify(regImpl, times(1)).notifyDeregistered(
+                eq(IAosRegistrationListener.RegistrationType.NORMAL),
+                anyInt(), any(), any(), anyInt());
+    }
+
+    @Test
+    public void testOnImsServiceStopped_shouldNotifyDeregisteredWhileAosRegNull() {
+        mAosReg = null;
+        ImsRegistrationImpl regImpl = Mockito.spy(new ImsRegistrationImpl());
+
+        mRegTracker = new FakeImsRegistrationTracker(mMockBaseContext, regImpl);
+        mRegTracker.updateFeatures(IAosRegistrationListener.FeatureTagMask.MMTEL);
+
+        ImsStackRegistry.ImsServiceListener listener = mRegTracker.getImsServiceListener();
+
+        assertTrue("Precondition: isRegistered() must be true", mRegTracker.isRegistered());
+
+        listener.onImsServiceStopped(SLOT0);
+
+        verify(regImpl, times(1)).notifyDeregistered(
+                eq(IAosRegistrationListener.RegistrationType.NORMAL),
+                anyInt(), any(), any(), anyInt());
     }
 
     @Test
