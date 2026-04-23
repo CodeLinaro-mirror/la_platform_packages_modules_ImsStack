@@ -9,3 +9,11 @@ flag {
     description: "Example flag for mts feature"
     bug: "472395458"
 }
+
+# OWNER=meghapatil TARGET=27Q2
+flag {
+    name: "mts_disable_sms_max_retry_duration_check"
+    namespace: "imsstack"
+    description: "This flag is to not to check maximum retry duration when retrying SMS over Ims"
+    bug: "504862735"
+}
