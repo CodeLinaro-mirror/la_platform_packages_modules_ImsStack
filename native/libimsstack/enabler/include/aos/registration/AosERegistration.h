@@ -192,6 +192,7 @@ protected:
 
 private:
     IMS_BOOL m_bIpVersionFallbackPerformed;
+    IMS_BOOL m_bIsTransactionTimerDelayed;
 
 protected:
     ImsVector<IMS_UINT32> m_objEmergencyMode;
