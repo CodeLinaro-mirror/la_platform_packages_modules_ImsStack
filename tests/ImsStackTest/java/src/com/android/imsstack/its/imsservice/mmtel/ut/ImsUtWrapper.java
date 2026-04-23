@@ -42,6 +42,7 @@ public final class ImsUtWrapper {
     private volatile ImsCallForwardInfo[] mLastCfInfo = null;
     private volatile ImsSsInfo[] mLastSsInfo = null;
     private final SingleLatch mQueryLatch = new SingleLatch("queryLatch");
+    private ImsUtListener mListener;
 
     /** Constructor. */
     public ImsUtWrapper(@NonNull IImsUt imsUt) {
@@ -65,6 +66,20 @@ public final class ImsUtWrapper {
         } catch (RemoteException e) {
             loge("close failed", e);
         }
+    }
+
+    public interface ImsUtListener {
+        /**
+         * Notifies UT query or update results
+         */
+        void onResult();
+    }
+
+    /**
+     * Sets the listener to be notified of UT query or update results.
+     */
+    public void setListener(ImsUtListener listener) {
+        mListener = listener;
     }
 
     /**
@@ -314,11 +329,17 @@ public final class ImsUtWrapper {
     private void saveQueryResultAndNotify(ImsSsInfo[] info) {
         mLastSsInfo = info;
         mQueryLatch.countDownAndInit();
+        if (mListener != null) {
+            mListener.onResult();
+        }
     }
 
     private void saveQueryCfResultAndNotify(ImsCallForwardInfo[] info) {
         mLastCfInfo = info;
         mQueryLatch.countDownAndInit();
+        if (mListener != null) {
+            mListener.onResult();
+        }
     }
 
     /**
