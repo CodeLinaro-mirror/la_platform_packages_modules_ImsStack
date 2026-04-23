@@ -236,6 +236,23 @@ public class AudioSessionHandlerTest extends MediaSessionHandlerTest {
     }
 
     @Test
+    public void testOpenSessionResponse_withFrameworkThreshold() {
+        // Verifies that MediaConfig is updated with the framework threshold when available
+        when(mMockAudioSession.getSessionId()).thenReturn(SESSION_ID);
+        MediaThreshold mockFrameworkThreshold = MediaTestUtils.createMediaThreshold();
+        when(mMockAudioSessionCallbackHandler.getMediaThreshold(ImsMediaSession.SESSION_TYPE_AUDIO))
+                .thenReturn(mockFrameworkThreshold);
+
+        mAudioSessionCallback.onOpenSessionSuccess(mMockAudioSession);
+        processAllMessages();
+
+        verify(mMockAudioSessionCallbackHandler).openSessionResponse(
+                eq(ImsMediaSession.RESULT_SUCCESS));
+        assertEquals(mAudioSessionHandler.getAudioSessionId(), SESSION_ID);
+        verify(mMockMediaConfig).updateMediaQualityThreshold(eq(mockFrameworkThreshold));
+    }
+
+    @Test
     public void testCloseSession() {
         Parcel testParcel = Parcel.obtain();
         testParcel.writeInt(MediaConstants.REQUEST_CLOSE_SESSION);
@@ -611,6 +628,31 @@ public class AudioSessionHandlerTest extends MediaSessionHandlerTest {
         mAudioSessionHandler.setMediaState(MediaState.MEDIA_STATE_LIVE);
         mMediaListener.onMediaMessage(testParcel);
         processAllMessages();
+        verify(mMockAudioSession).setMediaQualityThreshold(eq(threshold));
+        testParcel.recycle();
+    }
+
+    @Test
+    public void testSetMediaQualityThreshold_withFrameworkThreshold() {
+        // Verifies that the framework threshold is synced before setting the new media
+        // quality threshold
+        MediaQualityThreshold threshold = MediaTestUtils.createMediaQualityThreshold();
+        MediaThreshold mockFrameworkThreshold = MediaTestUtils.createMediaThreshold();
+        when(mMockAudioSessionCallbackHandler.getMediaThreshold(ImsMediaSession.SESSION_TYPE_AUDIO))
+                .thenReturn(mockFrameworkThreshold);
+
+        Parcel testParcel = Parcel.obtain();
+        testParcel.writeInt(MediaConstants.REQUEST_SET_MEDIA_QUALITY);
+        testParcel.writeInt(ImsMediaSession.SESSION_TYPE_AUDIO);
+        testParcel.writeBoolean(true);
+        threshold.writeToParcel(testParcel, Parcelable.PARCELABLE_WRITE_RETURN_VALUE);
+        testParcel.setDataPosition(0);
+        mAudioSessionHandler.setMediaState(MediaState.MEDIA_STATE_LIVE);
+
+        mMediaListener.onMediaMessage(testParcel);
+        processAllMessages();
+
+        verify(mMockMediaConfig).updateMediaQualityThreshold(eq(mockFrameworkThreshold));
         verify(mMockAudioSession).setMediaQualityThreshold(eq(threshold));
         testParcel.recycle();
     }
