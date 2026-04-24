@@ -118,14 +118,17 @@ PUBLIC GLOBAL AString& UriFormatter::GetReferToForBye(OUT AString& strUri,
     strUri = strUserEntity;
 
     // sip Uri from 'user entity' && no 'anonymous' case only.
-    if (strUri.GetLength() > 0 && !strUri.Contains(STR_USER_PHONE))
+    if (ConferenceConfigurationHelper::IsAppendUserPhoneToReferToUriForBye(objConfig))
     {
-        SipAddress objSipAddress;
-        objSipAddress.Create(strUri);
-
-        if (objSipAddress.GetScheme().EqualsIgnoreCase(Sip::STR_SIP))
+        if (strUri.GetLength() > 0 && !strUri.Contains(STR_USER_PHONE))
         {
-            strUri.Append(STR_USER_PHONE);
+            SipAddress objSipAddress;
+            objSipAddress.Create(strUri);
+
+            if (objSipAddress.GetScheme().EqualsIgnoreCase(Sip::STR_SIP))
+            {
+                strUri.Append(STR_USER_PHONE);
+            }
         }
     }
     return strUri;
