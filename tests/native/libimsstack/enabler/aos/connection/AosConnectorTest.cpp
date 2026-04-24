@@ -1366,3 +1366,19 @@ TEST_F(AosConnectorTest, ReturnFalseIfPcoIsValidWhenCheckingIsPcoWaitingRequired
     // Expect the method to return false, as a valid PCO value is present
     EXPECT_FALSE(m_pAosConnector->IsPcoWaitingRequired());
 }
+
+TEST_F(AosConnectorTest, ShouldNotIncrementCountIfTimerIsRunningWhenHandleInvalidPcscfAddress)
+{
+    ON_CALL(m_objMockIAosNConfiguration, GetPcscfRecoveryMaxRetryCnt()).WillByDefault(Return(3));
+    ON_CALL(m_objMockIAosNConfiguration, GetPcscfRecoveryWaitTime()).WillByDefault(Return(20));
+
+    m_pAosConnector->HandleInvalidPcscfAddress();
+
+    EXPECT_EQ(m_pAosConnector->GetReadyRecoveryCount(), 1);
+    EXPECT_TRUE(m_pAosConnector->IsTimerRunning(AosConnector::TIMER_READY_RECOVERY));
+
+    m_pAosConnector->HandleInvalidPcscfAddress();
+
+    EXPECT_EQ(m_pAosConnector->GetReadyRecoveryCount(), 1);
+    EXPECT_TRUE(m_pAosConnector->IsTimerRunning(AosConnector::TIMER_READY_RECOVERY));
+}

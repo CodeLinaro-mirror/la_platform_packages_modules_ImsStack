@@ -3504,7 +3504,7 @@ PROTECTED VIRTUAL void AosApplication::NetTracker_StatusChanged()
         }
     }
 
-    if (!m_pConnector->IsReady())
+    if (!m_pConnector->IsReady() && m_nRat != NW_REPORT_RADIO_INVALID)
     {
         m_pConnector->ResetReadyRecovery();
     }
