@@ -64,7 +64,7 @@ public class ServiceLoader {
             return;
         }
         Log.i(this, "initJni");
-        NativeCommands.setDeviceConfig(AppContext.getInstance());
+        setNativeDeviceConfig();
         JniImsProxy.init();
         mJniReady = true;
     }
@@ -79,13 +79,12 @@ public class ServiceLoader {
 
         Log.i(this, "init");
 
-        Context context = AppContext.getInstance();
         ImsLog.init();
-        NativeCommands.setDeviceConfig(context);
+        setNativeDeviceConfig();
         SystemInterface.getInstance().init();
         AgentFactory agentFactory = AgentFactory.getInstance();
         agentFactory.createAgents();
-        agentFactory.initAgents(context);
+        agentFactory.initAgents(AppContext.getInstance());
         mInitialized = true;
     }
 
@@ -161,6 +160,13 @@ public class ServiceLoader {
      */
     public void stopNativeEnabler(int slotId) {
         NativeCommands.stopEnabler(slotId);
+    }
+
+    /**
+     * Sets the device configuration for native layer.
+     */
+    public void setNativeDeviceConfig() {
+        NativeCommands.setDeviceConfig(AppContext.getInstance());
     }
 
     /**

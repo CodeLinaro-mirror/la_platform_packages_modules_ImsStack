@@ -63,4 +63,19 @@ public class DeviceConfigTest {
         assertEquals(2, DeviceConfig.getSupportedSimCount());
         assertTrue(DeviceConfig.isMultiSimEnabled());
     }
+
+    @Test
+    @SmallTest
+    public void testSetActiveSimCount() {
+        DeviceConfig.init(AppContext.getInstance());
+        assertEquals(1, DeviceConfig.getActiveSimCount());
+
+        DeviceConfig.setActiveSimCount(2);
+        assertEquals(2, DeviceConfig.getActiveSimCount());
+        assertTrue(DeviceConfig.isMultiSimEnabled());
+
+        DeviceConfig.setActiveSimCount(1);
+        assertEquals(1, DeviceConfig.getActiveSimCount());
+        assertFalse(DeviceConfig.isMultiSimEnabled());
+    }
 }

@@ -281,10 +281,12 @@ public class ImsStackMain {
         int activeSimCount = intent.getIntExtra(
                 TelephonyManager.EXTRA_ACTIVE_SIM_SUPPORTED_COUNT, 0);
 
-        Log.d(this, "handleMultiSimConfigChanged :: " + mActiveSimCount + " >> " + activeSimCount);
+        Log.d(this, "handleMultiSimConfigChanged: " + mActiveSimCount + " >> " + activeSimCount);
 
         if (activeSimCount > 0) {
             mActiveSimCount = activeSimCount;
+            DeviceConfig.setActiveSimCount(mActiveSimCount);
+            mServiceLoader.setNativeDeviceConfig();
         }
     }
 

@@ -15,6 +15,7 @@
  */
 package com.android.imsstack.base;
 
+import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.intThat;
@@ -40,6 +41,8 @@ import com.android.imsstack.base.SystemServiceProxy.SmsManagerProxy;
 import com.android.imsstack.base.SystemServiceProxy.SubscriptionManagerProxy;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.Map;
 
 /**
@@ -194,5 +197,26 @@ public class TestAppContext {
         Field field = AppContext.class.getDeclaredField("sAppContext");
         field.setAccessible(true);
         field.set(null, newValue);
+    }
+
+    /**
+     * Invokes a private method using reflection.
+     *
+     * @param instance An object having a private method
+     * @param methodName A method name
+     * @param parameterClasses A list of classes for the input arguments
+     * @param parameters A list of actual values for the input arguments
+     * @return A return value of invoked method.
+     */
+    public static Object invokeMethod(
+            Object instance, String methodName, Class<?>[] parameterClasses, Object[] parameters) {
+        try {
+            Method method = instance.getClass().getDeclaredMethod(methodName, parameterClasses);
+            method.setAccessible(true);
+            return method.invoke(instance, parameters);
+        } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {
+            fail(instance.getClass() + " " + methodName + " " + e.getClass().getName());
+        }
+        return null;
     }
 }
