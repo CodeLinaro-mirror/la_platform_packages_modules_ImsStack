@@ -63,8 +63,7 @@ ConferenceSubscription::ConferenceSubscription(IN IMtcContext& objContext, IN Ca
         m_piSubscription(IMS_NULL),
         m_nState(SubscriptionState::IDLE),
         m_nDialogType(CONF_SUBSCRIPTION_DIALOG_TYPE_OUT),
-        m_nExpires(-1),
-        m_nReSubsCount(0)
+        m_nExpires(-1)
 {
     IMS_TRACE_I("+ConferenceSubscription", 0, 0, 0);
 
@@ -258,24 +257,6 @@ IMS_RESULT ConferenceSubscription::Subscribe()
 }
 
 PRIVATE
-void ConferenceSubscription::ReSubscribe()
-{
-    IMS_TRACE_I("ReSubscribe : [%d]th", ++m_nReSubsCount, 0, 0);
-
-    IMS_RESULT nResult = IMS_FAILURE;
-    if (m_nReSubsCount <= MAX_RESUBS_COUNT)
-    {
-        nResult = Subscribe();
-    }
-
-    if (nResult == IMS_FAILURE)
-    {
-        ReleaseISubscription();
-        m_objListener.OnSubscriptionUpdated(SubscriptionUpdateType::FAILED);
-    }
-}
-
-PRIVATE
 void ConferenceSubscription::Initialize()
 {
     IMS_TRACE_I("Initialize", 0, 0, 0);
@@ -372,8 +353,7 @@ void ConferenceSubscription::HandleUpdateResult(IN IMS_UINT32 nResult)
             Notify();
             break;
         case ConferenceInfoUpdater::RESULT_INVALID_VERSION:
-            // re-send Subscription
-            ReSubscribe();
+            // ignore
             break;
         case ConferenceInfoUpdater::RESULT_MALFORMED_XML:
             // stop subscription

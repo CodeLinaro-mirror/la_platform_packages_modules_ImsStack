@@ -3764,8 +3764,9 @@ public:
          * Specifies whether to enable verification of the conference event package version.
          *
          * Possible Values:
-         *   {@code true}: default. The version validation is performed according to RFC 4575.
-         *   {@code false}: otherwise.
+         *   {@code true}: Default. The version validation is performed according to RFC 4575.
+         *                 Conference documents with a invalid version will be dicarded.
+         *   {@code false}: Doesn't validate the version of received conference documents.
          */
         static const IMS_CHAR KEY_CHECK_CONFERENCE_EVENT_PACKAGE_VERSION_BOOL[];
 
