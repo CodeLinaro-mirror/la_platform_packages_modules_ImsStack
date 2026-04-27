@@ -36,6 +36,8 @@ public:
     MOCK_METHOD(void, ResetBlock, (IN BLOCK_REASON eReason, IN IMS_BOOL bNotify), (override));
     MOCK_METHOD(IMS_BOOL, IsReasonBlocked, (IN BLOCK_REASON eReason), (const, override));
     MOCK_METHOD(IMS_BOOL, IsReady, (), (override));
+    MOCK_METHOD(IMS_BOOL, IsAirplaneModeOn, (), (const, override));
+    MOCK_METHOD(IMS_BOOL, IsWifiSettingOn, (), (const, override));
     MOCK_METHOD(IMS_UINT32, CheckServiceAvailable, (IN SERVICE_TYPE eType), (override));
     MOCK_METHOD(IMS_BOOL, CheckBadNetwork, (IN SERVICE_TYPE eType), (override));
     MOCK_METHOD(void, PrintBlockReasons, (), (const, override));

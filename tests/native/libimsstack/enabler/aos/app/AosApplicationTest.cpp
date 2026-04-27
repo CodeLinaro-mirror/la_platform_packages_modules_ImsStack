@@ -2287,6 +2287,85 @@ TEST_F(AosApplicationTest,
     EXPECT_EQ(m_pAosApplication->GetOffReason(), AosReason::DATA_DISCONNECTED);
 }
 
+TEST_F(AosApplicationTest, MaintainCurrentStateWhenAirplaneModeOnIfWifiSettingOnInCellular)
+{
+    m_pAosApplication->SetEpdgEnabled(IMS_FALSE);
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+    ON_CALL(m_objMockAosCondition, IsAirplaneModeOn()).WillByDefault(Return(IMS_TRUE));
+
+    m_pAosApplication->Condition_RequestCommand(
+            AosCondition::REQUEST_REASON_UPDATE, AosReason::AIRPLANE_MODE);
+
+    EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_CONNECTED);
+}
+
+TEST_F(AosApplicationTest, SetDisconnectingStateWhenAirplaneModeOnIfWifiSettingOffInWifi)
+{
+    m_pAosApplication->SetEpdgEnabled(IMS_TRUE);
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+    ON_CALL(m_objMockAosCondition, IsAirplaneModeOn()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockAosCondition, IsWifiSettingOn()).WillByDefault(Return(IMS_FALSE));
+
+    m_pAosApplication->Condition_RequestCommand(
+            AosCondition::REQUEST_REASON_UPDATE, AosReason::AIRPLANE_MODE);
+
+    EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_DISCONNECTING);
+}
+
+TEST_F(AosApplicationTest, MaintainCurrentStateWhenAirplaneModeOnIfWifiSettingOnInWifi)
+{
+    m_pAosApplication->SetEpdgEnabled(IMS_TRUE);
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+    ON_CALL(m_objMockAosCondition, IsAirplaneModeOn()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockAosCondition, IsWifiSettingOn()).WillByDefault(Return(IMS_TRUE));
+
+    m_pAosApplication->Condition_RequestCommand(
+            AosCondition::REQUEST_REASON_UPDATE, AosReason::AIRPLANE_MODE);
+
+    EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_CONNECTED);
+}
+
+TEST_F(AosApplicationTest,
+        SetDisconnectingStateWhenAirplaneModeOnIfWfcBlockByAirplaneIsEnabledInWifi)
+{
+    m_pAosApplication->SetEpdgEnabled(IMS_TRUE);
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+    ON_CALL(m_objMockAosCondition, IsAirplaneModeOn()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosNConfiguration, IsRequiredWfcBlockByAirplaneMode())
+            .WillByDefault(Return(IMS_TRUE));
+
+    m_pAosApplication->Condition_RequestCommand(
+            AosCondition::REQUEST_REASON_UPDATE, AosReason::AIRPLANE_MODE);
+
+    EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_DISCONNECTING);
+}
+
+TEST_F(AosApplicationTest, SetDisconnectingStateWhenWifiSettingOffIfAirplaneModeOnInWifi)
+{
+    m_pAosApplication->SetEpdgEnabled(IMS_TRUE);
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+    ON_CALL(m_objMockAosCondition, IsAirplaneModeOn()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockAosCondition, IsWifiSettingOn()).WillByDefault(Return(IMS_FALSE));
+
+    m_pAosApplication->Condition_RequestCommand(
+            AosCondition::REQUEST_REASON_UPDATE, AosReason::WIFI_OFF);
+
+    EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_DISCONNECTING);
+}
+
+TEST_F(AosApplicationTest, MaintainCurrentStateWhenWifiSettingOnIfAirplaneModeOffInWifi)
+{
+    m_pAosApplication->SetEpdgEnabled(IMS_TRUE);
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+    ON_CALL(m_objMockAosCondition, IsAirplaneModeOn()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockAosCondition, IsWifiSettingOn()).WillByDefault(Return(IMS_TRUE));
+
+    m_pAosApplication->Condition_RequestCommand(
+            AosCondition::REQUEST_REASON_UPDATE, AosReason::WIFI_OFF);
+
+    EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_CONNECTED);
+}
+
 TEST_F(AosApplicationTest, SetIpChangedReasonWhenProcessConnectionDeactivated)
 {
     m_pAosApplication->ProcessConnectionDeactivated(AosConnector::REASON_IP_CHANGED);

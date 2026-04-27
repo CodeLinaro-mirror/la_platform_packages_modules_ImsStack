@@ -772,6 +772,14 @@ IMS_BOOL AosApplication::IsPdnDeactivationRequired() const
 }
 
 PROTECTED
+IMS_BOOL AosApplication::IsRegStopRequiredInWifi() const
+{
+    return m_bEpdgEnabled && m_pCondition->IsAirplaneModeOn() &&
+            (!m_pCondition->IsWifiSettingOn() ||
+                    GET_N_CONFIG(m_nSlotId)->IsRequiredWfcBlockByAirplaneMode());
+}
+
+PROTECTED
 IMS_SINT32 AosApplication::GetImsEstablishmentTime() const
 {
     return (m_piNetTracker->GetMobileNetworkType() == NW_REPORT_RADIO_NR)
@@ -3345,6 +3353,12 @@ PROTECTED VIRTUAL void AosApplication::Condition_RequestCommand(
             {
                 A_IMS_TRACE_I(APPID, "AosReason is set by condition", 0, 0, 0);
                 SetOffReason(nReason);
+            }
+            if (IsRegStopRequiredInWifi())
+            {
+                m_piRegistration->SetReasonCode(AosReasonCode::NORMAL_DEREGISTRATION);
+                ProcessDisconnectingState(nReason);
+                PostMessage(MSG_REG_STOP, 0, 0);
             }
             break;
 
