@@ -1528,3 +1528,45 @@ TEST_F(MediaSessionTest, testRunTriggersOpenAndUpdateTextSession)
     // Action
     EXPECT_TRUE(m_pSession->Run(nNegoId));
 }
+
+// --- IsQosAcquisitionPossible Tests ---
+
+TEST_F(MediaSessionTest, testIsQosAcquisitionPossibleSuccess)
+{
+    // Valid remote port and IP address (from SetUp)
+    EXPECT_TRUE(m_pSession->IsQosAcquisitionPossible(m_nNegoId, MEDIA_TYPE_AUDIO));
+}
+
+TEST_F(MediaSessionTest, testIsQosAcquisitionPossiblePortZero)
+{
+    EXPECT_CALL(*m_pMockMediaNegoHandler, GetRemotePort(m_nNegoId, MEDIA_TYPE_AUDIO))
+            .WillOnce(Return(0));
+
+    EXPECT_FALSE(m_pSession->IsQosAcquisitionPossible(m_nNegoId, MEDIA_TYPE_AUDIO));
+}
+
+TEST_F(MediaSessionTest, testIsQosAcquisitionPossibleAddressNone)
+{
+    m_objRemoteIpAddress = IpAddress::NONE;
+    // GetNegotiatedRemoteAddress returns ReturnRef(m_objRemoteIpAddress) by default
+
+    EXPECT_FALSE(m_pSession->IsQosAcquisitionPossible(m_nNegoId, MEDIA_TYPE_AUDIO));
+}
+
+TEST_F(MediaSessionTest, testIsQosAcquisitionPossibleAddressIpv6None)
+{
+    m_objRemoteIpAddress = IpAddress::IPv6NONE;
+
+    EXPECT_FALSE(m_pSession->IsQosAcquisitionPossible(m_nNegoId, MEDIA_TYPE_AUDIO));
+}
+
+TEST_F(MediaSessionTest, testIsQosAcquisitionPossibleInvalidMediaType)
+{
+    EXPECT_FALSE(m_pSession->IsQosAcquisitionPossible(m_nNegoId, MEDIA_TYPE_INVALID));
+}
+
+TEST_F(MediaSessionTest, testIsQosAcquisitionPossibleNullHandler)
+{
+    m_pSession->SetMediaNegoHandler(IMS_NULL);
+    EXPECT_FALSE(m_pSession->IsQosAcquisitionPossible(m_nNegoId, MEDIA_TYPE_AUDIO));
+}

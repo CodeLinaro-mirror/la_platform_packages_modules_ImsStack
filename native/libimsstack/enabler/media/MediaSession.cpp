@@ -279,6 +279,38 @@ IMS_BOOL MediaSession::IsQosAvailable(IN IMS_UINTP nNegoId, IN MEDIA_CONTENT_TYP
     return IMS_FALSE;
 }
 
+PUBLIC
+IMS_BOOL MediaSession::IsQosAcquisitionPossible(
+        IN IMS_UINTP nNegoId, IN MEDIA_CONTENT_TYPE eMediaType)
+{
+    if (m_pMediaNegoHandler == IMS_NULL)
+    {
+        IMS_TRACE_E(0, "IsQosAcquisitionPossible() - MediaNegoHandler is null", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
+    if (eMediaType == MEDIA_TYPE_INVALID)
+    {
+        IMS_TRACE_E(0, "IsQosAcquisitionPossible() - invalid media type", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
+    IMS_SINT32 nPort = m_pMediaNegoHandler->GetRemotePort(nNegoId, eMediaType);
+    const IpAddress& objAddress =
+            m_pMediaNegoHandler->GetNegotiatedRemoteAddress(nNegoId, eMediaType);
+
+    IMS_TRACE_I("IsQosAcquisitionPossible() - NegoId[%" PFLS_x "], IpAddress[%s], Port[%d]",
+            nNegoId, objAddress.ToCharString(), nPort);
+
+    if (objAddress.IsNoneAddress() || nPort <= 0)
+    {
+        IMS_TRACE_I("IsQosAcquisitionPossible() - Qos condition is invalid", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
+    return IMS_TRUE;
+}
+
 PUBLIC VIRTUAL void MediaSession::FinalizeSdp(IN IMS_UINTP nNegoId, IN ISession* pSession)
 {
     IMS_TRACE_I("FinalizeSdp() - NegoId[%" PFLS_x "], pSession[%" PFLS_x "]", nNegoId, pSession, 0);
