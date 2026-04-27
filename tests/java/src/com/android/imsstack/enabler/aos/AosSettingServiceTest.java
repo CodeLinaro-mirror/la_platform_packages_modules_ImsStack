@@ -200,6 +200,23 @@ public class AosSettingServiceTest {
     }
 
     @Test
+    public void simListener_onSubscriptionChanged() {
+        ArgumentCaptor<Sim.Listener> captor = ArgumentCaptor.forClass(Sim.Listener.class);
+        verify(mMockSimInterface).addListener(captor.capture());
+        Sim.Listener simListener = captor.getValue();
+        AgentFactory.getInstance().setAgent(
+                SimInterface.class, mMockSimInterface, TestAppContext.SLOT0);
+        when(mMockSimInterface.isSimLoadCompleted()).thenReturn(true);
+        when(mMockSimInterface.getSubId()).thenReturn(TestAppContext.SUB_ID_2);
+
+        simListener.onSubscriptionChanged();
+
+        verify(mTelephonyManagerProxy).unregisterTelephonyCallback(any(TelephonyCallback.class));
+        verify(mTelephonyManagerProxy, times(2))
+                .registerTelephonyCallback(any(Executor.class), any(TelephonyCallback.class));
+    }
+
+    @Test
     public void userMobileDataStateListener_onUserMobileDataStateChanged() {
         mAosSettingService.getUserMobileDataStateListener().onUserMobileDataStateChanged(true);
 

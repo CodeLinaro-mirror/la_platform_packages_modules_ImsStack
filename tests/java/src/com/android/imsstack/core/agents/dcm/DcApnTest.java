@@ -812,6 +812,22 @@ public class DcApnTest {
     }
 
     @Test
+    public void testOnSubscriptionChanged() {
+        ArgumentCaptor<Sim.Listener> captor = ArgumentCaptor.forClass(Sim.Listener.class);
+        verify(mMockSimInterface).addListener(captor.capture());
+        Sim.Listener simListener = captor.getValue();
+        AgentFactory.getInstance().setAgent(SimInterface.class, mMockSimInterface, SLOT_0);
+        when(mMockSimInterface.isSimLoadCompleted()).thenReturn(true);
+        when(mMockSimInterface.getSubId()).thenReturn(SUB_ID_1);
+
+        simListener.onSubscriptionChanged();
+
+        verify(mTelephonyManagerProxy).unregisterTelephonyCallback(any());
+        // register callback when init() and updateSubscription()
+        verify(mTelephonyManagerProxy, times(2)).registerTelephonyCallback(any(), any());
+    }
+
+    @Test
     public void testDump() {
         IndentingPrintWriter mockIpw = Mockito.mock(IndentingPrintWriter.class);
 

@@ -52,7 +52,7 @@ public class ProvisioningStatusTracker {
     private final Executor mExecutor;
     private final Sim.Listener mSimListener = new Sim.Listener() {
         @Override
-        public void onSimStateChanged() {
+        public void onSubscriptionChanged() {
             updateCallback();
         }
     };
