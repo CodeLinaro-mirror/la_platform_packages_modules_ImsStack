@@ -55,6 +55,11 @@ IMS_BOOL MediaProfileNegotiator::NegotiateIpPort(IN const MediaBaseProfile* pLoc
         pNegotiatedProfile->SetControlPort(0);
     }
 
+    if (pNegotiatedProfile->GetDataPort() == 0)
+    {
+        pNegotiatedProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
+    }
+
     IMS_TRACE_D("NegotiateIpPort(): type[%d], negotiatedPort[%d], peerPort[%d]", m_eType,
             pNegotiatedProfile->GetDataPort(), pPeerProfile->GetDataPort());
 

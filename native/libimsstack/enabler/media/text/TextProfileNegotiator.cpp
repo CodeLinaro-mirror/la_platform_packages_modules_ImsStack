@@ -59,11 +59,6 @@ PUBLIC IMS_BOOL TextProfileNegotiator::Negotiate(IN TextProfile* pLocalProfile,
                 reinterpret_cast<MediaBaseProfile**>(&pNegotiatedProfile));
     }
 
-    if (pNegotiatedProfile->GetDataPort() == 0)
-    {
-        pNegotiatedProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
-    }
-
     NegotiateRtcpInterval(pNegotiatedProfile, pConfig);
 
     IMS_TRACE_D("Negotiate(): negotiated payload size[%d], port[%d], direction[%d], ",
@@ -184,6 +179,12 @@ void TextProfileNegotiator::NegotiateDirection(IN TextProfile* pLocalProfile,
     if (pLocalProfile == IMS_NULL || pPeerProfile == IMS_NULL || pNegotiatedProfile == IMS_NULL)
     {
         IMS_TRACE_E(0, "NegotiateDirection(): invalid argument", 0, 0, 0);
+        return;
+    }
+
+    if (pNegotiatedProfile->GetDataPort() == 0)
+    {
+        pNegotiatedProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
         return;
     }
 
