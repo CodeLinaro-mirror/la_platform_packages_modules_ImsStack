@@ -40,7 +40,8 @@ EpsFallbackTrigger::EpsFallbackTrigger(IN IMtcCallContext& objContext) :
         m_objContext(objContext),
         m_piTimerWatchdogWait(IMS_NULL),
         m_piTimerEpsFallbackWait(IMS_NULL),
-        m_eTriggerReason(EpsFallbackReason::NONE)
+        m_eTriggerReason(EpsFallbackReason::NONE),
+        m_objCallReason(CODE_NONE)
 {
     IMS_TRACE_D("+EpsFallbackTrigger[%d]", m_objContext.GetCallKey(), 0, 0);
 }
@@ -60,7 +61,7 @@ PUBLIC VIRTUAL EpsFallbackTrigger::~EpsFallbackTrigger()
         TimerService::GetTimerService()->DestroyTimer(m_piTimerEpsFallbackWait);
     }
 
-    if (m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG)
+    if (IsWaitingRegistration())
     {
         m_objContext.GetService().GetAosConnector()->NotifyEpsfbCallState(
                 IImsAosInfo::EPSFB_CALL_FAILED);
@@ -160,6 +161,7 @@ void EpsFallbackTrigger::OnEpsFallbackCompleted()
     }
 
     m_eTriggerReason = EpsFallbackReason::NONE;
+    m_objCallReason = CallReasonInfo(CODE_NONE);
 }
 
 PUBLIC VIRTUAL void EpsFallbackTrigger::Timer_TimerExpired(IN ITimer* piTimer)
@@ -175,7 +177,8 @@ PUBLIC VIRTUAL void EpsFallbackTrigger::Timer_TimerExpired(IN ITimer* piTimer)
         m_piTimerWatchdogWait = IMS_NULL;
         if (IsEpsFallbackTriggeredByNetwork() == IMS_FALSE)
         {
-            TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_TRIGGER);
+            TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_TRIGGER,
+                    CallReasonInfo(CODE_LOCAL_SERVICE_UNAVAILABLE));
         }
     }
     else if (m_piTimerEpsFallbackWait == piTimer)
@@ -183,15 +186,24 @@ PUBLIC VIRTUAL void EpsFallbackTrigger::Timer_TimerExpired(IN ITimer* piTimer)
         IMS_TRACE_D("Timer_TimerExpired - epsfallback wait", 0, 0, 0);
         m_piTimerEpsFallbackWait = IMS_NULL;
 
-        m_objContext.GetCall().Terminate(CallReasonInfo(
-                CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_SILENT_REDIAL));
-        if (m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG)
+        if (m_objContext.IsCsfbAvailable())
+        {
+            m_objContext.GetCall().Terminate(CallReasonInfo(
+                    CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_SILENT_REDIAL));
+        }
+        else
+        {
+            m_objContext.GetCall().Terminate(m_objCallReason);
+        }
+
+        if (IsWaitingRegistration())
         {
             m_objContext.GetService().GetAosConnector()->NotifyEpsfbCallState(
                     IImsAosInfo::EPSFB_CALL_FAILED);
         }
 
         m_eTriggerReason = EpsFallbackReason::NONE;
+        m_objCallReason = CallReasonInfo(CODE_NONE);
     }
     else
     {
@@ -203,7 +215,8 @@ PUBLIC VIRTUAL void EpsFallbackTrigger::Timer_TimerExpired(IN ITimer* piTimer)
 }
 
 PUBLIC
-void EpsFallbackTrigger::TriggerEpsFallback(IN EpsFallbackReason eReason)
+void EpsFallbackTrigger::TriggerEpsFallback(
+        IN EpsFallbackReason eReason, IN const CallReasonInfo& objCallReason)
 {
     IMS_TRACE_D("TriggerEpsFallback Reason[%d]", eReason, 0, 0);
     if (m_eTriggerReason != EpsFallbackReason::NONE)
@@ -213,17 +226,13 @@ void EpsFallbackTrigger::TriggerEpsFallback(IN EpsFallbackReason eReason)
     }
 
     m_eTriggerReason = eReason;
+    m_objCallReason = objCallReason;
     IMS_UINT32 eRadioReason;
-    if (m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE)
-    {
-        eRadioReason = IImsRadio::EPSFB_REASON_NO_NETWORK_RESPONSE;
-    }
-    else if (m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG ||
+    if (m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE ||
+            m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG ||
             m_eTriggerReason == EpsFallbackReason::RADIO_CHECK_BLOCK)
     {
         eRadioReason = IImsRadio::EPSFB_REASON_NO_NETWORK_RESPONSE;
-        m_objContext.GetService().GetAosConnector()->NotifyEpsfbCallState(
-                IImsAosInfo::EPSFB_CALL_START);
     }
     else
     {
@@ -234,6 +243,12 @@ void EpsFallbackTrigger::TriggerEpsFallback(IN EpsFallbackReason eReason)
     {
         m_piTimerEpsFallbackWait = TimerService::GetTimerService()->CreateTimer();
         m_piTimerEpsFallbackWait->SetTimer(EPS_FALLBACK_COMPLETE_TIMEOUT, this);
+    }
+
+    if (IsWaitingRegistration())
+    {
+        m_objContext.GetService().GetAosConnector()->NotifyEpsfbCallState(
+                IImsAosInfo::EPSFB_CALL_START);
     }
 
     ImsRadioService::GetImsRadioService()

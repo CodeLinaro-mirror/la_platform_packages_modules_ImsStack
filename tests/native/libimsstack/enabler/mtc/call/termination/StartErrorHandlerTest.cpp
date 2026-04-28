@@ -376,7 +376,8 @@ TEST_F(StartErrorHandlerTest, HandleTransactionTimeoutForEpsfbWithReg)
     ON_CALL(objMtcService, IsNr).WillByDefault(Return(IMS_TRUE));
 
     EXPECT_CALL(objEpsFbTrigger,
-            TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG));
+            TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG,
+                    CallReasonInfo(CODE_NETWORK_RESP_TIMEOUT, EXTRA_CODE_METHOD_INVITE)));
     EXPECT_TRUE(
             CheckHandleResult(CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_BY_EPS_FALLBACK_WITH_REG));
 }
@@ -394,7 +395,9 @@ TEST_F(StartErrorHandlerTest, HandleTransactionTimeoutForEpsfbWithoutReg)
             .WillByDefault(Return(IMS_FALSE));
     ON_CALL(objMtcService, IsNr).WillByDefault(Return(IMS_TRUE));
 
-    EXPECT_CALL(objEpsFbTrigger, TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE));
+    EXPECT_CALL(objEpsFbTrigger,
+            TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE,
+                    CallReasonInfo(CODE_NETWORK_RESP_TIMEOUT, EXTRA_CODE_METHOD_INVITE)));
     EXPECT_TRUE(CheckHandleResult(CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_BY_EPS_FALLBACK));
 }
 
@@ -415,7 +418,7 @@ TEST_F(StartErrorHandlerTest, HandleTransactionTimeoutDoesNotInvokeEpsfbIfEpsFbI
 
     SetTcallTimerConfig(ConfigVoice::MO_CALL_REQUEST_TIMEOUT_POLICY_CALL_END);
 
-    EXPECT_CALL(objEpsFbTrigger, TriggerEpsFallback(_)).Times(0);
+    EXPECT_CALL(objEpsFbTrigger, TriggerEpsFallback(_, _)).Times(0);
     EXPECT_TRUE(CheckHandleResult(CODE_NETWORK_RESP_TIMEOUT, EXTRA_CODE_METHOD_INVITE));
 }
 
@@ -1297,7 +1300,7 @@ TEST_F(StartErrorHandlerTest, HandleTriggerEpsfbInNonNr)
 
     ON_CALL(objMtcService, IsNr).WillByDefault(Return(IMS_FALSE));
 
-    EXPECT_CALL(objEpsFbTrigger, TriggerEpsFallback(_)).Times(0);
+    EXPECT_CALL(objEpsFbTrigger, TriggerEpsFallback(_, _)).Times(0);
     EXPECT_TRUE(CheckHandleResult(CODE_SIP_SERVER_ERROR, SipStatusCode::SC_500));
 }
 
@@ -1308,7 +1311,9 @@ TEST_F(StartErrorHandlerTest, HandleTriggerEpsfbInNr)
 
     ON_CALL(objMtcService, IsNr).WillByDefault(Return(IMS_TRUE));
 
-    EXPECT_CALL(objEpsFbTrigger, TriggerEpsFallback(EpsFallbackReason::FAILURE_RESPONSE));
+    EXPECT_CALL(objEpsFbTrigger,
+            TriggerEpsFallback(EpsFallbackReason::FAILURE_RESPONSE,
+                    CallReasonInfo(CODE_SIP_SERVER_ERROR, SipStatusCode::SC_500)));
     EXPECT_TRUE(CheckHandleResult(CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_BY_EPS_FALLBACK));
 }
 
@@ -1325,7 +1330,8 @@ TEST_F(StartErrorHandlerTest, HandleTriggerEpsfbDoesNotInvokeEpsfbInNrIfEpsFbIsN
     objOtherCalls.Append(&objOtherCall);
     ON_CALL(objCallContext, GetOtherCalls).WillByDefault(Return(objOtherCalls));
 
-    EXPECT_CALL(objEpsFbTrigger, TriggerEpsFallback(EpsFallbackReason::FAILURE_RESPONSE)).Times(0);
+    EXPECT_CALL(objEpsFbTrigger, TriggerEpsFallback(EpsFallbackReason::FAILURE_RESPONSE, _))
+            .Times(0);
     EXPECT_TRUE(CheckHandleResult(CODE_SIP_SERVER_ERROR, SipStatusCode::SC_500));
 }
 

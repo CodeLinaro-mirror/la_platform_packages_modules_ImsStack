@@ -468,7 +468,8 @@ TEST_F(EpsFallbackTriggerTest, TriggerNoResponseEpsFallbackTriggersEpsFallbackWi
     EXPECT_CALL(objImsRadioService.GetMockImsRadio(),
             TriggerEpsFallback(IImsRadio::EPSFB_REASON_NO_NETWORK_RESPONSE));
 
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE);
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::NO_NETWORK_RESPONSE, CallReasonInfo(CODE_SIP_REQUEST_TIMEOUT));
     EXPECT_TRUE(pEpsFbTrigger->IsWaitingEpsFallback());
     EXPECT_FALSE(pEpsFbTrigger->IsWaitingRegistration());
 
@@ -482,7 +483,8 @@ TEST_F(EpsFallbackTriggerTest, TriggerNoResponseRequiringRegEpsFallbackTriggersE
     EXPECT_CALL(objImsRadioService.GetMockImsRadio(),
             TriggerEpsFallback(IImsRadio::EPSFB_REASON_NO_NETWORK_RESPONSE));
 
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG);
+    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG,
+            CallReasonInfo(CODE_SIP_REQUEST_TIMEOUT));
     EXPECT_FALSE(pEpsFbTrigger->IsWaitingEpsFallback());
     EXPECT_TRUE(pEpsFbTrigger->IsWaitingRegistration());
 
@@ -496,9 +498,13 @@ TEST_F(EpsFallbackTriggerTest, TriggerRadioCheckBlockEpsFallbackTriggersEpsFallb
     EXPECT_CALL(objImsRadioService.GetMockImsRadio(),
             TriggerEpsFallback(IImsRadio::EPSFB_REASON_NO_NETWORK_RESPONSE));
 
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::RADIO_CHECK_BLOCK);
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::RADIO_CHECK_BLOCK, CallReasonInfo(CODE_CALL_BARRED));
     EXPECT_FALSE(pEpsFbTrigger->IsWaitingEpsFallback());
     EXPECT_TRUE(pEpsFbTrigger->IsWaitingRegistration());
+
+    // call terminated without OnEpsFallbackCompleted() case.
+    EXPECT_CALL(objAosConnector, NotifyEpsfbCallState(IImsAosInfo::EPSFB_CALL_FAILED));
 }
 
 TEST_F(EpsFallbackTriggerTest, TriggerNoTriggerEpsFallbackTriggersEpsFallback)
@@ -507,7 +513,8 @@ TEST_F(EpsFallbackTriggerTest, TriggerNoTriggerEpsFallbackTriggersEpsFallback)
     EXPECT_CALL(objImsRadioService.GetMockImsRadio(),
             TriggerEpsFallback(IImsRadio::EPSFB_REASON_NO_NETWORK_TRIGGER));
 
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_TRIGGER);
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::NO_NETWORK_TRIGGER, CallReasonInfo(CODE_SIP_REQUEST_TIMEOUT));
     EXPECT_FALSE(pEpsFbTrigger->IsWaitingEpsFallback());
     EXPECT_FALSE(pEpsFbTrigger->IsWaitingRegistration());
 
@@ -521,7 +528,8 @@ TEST_F(EpsFallbackTriggerTest, TriggerFailureResponseEpsFallbackTriggersEpsFallb
     EXPECT_CALL(objImsRadioService.GetMockImsRadio(),
             TriggerEpsFallback(IImsRadio::EPSFB_REASON_NO_NETWORK_TRIGGER));
 
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::FAILURE_RESPONSE);
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::FAILURE_RESPONSE, CallReasonInfo(CODE_CALL_BARRED));
     EXPECT_TRUE(pEpsFbTrigger->IsWaitingEpsFallback());
     EXPECT_FALSE(pEpsFbTrigger->IsWaitingRegistration());
 
@@ -531,7 +539,8 @@ TEST_F(EpsFallbackTriggerTest, TriggerFailureResponseEpsFallbackTriggersEpsFallb
 
 TEST_F(EpsFallbackTriggerTest, OnEpsFallbackCompletedAfterTriggerEpsfbWithRegStopsTimer)
 {
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG);
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG, CallReasonInfo(CODE_CALL_BARRED));
 
     EXPECT_CALL(objTimer, KillTimer);
 
@@ -543,7 +552,8 @@ TEST_F(EpsFallbackTriggerTest, OnEpsFallbackCompletedAfterTriggerEpsfbWithRegSto
 TEST_F(EpsFallbackTriggerTest,
         OnEpsFallbackCompletedAfterTriggerByNoNetworkTriggerEpsfbDoesNotStopTimer)
 {
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_TRIGGER);
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::NO_NETWORK_TRIGGER, CallReasonInfo(CODE_SIP_REQUEST_TIMEOUT));
 
     EXPECT_CALL(objTimer, KillTimer).Times(0);
 
@@ -554,15 +564,32 @@ TEST_F(EpsFallbackTriggerTest,
 
 TEST_F(EpsFallbackTriggerTest, TriggerNoResponseEpsFallbackAndTimerExpiredTerminatesCall)
 {
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE);
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::NO_NETWORK_RESPONSE, CallReasonInfo(CODE_SIP_REQUEST_TIMEOUT));
 
     MockIMtcCall objCall;
     ON_CALL(objContext, GetCall).WillByDefault(ReturnRef(objCall));
+    ON_CALL(objContext, IsCsfbAvailable).WillByDefault(Return(IMS_TRUE));
 
     EXPECT_CALL(objCall,
             Terminate(CallReasonInfo(
                     CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_SILENT_REDIAL)));
+    EXPECT_CALL(objAosConnector, NotifyEpsfbCallState(IImsAosInfo::EPSFB_CALL_FAILED)).Times(0);
 
+    pEpsFbTrigger->Timer_TimerExpired(&objTimer);
+}
+
+TEST_F(EpsFallbackTriggerTest,
+        TriggerNoResponseEpsFallbackAndTimerExpiredTerminatesCallWhenCsfbUnavailable)
+{
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::NO_NETWORK_RESPONSE, CallReasonInfo(CODE_SIP_REQUEST_TIMEOUT));
+
+    MockIMtcCall objCall;
+    ON_CALL(objContext, GetCall).WillByDefault(ReturnRef(objCall));
+    ON_CALL(objContext, IsCsfbAvailable).WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(objCall, Terminate(CallReasonInfo(CODE_SIP_REQUEST_TIMEOUT)));
     EXPECT_CALL(objAosConnector, NotifyEpsfbCallState(IImsAosInfo::EPSFB_CALL_FAILED)).Times(0);
 
     pEpsFbTrigger->Timer_TimerExpired(&objTimer);
@@ -571,7 +598,8 @@ TEST_F(EpsFallbackTriggerTest, TriggerNoResponseEpsFallbackAndTimerExpiredTermin
 TEST_F(EpsFallbackTriggerTest, TriggerEpsFallbackWithNoNetworkResponseSetsTimer)
 {
     EXPECT_CALL(objTimer, SetTimer(20000, pEpsFbTrigger));
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE);
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::NO_NETWORK_RESPONSE, CallReasonInfo(CODE_SIP_REQUEST_TIMEOUT));
     EXPECT_TRUE(pEpsFbTrigger->IsWaitingEpsFallback());
 
     pEpsFbTrigger->OnEpsFallbackCompleted();
@@ -581,7 +609,8 @@ TEST_F(EpsFallbackTriggerTest, TriggerEpsFallbackWithNoNetworkResponseSetsTimer)
 TEST_F(EpsFallbackTriggerTest, TriggerEpsFallbackWithNoNetworkTriggerDoesNotSetTimer)
 {
     EXPECT_CALL(objTimer, SetTimer(_, pEpsFbTrigger)).Times(0);
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_TRIGGER);
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::NO_NETWORK_TRIGGER, CallReasonInfo(CODE_SIP_REQUEST_TIMEOUT));
     EXPECT_FALSE(pEpsFbTrigger->IsWaitingEpsFallback());
 
     pEpsFbTrigger->OnEpsFallbackCompleted();
@@ -592,14 +621,18 @@ TEST_F(EpsFallbackTriggerTest, TriggerEpsFallbackDoesNothingIfAlreadyTriggeredBy
 {
     EXPECT_CALL(objImsRadioService.GetMockImsRadio(), TriggerEpsFallback(_)).Times(1);
 
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE);
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_RESPONSE);
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::NO_NETWORK_RESPONSE, CallReasonInfo(CODE_SIP_REQUEST_TIMEOUT));
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::NO_NETWORK_RESPONSE, CallReasonInfo(CODE_SIP_REQUEST_TIMEOUT));
 }
 
 TEST_F(EpsFallbackTriggerTest, TriggerEpsFallbackDoesNothingIfAlreadyTriggeredByNoNetworkTrigger)
 {
     EXPECT_CALL(objImsRadioService.GetMockImsRadio(), TriggerEpsFallback(_)).Times(1);
 
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_TRIGGER);
-    pEpsFbTrigger->TriggerEpsFallback(EpsFallbackReason::NO_NETWORK_TRIGGER);
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::NO_NETWORK_TRIGGER, CallReasonInfo(CODE_SIP_REQUEST_TIMEOUT));
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::NO_NETWORK_TRIGGER, CallReasonInfo(CODE_SIP_REQUEST_TIMEOUT));
 }
