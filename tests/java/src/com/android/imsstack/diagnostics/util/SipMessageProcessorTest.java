@@ -43,6 +43,7 @@ public class SipMessageProcessorTest {
                         "To: <sip:bob@example.com>\r\n" +
                         "From: <sip:alice@example.com>;tag=123\r\n" +
                         "Call-ID: abc123def@1.2.3.4\r\n" +
+                        "User-Agent: MySIP/1.0\r\n" +
                         "CSeq: 1 INVITE\r\n" +
                         "Content-Length: 0\r\n\r\n";
         ImsSipDiagnosticsInfo result = SipMessageProcessor.processSipMessage(rawSip, 1, 0, 12345L);
@@ -66,6 +67,8 @@ public class SipMessageProcessorTest {
                 assertEquals("[masked_id]", header.redactedValue);
             } else if (header.name.equals("Via")) {
                 assertTrue(header.redactedValue.contains("[masked_ip]"));
+            } else if (header.name.equals("User-Agent")) {
+                assertEquals("[masked]", header.redactedValue);
             }
         }
 

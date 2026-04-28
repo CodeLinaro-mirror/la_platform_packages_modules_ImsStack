@@ -181,6 +181,9 @@ public class SipMessageProcessor {
         if ("Call-ID".equalsIgnoreCase(headerName) || "i".equalsIgnoreCase(headerName)) {
             return "[masked_id]";
         }
+        if ("User-Agent".equalsIgnoreCase(headerName)) {
+            return "[masked]";
+        }
         if ("P-Access-Network-Info".equalsIgnoreCase(headerName)
                 || "P-Last-Access-Network-Info".equalsIgnoreCase(headerName)
                 || "Cellular-Network-Info".equalsIgnoreCase(headerName)
