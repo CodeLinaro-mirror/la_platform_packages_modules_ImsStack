@@ -36,34 +36,59 @@ public class SipPiiMasker {
             Pattern.compile("(?<=(?i)sips?:)[^@\\s;>,]+(?=@)");
     private static final Pattern TEL_URI_USER_INFO = Pattern.compile("(?<=(?i)tel:)[^\\s;>,]+");
 
-    // Mask IP addresses (IPv4 and basic IPv6 in brackets)
+    // Mask IP addresses (IPv4 and IPv6)
     private static final Pattern IPV4_ADDRESS =
             Pattern.compile("(?<![0-9.])((?:[0-9]{1,3}\\.){3}[0-9]{1,3})(?![0-9.])");
-    private static final Pattern IPV6_ADDRESS =
-            Pattern.compile("\\[([0-9a-fA-F:]+:+[0-9a-fA-F:]+)\\]");
+    // Matches IPv6 in brackets or standalone
+    private static final Pattern IPV6_ADDRESS = Pattern.compile(
+            "(?i)(?:\\[([0-9a-f:]+)\\]|(?<![0-9a-f:])(?:[0-9a-f]{1,4}:|:){2,}"
+                    + "[0-9a-f]{1,4}(?![0-9a-f:]))");
 
-    // Mask user part in specific headers (contextual)
+    // Mask MAC addresses
+    private static final Pattern MAC_ADDRESS =
+            Pattern.compile("(?i)(?<![0-9a-f:])((?:[0-9a-f]{2}[-:]){5}[0-9a-f]{2})(?![0-9a-f:])");
+
+    // Mask user part and display name in specific headers (contextual)
+    // Group 1: Header name and colon
+    // Group 2: Full value part to mask
     private static final Pattern USER_PART_HEADERS = Pattern.compile(
             "((?i)(?:From|f|To|t|Contact|m|P-Asserted-Identity|Remote-Party-ID"
                     + "|P-Preferred-Identity|P-Called-Party-ID|P-Associated-URI"
                     + "|History-Info|Referred-By|b|Refer-To|r|Reply-To|Geolocation"
                     + "|P-Served-User|Service-Route|Path|Route|Record-Route"
                     + "|Permission-Missing|P-Profile-Key|P-Refused-Uri-List"
-                    + "|Policy-Contact|Policy-ID): .*?)"
-                    + "(sips?:|tel:)([^@\\s;>,]+)");
+                    + "|Policy-Contact|Policy-ID): )"
+                    + "((?:(?:\"?[^\"<>]*\"?)? ?)?(?:<)?(?:sips?:|tel:)[^@\\s;>,]+(?:>)?"
+                    + "(?:(?=@)|(?=[\\s;>,]|$)))");
+
+    // Mask Authorization username
+    private static final Pattern AUTH_USERNAME_PATTERN =
+            Pattern.compile("(?i)(username=\")([^\"]+)(\")");
 
     // Mask Call-ID
-    private static final Pattern CALL_ID_PATTERN = Pattern.compile("((?i)(?:Call-ID|i): )(.+)");
-    // Mask i-wlan-node-id
-    private static final Pattern I_WLAN_NODE_ID =
-            Pattern.compile("((?i)i-wlan-node-id=)([^;\\s]*)");
+    private static final Pattern CALL_ID_PATTERN = Pattern.compile("(?i)((?:Call-ID|i): )(.+)");
 
-    // SDP masking patterns
-    private static final Pattern SDP_CONNECTION_IP = Pattern.compile("((?i)c=IN IP[46] )([^\\s]+)");
+    // Mask headers that should be fully redacted
+    private static final Pattern FULL_MASK_HEADERS =
+            Pattern.compile("(?i)((?:User-Agent|Server|Organization|Subject): )(.+)");
+
+    // Mask IMEI and other IDs
+    private static final Pattern GENERIC_ID_PATTERN =
+            Pattern.compile("(?i)(imei|device-id|uuid):([0-9a-f\\-]+)");
+
+    // Mask location and node IDs in headers (e.g. P-Access-Network-Info)
+    private static final Pattern LOCATION_INFO_PATTERN = Pattern.compile(
+            "(?i)(utran-cell-id-3gpp|cgi-3gpp|dsl-location|eth-location|ci-3gpp2"
+                    + "|extension-info|operator-specific-GI|local-be-id|node-id"
+                    + "|i-wlan-node-id)=([^;\\s]*)");
+
+    // SDP masking patterns - using multiline to anchor to start of line
+    private static final Pattern SDP_CONNECTION_IP =
+            Pattern.compile("(?m)^((?i)c=IN IP[46] )([^\\r\\n]+)");
     private static final Pattern SDP_ORIGIN_LINE = Pattern.compile(
-            "((?i)o=)([^\\s]+)(\\s+\\d+\\s+\\d+\\s+IN IP[46] )([^\\s]+)");
-    private static final Pattern SDP_EMAIL = Pattern.compile("((?i)e=)([^\\s]+)");
-    private static final Pattern SDP_PHONE = Pattern.compile("((?i)p=)([^\\s]+)");
+            "(?m)^((?i)o=)([^\\s]+)(\\s+\\d+\\s+\\d+\\s+IN IP[46] )([^\\r\\n\\s]+)");
+    private static final Pattern SDP_EMAIL = Pattern.compile("(?m)^((?i)e=)([^\\r\\n]+)");
+    private static final Pattern SDP_PHONE = Pattern.compile("(?m)^((?i)p=)([^\\r\\n]+)");
 
     /**
      * Masks PII in a full SIP message using a global best-effort approach.
@@ -77,20 +102,32 @@ public class SipPiiMasker {
         // 1. Mask Call-ID
         maskedMessage = maskGroup(maskedMessage, CALL_ID_PATTERN, 2, MASKED_ID);
 
-        // 2. Mask i-wlan-node-id
-        maskedMessage = maskGroup(maskedMessage, I_WLAN_NODE_ID, 2, MASKED);
+        // 2. Mask headers that should be fully redacted (User-Agent, Server, etc.)
+        maskedMessage = maskGroup(maskedMessage, FULL_MASK_HEADERS, 2, MASKED);
 
-        // 3. Mask User parts in URIs within common headers
+        // 3. Mask Authorization username
+        maskedMessage = maskGroup(maskedMessage, AUTH_USERNAME_PATTERN, 2, MASKED);
+
+        // 4. Mask IDs (IMEI, etc.)
+        maskedMessage = maskGroup(maskedMessage, GENERIC_ID_PATTERN, 2, MASKED);
+
+        // 5. Mask location and node IDs
+        maskedMessage = maskGroup(maskedMessage, LOCATION_INFO_PATTERN, 2, MASKED);
+
+        // 6. Mask User parts and Display names in URIs within common headers
         maskedMessage = maskUriInHeaders(maskedMessage);
 
-        // 4. Mask SDP-specific PII
+        // 7. Mask SDP-specific PII
         maskedMessage = maskSdpContent(maskedMessage);
 
-        // 4. Mask standalone URIs (safety net)
+        // 8. Mask standalone URIs (safety net)
         maskedMessage = SIP_URI_USER_INFO.matcher(maskedMessage).replaceAll(MASKED);
         maskedMessage = TEL_URI_USER_INFO.matcher(maskedMessage).replaceAll(MASKED);
 
-        // 5. Mask remaining IP addresses (safety net)
+        // 9. Mask MAC addresses
+        maskedMessage = MAC_ADDRESS.matcher(maskedMessage).replaceAll(MASKED);
+
+        // 10. Mask remaining IP addresses (safety net)
         return maskIpAddresses(maskedMessage);
     }
 
@@ -101,7 +138,7 @@ public class SipPiiMasker {
         Objects.requireNonNull(uri, "uri must not be null");
         String result = SIP_URI_USER_INFO.matcher(uri).replaceAll(MASKED);
         result = TEL_URI_USER_INFO.matcher(result).replaceAll(MASKED);
-        return result;
+        return maskIpAddresses(result);
     }
 
     /**
@@ -135,8 +172,29 @@ public class SipPiiMasker {
         StringBuffer sb = new StringBuffer();
         Matcher matcher = USER_PART_HEADERS.matcher(input);
         while (matcher.find()) {
-            String replacement = matcher.group(1) + matcher.group(2) + MASKED;
-            matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement.toString()));
+            String fullValue = matcher.group(2);
+            String replacementValue;
+
+            int bracketIndex = fullValue.indexOf('<');
+            if (bracketIndex != -1) {
+                // Has display name and/or brackets
+                String displayNamePart = fullValue.substring(0, bracketIndex).trim();
+                String uriPart = fullValue.substring(bracketIndex);
+
+                StringBuilder sbReplacement = new StringBuilder();
+                if (!displayNamePart.isEmpty()) {
+                    sbReplacement.append("\"").append(MASKED).append("\" ");
+                }
+                String maskedUri = maskUri(uriPart);
+                sbReplacement.append(maskedUri);
+                replacementValue = sbReplacement.toString();
+            } else {
+                // No brackets, just the URI
+                replacementValue = maskUri(fullValue);
+            }
+
+            String replacement = matcher.group(1) + replacementValue;
+            matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
         }
         matcher.appendTail(sb);
         return sb.toString();
@@ -160,15 +218,12 @@ public class SipPiiMasker {
         Matcher matcher = pattern.matcher(input);
         StringBuffer sb = new StringBuffer();
         while (matcher.find()) {
-            StringBuilder replacement = new StringBuilder();
-            for (int i = 1; i <= matcher.groupCount(); i++) {
-                if (i == groupToMask) {
-                    replacement.append(replacementValue);
-                } else {
-                    replacement.append(matcher.group(i));
-                }
-            }
-            matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement.toString()));
+            String match = matcher.group(0);
+            int start = matcher.start(groupToMask) - matcher.start(0);
+            int end = matcher.end(groupToMask) - matcher.start(0);
+            String replacement = match.substring(0, start) + replacementValue
+                    + match.substring(end);
+            matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
         }
         matcher.appendTail(sb);
         return sb.toString();
