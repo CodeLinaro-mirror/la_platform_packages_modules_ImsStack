@@ -328,6 +328,8 @@ IMS_BOOL AudioSdpParser::ParseModeSet(IN const ImsList<AString>& objSplitEqual,
 
     if (objSplitEqual.GetAt(0).Equals("mode-set"))
     {
+        pFmtp->SetModeSetList(0);
+
         ImsList<AString> objSplitComma = objSplitEqual.GetAt(1).Split(',');
 
         for (IMS_UINT32 i = 0; i < objSplitComma.GetSize(); i++)
