@@ -698,11 +698,18 @@ PROTECTED QosRequestParam* MediaSession::createQosParam(
     }
 
     IMS_SINT32 nPort = m_pMediaNegoHandler->GetRemotePort(nNegoId, eType);
+    const IpAddress& objAddress = m_pMediaNegoHandler->GetNegotiatedRemoteAddress(nNegoId, eType);
 
-    IMS_TRACE_I("createQosParam() - NegoId[%" PFLS_x "], type[%s], Port[%d]", nNegoId,
-            IJniMedia::PrintMediaType(eType), nPort);
-    return new QosRequestParam(
-            eType, m_pMediaNegoHandler->GetNegotiatedRemoteAddress(nNegoId, eType), nPort);
+    IMS_TRACE_I("createQosParam() - NegoId[%" PFLS_x "], IpAddress[%s], Port[%d]", nNegoId,
+            objAddress.ToCharString(), nPort);
+
+    if (objAddress.IsNoneAddress() || nPort <= 0)
+    {
+        IMS_TRACE_I("createQosParam() - Qos condition is invalid", 0, 0, 0);
+        return IMS_NULL;
+    }
+
+    return new QosRequestParam(eType, objAddress, nPort);
 }
 
 PROTECTED void MediaSession::ClearQosParam()

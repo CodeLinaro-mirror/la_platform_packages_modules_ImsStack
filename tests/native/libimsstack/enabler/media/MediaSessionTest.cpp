@@ -872,6 +872,22 @@ TEST_F(MediaSessionTest, testIsQosAvailable)
     EXPECT_TRUE(m_pSession->IsQosAvailable(nNegoId, MEDIA_TYPE_AUDIO));
 }
 
+TEST_F(MediaSessionTest, testIsQosAvailableInvalidParam)
+{
+    IMS_UINTP nNegoId = NEGO_ID;
+
+    // 1. Port 0
+    EXPECT_CALL(*m_pMockMediaNegoHandler, GetRemotePort(nNegoId, MEDIA_TYPE_AUDIO))
+            .WillOnce(Return(0));
+    EXPECT_FALSE(m_pSession->IsQosAvailable(nNegoId, MEDIA_TYPE_AUDIO));
+
+    // 2. Address NONE
+    EXPECT_CALL(*m_pMockMediaNegoHandler, GetRemotePort(nNegoId, MEDIA_TYPE_AUDIO))
+            .WillRepeatedly(Return(REMOTE_PORT));
+    m_objRemoteIpAddress = IpAddress::NONE;
+    EXPECT_FALSE(m_pSession->IsQosAvailable(nNegoId, MEDIA_TYPE_AUDIO));
+}
+
 // --- Event Tests ---
 
 TEST_F(MediaSessionTest, testNotifySrvccSuccess)
