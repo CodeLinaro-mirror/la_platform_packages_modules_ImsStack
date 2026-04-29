@@ -1031,12 +1031,13 @@ public class ImsRegistrationTracker {
                 return;
             }
 
-            if (isRegistered()) {
-                notifyDeregistered();
-            }
-
             if (getIAosRegistration(mContext.getSlotId()) != null) {
+                if (mAosReg.getRegistrationState() != RegistrationState.DEREGISTERED) {
+                    notifyDeregistered();
+                }
                 mAosReg.removeListener(this);
+            } else if (isRegistered()) {
+                notifyDeregistered();
             }
             mAosReg = null;
 

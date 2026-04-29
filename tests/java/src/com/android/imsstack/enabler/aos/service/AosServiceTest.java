@@ -204,6 +204,7 @@ public class AosServiceTest extends ImsStackTest {
         verify(mMockNativeStateInterface).removeListener(any(NativeStateInterface.Listener.class));
         verify(mMockJniIms).removeListener(mNativeObject);
         verify(mMockJniIms).releaseInterface(mNativeObject);
+        assertEquals(RegistrationState.DEREGISTERED, mAosService.getRegistrationState());
     }
 
     @Test
