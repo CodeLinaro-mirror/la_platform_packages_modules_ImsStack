@@ -434,7 +434,7 @@ PROTECTED VIRTUAL void SipStreamSocket::Timer_TimerExpired(IN ITimer* piTimer)
 PROTECTED VIRTUAL void SipStreamSocket::Socket_OnDataReceived(IN ISocket* piSocket)
 {
     IMS_SINT32 nReadBytes;
-    RcPtr<SipMessageBuffer> pMessageBuffer = SipMessageBuffer::GetInstance();
+    SipMessageBuffer* pMessageBuffer = SipMessageBuffer::GetInstance();
     IMS_BYTE* pRecvBuffer = pMessageBuffer->GetBuffer(GetSlotId());
 
     IMS_MEM_Memset(pRecvBuffer, 0x00, pMessageBuffer->GetLength());
@@ -454,7 +454,6 @@ PROTECTED VIRTUAL void SipStreamSocket::Socket_OnDataReceived(IN ISocket* piSock
         }
         else
         {
-            pRecvBuffer[nReadBytes] = '\0';
             m_objMsgFraming.AppendPacket(pRecvBuffer, nReadBytes);
 
             if (nReadBytes < pMessageBuffer->GetLength())

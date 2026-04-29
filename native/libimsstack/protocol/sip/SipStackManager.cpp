@@ -349,7 +349,7 @@ send to network
     if ((objTxnInfo.m_pSendSipMsg != SIP_NULL) && (objTxnInfo.m_pUserData != SIP_NULL))
     {
         SipTransportInfo* pTranspInfo = SIP_NULL;
-        RcPtr<SipMessageBuffer> pMessageBuffer = SipMessageBuffer::GetInstance();
+        SipMessageBuffer* pMessageBuffer = SipMessageBuffer::GetInstance();
         SIP_UINT32 nSipBufferLen = pMessageBuffer->GetLength();
         SIP_CHAR* pSipBuffer = reinterpret_cast<SIP_CHAR*>(pMessageBuffer->GetBuffer());
 

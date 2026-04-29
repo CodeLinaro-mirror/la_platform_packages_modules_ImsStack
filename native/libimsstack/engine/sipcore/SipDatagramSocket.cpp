@@ -86,7 +86,7 @@ PUBLIC VIRTUAL IMS_SINT32 SipDatagramSocket::Send(IN const IMS_BYTE* pBuffer,
 
 PROTECTED VIRTUAL void SipDatagramSocket::Socket_OnDataReceived(IN ISocket* piSocket)
 {
-    RcPtr<SipMessageBuffer> pMessageBuffer = SipMessageBuffer::GetInstance();
+    SipMessageBuffer* pMessageBuffer = SipMessageBuffer::GetInstance();
     IMS_BYTE* pRecvBuffer = pMessageBuffer->GetBuffer(GetSlotId());
 
     IMS_MEM_Memset(pRecvBuffer, 0x00, pMessageBuffer->GetLength());
@@ -104,8 +104,6 @@ PROTECTED VIRTUAL void SipDatagramSocket::Socket_OnDataReceived(IN ISocket* piSo
             IMS_TRACE_I("CRLF is ignored by SIP transport layer", 0, 0, 0);
             return;
         }
-
-        pRecvBuffer[nReadBytes] = '\0';
 
         ByteArray objRecvBuffer(pRecvBuffer, nReadBytes);
 

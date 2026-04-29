@@ -21,6 +21,7 @@
 
 #include "SipConfigProxy.h"
 #include "SipDebug.h"
+#include "SipMessageBuffer.h"
 #include "SipPrivate.h"
 #include "SipStack.h"
 #include "SipStackState.h"
@@ -89,6 +90,9 @@ void SipStackState::StartUp()
     // Initialize the retransmission initial timer values, timeout timer values,
     // and wait timer values.
     SipStack::Initialize();
+
+    // Initialize the SIP message buffer
+    SipMessageBuffer::GetInstance();
 }
 
 PUBLIC

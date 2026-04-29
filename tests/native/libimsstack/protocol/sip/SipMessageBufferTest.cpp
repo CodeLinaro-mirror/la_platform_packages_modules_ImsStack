@@ -32,7 +32,7 @@ protected:
 
 TEST_F(SipMessageBufferTest, SetGetAndUpdate)
 {
-    RcPtr<SipMessageBuffer> pMsgBuffer = SipMessageBuffer::GetInstance();
+    SipMessageBuffer* pMsgBuffer = SipMessageBuffer::GetInstance();
     EXPECT_EQ(SipMessageBuffer::MAX_MSG_SIZE, pMsgBuffer->GetLength());
 
     const SIP_UCHAR* pBuffer = pMsgBuffer->GetBuffer();

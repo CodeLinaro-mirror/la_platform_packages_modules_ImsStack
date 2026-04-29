@@ -3879,52 +3879,8 @@ GLOBAL IMS_BOOL HasMandatoryHeaders(IN ::SipMessage* pMessage)
 /// APIs for SIP authentication
 GLOBAL IMS_BOOL GetEntityBody(IN ::SipMessage* pMessage, OUT AString& strEntityBody)
 {
-#ifdef SIP_TOBEPORTED
-    IMS_UINT32 nMsgBodyCount = 0;
-    RcPtr<SipMessageBuffer> pMessageBuffer = SipMessageBuffer::GetInstance();
-    IMS_UINT32 nBuffLen = pMessageBuffer->GetLength();
-    IMS_CHAR* pTmpBuffer = reinterpret_cast<IMS_CHAR*>(pMessageBuffer->GetBuffer());
-
-    nMsgBodyCount = pMessage->GetMsgBodyCount();
-
-    if (nMsgBodyCount == 0)
-    {
-        SIPStackError(EERR_NOEXISTS);
-        return IMS_TRUE;
-    }
-
-    SipHeaderBase* pHeader = GetHeader(pMessage, SipHeaderBase::CONTENT_TYPE);
-
-    if (GetLastError() != EERR_NOERR)
-    {
-        FreeHeader(pHeader);
-        return IMS_FALSE;
-    }
-
-    IMS_MEM_Memset(pTmpBuffer, 0x00, nBuffLen);
-
-    // Allocate a memory and initialize the entity-body buffer.
-    // This will be filled with the entire entity-body and then passed to
-    // IMSDigest_CalculateHEntity() to calculate the hash of the entity-body.
-    if (sip_formMimeBody(IMS_NULL, pMessage->slMessageBody,
-                static_cast<SipContentTypeHeader*>(stHeader.pHeader), pTmpBuffer, &nBuffLen,
-                SIPStackError()) == SIP_FALSE)
-    {
-        FreeHeader(stHeader);
-        return IMS_FALSE;
-    }
-
-    FreeHeader(stHeader);
-
-    // sip_formMimeBody() returns the initial CRLF(\r\n) in the entity-body.
-    // But, this initial CRLF should not be used in computing the hash (Entity).
-    AString strTmp(&(pTmpBuffer[2]), nBuffLen - 2);
-
-    strEntityBody = strTmp;
-#else
     (void)pMessage;
     strEntityBody = AString::ConstNull();
-#endif
     return IMS_TRUE;
 }
 

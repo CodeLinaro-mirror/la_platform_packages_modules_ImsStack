@@ -16,16 +16,16 @@
 #ifndef __SIP_MESSAGE_BUFFER_H__
 #define __SIP_MESSAGE_BUFFER_H__
 
-#include "RcObject.h"
+#include "ImsTypeDef.h"
 
-class SipMessageBuffer : public RcObject
+class SipMessageBuffer
 {
-public:
+protected:
     SipMessageBuffer();
-    SipMessageBuffer(const SipMessageBuffer& other);
-    ~SipMessageBuffer() override;
+    virtual ~SipMessageBuffer();
 
 private:
+    SipMessageBuffer(const SipMessageBuffer&) = delete;
     SipMessageBuffer& operator=(IN const SipMessageBuffer&) = delete;
 
 public:
@@ -36,7 +36,7 @@ public:
     */
     inline IMS_SINT32 GetLength() const { return MAX_MSG_SIZE; }
 
-    static RcPtr<SipMessageBuffer> GetInstance();
+    static SipMessageBuffer* GetInstance();
 
 public:
     // Max buffer size for raw SIP message
