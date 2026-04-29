@@ -183,6 +183,7 @@ private:
     IMS_BOOL IsConfirmationRequired(IN const ISession& objISession) const;
     IMS_BOOL IsAudioDedicatedBearerWaitTimerRequiredByRatCondition() const;
     IMS_BOOL IsVideoOrTextIncluded(IN CallType eCallType) const;
+    IMS_BOOL IsFurtherQosBlocked(IN ISession* piSession) const;
 
 protected:
     ImsMap<ISession*, QosInfo*> m_objQosInfos;

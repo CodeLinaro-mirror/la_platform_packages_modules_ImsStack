@@ -150,6 +150,8 @@ public:
     IMS_BOOL IsForkedSession(IN const ISession* piSession) const override;
     void Set180Received() override;
     IMS_BOOL Is180Received() const override;
+    IMS_BOOL IsQosAcquisitionPossible(
+            IN const ISession* piSession, IN IMS_UINT32 eMediaType) const override;
 
 private:
     void UpdateLocalTone(IN const ISession* piSession, IN const IMessage* piMessage,
