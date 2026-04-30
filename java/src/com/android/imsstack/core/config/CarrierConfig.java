@@ -361,6 +361,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "ignore_transport_parameter_for_contact_uri_comparison_bool";
         public static final String KEY_IGNORE_UDP_TRANSPORT_PARAMETER_FOR_OUTGOING_REQUEST_BOOL =
                 KEY_PREFIX + "ignore_udp_transport_parameter_for_outgoing_request_bool";
+        public static final String KEY_SUPPORT_IMSI_BASED_IMPU_WHEN_EF_IMPU_EMPTY_BOOL =
+                KEY_PREFIX + "support_imsi_based_impu_when_ef_impu_empty_bool";
         public static final String KEY_USE_IMPLICIT_ROUTE_FOR_OUTGOING_REQUEST_BOOL =
                 KEY_PREFIX + "use_implicit_route_for_outgoing_request_bool";
         public static final String KEY_SIP_TIMER_100_TRYING_MILLIS_INT =

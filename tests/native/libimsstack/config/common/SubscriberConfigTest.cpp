@@ -29,8 +29,10 @@
 #include "TestUtilService.h"
 
 using ::testing::_;
+using ::testing::DoAll;
 using ::testing::Eq;
 using ::testing::Return;
+using ::testing::SetArgReferee;
 
 namespace android
 {
@@ -397,6 +399,83 @@ TEST_F(SubscriberConfigTest, OnIsimLoadedWithZeroHdnAndDomainlessImpus)
     EXPECT_EQ(m_pSubscriberConfig->GetCredential().GetRealm(), AString::ConstNull());
     EXPECT_EQ(m_pSubscriberConfig->GetHomeDomainName(), AString::ConstNull());
     EXPECT_EQ(m_pSubscriberConfig->GetScscfAddress(), AString::ConstNull());
+}
+
+TEST_F(SubscriberConfigTest, ConstructImsiBasedImpuSuccess)
+{
+    AStringArray objEmptyImpu;
+
+    ON_CALL(m_objConfigService.GetMockCarrierConfig(),
+            GetBoolean(
+                    Eq(CarrierConfig::Ims::KEY_SUPPORT_IMSI_BASED_IMPU_WHEN_EF_IMPU_EMPTY_BOOL), _))
+            .WillByDefault(Return(IMS_TRUE));
+
+    MockIIsim& objIsim = m_objPhoneInfoService.GetMockIsim();
+    ON_CALL(objIsim, GetImpu()).WillByDefault(Return(objEmptyImpu));
+
+    MockISubscriberInfo& objSubInfo = m_objPhoneInfoService.GetMockSubscriberInfo();
+    ON_CALL(objSubInfo, GetSubscriberId(_))
+            .WillByDefault(DoAll(SetArgReferee<0>("001010123456789"), Return(IMS_TRUE)));
+    ON_CALL(objSubInfo, GetSimMcc(_))
+            .WillByDefault(DoAll(SetArgReferee<0>("001"), Return(IMS_TRUE)));
+    ON_CALL(objSubInfo, GetSimMnc(_))
+            .WillByDefault(DoAll(SetArgReferee<0>("010"), Return(IMS_TRUE)));
+
+    m_pSubscriberConfig->Init();
+    StartSubscriberConfig();
+    m_piIsimListener->Isim_OnStateChanged(IIsim::STATE_LOADED);
+
+    IImsSubscriberInfo* piSubsInfo = m_pSubscriberConfig->GetSubscriberInfo();
+    ASSERT_NE(piSubsInfo, nullptr);
+    ASSERT_EQ(piSubsInfo->GetPublicUserIds().GetCount(), 1);
+    EXPECT_TRUE(piSubsInfo->GetPublicUserIds().GetElementAt(0).Equals(
+            "sip:001010123456789@ims.mnc010.mcc001.3gppnetwork.org"));
+}
+
+TEST_F(SubscriberConfigTest, NoImsiBasedImpuWhenConfigDisabled)
+{
+    AStringArray objEmptyImpu;
+
+    ON_CALL(m_objConfigService.GetMockCarrierConfig(),
+            GetBoolean(
+                    Eq(CarrierConfig::Ims::KEY_SUPPORT_IMSI_BASED_IMPU_WHEN_EF_IMPU_EMPTY_BOOL), _))
+            .WillByDefault(Return(IMS_FALSE));
+
+    MockIIsim& objIsim = m_objPhoneInfoService.GetMockIsim();
+    ON_CALL(objIsim, GetImpu()).WillByDefault(Return(objEmptyImpu));
+    ON_CALL(objIsim, GetHomeDomainName()).WillByDefault(Return("ims.test.org"));
+
+    m_pSubscriberConfig->Init();
+    StartSubscriberConfig();
+    m_piIsimListener->Isim_OnStateChanged(IIsim::STATE_LOADED);
+
+    IImsSubscriberInfo* piSubsInfo = m_pSubscriberConfig->GetSubscriberInfo();
+    ASSERT_NE(piSubsInfo, nullptr);
+    EXPECT_EQ(piSubsInfo->GetPublicUserIds().GetCount(), 0);
+}
+
+TEST_F(SubscriberConfigTest, NoImsiBasedImpuWhenImpusAlreadyExist)
+{
+    AStringArray objExistingImpus;
+    objExistingImpus.AddElement("sip:existing@domain.com");
+
+    ON_CALL(m_objConfigService.GetMockCarrierConfig(),
+            GetBoolean(
+                    Eq(CarrierConfig::Ims::KEY_SUPPORT_IMSI_BASED_IMPU_WHEN_EF_IMPU_EMPTY_BOOL), _))
+            .WillByDefault(Return(IMS_TRUE));
+
+    MockIIsim& objIsim = m_objPhoneInfoService.GetMockIsim();
+    ON_CALL(objIsim, GetImpu()).WillByDefault(Return(objExistingImpus));
+    ON_CALL(objIsim, GetHomeDomainName()).WillByDefault(Return("ims.test.org"));
+
+    m_pSubscriberConfig->Init();
+    StartSubscriberConfig();
+    m_piIsimListener->Isim_OnStateChanged(IIsim::STATE_LOADED);
+
+    IImsSubscriberInfo* piSubsInfo = m_pSubscriberConfig->GetSubscriberInfo();
+    ASSERT_NE(piSubsInfo, nullptr);
+    ASSERT_EQ(piSubsInfo->GetPublicUserIds().GetCount(), 1);
+    EXPECT_TRUE(piSubsInfo->GetPublicUserIds().GetElementAt(0).Equals("sip:existing@domain.com"));
 }
 
 TEST_F(SubscriberConfigTest, OnIsimRefreshed)
