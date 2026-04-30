@@ -479,7 +479,8 @@ TEST_F(ConferenceSubscriptionTest, SubscriptionStartFailedNotifiesFailed)
     EXPECT_CALL(objSubsHolder, ReleaseISubscription(IMS_NULL, IMS_FALSE));  // By Destructor.
 }
 
-TEST_F(ConferenceSubscriptionTest, SubscriptionStartFailedBy403NotifiesFailedIfInDialogMode)
+TEST_F(ConferenceSubscriptionTest,
+        SubscriptionStartFailedByAnyErrorExcept423NotifiesFailedIfInDialogMode)
 {
     SetConferenceSubscription(IMS_TRUE);
 
@@ -503,7 +504,7 @@ TEST_F(ConferenceSubscriptionTest, SubscriptionStartFailedBy403NotifiesFailedIfI
 }
 
 TEST_F(ConferenceSubscriptionTest,
-        SubscriptionStartFailedBy403TriggersNewSubscriptionIfOutDialogMode)
+        SubscriptionStartFailedByAnyErrorExcept423TriggersNewSubscriptionIfOutDialogMode)
 {
     SetConferenceSubscription(IMS_FALSE);
 
@@ -515,11 +516,12 @@ TEST_F(ConferenceSubscriptionTest,
 
     // Tests.
     MockIMessage objMessage;
-    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_403));
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_500));
     ON_CALL(objSubscription, GetPreviousResponse).WillByDefault(Return(&objMessage));
 
     MockISubscription objNewSubscription;
-    // Dialog type is changed to In-Dialog after receiving 403 so objISession is used.
+    // Dialog type is changed to In-Dialog after receiving error response except 423,
+    // so objISession is used.
     EXPECT_CALL(objSubsHolder, GetISubscription(&objISession, _))
             .WillOnce(Return(&objNewSubscription));
     EXPECT_CALL(objNewSubscription, Subscribe).WillOnce(Return(IMS_SUCCESS));
@@ -528,7 +530,8 @@ TEST_F(ConferenceSubscriptionTest,
     EXPECT_EQ(pConferenceSubscription->GetState(), SubscriptionState::SUBSCRIBING);
 }
 
-TEST_F(ConferenceSubscriptionTest, SubscriptionStartFailedBy403AndStartedPutsConfigurationToCache)
+TEST_F(ConferenceSubscriptionTest,
+        SubscriptionStartFailedByAnyErrorExcept423AndStartedPutsConfigurationToCache)
 {
     SetConferenceSubscription(IMS_FALSE);
 
@@ -540,11 +543,12 @@ TEST_F(ConferenceSubscriptionTest, SubscriptionStartFailedBy403AndStartedPutsCon
 
     // Tests.
     MockIMessage objMessage;
-    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_403));
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_500));
     ON_CALL(objSubscription, GetPreviousResponse).WillByDefault(Return(&objMessage));
 
     MockISubscription objNewSubscription;
-    // Dialog type is changed to In-Dialog after receiving 403 so objISession is used.
+    // Dialog type is changed to In-Dialog after receiving error response except 423,
+    // so objISession is used.
     EXPECT_CALL(objSubsHolder, GetISubscription(&objISession, _))
             .WillOnce(Return(&objNewSubscription));
     EXPECT_CALL(objNewSubscription, Subscribe).WillOnce(Return(IMS_SUCCESS));

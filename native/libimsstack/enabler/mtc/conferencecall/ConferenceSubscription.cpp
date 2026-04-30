@@ -132,12 +132,6 @@ PUBLIC VIRTUAL void ConferenceSubscription::SubscriptionStartFailed(
 
     switch (piMessage->GetStatusCode())
     {
-        case SipStatusCode::SC_403:
-            if (OnReceiving403(piSubscription))
-            {
-                return;
-            }
-            break;
         case SipStatusCode::SC_423:
             if (OnReceiving423(piSubscription))
             {
@@ -145,6 +139,10 @@ PUBLIC VIRTUAL void ConferenceSubscription::SubscriptionStartFailed(
             }
             break;
         default:
+            if (MaybeFallbackToInDialog(piSubscription))
+            {
+                return;
+            }
             break;
     }
 
@@ -373,10 +371,10 @@ void ConferenceSubscription::Notify()
 }
 
 PRIVATE
-IMS_BOOL ConferenceSubscription::OnReceiving403(IN ISubscription* piSubscription)
+IMS_BOOL ConferenceSubscription::MaybeFallbackToInDialog(IN ISubscription* piSubscription)
 {
     (void)piSubscription;
-    IMS_TRACE_I("OnReceiving403", 0, 0, 0);
+    IMS_TRACE_I("MaybeFallbackToInDialog", 0, 0, 0);
 
     if (m_nDialogType == CONF_SUBSCRIPTION_DIALOG_TYPE_FALLBACK ||
             m_nDialogType == CONF_SUBSCRIPTION_DIALOG_TYPE_IN)
