@@ -817,6 +817,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "emergency_call_current_location_discovery_supported_bool";
         public static final String KEY_REJECT_CODE_AND_REASON_CODE_SET_STRING_ARRAY =
                 KEY_PREFIX + "reject_code_and_reason_code_set_string_array";
+        public static final String KEY_REASON_CODE_OVERRIDE_SET_STRING_ARRAY =
+                KEY_PREFIX + "reason_code_override_set_string_array";
         public static final String KEY_REJECT_CODE_AND_ACTION_SET_STRING_ARRAY =
                 KEY_PREFIX + "reject_code_and_action_set_string_array";
         public static final String

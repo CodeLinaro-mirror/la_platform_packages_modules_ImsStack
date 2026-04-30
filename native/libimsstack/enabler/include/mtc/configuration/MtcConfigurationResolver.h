@@ -236,6 +236,18 @@ public:
         return CODE_NONE;
     }
 
+    inline static IMS_SINT32 LookupReasonCodeOverrideForEmergency(
+            IN const MtcConfigurationProxy& objProxy, IN IMS_SINT32 nReasonCode)
+    {
+        AString strReasonCode = ExtractConfigValue(
+                objProxy, ConfigEmergency::KEY_REASON_CODE_OVERRIDE_SET_STRING_ARRAY, nReasonCode);
+        if (strReasonCode.GetLength() > 0)
+        {
+            return strReasonCode.ToInt32();
+        }
+        return CODE_NONE;
+    }
+
     inline static AString GetContactHeaderAddressInInviteForEmergency(
             IN const MtcConfigurationProxy& objProxy, IN IMS_UINT32 eAosRegMode,
             IN IMS_SINT32 eRoamingType)
