@@ -3903,8 +3903,9 @@ public:
          *      (1) -
          *      Attempts Circuit Switched Fallback (CSFB) if available, then triggers a new IMS
          *      registration with P-CSCF discovery.
-         *   {@code MO_CALL_REQUEST_TIMEOUT_POLICY_CSFB} (2) -
-         *      Attempts CSFB if available.
+         *   {@code MO_CALL_REQUEST_TIMEOUT_POLICY_CSFB_OR_SILENT_REDIAL_WITH_PCSCF_DISCOVERY} (2) -
+         *      Attempts CSFB if available. If CSFB is not possible, triggers a new IMS
+         *      registration with P-CSCF discovery and then attempts a silent redial.
          *   {@code MO_CALL_REQUEST_TIMEOUT_POLICY_INITIAL_REGISTER_AFTER_CSFB_IF_AVAILABLE} (3) -
          *      Attempts CSFB if available, otherwise re-initiates IMS registration.
          *   {@code MO_CALL_REQUEST_TIMEOUT_POLICY_INITIAL_REGISTER_CURRENT_PCSCF} (4) -
@@ -3916,22 +3917,24 @@ public:
          *      Attempts CSFB if available, then triggers a PDN reconnection and re-registration.
          *   {@code MO_CALL_REQUEST_TIMEOUT_POLICY_SILENT_REDIAL} (7) -
          *      Attempts a silent redial of the call over IMS.
-         *   {@code
-         * MO_CALL_REQUEST_TIMEOUT_POLICY_SILENT_REDIAL_WITH_INITIAL_REGISTER_PCSCF_DISCOVERY} (8) -
+         *   {@code MO_CALL_REQUEST_TIMEOUT_POLICY_SILENT_REDIAL_WITH_PCSCF_DISCOVERY} (8) -
          *      Performs P-CSCF discovery and then attempts a silent redial of the call.
+         *   {@code MO_CALL_REQUEST_TIMEOUT_POLICY_CSFB} (9) -
+         *      Attempts CSFB if available.
          */
         static const IMS_CHAR KEY_POLICY_FOR_TCALL_TIMER_EXPIRY_OF_VOLTE_CALL_INT[];
         enum
         {
             MO_CALL_REQUEST_TIMEOUT_POLICY_CALL_END = 0,
             MO_CALL_REQUEST_TIMEOUT_POLICY_INITIAL_REGISTER_PCSCF_DISCOVERY_AFTER_CSFB = 1,
-            MO_CALL_REQUEST_TIMEOUT_POLICY_CSFB = 2,
+            MO_CALL_REQUEST_TIMEOUT_POLICY_CSFB_OR_SILENT_REDIAL_WITH_PCSCF_DISCOVERY = 2,
             MO_CALL_REQUEST_TIMEOUT_POLICY_INITIAL_REGISTER_AFTER_CSFB_IF_AVAILABLE = 3,
             MO_CALL_REQUEST_TIMEOUT_POLICY_INITIAL_REGISTER_CURRENT_PCSCF = 4,
             MO_CALL_REQUEST_TIMEOUT_POLICY_INITIAL_REGISTER_NEXT_PCSCF = 5,
             MO_CALL_REQUEST_TIMEOUT_POLICY_INITIAL_REGISTER_WITH_PDN_RECONNECT_AFTER_CSFB = 6,
             MO_CALL_REQUEST_TIMEOUT_POLICY_SILENT_REDIAL = 7,
-            MO_CALL_REQUEST_TIMEOUT_POLICY_SILENT_REDIAL_WITH_INITIAL_REGISTER_PCSCF_DISCOVERY = 8
+            MO_CALL_REQUEST_TIMEOUT_POLICY_SILENT_REDIAL_WITH_PCSCF_DISCOVERY = 8,
+            MO_CALL_REQUEST_TIMEOUT_POLICY_CSFB = 9
         };
 
         /**

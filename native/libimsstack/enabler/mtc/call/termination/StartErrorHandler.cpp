@@ -286,11 +286,17 @@ CallReasonInfo StartErrorHandler::HandleTransactionTimeout() const
             }
             ControlAos(ImsAosControl::PCSCF_NEXT_WITH_DISCOVERY);
             break;
-        case ConfigVoice::MO_CALL_REQUEST_TIMEOUT_POLICY_CSFB:
+        case ConfigVoice::MO_CALL_REQUEST_TIMEOUT_POLICY_CSFB_OR_SILENT_REDIAL_WITH_PCSCF_DISCOVERY:
             if (m_objContext.IsCsfbAvailable())
             {
                 nReason = CODE_LOCAL_CALL_CS_RETRY_REQUIRED;
                 nExtraCode = EXTRA_CODE_CALL_RETRY_SILENT_REDIAL;
+            }
+            else
+            {
+                ControlAos(ImsAosControl::PCSCF_NEXT_WITH_DISCOVERY);
+                nReason = CODE_INTERNAL_REDIAL;
+                nExtraCode = EXTRA_CODE_REDIAL_WITH_NEXT_PCSCF;
             }
             break;
         case ConfigVoice::MO_CALL_REQUEST_TIMEOUT_POLICY_INITIAL_REGISTER_AFTER_CSFB_IF_AVAILABLE:
@@ -314,10 +320,17 @@ CallReasonInfo StartErrorHandler::HandleTransactionTimeout() const
             nReason = CODE_INTERNAL_REDIAL;
             nExtraCode = EXTRA_CODE_REDIAL_BY_REQUEST_TIMEOUT;
             break;
-        default:  // ConfigVoice::MO_CALL_REQUEST_TIMEOUT_POLICY_SILENT_REDIAL_WITH_INITIAL_REGISTER_PCSCF_DISCOVERY:
+        case ConfigVoice::MO_CALL_REQUEST_TIMEOUT_POLICY_SILENT_REDIAL_WITH_PCSCF_DISCOVERY:
             ControlAos(ImsAosControl::PCSCF_NEXT_WITH_DISCOVERY);
             nReason = CODE_INTERNAL_REDIAL;
             nExtraCode = EXTRA_CODE_REDIAL_WITH_NEXT_PCSCF;
+            break;
+        default:  // ConfigVoice::MO_CALL_REQUEST_TIMEOUT_POLICY_CSFB:
+            if (m_objContext.IsCsfbAvailable())
+            {
+                nReason = CODE_LOCAL_CALL_CS_RETRY_REQUIRED;
+                nExtraCode = EXTRA_CODE_CALL_RETRY_SILENT_REDIAL;
+            }
             break;
     }
 
