@@ -61,7 +61,7 @@ public interface IRegistrationNotifier {
      * to the other technology has failed.
      *
      * @param regType a type of the registration.(@see IAosRegistrationListener.RegistrationType)
-     * @param networkType the current network type (before handover)
+     * @param networkType the network type that has failed to handover registration to.
      * @param reason the handover failure reason.
      * @param message the handover failure message.
      */
