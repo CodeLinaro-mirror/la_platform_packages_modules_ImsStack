@@ -762,12 +762,12 @@ void AudioProfileNegotiator::NegotiateModeSet(OUT std::shared_ptr<AudioProfile::
 
     /** fixed for IR92 ver.12 new spec as if the selected EVS configuration is A1, B0 or B1
      * then"mode set = 0,1,2" must be included in the SDP answer.*/
-    if (m_bIsOfferReceived && pEvsFmtp->GetEvsModeSwitch() != 1)
+    if (m_bIsOfferReceived)
     {
         // if max BR is 13.2kbps, then set a"mode-set" attribute
         if (((pEvsFmtp->GetBrList() & 0x10) != 0) && ((pEvsFmtp->GetBrList() & 0xFFE0) == 0))
         {
-            pEvsFmtp->SetModeSetList(0x07);  // mode-set = 0,1,2;
+            pEvsFmtp->SetModeSetList(0x07 & pEvsFmtp->GetModeSetList());  // mode-set = 0,1,2;
             pEvsFmtp->SetVisibleModeSet(IMS_TRUE);
             IMS_TRACE_D("NegotiateModeSet(): add EVS mode-set", 0, 0, 0);
         }
@@ -1780,27 +1780,25 @@ IMS_BOOL AudioProfileNegotiator::CompareEvsBwBrMode(
         {
             return IMS_FALSE;
         }
-
-        *nNegoBwList = pPeerFmtp->GetBwList();
-        *nNegoBrList = pPeerFmtp->GetBrList();
     }
     else  // Primary Mode
     {
-        if (!CompareEvsBw(pLocalFmtp, pPeerFmtp, nNegoBwList))
-        {
-            return IMS_FALSE;
-        }
-
-        if (!CompareEvsBr(pLocalFmtp, pPeerFmtp, *nNegoBwList, nNegoBrList))
-        {
-            return IMS_FALSE;
-        }
-
         if (pPeerFmtp->GetModeSetList() != 0)
         {
             *nNegoModeList = pPeerFmtp->GetModeSetList();
         }
     }
+
+    if (!CompareEvsBw(pLocalFmtp, pPeerFmtp, nNegoBwList))
+    {
+        return IMS_FALSE;
+    }
+
+    if (!CompareEvsBr(pLocalFmtp, pPeerFmtp, *nNegoBwList, nNegoBrList))
+    {
+        return IMS_FALSE;
+    }
+
     return IMS_TRUE;
 }
 

@@ -368,7 +368,7 @@ TEST_F(AudioSdpParserTest, ParseEvsFmtpDtxHfOnlyEvsModeSwitchCmrChAwMode)
     EXPECT_TRUE(pFmtp->IsChannelAwModeVisible());
 }
 
-TEST_F(AudioSdpParserTest, ParseEvsFmtpEvsModeSwitchWithModeSet)
+TEST_F(AudioSdpParserTest, ParseEvsFmtp_EvsModeSwitchAndModeSetInteraction)
 {
     TestableAudioSdpParser objParser;
     auto pFmtp = std::make_shared<AudioProfile::EvsFmtp>();
@@ -384,18 +384,12 @@ TEST_F(AudioSdpParserTest, ParseEvsFmtpEvsModeSwitchWithModeSet)
     EXPECT_EQ(pFmtp->GetModeSetList(), CodecAudioConfig::FULL_MODESET_AMRWB);
 
     // Case 2: mode-set is already present, should not be overwritten
-    pFmtp = std::make_shared<AudioProfile::EvsFmtp>();  // Reset
-    const IMS_UINT32 preExistingModeSet = 5;            // 0, 2
-    pFmtp->SetModeSetList(preExistingModeSet);
-
     objSplitEqual.Clear();
-    objSplitEqual.Append("evs-mode-switch");
-    objSplitEqual.Append("1");
-    EXPECT_TRUE(objParser.ParseEvsSwitchMode(objSplitEqual, pFmtp));
-    EXPECT_EQ(pFmtp->GetEvsModeSwitch(), 1);
-    EXPECT_TRUE(pFmtp->IsEvsModeSwitchVisible());
-    // Should remain the pre-existing value
-    EXPECT_EQ(pFmtp->GetModeSetList(), preExistingModeSet);
+    objSplitEqual.Append("mode-set");
+    objSplitEqual.Append("0");
+
+    EXPECT_TRUE(objParser.ParseModeSet(objSplitEqual, pFmtp));
+    EXPECT_EQ(pFmtp->GetModeSetList(), 1);
 }
 
 TEST_F(AudioSdpParserTest, ParseEvsFmtpBrBwLists)

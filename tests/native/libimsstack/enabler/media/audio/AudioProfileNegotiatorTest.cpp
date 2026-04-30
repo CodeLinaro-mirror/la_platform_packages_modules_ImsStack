@@ -1148,6 +1148,7 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateEvsCmrAndModeSet)
     // Peer: EVS, EvsModeSwitch=0
     auto pPeerEvs = CreateEvsPayload(kPeerPayload, 0x0F, 0x01F);  // BR 5.9-13.2 (5 modes)
     std::static_pointer_cast<AudioProfile::EvsFmtp>(pPeerEvs->GetFmtp())->SetEvsModeSwitch(0);
+    std::static_pointer_cast<AudioProfile::EvsFmtp>(pPeerEvs->GetFmtp())->SetModeSetList(0x0F);
     m_pPeerProfile->AddPayload(pPeerEvs);
 
     m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
@@ -1167,6 +1168,42 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateEvsCmrAndModeSet)
 
     // NegotiateCmr: Should be true as local is true and BR count > 1
     EXPECT_TRUE(pNegoFmtp->IsSendCmrEnabled());
+    // NegotiateModeSet: Should add mode-set=0,1,2 because max BR is 13.2kbps (0x10)
+    EXPECT_EQ(pNegoFmtp->GetModeSetList(), 0x07);
+    EXPECT_TRUE(pNegoFmtp->IsModeSetVisible());
+}
+
+TEST_F(AudioProfileNegotiatorTest, NegotiateEvsBwBrAndModeSetWithModeSwitchOne)
+{
+    // Arrange: Test NegotiateCmr and NegotiateModeSet
+    // Local: EVS, SendCmrEnabled=true, EvsModeSwitch=0
+    auto pLocalEvs = CreateEvsPayload(kLocalPayload, 0x0F, 0x01F);  // BR 5.9-13.2 (5 modes)
+    std::static_pointer_cast<AudioProfile::EvsFmtp>(pLocalEvs->GetFmtp())->SetEvsModeSwitch(1);
+    m_pLocalProfile->AddPayload(pLocalEvs);
+
+    // Peer: EVS, EvsModeSwitch=1
+    auto pPeerEvs = CreateEvsPayload(kPeerPayload, 0x0F, 0xFFF);  // Full BW,BR
+    std::static_pointer_cast<AudioProfile::EvsFmtp>(pPeerEvs->GetFmtp())->SetEvsModeSwitch(1);
+    std::static_pointer_cast<AudioProfile::EvsFmtp>(pPeerEvs->GetFmtp())->SetModeSetList(0x0F);
+    m_pPeerProfile->AddPayload(pPeerEvs);
+
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+    m_pPeerProfile->SetDataPort(6058);
+
+    // Act
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_TRUE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    // Assert
+    EXPECT_TRUE(bResult);
+    ASSERT_EQ(m_pNegotiatedProfile->GetPayloadListSize(), 1);
+    auto pNegoPayload = m_pNegotiatedProfile->GetPayloadAt(0);
+    ASSERT_NE(pNegoPayload, nullptr);
+    auto pNegoFmtp = std::static_pointer_cast<AudioProfile::EvsFmtp>(pNegoPayload->GetFmtp());
+    ASSERT_NE(pNegoFmtp, nullptr);
+
+    EXPECT_EQ(pNegoFmtp->GetBwList(), 0x0f);
+    EXPECT_EQ(pNegoFmtp->GetBrList(), 0x01F);  // BR 5.9-13.2 (5 modes)
     // NegotiateModeSet: Should add mode-set=0,1,2 because max BR is 13.2kbps (0x10)
     EXPECT_EQ(pNegoFmtp->GetModeSetList(), 0x07);
     EXPECT_TRUE(pNegoFmtp->IsModeSetVisible());
