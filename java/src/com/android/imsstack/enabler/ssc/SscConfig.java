@@ -387,6 +387,11 @@ public final class SscConfig {
         return getBoolean(slotId, CarrierConfig.ImsSs.KEY_UT_USE_ROOT_ELEMENT_WHEN_DOC_QUERY_BOOL);
     }
 
+    static boolean shouldOmitUnrecognizedElementsInCbAction(int slotId) {
+        return getBoolean(slotId,
+                CarrierConfig.ImsSs.KEY_UT_OMIT_UNRECOGNIZED_ELEMENTS_IN_CB_ACTION_BOOL);
+    }
+
     // Specific APIs
     static boolean isGbaSupported(int slotId) {
         int gbaType = SscConfig.getGbaMode(slotId);

@@ -574,6 +574,23 @@ public class SscXmlCreator {
                 return null;
             }
 
+            if (SscConfig.shouldOmitUnrecognizedElementsInCbAction(slotId)) {
+                Element actionsElement = SscUtils.getElementByName(cbRuleElement,
+                        SscXmlFormat.ACTIONS);
+                if (actionsElement != null) {
+                    ImsLog.d(slotId, "Filtering actions node to only allow element");
+                    NodeList children = actionsElement.getChildNodes();
+                    for (int i = children.getLength() - 1; i >= 0; i--) {
+                        Node child = children.item(i);
+                        if (child.getNodeType() == Node.ELEMENT_NODE
+                                && !SscXmlFormat.ALLOW.equals(child.getNodeName())) {
+                            removeEmptyTextNode(actionsElement);
+                            actionsElement.removeChild(child);
+                        }
+                    }
+                }
+            }
+
             Element allowElement = SscUtils.getElementByName(cbRuleElement, SscXmlFormat.ALLOW);
             if (allowElement == null) {
                 String allowTag = SscXmlFormat.getSsElement(slotId, SscXmlFormat.ALLOW);
