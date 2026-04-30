@@ -1469,6 +1469,24 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateDirectionMoStrictCheckSuccess)
     EXPECT_TRUE(bResult);
     EXPECT_EQ(m_pNegotiatedProfile->GetDirection(), MEDIA_DIRECTION_SEND_RECEIVE);
 }
+
+TEST_F(AudioProfileNegotiatorTest, NegotiateDirectionInactiveWhenPeerPortZero)
+{
+    // Arrange
+    m_pLocalProfile->AddPayload(CreateAmrWbPayload(kLocalPayload, 0xFF));
+    m_pPeerProfile->AddPayload(CreateAmrWbPayload(kPeerPayload, 0xFF));
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+    m_pPeerProfile->SetDataPort(0);  // Peer offers port 0
+
+    // Act
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_TRUE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    // Assert
+    EXPECT_TRUE(bResult);
+    EXPECT_EQ(m_pNegotiatedProfile->GetDataPort(), 0);
+    EXPECT_EQ(m_pNegotiatedProfile->GetDirection(), MEDIA_DIRECTION_INACTIVE);
+}
 TEST_F(AudioProfileNegotiatorTest, NegotiateEvsOfferB0ReceivedA1ReturnA1)
 {
     m_pLocalProfile->AddPayload(

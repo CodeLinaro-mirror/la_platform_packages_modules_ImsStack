@@ -116,11 +116,6 @@ IMS_BOOL AudioProfileNegotiator::Negotiate(IN AudioProfile* pLocalProfile,
                 pConfig->GetRtcpIntervalOnActive());
     }
 
-    if (pNegotiatedProfile->GetDataPort() == 0)
-    {
-        pNegotiatedProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
-    }
-
     IMS_TRACE_D("Negotiate(): negotiated payload size[%d], port[%d], direction[%d], ",
             pNegotiatedProfile->GetPayloadListSize(), pNegotiatedProfile->GetDataPort(),
             pNegotiatedProfile->GetDirection());
@@ -918,6 +913,12 @@ IMS_BOOL AudioProfileNegotiator::NegotiateDirection(IN AudioProfile* pLocalProfi
     {
         IMS_TRACE_E(0, "NegotiateDirection(): invalid arguments", 0, 0, 0);
         return IMS_FALSE;
+    }
+
+    if (pNegotiatedProfile->GetDataPort() == 0)
+    {
+        pNegotiatedProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
+        return IMS_TRUE;
     }
 
     pNegotiatedProfile->SetDirection(

@@ -584,3 +584,21 @@ TEST_F(TextProfileNegotiatorTest, NegotiateMultiplePayloadsPeerT140First)
     EXPECT_EQ(pNegoRed->GetRtpMap().GetPayloadType(), "red");
     EXPECT_EQ(pNegoRed->GetRtpMap().GetPayloadNumber(), TextProfileNegotiatorTest::kPeerRedPayload);
 }
+
+TEST_F(TextProfileNegotiatorTest, NegotiateDirectionInactiveWhenPeerPortZero)
+{
+    // Arrange
+    m_pLocalProfile->AddPayload(CreateT140Payload(TextProfileNegotiatorTest::kLocalT140Payload));
+    m_pPeerProfile->AddPayload(CreateT140Payload(TextProfileNegotiatorTest::kPeerT140Payload));
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+    m_pPeerProfile->SetDataPort(0);  // Peer offers port 0
+
+    // Act
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_TRUE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    // Assert
+    EXPECT_TRUE(bResult);
+    EXPECT_EQ(m_pNegotiatedProfile->GetDataPort(), 0);
+    EXPECT_EQ(m_pNegotiatedProfile->GetDirection(), MEDIA_DIRECTION_INACTIVE);
+}

@@ -87,8 +87,15 @@ PUBLIC IMS_BOOL VideoProfileNegotiator::Negotiate(IN VideoProfile* pLocalProfile
 
     if (bNegotiatedPayload)
     {
-        pNegotiatedProfile->SetDirection(UpdateDirectionToMine(
-                pPeerProfile->GetDirection(), pLocalProfile->GetDirection(), m_bIsOfferReceived));
+        if (pNegotiatedProfile->GetDataPort() == 0)
+        {
+            pNegotiatedProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
+        }
+        else
+        {
+            pNegotiatedProfile->SetDirection(UpdateDirectionToMine(pPeerProfile->GetDirection(),
+                    pLocalProfile->GetDirection(), m_bIsOfferReceived));
+        }
 
         // Setting bandwidth AS/RS/RR
         MakeNegotiatedBandwidth(static_cast<VideoConfiguration*>(pConfig), pLocalProfile,
@@ -105,11 +112,6 @@ PUBLIC IMS_BOOL VideoProfileNegotiator::Negotiate(IN VideoProfile* pLocalProfile
         ResetNegotiatedProfile(IMS_TRUE, pLocalProfile, pPeerProfile,
                 reinterpret_cast<MediaBaseProfile**>(&pNegotiatedProfile));
         pNegotiatedProfile->SetOmitAttributes(IMS_TRUE);
-    }
-
-    if (pNegotiatedProfile->GetDataPort() == 0)
-    {
-        pNegotiatedProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
     }
 
     // RTCP interval
