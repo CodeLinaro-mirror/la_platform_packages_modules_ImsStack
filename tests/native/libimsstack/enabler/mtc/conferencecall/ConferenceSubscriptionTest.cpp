@@ -271,7 +271,7 @@ TEST_F(ConferenceSubscriptionTest, SubscriptionNotifyInvokesUpdateAndDoesNothing
     EXPECT_EQ(pConferenceSubscription->GetState(), SubscriptionState::IDLE);
 }
 
-TEST_F(ConferenceSubscriptionTest, SubscriptionNotifyTriesResubscribtionIfVersionIsInvalid)
+TEST_F(ConferenceSubscriptionTest, SubscriptionNotifyDoesNotInvokeUpdateIfVersionIsInvalid)
 {
     SetConferenceSubscription(IMS_TRUE);
 
@@ -290,8 +290,7 @@ TEST_F(ConferenceSubscriptionTest, SubscriptionNotifyTriesResubscribtionIfVersio
     EXPECT_CALL(*pInfoUpdater, Update(&objParticipantList, objValueValid.ToString()))
             .WillOnce(Return(ConferenceInfoUpdater::RESULT_INVALID_VERSION));
 
-    // Resubscribe is failed since there is no subscription existing.
-    EXPECT_CALL(objListener, OnSubscriptionUpdated(SubscriptionUpdateType::FAILED));
+    EXPECT_CALL(objListener, OnSubscriptionUpdated(_)).Times(0);
 
     pConferenceSubscription->SubscriptionNotify(&objSubscription, &objNotifyMessage);
 

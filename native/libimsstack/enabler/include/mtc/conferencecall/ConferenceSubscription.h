@@ -54,7 +54,6 @@ private:
     void SetState(IN SubscriptionState nState);
     void CreateSubscription();
     IMS_RESULT Subscribe();
-    void ReSubscribe();
     void Initialize();
     void SetHeaders();
     void UpdateConferenceInfo(IN const IMessage* piNotify);
@@ -67,8 +66,6 @@ private:
     void ReleaseISubscription();
 
 private:
-    static const IMS_UINT32 MAX_RESUBS_COUNT = 3;
-
     IMtcContext& m_objContext;
     CallKey m_nConfCallKey;
     ConferenceFactory& m_objFactory;
@@ -79,7 +76,6 @@ private:
     SubscriptionState m_nState;
     IMS_UINT32 m_nDialogType;
     IMS_SINT32 m_nExpires;
-    IMS_UINT32 m_nReSubsCount;
 };
 
 enum class SubscriptionState
