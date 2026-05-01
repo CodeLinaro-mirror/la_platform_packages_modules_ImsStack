@@ -148,6 +148,7 @@ AosRegistration::AosRegistration(IN IAosAppContext* piAppContext, IN AString& st
         m_nDataFailureReason(0),
         m_bRegByPcscfRestoration(IMS_FALSE),
         m_bReinitiationRequested(IMS_FALSE),
+        m_bIsIpFallbackActive(IMS_FALSE),
         m_nRegIpcanCategory(IIpcan::CATEGORY_MOBILE)
 {
     // Init Object
@@ -3177,6 +3178,7 @@ PROTECTED VIRTUAL void AosRegistration::ClearRegParameters(IN IMS_BOOL bClearPcs
     if (bClearPcscf)
     {
         ClearPcscf();
+        m_bIsIpFallbackActive = IMS_FALSE;
     }
 
     if (GET_N_CONFIG(m_nSlotId)->IsGibaSupportedForERegInRoaming())
@@ -3242,6 +3244,7 @@ PROTECTED VIRTUAL void AosRegistration::ClearRetryValues(IN IMS_BOOL bRegSuccess
     {
         m_nConsecutiveFailureForPdnReactivated = 0;
         m_nForbiddenCount = 0;
+        m_bIsIpFallbackActive = IMS_FALSE;
     }
 }
 
@@ -4106,6 +4109,15 @@ PROTECTED VIRTUAL void AosRegistration::ProcessRegRequiredWithAvailableNextPcscf
 
 PROTECTED VIRTUAL IMS_BOOL AosRegistration::ProcessRegRequiredWithIpVersionChange()
 {
+    if (!GET_N_CONFIG(m_nSlotId)->IsRegRetryWithIpVerFallback() || m_bIsIpFallbackActive ||
+            m_piContext->GetPcscf()->HasNextPcscf() ||
+            GET_N_CONFIG(m_nSlotId)->GetRegActualWaitTimePolicy() !=
+                    CarrierConfig::Ims::AWT_POLICY_RFC_RULE)
+    {
+        A_IMS_TRACE_I(REGID, "Skipping retry after changing the IP version", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
     if (ProcessIpVersionChange())
     {
         IMS_UINT32 nRetryTime = m_pUtil->GetRetryAfterValue(m_piRegistration);
@@ -4117,6 +4129,7 @@ PROTECTED VIRTUAL IMS_BOOL AosRegistration::ProcessRegRequiredWithIpVersionChang
         DestroyEx();
         StartTimer(TIMER_OFFLINE_RECOVER, nRetryTime * 1000);
         ReportStateChanged(RESULT_FAILURE, REASON_FAILURE_GENERAL);
+        m_bIsIpFallbackActive = IMS_TRUE;
 
         return IMS_TRUE;
     }
@@ -4543,6 +4556,12 @@ PROTECTED VIRTUAL void AosRegistration::ProcessDefaultFlowRecovery_StartWithOnly
 PROTECTED VIRTUAL void AosRegistration::ProcessDefaultFlowRecovery_StartWithRfcRule(
         IN IMS_UINT32 nRetryAfter)
 {
+    if (ProcessRegRequiredWithIpVersionChange())
+    {
+        A_IMS_TRACE_I(REGID, "Retry registration by changing the IP version.", 0, 0, 0);
+        return;
+    }
+
     IMS_BOOL bBlockPcscf = GET_N_CONFIG(m_nSlotId)->IsBlockPcscfOnRegFailure();
 
     if (nRetryAfter > 0)  // IR.92
@@ -5024,17 +5043,6 @@ PROTECTED VIRTUAL void AosRegistration::ProcessStartFailed_StatusCode(IN IMS_SIN
         return;
     }
 
-    if (GET_N_CONFIG(m_nSlotId)->IsRegRetryWithIpVerFallback() &&
-            nStatusCode >= SipStatusCode::SC_500 && nStatusCode < SipStatusCode::SC_600)
-    {
-        if (m_piContext->GetPcscf()->HasNextPcscf() || !ProcessRegRequiredWithIpVersionChange())
-        {
-            ProcessDefaultFlowRecovery_Start(nStatusCode);
-        }
-
-        return;
-    }
-
     if (GET_N_CONFIG(m_nSlotId)->GetRegRetrySip503CodePolicy() ==
                     CarrierConfig::Ims::SIP_503_CODE_POLICY_3GPP &&
             nStatusCode == SipStatusCode::SC_503)
@@ -5156,6 +5164,12 @@ PROTECTED VIRTUAL void AosRegistration::ProcessStartFailed_TxnTimeout()
     {
         SetState(STATE_REGISTERING);
         ReportTryingState();
+        return;
+    }
+
+    if (ProcessRegRequiredWithIpVersionChange())
+    {
+        A_IMS_TRACE_I(REGID, "Retry registration by changing the IP version", 0, 0, 0);
         return;
     }
 

@@ -147,6 +147,7 @@ using ::testing::SetArgReferee;
     using Base::ProcessPendingTransaction;                          \
     using Base::ProcessPlmnBlockWithPcoLimitedModeOnStartFailure;   \
     using Base::ProcessRegEventChange;                              \
+    using Base::ProcessRegRequiredWithIpVersionChange;              \
     using Base::ProcessRegRequiredWithNextPcscf;                    \
     using Base::ProcessRegRequiredWithWaitTime;                     \
     using Base::ProcessRegTerminatedByNotify;                       \
@@ -349,6 +350,7 @@ public:
     {
         m_bRegByPcscfRestoration = bIsRegByPcscfRestoration;
     }
+    inline void SetIsIpFallbackActive(IN IMS_BOOL bIsActive) { m_bIsIpFallbackActive = bIsActive; }
 
     IMS_UINT32 GetInvokedCount(IN const AString& strName) { return m_pCounter->GetCount(strName); }
     IMS_BOOL CheckRadioReadyAndSetTxnPending() override
@@ -3920,6 +3922,93 @@ TEST_F(AosRegistrationTest, TryRegistrationWhenRegRequiredWithAvailableNextPcscf
     m_pAosRegistration->ProcessRegRequiredWithAvailableNextPcscf(IMS_TRUE, 0);
 }
 
+TEST_F(AosRegistrationTest, ProcessRegRequiredWithIpVersionChangeReturnsFalseIfConfigIsDisabled)
+{
+    m_pAosRegistration->SetIsIpFallbackActive(IMS_FALSE);
+    ON_CALL(m_objMockIAosNConfiguration, IsRegRetryWithIpVerFallback())
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockIAosNConfiguration, GetRegActualWaitTimePolicy())
+            .WillByDefault(Return(CarrierConfig::Ims::AWT_POLICY_RFC_RULE));
+    ON_CALL(m_objMockIAosPcscf, HasNextPcscf()).WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_FALSE(m_pAosRegistration->ProcessRegRequiredWithIpVersionChange());
+}
+
+TEST_F(AosRegistrationTest, ProcessRegRequiredWithIpVersionChangeReturnsFalseIfAlreadyFallbacked)
+{
+    m_pAosRegistration->SetIsIpFallbackActive(IMS_TRUE);
+    ON_CALL(m_objMockIAosNConfiguration, IsRegRetryWithIpVerFallback())
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosNConfiguration, GetRegActualWaitTimePolicy())
+            .WillByDefault(Return(CarrierConfig::Ims::AWT_POLICY_RFC_RULE));
+    ON_CALL(m_objMockIAosPcscf, HasNextPcscf()).WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_FALSE(m_pAosRegistration->ProcessRegRequiredWithIpVersionChange());
+}
+
+TEST_F(AosRegistrationTest, ProcessRegRequiredWithIpVersionChangeReturnsFalseIfHasNextPcscf)
+{
+    m_pAosRegistration->SetIsIpFallbackActive(IMS_FALSE);
+    ON_CALL(m_objMockIAosNConfiguration, IsRegRetryWithIpVerFallback())
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosNConfiguration, GetRegActualWaitTimePolicy())
+            .WillByDefault(Return(CarrierConfig::Ims::AWT_POLICY_RFC_RULE));
+    ON_CALL(m_objMockIAosPcscf, HasNextPcscf()).WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_FALSE(m_pAosRegistration->ProcessRegRequiredWithIpVersionChange());
+}
+
+TEST_F(AosRegistrationTest, ProcessRegRequiredWithIpVersionChangeReturnsFalseIfHasSpecificPolicy)
+{
+    m_pAosRegistration->SetIsIpFallbackActive(IMS_FALSE);
+    ON_CALL(m_objMockIAosNConfiguration, IsRegRetryWithIpVerFallback())
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosNConfiguration, GetRegActualWaitTimePolicy())
+            .WillByDefault(Return(CarrierConfig::Ims::AWT_POLICY_FAILURE_TO_EACH_PCSCF));
+    ON_CALL(m_objMockIAosPcscf, HasNextPcscf()).WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_FALSE(m_pAosRegistration->ProcessRegRequiredWithIpVersionChange());
+}
+
+TEST_F(AosRegistrationTest, ProcessRegRequiredWithIpVersionChangeReturnsFalseIfFailToVersionChange)
+{
+    m_pAosRegistration->SetIsIpFallbackActive(IMS_FALSE);
+    ON_CALL(m_objMockIAosNConfiguration, IsRegRetryWithIpVerFallback())
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosNConfiguration, GetRegActualWaitTimePolicy())
+            .WillByDefault(Return(CarrierConfig::Ims::AWT_POLICY_RFC_RULE));
+    ON_CALL(m_objMockIAosPcscf, HasNextPcscf()).WillByDefault(Return(IMS_FALSE));
+    m_pAosRegistration->SetPcscfString("fc01:cafe::1");
+    IpAddress objLocalIpv4Addr(AString("192.168.0.2"));
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(objLocalIpv4Addr));
+    AStringArray objPcscfs;
+    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(objPcscfs));
+
+    EXPECT_FALSE(m_pAosRegistration->ProcessRegRequiredWithIpVersionChange());
+}
+
+TEST_F(AosRegistrationTest, ProcessRegRequiredWithIpVersionChangeReturnsTrueIfOnSuccess)
+{
+    m_pAosRegistration->SetIsIpFallbackActive(IMS_FALSE);
+    ON_CALL(m_objMockIAosNConfiguration, IsRegRetryWithIpVerFallback())
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosNConfiguration, GetRegActualWaitTimePolicy())
+            .WillByDefault(Return(CarrierConfig::Ims::AWT_POLICY_RFC_RULE));
+    ON_CALL(m_objMockIAosPcscf, HasNextPcscf()).WillByDefault(Return(IMS_FALSE));
+    m_pAosRegistration->SetPcscfString("fc01:cafe::1");
+    IpAddress objLocalIpv4Addr(AString("192.168.0.2"));
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(objLocalIpv4Addr));
+    AStringArray objPcscfs;
+    objPcscfs.AddElement("192.168.0.1");
+    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(objPcscfs));
+
+    EXPECT_TRUE(m_pAosRegistration->ProcessRegRequiredWithIpVersionChange());
+}
+
 TEST_F(AosRegistrationTest, ShouldNotCreateSubscriptionIfNotRegisteredWhenSubReinitiate)
 {
     m_pAosRegistration->SetFeature(AosRegistration::FEATURE_SUBSCRIPTION);
@@ -4272,6 +4361,31 @@ TEST_F(AosRegistrationTest,
     m_pAosRegistration->ProcessDefaultFlowRecovery_StartWithOnlyRetryAfter(0);
 
     EXPECT_EQ(m_pAosRegistration->GetConsecutiveFailureCount(), 0);
+}
+
+TEST_F(AosRegistrationTest, TryRegistrationAfterIpVersionChangeIfRequiredWhenFlowRecoveryForStart)
+{
+    ON_CALL(m_objMockIAosNConfiguration, GetRegActualWaitTimePolicy())
+            .WillByDefault(Return(CarrierConfig::Ims::AWT_POLICY_RFC_RULE));
+    ON_CALL(m_objMockIAosNConfiguration, IsRegRetryWithIpVerFallback())
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosPcscf, HasNextPcscf()).WillByDefault(Return(IMS_FALSE));
+    m_pAosRegistration->SetPcscfString("fc01:cafe::1");
+    IpAddress objLocalIpv4Addr(AString("192.168.0.2"));
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(objLocalIpv4Addr));
+    AStringArray objPcscfs;
+    objPcscfs.AddElement("192.168.0.1");
+    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(objPcscfs));
+
+    EXPECT_CALL(m_objMockIAosRegistrationListener,
+            Registration_StateChanged(
+                    IAosRegistration::RESULT_FAILURE, IAosRegistration::REASON_FAILURE_GENERAL));
+
+    m_pAosRegistration->ProcessDefaultFlowRecovery_Start(SipStatusCode::SC_504);
+
+    EXPECT_TRUE(m_pAosRegistration->IsTimerRunning(AosRegistration::TIMER_OFFLINE_RECOVER));
 }
 
 TEST_F(AosRegistrationTest,
@@ -4891,6 +5005,30 @@ TEST_F(AosRegistrationTest, TryNextPcscfWhenStartFailedWithTxnTimeout)
     EXPECT_EQ(m_pAosRegistration->GetState(), IAosRegistration::STATE_REGISTERING);
 }
 
+TEST_F(AosRegistrationTest, TryAfterIpVersionChangeIfRequiredWhenStartFailedWithTxnTimeout)
+{
+    ON_CALL(m_objMockIAosNConfiguration, GetRegActualWaitTimePolicy())
+            .WillByDefault(Return(CarrierConfig::Ims::AWT_POLICY_RFC_RULE));
+    ON_CALL(m_objMockIAosNConfiguration, IsRegRetryWithIpVerFallback())
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosPcscf, HasNextPcscf()).WillByDefault(Return(IMS_FALSE));
+    m_pAosRegistration->SetPcscfString("fc01:cafe::1");
+    IpAddress objLocalIpv4Addr(AString("192.168.0.2"));
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(objLocalIpv4Addr));
+    AStringArray objPcscfs;
+    objPcscfs.AddElement("192.168.0.1");
+    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(objPcscfs));
+
+    EXPECT_CALL(m_objMockIAosRegistrationListener,
+            Registration_StateChanged(
+                    IAosRegistration::RESULT_FAILURE, IAosRegistration::REASON_FAILURE_GENERAL));
+
+    m_pAosRegistration->ProcessStartFailed_TxnTimeout();
+
+    EXPECT_TRUE(m_pAosRegistration->IsTimerRunning(AosRegistration::TIMER_OFFLINE_RECOVER));
+}
 TEST_F(AosRegistrationTest, ReportFailureIfFailToTryNextPcscfWhenStartFailedWithTxnTimeout)
 {
     EXPECT_CALL(m_objMockIAosPcscf, IncreaseCurrentPcscfTriedCount());
@@ -5149,63 +5287,6 @@ TEST_F(AosRegistrationTest, TriggerIpsecFallbackWhenStartFailedWithRetryRequired
     m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_406);
 
     EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessIpsecFallback"), 1);
-}
-
-TEST_F(AosRegistrationTest,
-        TriggerFlowRecoveryIfIpVersionChangeFailedWhenStartFailedWithIpVersionFallback)
-{
-    m_pAosRegistration->SetPcscfString("192.168.0.1");
-    ON_CALL(m_objMockIAosNConfiguration, IsRegRetryWithIpVerFallback())
-            .WillByDefault(Return(IMS_TRUE));
-    IpAddress objLocalIpv4Addr(AString("192.186.0.100"));
-    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV6))
-            .WillByDefault(ReturnRef(objLocalIpv4Addr));
-
-    m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_504);
-
-    EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessDefaultFlowRecovery_Start"), 1);
-}
-
-TEST_F(AosRegistrationTest, TriggerFlowRecoveryIfHasNextPcscfWhenStartFailedWithIpVersionFallback)
-{
-    m_pAosRegistration->SetPcscfString("192.168.0.1");
-    ON_CALL(m_objMockIAosNConfiguration, IsRegRetryWithIpVerFallback())
-            .WillByDefault(Return(IMS_TRUE));
-    ON_CALL(m_objMockIAosPcscf, HasNextPcscf()).WillByDefault(Return(IMS_TRUE));
-    IpAddress objLocalIpv6Addr(AString("fc01:cafe::100"));
-    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV6))
-            .WillByDefault(ReturnRef(objLocalIpv6Addr));
-    AStringArray objPcscfs;
-    objPcscfs.AddElement("fc01:cafe::1");
-    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(IpAddress::IPV6))
-            .WillByDefault(ReturnRef(objPcscfs));
-
-    m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_504);
-
-    EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessDefaultFlowRecovery_Start"), 1);
-}
-
-TEST_F(AosRegistrationTest,
-        TriggerOfflineRecoverIfIpVersionChangeSucceedWhenStartFailedWithIpVersionFallback)
-{
-    m_pAosRegistration->SetPcscfString("192.168.0.1");
-    ON_CALL(m_objMockIAosNConfiguration, IsRegRetryWithIpVerFallback())
-            .WillByDefault(Return(IMS_TRUE));
-    IpAddress objLocalIpv6Addr(AString("fc01:cafe::100"));
-    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV6))
-            .WillByDefault(ReturnRef(objLocalIpv6Addr));
-    AStringArray objPcscfs;
-    objPcscfs.AddElement("fc01:cafe::1");
-    ON_CALL(m_objMockIAosConnection, GetPcscfAddress(IpAddress::IPV6))
-            .WillByDefault(ReturnRef(objPcscfs));
-
-    EXPECT_CALL(m_objMockIAosRegistrationListener,
-            Registration_StateChanged(
-                    IAosRegistration::RESULT_FAILURE, IAosRegistration::REASON_FAILURE_GENERAL));
-
-    m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_504);
-
-    EXPECT_TRUE(m_pAosRegistration->IsTimerRunning(AosRegistration::TIMER_OFFLINE_RECOVER));
 }
 
 TEST_F(AosRegistrationTest, TriggerFlowRecoveryIfNoRetryAfterWhenStartFailedWith503)

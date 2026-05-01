@@ -667,6 +667,9 @@ protected:
     /// Flag indicating if Registration reinitiation requested
     IMS_BOOL m_bReinitiationRequested;
 
+    /// Flag indicates whether registration was retried after changing the IP version
+    IMS_BOOL m_bIsIpFallbackActive;
+
     AString m_strTag;
 
     static const IMS_UINT32 INTERNAL_ERROR_INTERVAL = 3;   // 3 Sec.
