@@ -226,23 +226,33 @@ SIP_INT32 SipPf_Atoi(const SIP_CHAR* pszStr)
         return SIP_ZERO;
     }
 
+    SIP_BOOL bIsNegative = SIP_FALSE;
+    SIP_UINT32 nIndex = SIP_ZERO;
+
+    if (pszStr[nIndex] == '-')
+    {
+        bIsNegative = SIP_TRUE;
+        nIndex = SIP_ONE;
+    }
+
     SIP_UINT32 nStrLen = SipPf_Strlen(pszStr);
-
-    if ((nStrLen > 11) && (pszStr[SIP_ZERO] == '-'))
-    {
-        nStrLen = 11;
-    }
-    else if (nStrLen > 10) /*2^31 = 2147483648*/
-    {
-        nStrLen = 10;
-    }
-
     SIP_INT32 nValue = SIP_ZERO;
-    for (SIP_UINT32 nIndex = SIP_ZERO; nIndex < nStrLen; ++nIndex)
+
+    for (; nIndex < nStrLen; ++nIndex)
     {
         if ((pszStr[nIndex] >= '0') && (pszStr[nIndex] <= '9'))
         {
-            nValue = nValue * 10 + (pszStr[nIndex] - '0');
+            SIP_INT32 nDigit = pszStr[nIndex] - '0';
+            SIP_INT32 nMulVal;
+            SIP_INT32 nAddVal;
+
+            if (__builtin_mul_overflow(nValue, 10, &nMulVal) ||
+                    __builtin_add_overflow(nMulVal, nDigit, &nAddVal))
+            {
+                return bIsNegative ? SIP_INT32_MIN : SIP_INT32_MAX;
+            }
+
+            nValue = nAddVal;
         }
         else if (pszStr[nIndex] == '.')
         {
@@ -250,7 +260,7 @@ SIP_INT32 SipPf_Atoi(const SIP_CHAR* pszStr)
         }
     }
 
-    if (pszStr[SIP_ZERO] == '-')
+    if (bIsNegative)
     {
         nValue *= (-1);
     }
@@ -269,16 +279,22 @@ SIP_BOOL SipPf_Atoi_Unsigned(const SIP_CHAR* pszStr, SIP_UINT32& nValue)
 
     SIP_UINT32 nStrLen = SipPf_Strlen(pszStr);
 
-    if (nStrLen > 10) /*2^32 = 4294967296*/
-    {
-        return SIP_FALSE;
-    }
-
     for (SIP_UINT32 nIndex = SIP_ZERO; nIndex < nStrLen; ++nIndex)
     {
         if (pszStr[nIndex] >= '0' && pszStr[nIndex] <= '9')
         {
-            nValue = nValue * 10 + (pszStr[nIndex] - '0');
+            SIP_UINT32 nDigit = pszStr[nIndex] - '0';
+            SIP_UINT32 nMulVal;
+            SIP_UINT32 nAddVal;
+
+            if (__builtin_mul_overflow(nValue, 10, &nMulVal) ||
+                    __builtin_add_overflow(nMulVal, nDigit, &nAddVal))
+            {
+                nValue = SIP_UINT32_MAX;
+                return SIP_FALSE;
+            }
+
+            nValue = nAddVal;
         }
         else if (pszStr[nIndex] == '.')
         {

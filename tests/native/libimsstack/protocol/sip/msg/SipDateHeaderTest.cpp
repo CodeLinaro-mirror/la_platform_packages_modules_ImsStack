@@ -17,6 +17,7 @@
 
 #include "AStringBuffer.h"
 #include "msg/SipDateHeader.h"
+#include "platform/SipString.h"
 
 namespace android
 {
@@ -32,8 +33,8 @@ protected:
 
 TEST_F(SipDateHeaderTest, Encode)
 {
-    SipDateHeader* pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    SipDateHeader* pHeader =
+            static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     const SIP_INT32 BUFFER_SIZE = 256;
@@ -111,8 +112,8 @@ TEST_F(SipDateHeaderTest, Encode)
 
 TEST_F(SipDateHeaderTest, Decode)
 {
-    SipDateHeader* pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    SipDateHeader* pHeader =
+            static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("", 0));
@@ -121,144 +122,135 @@ TEST_F(SipDateHeaderTest, Decode)
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Mon", 3));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Only month and date present, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Mon, 25", 7));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Only month, date and month present, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Tue, 25 Jan ", 12));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* time missing, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Wed, 25 Feb 2050", 16));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* minutes and seconds missing, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Thu, 25 Mar 2050 21", 19));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* seconds missing, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Fri, 25 Apr 2050 21:45", 22));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* time zone GMT missinf, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Sat, 25 May 2050 21:45:30", 25));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Timezone other than GMT, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Sun, 25 Jun 2050 21:45:30 IST", 29));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Invalid weekday, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Son, 25 Jul 2050 21:45:30 GMT", 29));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Invalid weekday, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Min, 25 Jul 2050 21:45:30 GMT", 29));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Invalid weekday, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Teu, 25 Jul 2050 21:45:30 GMT", 29));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Invalid weekday, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Win, 25 Jul 2050 21:45:30 GMT", 29));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Invalid weekday, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Fir, 25 Jul 2050 21:45:30 GMT", 29));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* invalid month, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Mon, 25 Aal 2050 21:45:30 GMT", 29));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* invalid year, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Tue, 25 Aug 999 21:45:30 GMT", 28));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    ASSERT_TRUE(pHeader != nullptr);
+
+    /* invalid date & year, fail */
+    EXPECT_EQ(SIP_FALSE,
+            pHeader->Decode("Tue, 9999999999 Aug 9999999999 21:45:30 GMT",
+                    SipPf_Strlen("Tue, 9999999999 Aug 9999999999 21:45:30 GMT")));
+    pHeader->SipDelete();
+
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Invalid hour, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Wed, 25 Sep 2050 25:45:30 GMT", 29));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Invalid minutes, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Thu, 25 Oct 2050 21:64:30 GMT", 29));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Invalid seconds, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("Fri, 25 Nov 2050 21:45:70 GMT", 29));
     pHeader->SipDelete();
 
-    pHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
+    pHeader = static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("Sat, 25 Dec 2050 21:45:30 GMT", 29));
@@ -271,8 +263,8 @@ TEST_F(SipDateHeaderTest, Decode)
     EXPECT_EQ(30, pHeader->GetSecond());
     EXPECT_EQ(SipDateHeader::SATURDAY, pHeader->GetWkDay());
 
-    SipDateHeader* pCopyHeader = reinterpret_cast<SipDateHeader*>(
-            SipDateHeader::GetNewObj(SipHeaderBase::DATE, pHeader));
+    SipDateHeader* pCopyHeader =
+            static_cast<SipDateHeader*>(SipDateHeader::GetNewObj(SipHeaderBase::DATE, pHeader));
     ASSERT_TRUE(pCopyHeader != nullptr);
 
     pHeader->SipDelete();
