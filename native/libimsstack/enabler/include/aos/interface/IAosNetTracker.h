@@ -36,7 +36,7 @@ public:
     virtual IMS_BOOL IsImsVoiceCallSupported() = 0;
     virtual IMS_BOOL IsRoaming() = 0;
 
-    // the network type of moblie
+    // the network type of mobile.
     virtual IMS_UINT32 GetMobileChangingNetworkType() = 0;
     virtual IMS_UINT32 GetMobileNetworkType() = 0;
     virtual IMS_UINT32 GetMobileNetworkRegistrationRejectCause() = 0;
@@ -44,7 +44,7 @@ public:
     virtual IMS_UINT32 GetMobileVoiceNetworkType() = 0;
     virtual IMS_SINT32 GetMobileServiceState() = 0;
     /*
-        the network type of serive in network
+        the network type of service in network.
         return : mobile or WLAN
     */
     virtual IMS_UINT32 GetNetworkType() = 0;

@@ -1540,12 +1540,31 @@ TEST_F(AosEApplicationTest,
         DoNothingWhenECallSessionReleasedWithoutEstablishmentIfConfiguredToDelayEpdnRelease)
 {
     m_pTestAosEApplication->SetImsCall(IMS_TRUE);
+    ON_CALL(m_objMockIAosNConfiguration, GetIpcanReleaseEmergencyPdnUponEmergencyCallEnd())
+            .WillByDefault(Return(CarrierConfig::ImsEmergency::IPCAN_ALL));
     ON_CALL(m_objMockIAosNConfiguration, IsDelayEPdnReleaseWhenECallFailure())
             .WillByDefault(Return(IMS_TRUE));
 
     m_pTestAosEApplication->CallTracker_ECallSessionReleased(IMS_FALSE);
 
+    EXPECT_CALL(m_objMockAosConnector, Stop()).Times(0);
     EXPECT_TRUE(m_pTestAosEApplication->IsImsCall());
+}
+
+TEST_F(AosEApplicationTest,
+        ReleaseEpduWhenECallSessionReleasedWithoutEstablishmentInNRIfConfiguredToDelayEpdnRelease)
+{
+    m_pTestAosEApplication->SetImsCall(IMS_TRUE);
+    ON_CALL(m_objMockIAosNConfiguration, GetIpcanReleaseEmergencyPdnUponEmergencyCallEnd())
+            .WillByDefault(Return(CarrierConfig::ImsEmergency::IPCAN_ALL));
+    ON_CALL(m_objMockIAosNConfiguration, IsDelayEPdnReleaseWhenECallFailure())
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objPhoneInfoService.GetMockNetworkWatcher(), GetNetRadioTechType())
+            .WillByDefault(Return(NW_REPORT_RADIO_NR));
+
+    EXPECT_CALL(m_objMockAosConnector, Stop());
+
+    m_pTestAosEApplication->CallTracker_ECallSessionReleased(IMS_FALSE);
 }
 
 TEST_F(AosEApplicationTest, ShouldClearConnectionIfCallIsNotExistWhenNetworkChangedToNotAvailable)
