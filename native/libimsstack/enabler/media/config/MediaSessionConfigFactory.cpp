@@ -92,7 +92,8 @@ void MediaSessionConfigFactory::DestroyListSessionConfigImpl(IN IMS_SINT32 nSlot
     {
         while (!pListMediaSessionConfig->IsEmpty())
         {
-            DestroySessionConfig(pListMediaSessionConfig->GetAt(0));
+            MediaSessionConfig* pConfig = pListMediaSessionConfig->GetAt(0);
+            delete pConfig;
         }
 
         pListMediaSessionConfig->Clear();

@@ -235,6 +235,12 @@ PUBLIC VIRTUAL void MtcMediaManager::CreateMediaSession()
 {
     IMS_TRACE_D("CreateMediaSession", 0, 0, 0);
 
+    if (m_piMediaSession != IMS_NULL)
+    {
+        IMS_TRACE_D("CreateMediaSession : already exists", 0, 0, 0);
+        return;
+    }
+
     ServiceType eServiceType = m_objContext.GetService().GetServiceType();
     IMS_SINT32 eRadioType = PhoneInfoService::GetPhoneInfoService()
                                     ->GetNetworkWatcher(m_objContext.GetSlotId())
