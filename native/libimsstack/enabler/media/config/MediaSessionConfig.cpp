@@ -213,13 +213,6 @@ IMS_BOOL MediaSessionConfig::CreateAudioConfiguration(IN ICarrierConfig* piCc)
         return IMS_FALSE;
     }
 
-    if (m_pAudioConfig != IMS_NULL)
-    {
-        IMS_TRACE_I("CreateAudioConfiguration - already created by other thread", 0, 0, 0);
-        delete pConfig;
-        return IMS_TRUE;
-    }
-
     m_pAudioConfig = pConfig;
 
     return IMS_TRUE;
@@ -243,13 +236,6 @@ IMS_BOOL MediaSessionConfig::CreateVideoConfiguration(IN ICarrierConfig* piCc)
         return IMS_FALSE;
     }
 
-    if (m_pVideoConfig != IMS_NULL)
-    {
-        IMS_TRACE_I("CreateVideoConfiguration - already created by other thread", 0, 0, 0);
-        delete pConfig;
-        return IMS_TRUE;
-    }
-
     m_pVideoConfig = pConfig;
 
     return IMS_TRUE;
@@ -271,13 +257,6 @@ IMS_BOOL MediaSessionConfig::CreateTextConfiguration(IN ICarrierConfig* piCc)
 
         delete pConfig;
         return IMS_FALSE;
-    }
-
-    if (m_pTextConfig != IMS_NULL)
-    {
-        IMS_TRACE_I("CreateTextConfiguration - already created by other thread", 0, 0, 0);
-        delete pConfig;
-        return IMS_TRUE;
     }
 
     m_pTextConfig = pConfig;

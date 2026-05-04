@@ -139,8 +139,6 @@ PROTECTED VIRTUAL IMS_UINT32 MediaConfiguration::MakeCodec(IN ICarrierConfig* pi
     {
         IMS_TRACE_E(0, "MakeCodec - fail, InsertAt PayloadTypeNumber[%d], CodecIndex[%d]",
                 pCodecConfig->GetPayloadType(), nCodecIndex, 0);
-
-        delete pCodecConfig;
         return nCodecIndex;
     }
     return nCodecIndex;
