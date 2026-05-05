@@ -20,6 +20,7 @@
 #include "ISipClientConnection.h"
 #include "ISipMessage.h"
 #include "ISipServerConnection.h"
+#include "IWifiWatcher.h"
 #include "ImsAosReason.h"
 #include "ImsList.h"
 #include "IuMtcCall.h"
@@ -1036,8 +1037,12 @@ const CallReasonInfo MtcCallState::GetAudioInactivityReasonOnTermination(
 PROTECTED
 const CallReasonInfo MtcCallState::GetAudioInactivityReasonOnMediaDataFailed() const
 {
-    switch (m_objContext.GetConfigurationProxy().GetInt(
-            ConfigWfc::KEY_POLICY_FOR_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_INT))
+    const IMS_SINT32 eOverridingPolicy = m_objContext.GetConfigurationProxy().GetInt(
+            ConfigWfc::KEY_POLICY_FOR_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_INT);
+    IMS_TRACE_D("GetAudioInactivityReasonOnMediaDataFailed : Overriding policy[%d]",
+            eOverridingPolicy, 0, 0);
+
+    switch (eOverridingPolicy)
     {
         case ConfigWfc::OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_ON_WLAN:
             if (m_objContext.GetService().IsWlanIpCanType())
@@ -1045,7 +1050,14 @@ const CallReasonInfo MtcCallState::GetAudioInactivityReasonOnMediaDataFailed() c
                 return CallReasonInfo(CODE_WIFI_LOST);
             }
             break;
-
+        case ConfigWfc::OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_WHEN_WIFI_DISCONNECTED:
+            if (m_objContext.GetService().IsWlanIpCanType() &&
+                    PhoneInfoService::GetPhoneInfoService()->GetWifiWatcher()->GetState() ==
+                            IWifiWatcher::STATE_DISCONNECTED)
+            {
+                return CallReasonInfo(CODE_WIFI_LOST);
+            }
+            break;
         default:
             break;  // Doesn't override
     }
