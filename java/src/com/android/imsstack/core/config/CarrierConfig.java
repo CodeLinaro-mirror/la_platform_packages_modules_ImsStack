@@ -1560,8 +1560,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "use_mo_call_request_timeout_timer_bool";
         public static final String KEY_REJECT_VOWIFI_VOICE_CALL_WHEN_VOWIFI_SETTING_OFF_BOOL =
                 KEY_PREFIX + "reject_vowifi_voice_call_when_vowifi_setting_off_bool";
-        public static final String KEY_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_BOOL =
-                KEY_PREFIX + "override_media_inactivity_to_wifi_lost_bool";
+        public static final String KEY_POLICY_FOR_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_INT =
+                KEY_PREFIX + "policy_for_override_media_inactivity_to_wifi_lost_int";
 
         private ImsWfc() {}
     }

@@ -1349,8 +1349,8 @@ const IMS_CHAR CarrierConfig::ImsEmergency::KEY_POLICY_FOR_EMERGENCY_URN_INT_ARR
         KEY_IMS_EMERGENCY_PREFIX "policy_for_emergency_urn_int_array";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_CATEGORY_FOR_GENERIC_URN_INT_ARRAY[] =
         KEY_IMS_EMERGENCY_PREFIX "category_for_generic_urn_int_array";
-const IMS_CHAR CarrierConfig::ImsWfc::KEY_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_BOOL[] =
-        KEY_IMS_WFC_PREFIX "override_media_inactivity_to_wifi_lost_bool";
+const IMS_CHAR CarrierConfig::ImsWfc::KEY_POLICY_FOR_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_INT[] =
+        KEY_IMS_WFC_PREFIX "policy_for_override_media_inactivity_to_wifi_lost_int";
 
 // Media
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_AUDIO_RTP_PORT_RANGE_INT_ARRAY[] =

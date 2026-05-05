@@ -1036,11 +1036,18 @@ const CallReasonInfo MtcCallState::GetAudioInactivityReasonOnTermination(
 PROTECTED
 const CallReasonInfo MtcCallState::GetAudioInactivityReasonOnMediaDataFailed() const
 {
-    if (m_objContext.GetService().IsWlanIpCanType() &&
-            m_objContext.GetConfigurationProxy().GetBoolean(
-                    ConfigWfc::KEY_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_BOOL))
+    switch (m_objContext.GetConfigurationProxy().GetInt(
+            ConfigWfc::KEY_POLICY_FOR_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_INT))
     {
-        return CallReasonInfo(CODE_WIFI_LOST);
+        case ConfigWfc::OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_ON_WLAN:
+            if (m_objContext.GetService().IsWlanIpCanType())
+            {
+                return CallReasonInfo(CODE_WIFI_LOST);
+            }
+            break;
+
+        default:
+            break;  // Doesn't override
     }
     return CallReasonInfo(CODE_MEDIA_NO_DATA);
 }

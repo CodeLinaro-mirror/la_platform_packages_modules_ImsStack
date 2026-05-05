@@ -4883,7 +4883,21 @@ public:
         static const IMS_CHAR KEY_USE_MO_CALL_REQUEST_TIMEOUT_TIMER_BOOL[];
 
         static const IMS_CHAR KEY_REJECT_VOWIFI_VOICE_CALL_WHEN_VOWIFI_SETTING_OFF_BOOL[];
-        static const IMS_CHAR KEY_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_BOOL[];
+
+        /**
+         * Specifies the policy for overriding the media inactivity termination reason to
+         * CODE_WIFI_LOST.
+         *
+         * Possible Values:
+         *   {@code OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_NEVER} (0)
+         *   {@code OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_ON_WLAN} (1)
+         */
+        static const IMS_CHAR KEY_POLICY_FOR_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_INT[];
+        enum
+        {
+            OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_NEVER = 0,
+            OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_ON_WLAN = 1
+        };
     };
 
     class ImsSs

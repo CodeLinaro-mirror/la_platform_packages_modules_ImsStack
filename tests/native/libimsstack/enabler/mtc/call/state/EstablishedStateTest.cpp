@@ -320,7 +320,9 @@ TEST_F(EstablishedStateTest, RefreshNotifyCompletedRunsPendingOperationAsynchron
 
 TEST_F(EstablishedStateTest, OnReceivingMediaDataFailedWithAudioTerminatesCall)
 {
-    EXPECT_CALL(objService, IsWlanIpCanType).WillOnce(Return(IMS_TRUE)).WillOnce(Return(IMS_FALSE));
+    ON_CALL(*pConfigurationProxy,
+            GetInt(ConfigWfc::KEY_POLICY_FOR_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_INT))
+            .WillByDefault(Return(ConfigWfc::OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_NEVER));
     EXPECT_CALL(objMockMtcSession,
             Terminate(IMS_TRUE, IsEqualCallReason(CallReasonInfo(CODE_MEDIA_NO_DATA))))
             .Times(2);
@@ -334,11 +336,11 @@ TEST_F(EstablishedStateTest, OnReceivingMediaDataFailedWithAudioTerminatesCall)
             pEstablishedState->OnReceivingMediaDataFailed(MEDIATYPE_AUDIO, MEDIA_PROTOCOL_RTP));
 }
 
-TEST_F(EstablishedStateTest, OnReceivingMediaDataFailedWithAudioOverridesReasonHeader)
+TEST_F(EstablishedStateTest, OnReceivingMediaDataFailedWithAudioOverridesReasonHeaderOnWlan)
 {
     ON_CALL(*pConfigurationProxy,
-            GetBoolean(ConfigWfc::KEY_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_BOOL))
-            .WillByDefault(Return(IMS_TRUE));
+            GetInt(ConfigWfc::KEY_POLICY_FOR_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_INT))
+            .WillByDefault(Return(ConfigWfc::OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_ON_WLAN));
 
     EXPECT_CALL(objService, IsWlanIpCanType).WillOnce(Return(IMS_TRUE)).WillOnce(Return(IMS_FALSE));
     EXPECT_CALL(objMockMtcSession,
