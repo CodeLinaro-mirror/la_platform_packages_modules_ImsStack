@@ -214,6 +214,25 @@ IMS_BOOL ReliableProvResponseHelper::UpdateOnOperationFailed()
     return IMS_TRUE;
 }
 
+PUBLIC
+void ReliableProvResponseHelper::AddPendingRpr(IN ISipClientConnection* piScc)
+{
+    m_objPendingRprs.Append(piScc);
+}
+
+PUBLIC
+ISipClientConnection* ReliableProvResponseHelper::RemovePendingRpr()
+{
+    if (m_objPendingRprs.IsEmpty())
+    {
+        return IMS_NULL;
+    }
+
+    ISipClientConnection* piScc = m_objPendingRprs.GetAt(0);
+    m_objPendingRprs.RemoveAt(0);
+    return piScc;
+}
+
 PRIVATE
 void ReliableProvResponseHelper::SetState(IN IMS_SINT32 nState)
 {

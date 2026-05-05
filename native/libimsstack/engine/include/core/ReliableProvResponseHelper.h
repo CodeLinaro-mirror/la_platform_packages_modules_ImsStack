@@ -16,7 +16,12 @@
 #ifndef RELIABLE_PROV_RESPONSE_HELPER_H_
 #define RELIABLE_PROV_RESPONSE_HELPER_H_
 
+#include "ImsList.h"
+
 #include "SipMethod.h"
+
+class ISipClientConnection;
+class ISipMessage;
 
 class ReliableProvResponseHelper
 {
@@ -35,6 +40,9 @@ public:
     IMS_BOOL UpdateOnMessageReceived(IN const ISipMessage* piSipMsg);
     IMS_BOOL UpdateOnMessageSent(IN const ISipMessage* piSipMsg);
     IMS_BOOL UpdateOnOperationFailed();
+
+    void AddPendingRpr(IN ISipClientConnection* piScc);
+    ISipClientConnection* RemovePendingRpr();
 
 private:
     void SetState(IN IMS_SINT32 nState);
@@ -65,6 +73,8 @@ private:
     // CSeq number
     IMS_UINT32 m_nCSeqNumber;
     SipMethod m_objMethod;
+    // Pending RPRs
+    ImsList<ISipClientConnection*> m_objPendingRprs;
 };
 
 #endif
