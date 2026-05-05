@@ -734,6 +734,14 @@ public:
     virtual IMS_BOOL IsRegRequiredAfterImsECallEndOnRegHeld() const = 0;
 
     /**
+     * @brief Returns flag indicating whether to support sms based on network for reg.
+     *
+     * @return IMS_TRUE if supported, else IMS_FALSE
+     * @see {@code ims.support_sms_based_on_network_for_reg_bool}
+     */
+    virtual IMS_BOOL IsRegSupportSmsBasedOnNetwork() const = 0;
+
+    /**
      * @brief Flag specifying if verstat is supported for registration or not
      *
      * @return IMS_BOOL Return whether to be supported or not

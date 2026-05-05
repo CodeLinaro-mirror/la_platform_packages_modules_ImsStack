@@ -651,6 +651,10 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
             GetBoolean(CarrierConfig::Ims::KEY_REG_CONTACT_VALIDATION_BOOL, IMS_FALSE))
             .WillOnce(Return(IMS_FALSE));
     EXPECT_CALL(objCarrierConfig,
+            GetBoolean(
+                    CarrierConfig::Ims::KEY_SUPPORT_SMS_BASED_ON_NETWORK_FOR_REG_BOOL, IMS_FALSE))
+            .WillOnce(Return(IMS_FALSE));
+    EXPECT_CALL(objCarrierConfig,
             GetBoolean(CarrierConfig::Ims::KEY_REG_RETRY_WITH_IP_VER_FALLBACK_BOOL, IMS_FALSE))
             .WillOnce(Return(IMS_FALSE));
     EXPECT_CALL(objCarrierConfig,
@@ -1063,6 +1067,7 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
     EXPECT_FALSE(m_pAosNConfiguration->IsPdnReconnectOnAllPcscfsUnavailable());
     EXPECT_FALSE(m_pAosNConfiguration->IsPlmnBlockWithTimeoutOnVoiceCallUnavailable());
     EXPECT_FALSE(m_pAosNConfiguration->IsContactUriValidationChecked());
+    EXPECT_FALSE(m_pAosNConfiguration->IsRegSupportSmsBasedOnNetwork());
     EXPECT_FALSE(m_pAosNConfiguration->IsRegRetryWithIpVerFallback());
     EXPECT_FALSE(m_pAosNConfiguration->IsReleaseEPdnUponECallEndIfEAttach());
     EXPECT_TRUE(m_pAosNConfiguration->IsReleaseEPdnUponECallEndInFakeMode());

@@ -21,6 +21,7 @@ const IMS_CHAR AosString::STR_3GPP_IMS_XML[] = "3gpp-ims+xml";
 const IMS_CHAR AosString::STR_VERSTAT_FEATURE[] = "+g.3gpp.verstat";
 const IMS_CHAR AosString::STR_NW_INIT_USSI_FEATURE[] = "+g.3gpp.nw-init-ussi";
 const IMS_CHAR AosString::STR_RTT_FEATURE[] = "text";
+const IMS_CHAR AosString::STR_SMS_FEATURE[] = "+g.3gpp.smsip";
 const IMS_CHAR AosString::STR_ACCESS_TYPE_FEATURE[] = "+g.3gpp.accesstype";
 const IMS_CHAR AosString::STR_ACCESS_TYPE_CELLULAR[] = "\"cellular\"";
 const IMS_CHAR AosString::STR_ACCESS_TYPE_CELLULAR2[] = "\"cellular2\"";

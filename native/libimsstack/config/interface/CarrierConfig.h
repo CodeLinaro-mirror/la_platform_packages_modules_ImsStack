@@ -520,6 +520,16 @@ public:
         static const IMS_CHAR KEY_SIP_OVER_IPSEC_ENABLED_IN_ROAMING_BOOL[];
 
         /**
+         * Specifies if sms is supported only when +g.3gpp.smsip feature tag is present in
+         * the 200 OK response to REGISTER message.
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_SUPPORT_SMS_BASED_ON_NETWORK_FOR_REG_BOOL[];
+
+        /**
          * Specifies if verstat is supported only when +g.3gpp.verstat feature tag is present in
          * the 200 OK response to REGISTER message.
          *
