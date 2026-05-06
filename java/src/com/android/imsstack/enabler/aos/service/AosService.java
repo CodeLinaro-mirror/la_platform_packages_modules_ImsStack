@@ -670,10 +670,12 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
     public void onHandoverStateChanged(int handoverState, int networkType, int failCause) {
         ImsLog.d(mSlotId, "AosService: onHandoverStateChanged");
         if (handoverState == IApn.HANDOVER_FAILURE) {
+            // IWLAN_IKEV2_AUTH_FAILURE shall only occur when handover failure from WWAN to WLAN.
             if (failCause == DataFailCause.IWLAN_IKEV2_AUTH_FAILURE
-                    && isIkeAuthFailureNotificationRequired()) {
+                    && isIkeAuthFailureNotificationRequired()
+                    && networkType != TelephonyManager.NETWORK_TYPE_IWLAN) {
                 mHandler.post(() -> onTechnologyChangeFailed(RegistrationType.NORMAL,
-                        getRegistrationNetworkType(networkType),
+                        getRegistrationNetworkType(TelephonyManager.NETWORK_TYPE_IWLAN),
                         ReasonCode.DATA_EPDG_TUNNEL_IKEV2_AUTH_FAILURE));
             }
             int targetNetwork = (networkType == TelephonyManager.NETWORK_TYPE_IWLAN)

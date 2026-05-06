@@ -941,7 +941,7 @@ public class AosServiceTest extends ImsStackTest {
         // Do not notify IKE auth failure if KEY_NOTIFY_IKE_AUTH_FAILURE_FOR_WFC_ACTIVATION_BOOL
         // is false.
         mAosService.onHandoverStateChanged(IApn.HANDOVER_FAILURE,
-                TelephonyManager.NETWORK_TYPE_IWLAN,
+                TelephonyManager.NETWORK_TYPE_LTE,
                 DataFailCause.IWLAN_IKEV2_AUTH_FAILURE);
         processAllMessages();
         verify(mMockAosRegistrationListener, never()).notifyTechnologyChangeFailed(
@@ -954,6 +954,14 @@ public class AosServiceTest extends ImsStackTest {
                 .thenReturn(true);
         mAosService.onHandoverStateChanged(IApn.HANDOVER_FAILURE,
                 TelephonyManager.NETWORK_TYPE_IWLAN,
+                DataFailCause.IWLAN_IKEV2_AUTH_FAILURE);
+        processAllMessages();
+        verify(mMockAosRegistrationListener, never()).notifyTechnologyChangeFailed(
+                RegistrationType.NORMAL, NetworkType.IWLAN,
+                ReasonCode.DATA_EPDG_TUNNEL_IKEV2_AUTH_FAILURE, null);
+
+        mAosService.onHandoverStateChanged(IApn.HANDOVER_FAILURE,
+                TelephonyManager.NETWORK_TYPE_LTE,
                 DataFailCause.IWLAN_IKEV2_AUTH_FAILURE);
         processAllMessages();
         verify(mMockAosRegistrationListener).notifyTechnologyChangeFailed(RegistrationType.NORMAL,

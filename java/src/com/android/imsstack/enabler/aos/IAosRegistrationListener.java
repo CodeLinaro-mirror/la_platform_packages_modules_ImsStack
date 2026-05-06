@@ -695,8 +695,8 @@ public interface IAosRegistrationListener {
                         ImsReasonInfo.CODE_REGISTRATION_ERROR,
                         ImsReasonInfo.CODE_SIP_SERVICE_UNAVAILABLE)),
                 Map.entry(ReasonCode.DATA_EPDG_TUNNEL_IKEV2_AUTH_FAILURE, Pair.create(
-                        ImsReasonInfo.CODE_IKEV2_AUTH_FAILURE,
-                        ImsReasonInfo.CODE_EPDG_TUNNEL_ESTABLISH_FAILURE)),
+                        ImsReasonInfo.CODE_EPDG_TUNNEL_ESTABLISH_FAILURE,
+                        ImsReasonInfo.CODE_IKEV2_AUTH_FAILURE)),
                 Map.entry(ReasonCode.NETWORK_TRIGGERED_DEREGISTER, Pair.create(
                         ImsReasonInfo.CODE_REGISTRATION_ERROR,
                         ImsReasonInfo.CODE_NETWORK_DETACH)),
