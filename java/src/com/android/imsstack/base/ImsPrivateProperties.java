@@ -300,6 +300,16 @@ public final class ImsPrivateProperties {
         public static final String KEY_TEST_LOG_OPTIONS = "test_log_options";
 
         /**
+         * Keeps the support of SMS over IMS for MO SMS.
+         *  - 1: default, allow to originate SMS message.
+         *  - 0: not allow to originate SMS message, but allow MT SMS.
+         *
+         * Value: int
+         */
+        public static final String KEY_SMS_OVER_IP_NETWORKS_INDICATION =
+                "sms_over_ip_networks_indication";
+
+        /**
          * Keeps the test carrier id.
          * Value : int
          */

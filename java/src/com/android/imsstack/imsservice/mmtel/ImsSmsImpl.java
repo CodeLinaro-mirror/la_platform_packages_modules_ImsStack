@@ -23,6 +23,7 @@ import android.telephony.ims.stub.ImsSmsImplBase;
 import androidx.annotation.NonNull;
 
 import com.android.imsstack.base.AppContext;
+import com.android.imsstack.base.ImsPrivateProperties;
 import com.android.imsstack.base.SystemServiceProxy.SmsManagerProxy;
 import com.android.imsstack.imsservice.mmtel.sms.SmsTransferLayer;
 import com.android.imsstack.imsservice.mmtel.sms.SmsUtils;
@@ -40,6 +41,7 @@ public final class ImsSmsImpl extends ImsSmsImplBase {
     private String mScAddress = null;
     private final SmsTLListenerProxy mSmsTLListener = new SmsTLListenerProxy();
     private boolean mReady = false;
+    private boolean mSmsOverIpNetworksIndication = true;
     private final Object mLock = new Object();
 
     public ImsSmsImpl(ImsCallContext callContext) {
@@ -70,6 +72,12 @@ public final class ImsSmsImpl extends ImsSmsImplBase {
      * Initialises the objects created by this Class
      */
     public void init() {
+        if (mCallContext != null) {
+            mSmsOverIpNetworksIndication = (ImsPrivateProperties.Persistent.getInt(
+                    ImsPrivateProperties.Persistent.KEY_SMS_OVER_IP_NETWORKS_INDICATION, 1,
+                    mCallContext.getSlotId())
+                    == 1);
+        }
         if (mSmsTL == null) {
             log("init");
             mSmsTL = new SmsTransferLayer(mCallContext);
@@ -118,6 +126,16 @@ public final class ImsSmsImpl extends ImsSmsImplBase {
     @Override
     public void sendSms(
             int token, int messageRef, String format, String smsc, boolean isRetry, byte[] pdu) {
+        if (!mSmsOverIpNetworksIndication) {
+            log("sendSms: token=" + token + ", blocked by SmsOverIpNetworksIndication");
+            onSendSmsResultError(
+                    token,
+                    messageRef,
+                    SEND_STATUS_ERROR,
+                    SmsManager.RESULT_ERROR_GENERIC_FAILURE,
+                    RESULT_NO_NETWORK_ERROR);
+            return;
+        }
         log("sendSms: token = " + token + " format = " + format + " smsc = " + smsc
                                 + " isRetry = " + isRetry);
         int smsFormat = SmsUtils.FORMAT_INT_INVALID;

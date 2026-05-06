@@ -50,6 +50,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.lang.reflect.Field;
+
 @RunWith(JUnit4.class)
 public class ImsSmsImplTest extends ImsSmsImplBase {
     private ImsSmsImpl mImsSmsImpl;
@@ -338,5 +340,16 @@ public class ImsSmsImplTest extends ImsSmsImplBase {
                 ImsSmsImplBase.DELIVER_STATUS_ERROR_REQUEST_NOT_SUPPORTED, null);
         listener.notifySmsReceived(mToken, mFormat, SmsUtils.TP_SMS_SUBMIT, mPdu);
         verify(mMockRuntimeException).getMessage();
+    }
+
+    @Test
+    public void test_sendSms_SmsOverIpNetworksIndicationDisabled() throws Exception {
+        Field field = ImsSmsImpl.class.getDeclaredField("mSmsOverIpNetworksIndication");
+        field.setAccessible(true);
+        field.set(mImsSmsImpl, false);
+
+        mImsSmsImpl.sendSms(mToken, mMessageRef, SmsMessage.FORMAT_3GPP, "1111", true, mPdu);
+        verify(mListener).onSendSmsResult(mToken, mMessageRef, SEND_STATUS_ERROR,
+                SmsManager.RESULT_ERROR_GENERIC_FAILURE, RESULT_NO_NETWORK_ERROR);
     }
 }
