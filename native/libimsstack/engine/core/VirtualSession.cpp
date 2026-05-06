@@ -31,6 +31,7 @@
 #include "SessionDescriptor.h"
 #include "SessionParameter.h"
 #include "Sip.h"
+#include "SipConfigProxy.h"
 #include "SipHeaderName.h"
 #include "SipMethod.h"
 #include "SipStatusCode.h"
@@ -141,12 +142,15 @@ IMS_BOOL VirtualSession::CheckNSetSdpBodyPart(IN_OUT ISipMessage*& piSipMsg)
     piBodyPart->SetHeader(ISipMessageBodyPart::CONTENT_TYPE, Sip::STR_APPLICATION_SDP);
     piBodyPart->SetContent(objSdp);
 
-    // Set the Content-Length header
-    AString strCLen;
-    strCLen.SetNumber(objSdp.GetLength());
+    if (SipConfigProxy::ShouldAddContentLengthForSdpInMultipartBody(GetSlotId()))
+    {
+        // Set the Content-Length header
+        AString strCLen;
+        strCLen.SetNumber(objSdp.GetLength());
 
-    piBodyPart->SetHeader(
-            ISipMessageBodyPart::CONTENT_UNKNOWN, strCLen, SipHeaderName::CONTENT_LENGTH);
+        piBodyPart->SetHeader(
+                ISipMessageBodyPart::CONTENT_UNKNOWN, strCLen, SipHeaderName::CONTENT_LENGTH);
+    }
 
     IMS_TRACE_D("SDP is formed by SDP offer/answer context", 0, 0, 0);
 

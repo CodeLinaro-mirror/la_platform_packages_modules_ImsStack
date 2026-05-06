@@ -15,20 +15,30 @@
  */
 #include <gtest/gtest.h>
 
+#include "PlatformContext.h"
+
+#include "CarrierConfig.h"
+#include "private/ConfigurationManager.h"
+#include "private/SipConfig.h"
+
 #include "CoreService.h"
 #include "IMessage.h"
+#include "ImsCore.h"
 #include "MockISipDialog.h"
 #include "MockIReasonHeaderSetter.h"
 #include "MockISipClientConnection.h"
 #include "Session.h"
 #include "SessionRefreshHelper.h"
 #include "SipError.h"
+#include "SipHeaderName.h"
 #include "SipMessage.h"
 #include "SipMethod.h"
 #include "SipPrivate.h"
 
+#include "TestConfigService.h"
 #include "TestCoreBase.h"
 #include "TestCoreService.h"
+#include "media/Media.h"
 
 using ::testing::_;
 using ::testing::An;
@@ -120,6 +130,11 @@ public:
         }
     }
 
+    inline IMS_BOOL CheckNSetSdpBodyPartForTest(IN_OUT ISipMessage*& piSipMsg)
+    {
+        return CheckNSetSdpBodyPart(piSipMsg);
+    }
+
 public:
     TestSessionRefreshHelper* m_pTestRefreshHelper;
     Session* m_pForkedSession;
@@ -132,7 +147,8 @@ public:
             TestCoreBase(),
             m_nMsgCount(1),
             m_pForkedSipMsg(IMS_NULL),
-            m_pSession(IMS_NULL)
+            m_pSession(IMS_NULL),
+            m_pConfigService(IMS_NULL)
     {
     }
     inline ~SessionTest() override
@@ -151,6 +167,22 @@ public:
 protected:
     virtual void SetUp() override
     {
+        m_pConfigService = new TestConfigService();
+        PlatformContext::GetInstance()->SetService(
+                PlatformContext::SERVICE_CONFIG, m_pConfigService);
+
+        ON_CALL(m_pConfigService->GetMockCarrierConfig(), AddListener(_)).WillByDefault(Return());
+        ON_CALL(m_pConfigService->GetMockCarrierConfig(), RemoveListener(_))
+                .WillByDefault(Return());
+        ON_CALL(m_pConfigService->GetMockCarrierConfig(), GetBoolean(_, _))
+                .WillByDefault(Return(IMS_TRUE));
+        ON_CALL(m_pConfigService->GetMockCarrierConfig(), GetInt(_, _))
+                .WillByDefault(Invoke(
+                        [](::testing::Unused, IMS_SINT32 nDefaultValue)
+                        {
+                            return nDefaultValue;
+                        }));
+
         TestCoreBase::SetUp();
 
         m_pSession = new TestSession(GetCoreService());
@@ -176,6 +208,13 @@ protected:
 
         SipPrivate::SetLastError(SipError::NO_ERROR);
         TestCoreBase::TearDown();
+
+        PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_CONFIG, IMS_NULL);
+        if (m_pConfigService != IMS_NULL)
+        {
+            delete m_pConfigService;
+            m_pConfigService = IMS_NULL;
+        }
     }
 
     void SetUpForkedClientConnection()
@@ -216,6 +255,7 @@ protected:
     MockISipDialog m_objForkedDialog;
     MockISipClientConnection m_objForkedScc;
     TestSession* m_pSession;
+    TestConfigService* m_pConfigService;
 };
 
 TEST_F(SessionTest, SetConfiguration)
@@ -315,6 +355,48 @@ TEST_F(SessionTest, NotifySipForkedResponse)
     const Session* pForkedSession = m_pSession->GetForkedSession();
     ASSERT_TRUE(pForkedSession != IMS_NULL);
     ASSERT_EQ(m_pSession->GetConfiguration(), pForkedSession->GetConfiguration());
+}
+
+TEST_F(SessionTest, CheckNSetSdpBodyPartWithContentLength)
+{
+    EXPECT_CALL(m_objSipMsg, CreateSdpBodyPart()).WillOnce(Return(&m_objSipMsgBodyPart));
+    EXPECT_CALL(m_objSipMsgBodyPart, SetHeader(ISipMessageBodyPart::CONTENT_TYPE, _, _))
+            .WillOnce(Return());
+    EXPECT_CALL(m_objSipMsgBodyPart, SetContent(_)).WillOnce(Return());
+    EXPECT_CALL(m_objSipMsgBodyPart,
+            SetHeader(ISipMessageBodyPart::CONTENT_UNKNOWN, _,
+                    AString(SipHeaderName::CONTENT_LENGTH)))
+            .WillOnce(Return());
+
+    m_pSession->CreateMedia(ImsCore::MEDIA_STREAM, Media::DIRECTION_SEND_RECEIVE);
+    ISipMessage* pSipMsg = &m_objSipMsg;
+    m_pSession->CheckNSetSdpBodyPartForTest(pSipMsg);
+}
+
+TEST_F(SessionTest, CheckNSetSdpBodyPartWithoutContentLength)
+{
+    ON_CALL(m_pConfigService->GetMockCarrierConfig(),
+            GetBoolean(
+                    CarrierConfig::Ims::KEY_ADD_CONTENT_LENGTH_FOR_SDP_IN_MULTIPART_BODY_BOOL, _))
+            .WillByDefault(Return(IMS_FALSE));
+    const SipConfig* pSipConfig = ConfigurationManager::GetInstance()->GetSipConfig(IMS_SLOT_0);
+    if (pSipConfig != IMS_NULL)
+    {
+        const_cast<SipConfig*>(pSipConfig)->Refresh();
+    }
+
+    EXPECT_CALL(m_objSipMsg, CreateSdpBodyPart()).WillOnce(Return(&m_objSipMsgBodyPart));
+    EXPECT_CALL(m_objSipMsgBodyPart, SetHeader(ISipMessageBodyPart::CONTENT_TYPE, _, _))
+            .WillOnce(Return());
+    EXPECT_CALL(m_objSipMsgBodyPart, SetContent(_)).WillOnce(Return());
+    EXPECT_CALL(m_objSipMsgBodyPart,
+            SetHeader(ISipMessageBodyPart::CONTENT_UNKNOWN, _,
+                    AString(SipHeaderName::CONTENT_LENGTH)))
+            .Times(0);
+
+    m_pSession->CreateMedia(ImsCore::MEDIA_STREAM, Media::DIRECTION_SEND_RECEIVE);
+    ISipMessage* pSipMsg = &m_objSipMsg;
+    m_pSession->CheckNSetSdpBodyPartForTest(pSipMsg);
 }
 
 }  // namespace android
