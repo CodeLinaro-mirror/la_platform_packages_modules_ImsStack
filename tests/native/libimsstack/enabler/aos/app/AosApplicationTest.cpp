@@ -1845,21 +1845,6 @@ TEST_F(AosApplicationTest, StateMachine)
     ON_CALL(m_objMockAosCondition, IsReady()).WillByDefault(Return(IMS_FALSE));
     EXPECT_TRUE(m_pAosApplication->StateReady_Condition(objMessageCnd));
 
-    // TEST_F : StateReady_Connection
-    // StateReady_Connection - CONNECTION_ACTIVATED
-    objMessageCnx.nWparam = CONNECTION_ACTIVATED;
-    EXPECT_TRUE(m_pAosApplication->StateReady_Connection(objMessageCnx));
-    EXPECT_EQ(m_pAosApplication->GetState(), IAosApplication::STATE_CONNECTING);
-
-    // StateReady_Connection - CONNECTION_DEACTIVATED
-    m_pAosApplication->SetAppState(IAosApplication::STATE_NOTREADY);
-    objMessageCnx.nWparam = CONNECTION_DEACTIVATED;
-    EXPECT_TRUE(m_pAosApplication->StateReady_Connection(objMessageCnx));
-
-    // StateReady_Connection - won't handled
-    objMessageCnx.nWparam = CONNECTION_UPDATED;
-    EXPECT_TRUE(m_pAosApplication->StateReady_Connection(objMessageCnx));
-
     // TEST_F : StateConnecting_Condition
     objMessageCnd.nWparam = CONNECTION_DEACTIVATED;
     EXPECT_TRUE(m_pAosApplication->StateConnecting_Condition(objMessageCnd));
@@ -2156,6 +2141,38 @@ TEST_F(AosApplicationTest, StateMachine)
     EXPECT_EQ(m_pAosApplication->GetState(), IAosApplication::STATE_NOTREADY);
 }
 
+TEST_F(AosApplicationTest, SetNotReadyOnConnectionActivatedInReadyStateIfConditionIsNotReady)
+{
+    // GIVEN
+    m_pAosApplication->SetAppType(AosRegistrationType::NORMAL);
+    m_pAosApplication->SetAppState(IAosApplication::STATE_READY);
+    m_pAosApplication->SetNetTrackerListener();
+    ON_CALL(m_objMockAosCondition, IsReady()).WillByDefault(Return(IMS_FALSE));
+
+    // WHEN
+    ImsMessage objMessage(MSG_CONNECTION, CONNECTION_ACTIVATED, 0);
+    m_pAosApplication->StateReady_Connection(objMessage);
+
+    // THEN
+    EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_NOTREADY);
+}
+
+TEST_F(AosApplicationTest, StartRegOnConnectionActivatedInReadyStateIfConditionIsReady)
+{
+    // GIVEN
+    m_pAosApplication->SetAppType(AosRegistrationType::NORMAL);
+    m_pAosApplication->SetAppState(IAosApplication::STATE_READY);
+    m_pAosApplication->SetNetTrackerListener();
+    ON_CALL(m_objMockAosCondition, IsReady()).WillByDefault(Return(IMS_TRUE));
+
+    // WHEN
+    ImsMessage objMessage(MSG_CONNECTION, CONNECTION_ACTIVATED, 0);
+    m_pAosApplication->StateReady_Connection(objMessage);
+
+    // THEN
+    EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_CONNECTING);
+}
+
 TEST_F(AosApplicationTest, SetBlockPermanentDataFailedWhenStateReadyConnection)
 {
     // GIVEN
@@ -2233,6 +2250,33 @@ TEST_F(AosApplicationTest, SetBlockInvalidPcscfWhenStateReadyConnection)
     ImsMessage objMessage(
             MSG_CONNECTION, CONNECTION_DEACTIVATED, AosConnector::REASON_PCSCF_DISCOVERY_FAILED);
     m_pAosApplication->StateReady_Connection(objMessage);
+}
+
+TEST_F(AosApplicationTest, StartConnectorOnConnectionDeactivatedInReadyStateWithoutBlockReason)
+{
+    // GIVEN
+    m_pAosApplication->SetAppType(AosRegistrationType::NORMAL);
+    m_pAosApplication->SetAppState(IAosApplication::STATE_READY);
+    m_pAosApplication->SetNetTrackerListener();
+
+    EXPECT_CALL(m_objMockAosConnector, Start());
+
+    // WHEN
+    ImsMessage objMessage(MSG_CONNECTION, CONNECTION_DEACTIVATED, 0);
+    m_pAosApplication->StateReady_Connection(objMessage);
+
+    // THEN : GIVEN conditions should be met.
+}
+
+TEST_F(AosApplicationTest, ReturnsTrueWithoutHandlingOnConnectionUpdatedWhileInReadyState)
+{
+    // GIVEN
+    m_pAosApplication->SetAppState(IAosApplication::STATE_READY);
+    m_pAosApplication->SetNetTrackerListener();
+
+    // WHEN & THEN
+    ImsMessage objMessage(MSG_CONNECTION, CONNECTION_UPDATED, 0);
+    EXPECT_TRUE(m_pAosApplication->StateReady_Connection(objMessage));
 }
 
 TEST_F(AosApplicationTest, SetBlockWifiRegForbiddenWhenStateConnectedWithRegFailureForbiddenInWifi)
@@ -2388,64 +2432,6 @@ TEST_F(AosApplicationTest, Process)
     EXPECT_TRUE(m_pAosApplication->IsTimerRunning(TIMER_APP_TERMINATED));
     m_pAosApplication->ProcessAppTerminatedTimerExpired();
     EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_APP_TERMINATED));
-
-    // TEST_F : ProcessReconfigTimerExpired
-    EXPECT_CALL(m_objMockAosCondition, IsReasonBlocked(_))
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(IMS_TRUE));
-    EXPECT_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_ENABLER_DETACHED))
-            .WillOnce(Return(IMS_TRUE))
-            .WillRepeatedly(Return(IMS_FALSE));
-    EXPECT_CALL(m_objMockIAosHandle, GetRequestType())
-            .Times(AnyNumber())
-            .WillRepeatedly(Return(IAosHandle::ATTACH));
-
-    // AllHandleDetached - AllDetached
-    EXPECT_CALL(m_objMockIAosHandle, IsRegFeatureTagRequired()).WillRepeatedly(Return(IMS_FALSE));
-    EXPECT_CALL(m_objMockAosCondition, ResetBlock(BLOCK_SERVICE_CONNECTING, _)).Times(1);
-    m_pAosApplication->ProcessReconfigTimerExpired();
-    // AllHandleDetached - not AllDetached - Registered
-    EXPECT_CALL(m_objMockAosCondition, ResetBlock(BLOCK_SERVICE_CONNECTING, _)).Times(1);
-    m_pAosApplication->ProcessReconfigTimerExpired();
-    EXPECT_EQ(m_pAosApplication->GetState(), IAosApplication::STATE_DISCONNECTING);
-    // AllHandleDetached - not AllDetached - not Registered
-    EXPECT_CALL(m_objMockIAosRegistration, IsRegistered())
-            .Times(AnyNumber())
-            .WillOnce(Return(IMS_FALSE));
-    EXPECT_CALL(m_objMockAosCondition, ResetBlock(BLOCK_SERVICE_CONNECTING, _)).Times(1);
-    m_pAosApplication->ProcessReconfigTimerExpired();
-    EXPECT_EQ(m_pAosApplication->GetState(), IAosApplication::STATE_NOTREADY);
-    // Not AllHandleDetached - NotReady state
-    EXPECT_CALL(m_objMockIAosHandle, IsRegFeatureTagRequired()).WillRepeatedly(Return(IMS_TRUE));
-    EXPECT_CALL(m_objMockAosCondition, ResetBlock(BLOCK_SERVICE_CONNECTING, _)).Times(1);
-    m_pAosApplication->ProcessReconfigTimerExpired();
-    // Not AllHandleDetached - Connecting state - PENDING_REG_RECOVERY_HELD feature on
-    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTING);
-    m_pAosApplication->AddFeature(PENDING_REG_RECOVERY_HELD);
-    m_pAosApplication->ProcessReconfigTimerExpired();
-    m_pAosApplication->RemoveFeature(PENDING_REG_RECOVERY_HELD);
-    // Not AllHandleDetached - Connecting state - IsReconfigHandleChanged return true
-    EXPECT_CALL(m_objMockIAosHandle, IsRegBinded())
-            .WillOnce(Return(IMS_FALSE))
-            .WillRepeatedly(Return(IMS_TRUE));
-    m_pAosApplication->ProcessReconfigTimerExpired();
-    // Not AllHandleDetached - Connecting state - IsReconfigHandleChanged return false
-    // IsOn return false - No feature on
-    AosFeatureTagList objBindedList;
-    AosFeatureTagList objList;
-    objBindedList.AddFeature(ImsAosFeature::MMTEL);
-    objList.AddFeature(ImsAosFeature::MMTEL);
-    EXPECT_CALL(m_objMockIAosHandle, GetBindedFeatureTagList())
-            .WillRepeatedly(ReturnRef(objBindedList));
-    EXPECT_CALL(m_objMockIAosHandle, GetFeatureTagList()).WillRepeatedly(ReturnRef(objList));
-    m_pAosApplication->ProcessReconfigTimerExpired();
-    // IsOn return true - PENDING_IPCAN_HELD, PENDING_IPCAN_HELD on
-    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
-    m_pAosApplication->AddFeature(PENDING_IPCAN_HELD);
-    m_pAosApplication->AddFeature(PENDING_REG_UPDATE_HELD);
-    m_pAosApplication->ProcessReconfigTimerExpired();
-    m_pAosApplication->AddFeature(PENDING_IPCAN_HELD);
-    m_pAosApplication->RemoveFeature(PENDING_REG_UPDATE_HELD);
 
     // TEST_F : ProcessRoamingState
     m_pAosApplication->ProcessRoamingState(IMS_FALSE);  // No change
@@ -2660,6 +2646,147 @@ TEST_F(AosApplicationTest, NotifyAppWithRegAllPcscfFailedReasonIfNoNextPcscfOnSc
 
     // THEN: The GIVEN and below conditions should be met.
     EXPECT_EQ(m_pAosApplication->GetState(), IAosApplication::STATE_CONNECTING);
+}
+
+TEST_F(AosApplicationTest, JustClearServiceConnectingBlockOnReconfigTimerExpiryIfNoEnablerAttached)
+{
+    // GIVEN
+    ON_CALL(m_objMockIAosHandle, GetRequestType()).WillByDefault(Return(IAosHandle::DETACH));
+    ON_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_SERVICE_CONNECTING))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_ENABLER_DETACHED))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(m_objMockAosCondition, ResetBlock(BLOCK_SERVICE_CONNECTING, _));
+    EXPECT_CALL(m_objMockIAosRegistration, IsRegistered()).Times(0);
+
+    // WHEN
+    m_pAosApplication->ProcessReconfigTimerExpired();
+
+    // THEN : GIVEN conditions should be met.
+}
+
+TEST_F(AosApplicationTest, StopRegOnReconfigTimerExpiryIfAllHandleDetachedWhileInRegistered)
+{
+    // GIVEN
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+    ON_CALL(m_objMockIAosHandle, GetRequestType()).WillByDefault(Return(IAosHandle::DETACH));
+    ON_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_ENABLER_DETACHED))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockIAosRegistration, IsRegistered()).WillByDefault(Return(IMS_TRUE));
+
+    // WHEN
+    m_pAosApplication->ProcessReconfigTimerExpired();
+
+    // THEN
+    EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_DISCONNECTING);
+}
+
+TEST_F(AosApplicationTest, CleanAllOnReconfigTimerExpiryIfAllHandleDetachedWhileInNotRegistered)
+{
+    // GIVEN
+    m_pAosApplication->SetAppState(IAosApplication::STATE_READY);
+    ON_CALL(m_objMockIAosHandle, GetRequestType()).WillByDefault(Return(IAosHandle::DETACH));
+    ON_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_ENABLER_DETACHED))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockIAosRegistration, IsRegistered()).WillByDefault(Return(IMS_FALSE));
+
+    // WHEN
+    m_pAosApplication->ProcessReconfigTimerExpired();
+
+    // THEN
+    EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_NOTREADY);
+}
+
+TEST_F(AosApplicationTest,
+        ClearEnablerDetachedBlockOnReconfigTimerExpiryIfRequestAttachButNoEnablerAttached)
+{
+    // GIVEN
+    m_pAosApplication->SetAppState(IAosApplication::STATE_READY);
+    ON_CALL(m_objMockIAosHandle, GetRequestType()).WillByDefault(Return(IAosHandle::ATTACH));
+    ON_CALL(m_objMockIAosHandle, IsRegFeatureTagRequired()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_ENABLER_DETACHED))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(m_objMockAosCondition, ResetBlock(BLOCK_ENABLER_DETACHED, _));
+
+    // WHEN
+    m_pAosApplication->ProcessReconfigTimerExpired();
+
+    // THEN : GIVEN conditions should be met.
+}
+
+TEST_F(AosApplicationTest, ClearServiceConnectingBlockOnReconfigTimerExpiryIfHasPendingRecovery)
+{
+    // GIVEN
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTING);
+    m_pAosApplication->AddFeature(PENDING_REG_RECOVERY_HELD);
+    ON_CALL(m_objMockIAosHandle, GetRequestType()).WillByDefault(Return(IAosHandle::ATTACH));
+    ON_CALL(m_objMockIAosHandle, IsRegFeatureTagRequired()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_SERVICE_CONNECTING))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(m_objMockAosCondition, ResetBlock(BLOCK_SERVICE_CONNECTING, _));
+
+    // WHEN
+    m_pAosApplication->ProcessReconfigTimerExpired();
+
+    // THEN : GIVEN conditions should be met.
+}
+
+TEST_F(AosApplicationTest, PostRegReconfigMsgOnReconfigTimerExpiryIfReconfigHandleIsChanged)
+{
+    // GIVEN
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTING);
+    m_pAosApplication->AddFeature(PENDING_IPCAN_HELD);
+    m_pAosApplication->AddFeature(PENDING_REG_UPDATE_HELD);
+    ON_CALL(m_objMockIAosHandle, GetRequestType()).WillByDefault(Return(IAosHandle::ATTACH));
+    ON_CALL(m_objMockIAosHandle, IsRegFeatureTagRequired()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosHandle, IsRegBinded()).WillByDefault(Return(IMS_FALSE));
+    AosFeatureTagList objBindedList;
+    objBindedList.AddFeature(ImsAosFeature::MMTEL);
+    ON_CALL(m_objMockIAosHandle, GetBindedFeatureTagList()).WillByDefault(ReturnRef(objBindedList));
+    AosFeatureTagList objList;
+    ON_CALL(m_objMockIAosHandle, GetFeatureTagList()).WillByDefault(ReturnRef(objList));
+    ON_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_SERVICE_CONNECTING))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(m_objMockAosCondition, ResetBlock(BLOCK_SERVICE_CONNECTING, _)).Times(0);
+
+    // WHEN
+    m_pAosApplication->ProcessReconfigTimerExpired();
+
+    // THEN
+    EXPECT_FALSE(m_pAosApplication->IsFeatureOn(PENDING_IPCAN_HELD));
+    EXPECT_FALSE(m_pAosApplication->IsFeatureOn(PENDING_REG_UPDATE_HELD));
+}
+
+TEST_F(AosApplicationTest, PostPendingEventMsgOnReconfigTimerExpiryIfReconfigHandleIsNotChanged)
+{
+    // GIVEN
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+    m_pAosApplication->AddFeature(PENDING_IPCAN_HELD);
+    m_pAosApplication->AddFeature(PENDING_REG_UPDATE_HELD);
+    ON_CALL(m_objMockIAosHandle, GetRequestType()).WillByDefault(Return(IAosHandle::ATTACH));
+    ON_CALL(m_objMockIAosHandle, IsRegFeatureTagRequired()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosHandle, IsRegBinded()).WillByDefault(Return(IMS_TRUE));
+    AosFeatureTagList objBindedList;
+    objBindedList.AddFeature(ImsAosFeature::MMTEL);
+    ON_CALL(m_objMockIAosHandle, GetBindedFeatureTagList()).WillByDefault(ReturnRef(objBindedList));
+    AosFeatureTagList objList;
+    objList.AddFeature(ImsAosFeature::MMTEL);
+    ON_CALL(m_objMockIAosHandle, GetFeatureTagList()).WillByDefault(ReturnRef(objList));
+    ON_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_SERVICE_CONNECTING))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(m_objMockAosCondition, ResetBlock(BLOCK_SERVICE_CONNECTING, _));
+
+    // WHEN
+    m_pAosApplication->ProcessReconfigTimerExpired();
+
+    // THEN
+    EXPECT_FALSE(m_pAosApplication->IsFeatureOn(PENDING_IPCAN_HELD));
+    EXPECT_FALSE(m_pAosApplication->IsFeatureOn(PENDING_REG_UPDATE_HELD));
 }
 
 TEST_F(AosApplicationTest, RequestUpdateStopRetryTimerWhenImsEstTimerIsExpired)

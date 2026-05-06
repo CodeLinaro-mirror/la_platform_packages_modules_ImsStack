@@ -1642,8 +1642,15 @@ PROTECTED VIRTUAL IMS_BOOL AosApplication::StateReady_Connection(IN IMSMSG& objM
     switch (nType)
     {
         case CONNECTION_ACTIVATED:
-            SetAppState(STATE_CONNECTING);
-            m_piRegistration->Start();
+            if (!m_pCondition->IsReady())
+            {
+                SetAppState(STATE_NOTREADY);
+            }
+            else
+            {
+                SetAppState(STATE_CONNECTING);
+                m_piRegistration->Start();
+            }
             break;
 
         case CONNECTION_DEACTIVATED:
@@ -2610,6 +2617,7 @@ PROTECTED VIRTUAL void AosApplication::ProcessReconfigTimerExpired()
         A_IMS_TRACE_I(APPID,
                 "ProcessReconfigTimerExpired :: reconfig is ignored because of reg recovery", 0, 0,
                 0);
+        ResetBlock(BLOCK_SERVICE_CONNECTING);
         return;
     }
 
@@ -2640,6 +2648,7 @@ PROTECTED VIRTUAL void AosApplication::ProcessReconfigTimerExpired()
             m_pUtil->RemoveFeature(PENDING_REG_UPDATE_HELD, m_nRegPending);
             PostMessage(MSG_REG_UPDATE, 0, 0);
         }
+        ResetBlock(BLOCK_SERVICE_CONNECTING);
     }
 }
 
