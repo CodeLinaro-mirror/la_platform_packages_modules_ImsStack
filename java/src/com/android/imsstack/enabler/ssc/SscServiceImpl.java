@@ -917,19 +917,15 @@ public class SscServiceImpl implements IUtInterface {
             return;
         }
 
-        int mediaType = (data.getServiceClass() == SscServiceClassUtil.SERVICE_CLASS_VIDEO)
-                ? SscXmlFormat.MEDIA_TYPE_VIDEO : SscXmlFormat.MEDIA_TYPE_AUDIO;
-        String ruleId = SscXmlFormat.getRuleId(data.getSlotId(), mediaType,
-                data.getSsType().getSsName(), data.getCondition());
-        if (ruleId != null) {
+        if (SscXmlGov.getInstance(sscData.getSlotId()).hasRule(data)) {
             return;
         }
 
         if (sscData.getEventNumber() == SscConstant.EVENT_SSC_UPDATE_CB) {
-            ImsLog.w(mSlotId, "Need to insert new rule ID for CB");
+            ImsLog.d(mSlotId, "Need to insert new rule ID for CB");
             sscData.setEventNumber(SscConstant.EVENT_SSC_INSERT_CB);
         } else if (sscData.getEventNumber() == SscConstant.EVENT_SSC_UPDATE_CF) {
-            ImsLog.w(mSlotId, "Need to insert new rule ID for CF");
+            ImsLog.d(mSlotId, "Need to insert new rule ID for CF");
             sscData.setEventNumber(SscConstant.EVENT_SSC_INSERT_CF);
         }
     }

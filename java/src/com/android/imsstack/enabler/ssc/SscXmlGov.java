@@ -17,6 +17,7 @@
 package com.android.imsstack.enabler.ssc;
 
 import android.annotation.NonNull;
+import android.text.TextUtils;
 
 import com.android.imsstack.enabler.ssc.data.SscServiceData;
 import com.android.imsstack.enabler.ssc.data.SscServiceQueryData;
@@ -94,6 +95,19 @@ public class SscXmlGov {
 
     protected boolean isXmlDataPresent() {
         return mSimservDoc != null;
+    }
+
+    protected boolean hasRule(SscServiceData data) {
+        int mediaType = (data.getServiceClass() == SscServiceClassUtil.SERVICE_CLASS_VIDEO)
+                ? SscXmlFormat.MEDIA_TYPE_VIDEO : SscXmlFormat.MEDIA_TYPE_AUDIO;
+        String ruleId = SscXmlFormat.getRuleId(data.getSlotId(), mediaType,
+                data.getSsType().getSsName(), data.getCondition());
+
+        if (TextUtils.isEmpty(ruleId)) {
+            return false;
+        }
+
+        return mSimservDoc != null && (mSimservDoc.getElementById(ruleId) != null);
     }
 
     protected SscServiceData parseXmlStream(@NonNull SscServiceQueryData queryData,
