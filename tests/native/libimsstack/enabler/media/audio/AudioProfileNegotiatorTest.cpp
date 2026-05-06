@@ -1526,12 +1526,9 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateDirectionInactiveWhenPeerPortZero)
 }
 TEST_F(AudioProfileNegotiatorTest, NegotiateEvsOfferB0ReceivedA1ReturnA1)
 {
-    m_pLocalProfile->AddPayload(
-            CreateEvsPayload(98, 0x04, 0x10));  // Local: EVS B0+A1
-    m_pLocalProfile->AddPayload(
-            CreateEvsPayload(99, 0x07, 0x01F));
-    m_pPeerProfile->AddPayload(
-            CreateEvsPayload(98, 0x07, 0x01F));  // Peer: EVS A1
+    m_pLocalProfile->AddPayload(CreateEvsPayload(98, 0x04, 0x10));  // Local: EVS B0+A1
+    m_pLocalProfile->AddPayload(CreateEvsPayload(99, 0x07, 0x01F));
+    m_pPeerProfile->AddPayload(CreateEvsPayload(98, 0x07, 0x01F));  // Peer: EVS A1
     m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
     m_pPeerProfile->SetDataPort(6020);
 
@@ -1548,18 +1545,15 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateEvsOfferB0ReceivedA1ReturnA1)
     ASSERT_NE(pNegoPayload->GetFmtp(), IMS_NULL);
     auto pNegoFmtp = std::static_pointer_cast<AudioProfile::EvsFmtp>(pNegoPayload->GetFmtp());
     // Check negotiated BW/BR (intersection from CompareEvsBwBrMode)
-    EXPECT_EQ(pNegoFmtp->GetBwList(), 0x07);   // EVS A1
+    EXPECT_EQ(pNegoFmtp->GetBwList(), 0x07);  // EVS A1
     EXPECT_EQ(pNegoFmtp->GetBrList(), 0x01F);
 }
 
 TEST_F(AudioProfileNegotiatorTest, NegotiateEvsOfferB0ReceivedA2ReturnB1)
 {
-    m_pLocalProfile->AddPayload(
-            CreateEvsPayload(98, 0x04, 0x10));  // Local: EVS B0+A1
-    m_pLocalProfile->AddPayload(
-            CreateEvsPayload(99, 0x07, 0x01F));
-    m_pPeerProfile->AddPayload(
-            CreateEvsPayload(98, 0x07, 0x07F));  // Peer: EVS A2
+    m_pLocalProfile->AddPayload(CreateEvsPayload(98, 0x04, 0x10));  // Local: EVS B0+A1
+    m_pLocalProfile->AddPayload(CreateEvsPayload(99, 0x07, 0x01F));
+    m_pPeerProfile->AddPayload(CreateEvsPayload(98, 0x07, 0x07F));  // Peer: EVS A2
     m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
     m_pPeerProfile->SetDataPort(6020);
 
@@ -1576,7 +1570,7 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateEvsOfferB0ReceivedA2ReturnB1)
     ASSERT_NE(pNegoPayload->GetFmtp(), IMS_NULL);
     auto pNegoFmtp = std::static_pointer_cast<AudioProfile::EvsFmtp>(pNegoPayload->GetFmtp());
     // Check negotiated BW/BR (intersection from CompareEvsBwBrMode)
-    EXPECT_EQ(pNegoFmtp->GetBwList(), 0x07);   // EVS A1
+    EXPECT_EQ(pNegoFmtp->GetBwList(), 0x07);  // EVS A1
     EXPECT_EQ(pNegoFmtp->GetBrList(), 0x01F);
 }
 
@@ -1584,12 +1578,9 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateEvsOfferB2ReceivedA2ReturnA2)
 {
     // Arrange: Setup compatible EVS profiles (e.g., EVS B2+A2)
     // This should succeed on the return of non-subset bitrate list but follow to IR92 table.
-    m_pLocalProfile->AddPayload(
-            CreateEvsPayload(98, 0x04, 0x78));  // Local: EVS B2+A2
-    m_pLocalProfile->AddPayload(
-            CreateEvsPayload(99, 0x07, 0x07F));
-    m_pPeerProfile->AddPayload(
-            CreateEvsPayload(98, 0x07, 0x07F));  // Peer: EVS A2
+    m_pLocalProfile->AddPayload(CreateEvsPayload(98, 0x04, 0x78));  // Local: EVS B2+A2
+    m_pLocalProfile->AddPayload(CreateEvsPayload(99, 0x07, 0x07F));
+    m_pPeerProfile->AddPayload(CreateEvsPayload(98, 0x07, 0x07F));  // Peer: EVS A2
     m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
     m_pPeerProfile->SetDataPort(6020);
 
@@ -1606,7 +1597,39 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateEvsOfferB2ReceivedA2ReturnA2)
     ASSERT_NE(pNegoPayload->GetFmtp(), IMS_NULL);
     auto pNegoFmtp = std::static_pointer_cast<AudioProfile::EvsFmtp>(pNegoPayload->GetFmtp());
     // Check negotiated BW/BR (intersection from CompareEvsBwBrMode)
-    EXPECT_EQ(pNegoFmtp->GetBwList(), 0x07);   // EVS A2
+    EXPECT_EQ(pNegoFmtp->GetBwList(), 0x07);  // EVS A2
+    EXPECT_EQ(pNegoFmtp->GetBrList(), 0x07F);
+}
+
+TEST_F(AudioProfileNegotiatorTest, NegotiateEvsOfferA2ReceivedB2AndA2ReturnA2_SkipB2)
+{
+    // Arrange: Local is A2, Peer offers B2 first, then A2.
+    // The negotiator should skip the B2 offer (since it doesn't match the negotiated A2 config)
+    // and select the A2 offer.
+    m_pLocalProfile->AddPayload(CreateEvsPayload(97, 0x07, 0x07F));  // Local: EVS A2
+
+    m_pPeerProfile->AddPayload(CreateEvsPayload(112, 0x04, 0x078));  // Peer: EVS B2 (PT 112)
+    m_pPeerProfile->AddPayload(CreateEvsPayload(113, 0x07, 0x07F));  // Peer: EVS A2 (PT 113)
+
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+    m_pPeerProfile->SetDataPort(6020);
+
+    // Act: Negotiate with offer received
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_TRUE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    // Assert
+    EXPECT_TRUE(bResult);
+    ASSERT_EQ(m_pNegotiatedProfile->GetPayloadListSize(), 1);
+    auto pNegoPayload = m_pNegotiatedProfile->GetPayloadAt(0);
+    EXPECT_EQ(pNegoPayload->GetRtpMap().GetPayloadType(), "EVS");
+
+    // It should have skipped 112 and selected 113 because 113 perfectly matches the IR.92 config
+    EXPECT_EQ(pNegoPayload->GetRtpMap().GetPayloadNumber(), 113);
+
+    ASSERT_NE(pNegoPayload->GetFmtp(), IMS_NULL);
+    auto pNegoFmtp = std::static_pointer_cast<AudioProfile::EvsFmtp>(pNegoPayload->GetFmtp());
+    EXPECT_EQ(pNegoFmtp->GetBwList(), 0x07);
     EXPECT_EQ(pNegoFmtp->GetBrList(), 0x07F);
 }
 
@@ -1614,10 +1637,8 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateEvsOfferA2ReceivedB1OnlyReturnSubset
 {
     // Arrange: Setup compatible EVS profiles (e.g., EVS B2+A2)
     // This should succeed on the return of non-subset bitrate list but follow to IR92 table.
-    m_pLocalProfile->AddPayload(
-            CreateEvsPayload(98, 0x07, 0x07F));  // Local: EVS A2
-    m_pPeerProfile->AddPayload(
-            CreateEvsPayload(98, 0x04, 0x18));  // Peer: EVS B1 only
+    m_pLocalProfile->AddPayload(CreateEvsPayload(98, 0x07, 0x07F));  // Local: EVS A2
+    m_pPeerProfile->AddPayload(CreateEvsPayload(98, 0x04, 0x18));    // Peer: EVS B1 only
     m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
     m_pPeerProfile->SetDataPort(6020);
 
@@ -1634,7 +1655,7 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateEvsOfferA2ReceivedB1OnlyReturnSubset
     ASSERT_NE(pNegoPayload->GetFmtp(), IMS_NULL);
     auto pNegoFmtp = std::static_pointer_cast<AudioProfile::EvsFmtp>(pNegoPayload->GetFmtp());
     // Check negotiated BW/BR (intersection from CompareEvsBwBrMode)
-    EXPECT_EQ(pNegoFmtp->GetBwList(), 0x04);   // Subset of B1+A2
+    EXPECT_EQ(pNegoFmtp->GetBwList(), 0x04);  // Subset of B1+A2
     EXPECT_EQ(pNegoFmtp->GetBrList(), 0x018);
 }
 
@@ -1642,10 +1663,8 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateEvsOfferA2ReceivedNonIR92ReturnSubse
 {
     // Arrange: Setup compatible EVS profiles (e.g., EVS B2+A2)
     // This should succeed on the return of non-subset bitrate list but follow to IR92 table.
-    m_pLocalProfile->AddPayload(
-            CreateEvsPayload(98, 0x07, 0x07F));  // Local: EVS B1
-    m_pPeerProfile->AddPayload(
-            CreateEvsPayload(98, 0x04, 0x01F));  // Peer: Non IR92 config
+    m_pLocalProfile->AddPayload(CreateEvsPayload(98, 0x07, 0x07F));  // Local: EVS B1
+    m_pPeerProfile->AddPayload(CreateEvsPayload(98, 0x04, 0x01F));   // Peer: Non IR92 config
     m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
     m_pPeerProfile->SetDataPort(6020);
 
@@ -1662,7 +1681,7 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateEvsOfferA2ReceivedNonIR92ReturnSubse
     ASSERT_NE(pNegoPayload->GetFmtp(), IMS_NULL);
     auto pNegoFmtp = std::static_pointer_cast<AudioProfile::EvsFmtp>(pNegoPayload->GetFmtp());
     // Check negotiated BW/BR (intersection from CompareEvsBwBrMode)
-    EXPECT_EQ(pNegoFmtp->GetBwList(), 0x04);   // Subset of offer+answer
+    EXPECT_EQ(pNegoFmtp->GetBwList(), 0x04);  // Subset of offer+answer
     EXPECT_EQ(pNegoFmtp->GetBrList(), 0x01F);
 }
 
@@ -1914,4 +1933,116 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateWithPayloadNumberCollisionExhausted)
 
     // Assert: Negotiation should fail because no PT is available for re-numbering.
     EXPECT_FALSE(bResult);
+}
+
+TEST_F(AudioProfileNegotiatorTest, NegotiateEvsIR92Table2_4AllCombinations)
+{
+    struct EvsConfig
+    {
+        IMS_UINT32 bw;
+        IMS_UINT32 br;
+    };
+    EvsConfig A1 = {0x07, 0x1F};  // bw=nb-swb, br=5.9-13.2
+    EvsConfig A2 = {0x07, 0x7F};  // bw=nb-swb, br=5.9-24.4
+    EvsConfig B0 = {0x04, 0x10};  // bw=swb, br=13.2
+    EvsConfig B1 = {0x04, 0x18};  // bw=swb, br=9.6-13.2
+    EvsConfig B2 = {0x04, 0x78};  // bw=swb, br=9.6-24.4
+
+    struct TestCase
+    {
+        EvsConfig local;
+        EvsConfig local_fallback;
+        EvsConfig peer;
+        EvsConfig peer_fallback;
+        EvsConfig expected;
+        IMS_UINT32 expected_peer_pt;
+    };
+
+    std::vector<TestCase> testCases = {
+            // Peer offers A1 (with optional OO)
+            {A1, A1, A1, A1, A1, 100},
+            {A2, A2, A1, A1, A1, 100},
+            {B0, A1, A1, A1, A1, 100},
+            {B1, A1, A1, A1, A1, 100},
+            {B2, A2, A1, A1, A1, 100},
+
+            // Peer offers A2 (with optional OO)
+            {A1, A1, A2, A2, A1, 100}, // Negotiates to A1, but peer only offered A2, so uses PT
+                                        // 100 and modifies BW/BR
+            {A2, A2, A2, A2, A2, 100},
+            {B0, A1, A2, A2, A1, 100},
+            {B1, A1, A2, A2, A1, 100},
+            {B2, A2, A2, A2, A2, 100},
+
+            // Peer offers B0 (with A1 fallback)
+            {A1, A1, B0, A1, B0, 100}, // Wait, if peer offers B0+A1, local A1 -> answer B0 (per
+                                        // Table 2.4) -> PT 100
+            {A2, A2, B0, A1, B0, 100},
+            {B0, A1, B0, A1, B0, 100},
+            {B1, A1, B0, A1, B0, 100},
+            {B2, A2, B0, A1, B0, 100},
+
+            // Peer offers B1 (with A1 fallback)
+            {A1, A1, B1, A1, A1,
+             101                    }, // Local A1, Peer B1+A1 -> Negotiates A1. Skips B1 -> PT 101!
+            {A2, A2, B1, A1, A1,
+             101                    }, // Local A2, Peer B1+A1 -> Negotiates A1. Skips B1 -> PT 101!
+            {B0, A1, B1, A1, B1, 100},
+            {B1, A1, B1, A1, B1, 100},
+            {B2, A2, B1, A1, B1, 100},
+
+            // Peer offers B2 (with A2 fallback)
+            {A1, A1, B2, A2, A1, 101}, // Local A1, Peer B2+A2 -> Negotiates A1. Skips B2 -> PT 101!
+            {A2, A2, B2, A2, A2,
+             101                    }, // Local A2, Peer B2+A2 -> Negotiates A2. Skips B2 -> PT 101!
+            {B0, A1, B2, A2, B1, 100}, // Local B0, Peer B2+A2 -> Negotiates B1. Peer's next is A2.
+                                        // Cannot skip! PT 100.
+            {B1, A1, B2, A2, B1, 100}, // Local B1, Peer B2+A2 -> Negotiates B1. Peer's next is A2.
+                                        // Cannot skip! PT 100.
+            {B2, A2, B2, A2, B2, 100}
+    };
+
+    for (const auto& tc : testCases)
+    {
+        // Re-initialize to avoid pollution from previous test case iterations
+        m_pLocalProfile = std::make_unique<AudioProfile>();
+        m_pPeerProfile = std::make_unique<AudioProfile>();
+        m_pNegotiatedProfile = std::make_unique<AudioProfile>();
+        m_pLocalProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+        m_pLocalProfile->SetDataPort(5004);
+        m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+        m_pPeerProfile->SetDataPort(6020);
+
+        m_pLocalProfile->AddPayload(CreateEvsPayload(98, tc.local.bw, tc.local.br));
+        if (tc.local.bw != tc.local_fallback.bw || tc.local.br != tc.local_fallback.br)
+        {
+            m_pLocalProfile->AddPayload(
+                    CreateEvsPayload(99, tc.local_fallback.bw, tc.local_fallback.br));
+        }
+
+        m_pPeerProfile->AddPayload(CreateEvsPayload(100, tc.peer.bw, tc.peer.br));
+        if (tc.peer.bw != tc.peer_fallback.bw || tc.peer.br != tc.peer_fallback.br)
+        {
+            m_pPeerProfile->AddPayload(
+                    CreateEvsPayload(101, tc.peer_fallback.bw, tc.peer_fallback.br));
+        }
+
+        IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+                IMS_TRUE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+        EXPECT_TRUE(bResult);
+        if (bResult)
+        {
+            ASSERT_EQ(m_pNegotiatedProfile->GetPayloadListSize(), 1);
+            auto pNegoPayload = m_pNegotiatedProfile->GetPayloadAt(0);
+            // Verify that the negotiator correctly chose the optimal payload ID (PT)
+            // based on the IR.92 lookahead logic.
+            EXPECT_EQ(pNegoPayload->GetRtpMap().GetPayloadNumber(), tc.expected_peer_pt);
+
+            auto pNegoFmtp =
+                    std::static_pointer_cast<AudioProfile::EvsFmtp>(pNegoPayload->GetFmtp());
+            EXPECT_EQ(pNegoFmtp->GetBwList(), tc.expected.bw);
+            EXPECT_EQ(pNegoFmtp->GetBrList(), tc.expected.br);
+        }
+    }
 }

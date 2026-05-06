@@ -30,15 +30,24 @@
 #define RETURN_MODE_MATCHED  IMS_FALSE
 #define RETURN_MODE_SIMILAR  IMS_TRUE
 
-static const IMS_EVS_CONFIG IR92EVSConfigTable[AudioProfile::IMS_EVS_CONFIG_MAX][AudioProfile::IMS_EVS_CONFIG_MAX] =
+// clang-format off
+static const IMS_EVS_CONFIG IR92EVSConfigTable[AudioProfile::IMS_EVS_CONFIG_MAX]
+                                              [AudioProfile::IMS_EVS_CONFIG_MAX] =
 {
-    {IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_INVALID},
-    {IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_A1, IMS_EVS_CONFIG_A1, IMS_EVS_CONFIG_A1, IMS_EVS_CONFIG_A1, IMS_EVS_CONFIG_A1},
-    {IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_A1, IMS_EVS_CONFIG_A2, IMS_EVS_CONFIG_A1, IMS_EVS_CONFIG_A1, IMS_EVS_CONFIG_A2},
-    {IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_B0, IMS_EVS_CONFIG_B0, IMS_EVS_CONFIG_B0, IMS_EVS_CONFIG_B0, IMS_EVS_CONFIG_B0},
-    {IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_A1, IMS_EVS_CONFIG_A1, IMS_EVS_CONFIG_B1, IMS_EVS_CONFIG_B1, IMS_EVS_CONFIG_B1},
-    {IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_A1, IMS_EVS_CONFIG_A2, IMS_EVS_CONFIG_B1, IMS_EVS_CONFIG_B1, IMS_EVS_CONFIG_B2}
+    {IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_INVALID,
+     IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_INVALID},
+    {IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_A1,      IMS_EVS_CONFIG_A1,
+     IMS_EVS_CONFIG_A1,      IMS_EVS_CONFIG_A1,      IMS_EVS_CONFIG_A1},
+    {IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_A1,      IMS_EVS_CONFIG_A2,
+     IMS_EVS_CONFIG_A1,      IMS_EVS_CONFIG_A1,      IMS_EVS_CONFIG_A2},
+    {IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_B0,      IMS_EVS_CONFIG_B0,
+     IMS_EVS_CONFIG_B0,      IMS_EVS_CONFIG_B0,      IMS_EVS_CONFIG_B0},
+    {IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_A1,      IMS_EVS_CONFIG_A1,
+     IMS_EVS_CONFIG_B1,      IMS_EVS_CONFIG_B1,      IMS_EVS_CONFIG_B1},
+    {IMS_EVS_CONFIG_INVALID, IMS_EVS_CONFIG_A1,      IMS_EVS_CONFIG_A2,
+     IMS_EVS_CONFIG_B1,      IMS_EVS_CONFIG_B1,      IMS_EVS_CONFIG_B2}
 };
+// clang-format on
 
 __IMS_TRACE_TAG_MEDIA__;
 
@@ -266,27 +275,24 @@ AudioProfile::Payload* AudioProfileNegotiator::NegotiateAudioPayload(IN AudioPro
         }
         else if (pPeerPayload->GetRtpMap().GetPayloadType().EqualsIgnoreCase("EVS"))
         {
-            if (FindMatchingEvsPayload(pLocalProfile, pPeerPayload))
-            {
-                AudioProfile::Payload* pNextPeerPayload =
-                        (i + 1 < pPeerProfile->GetPayloadListSize()) ?
-                        pPeerProfile->GetPayloadAt(i + 1) :
-                        IMS_NULL;
+            AudioProfile::Payload* pNextPeerPayload = (i + 1 < pPeerProfile->GetPayloadListSize())
+                    ? pPeerProfile->GetPayloadAt(i + 1)
+                    : IMS_NULL;
 
+            if (FindMatchingEvsPayload(pLocalProfile, pPeerPayload, pNextPeerPayload))
+            {
                 pPeerProfile->SetNegotiatedPayloadIndex(i);
-                IMS_EVS_CONFIG nNegotiatedEVSConfig = CompareEVSBwBrWithIR92(
-                        pLocalProfile, pPeerPayload, pNextPeerPayload);
-                AudioProfile::Payload* pNegotiatedPayload =
-                        NegotiateEvs(
+                IMS_EVS_CONFIG nNegotiatedEVSConfig =
+                        CompareEVSBwBrWithIR92(pLocalProfile, pPeerPayload, pNextPeerPayload);
+                AudioProfile::Payload* pNegotiatedPayload = NegotiateEvs(
                         pLocalProfile->GetPayloadAt(pLocalProfile->GetNegotiatedPayloadIndex()),
                         pPeerPayload, pNegotiatedProfile);
                 if (pNegotiatedPayload != IMS_NULL)
                 {
-                    auto pNegotiatedFmtp =
-                            std::static_pointer_cast<AudioProfile::EvsFmtp>(
+                    auto pNegotiatedFmtp = std::static_pointer_cast<AudioProfile::EvsFmtp>(
                             pNegotiatedPayload->GetFmtp());
                     if (pNegotiatedFmtp != IMS_NULL &&
-                        nNegotiatedEVSConfig != IMS_EVS_CONFIG_INVALID)
+                            nNegotiatedEVSConfig != IMS_EVS_CONFIG_INVALID)
                     {
                         pNegotiatedFmtp->SetBwList(
                                 AudioProfile::IR92EVSParams[nNegotiatedEVSConfig].bw);
@@ -435,8 +441,7 @@ std::shared_ptr<AudioProfile::AmrFmtp> AudioProfileNegotiator::NegotiateAmrFmtp(
 }
 
 PRIVATE
-IMS_EVS_CONFIG EVSMapToIR92Config(
-    IN std::shared_ptr<AudioProfile::EvsFmtp> pFmtp)
+IMS_EVS_CONFIG EVSMapToIR92Config(IN std::shared_ptr<AudioProfile::EvsFmtp> pFmtp)
 {
     if (pFmtp == IMS_NULL)
     {
@@ -477,24 +482,24 @@ IMS_EVS_CONFIG AudioProfileNegotiator::CompareEVSBwBrWithIR92(IN AudioProfile* p
     AudioProfile::Payload* pLocalPayload =
             pLocalProfile->GetPayloadAt(pLocalProfile->GetNegotiatedPayloadIndex());
     AudioProfile::Payload* pNextLocalPayload =
-            (pLocalProfile->GetNegotiatedPayloadIndex() + 1 < pLocalProfile->GetPayloadListSize()) ?
-            pLocalProfile->GetPayloadAt(pLocalProfile->GetNegotiatedPayloadIndex() + 1) :
-            IMS_NULL;
+            (pLocalProfile->GetNegotiatedPayloadIndex() + 1 < pLocalProfile->GetPayloadListSize())
+            ? pLocalProfile->GetPayloadAt(pLocalProfile->GetNegotiatedPayloadIndex() + 1)
+            : IMS_NULL;
 
     std::shared_ptr<AudioProfile::EvsFmtp> pLocalFmtp =
             std::static_pointer_cast<AudioProfile::EvsFmtp>(pLocalPayload->GetFmtp());
     nLocalEVSConfig = EVSMapToIR92Config(pLocalFmtp);
 
     if (pNextLocalPayload != IMS_NULL &&
-        pNextLocalPayload->GetRtpMap().GetPayloadType().EqualsIgnoreCase("EVS"))
+            pNextLocalPayload->GetRtpMap().GetPayloadType().EqualsIgnoreCase("EVS"))
     {
         std::shared_ptr<AudioProfile::EvsFmtp> pNextLocalFmtp =
-            std::static_pointer_cast<AudioProfile::EvsFmtp>(pNextLocalPayload->GetFmtp());
+                std::static_pointer_cast<AudioProfile::EvsFmtp>(pNextLocalPayload->GetFmtp());
         nNextLocalEVSConfig = EVSMapToIR92Config(pNextLocalFmtp);
     }
     else
     {
-        IMS_TRACE_E(0, "CompareEVSBwBrWithIR92(): second local payload not a EVS config", 0, 0, 0);
+        IMS_TRACE_I("CompareEVSBwBrWithIR92(): second local payload not a EVS config", 0, 0, 0);
     }
 
     std::shared_ptr<AudioProfile::EvsFmtp> pPeerFmtp =
@@ -502,58 +507,58 @@ IMS_EVS_CONFIG AudioProfileNegotiator::CompareEVSBwBrWithIR92(IN AudioProfile* p
     nPeerEVSConfig = EVSMapToIR92Config(pPeerFmtp);
 
     if (pNextPeerPayload != IMS_NULL &&
-        pNextPeerPayload->GetRtpMap().GetPayloadType().EqualsIgnoreCase("EVS"))
+            pNextPeerPayload->GetRtpMap().GetPayloadType().EqualsIgnoreCase("EVS"))
     {
         std::shared_ptr<AudioProfile::EvsFmtp> pNextPeerFmtp =
-            std::static_pointer_cast<AudioProfile::EvsFmtp>(pNextPeerPayload->GetFmtp());
+                std::static_pointer_cast<AudioProfile::EvsFmtp>(pNextPeerPayload->GetFmtp());
         nNextPeerEVSConfig = EVSMapToIR92Config(pNextPeerFmtp);
     }
     else
     {
-        IMS_TRACE_E(0, "CompareEVSBwBrWithIR92(): second peer payload not a EVS config", 0, 0, 0);
+        IMS_TRACE_I("CompareEVSBwBrWithIR92(): second peer payload not a EVS config", 0, 0, 0);
     }
 
     if (nLocalEVSConfig == IMS_EVS_CONFIG_INVALID || nPeerEVSConfig == IMS_EVS_CONFIG_INVALID)
     {
-        IMS_TRACE_E(0, "CompareEVSBwBrWithIR92(): not a valid IR92 EVS config", 0, 0, 0);
+        IMS_TRACE_I("CompareEVSBwBrWithIR92(): not a valid IR92 EVS config", 0, 0, 0);
         return IMS_EVS_CONFIG_INVALID;
     }
 
-    //check local payload is valid EVS config
+    // check local payload is valid EVS config
     if (nLocalEVSConfig >= IMS_EVS_CONFIG_B0 && nLocalEVSConfig <= IMS_EVS_CONFIG_B2)
     {
         if (nNextLocalEVSConfig != IMS_EVS_CONFIG_INVALID)
         {
-            if ((nLocalEVSConfig == IMS_EVS_CONFIG_B0 ||
-                nLocalEVSConfig == IMS_EVS_CONFIG_B1) && nNextLocalEVSConfig == IMS_EVS_CONFIG_A1)
+            if ((nLocalEVSConfig == IMS_EVS_CONFIG_B0 || nLocalEVSConfig == IMS_EVS_CONFIG_B1) &&
+                    nNextLocalEVSConfig == IMS_EVS_CONFIG_A1)
             {
                 IMS_TRACE_I("CompareEVSBwBrWithIR92(): Local is valid IR92 EVS config", 0, 0, 0);
             }
             else if (nLocalEVSConfig == IMS_EVS_CONFIG_B2 &&
-                     nNextLocalEVSConfig == IMS_EVS_CONFIG_A2)
+                    nNextLocalEVSConfig == IMS_EVS_CONFIG_A2)
             {
                 IMS_TRACE_I("CompareEVSBwBrWithIR92(): Local is valid IR92 EVS config", 0, 0, 0);
             }
             else
             {
-                IMS_TRACE_E(0, "CompareEVSBwBrWithIR92(): Invalid IR.92 EVS config combination", 0, 0, 0);
+                IMS_TRACE_I(
+                        "CompareEVSBwBrWithIR92(): Invalid IR.92 EVS config combination", 0, 0, 0);
                 return IMS_EVS_CONFIG_INVALID;
             }
         }
     }
 
-    //check peer payload is valid EVS config
+    // check peer payload is valid EVS config
     if (nPeerEVSConfig >= IMS_EVS_CONFIG_B0 && nPeerEVSConfig <= IMS_EVS_CONFIG_B2)
     {
         if (nNextPeerEVSConfig != IMS_EVS_CONFIG_INVALID)
         {
             if ((nPeerEVSConfig == IMS_EVS_CONFIG_B0 || nPeerEVSConfig == IMS_EVS_CONFIG_B1) &&
-                nNextPeerEVSConfig == IMS_EVS_CONFIG_A1)
+                    nNextPeerEVSConfig == IMS_EVS_CONFIG_A1)
             {
                 bIsValidIR92Config = IMS_TRUE;
             }
-            else if (nPeerEVSConfig == IMS_EVS_CONFIG_B2 &&
-                nNextPeerEVSConfig == IMS_EVS_CONFIG_A2)
+            else if (nPeerEVSConfig == IMS_EVS_CONFIG_B2 && nNextPeerEVSConfig == IMS_EVS_CONFIG_A2)
             {
                 bIsValidIR92Config = IMS_TRUE;
             }
@@ -575,8 +580,8 @@ IMS_EVS_CONFIG AudioProfileNegotiator::CompareEVSBwBrWithIR92(IN AudioProfile* p
 
         if (nNegotiatedEVSConfig != IMS_EVS_CONFIG_INVALID)
         {
-            IMS_TRACE_D("CompareEVSBwBrWithIR92():NegotiatedEVSConfig[%d]",
-                nNegotiatedEVSConfig, 0, 0);
+            IMS_TRACE_D(
+                    "CompareEVSBwBrWithIR92():NegotiatedEVSConfig[%d]", nNegotiatedEVSConfig, 0, 0);
             return nNegotiatedEVSConfig;
         }
     }
@@ -1302,8 +1307,8 @@ IMS_BOOL AudioProfileNegotiator::FindMatchedEvsFmtp(
 }
 
 PRIVATE
-IMS_BOOL AudioProfileNegotiator::FindMatchingEvsPayload(
-        IN AudioProfile* pLocalProfile, IN AudioProfile::Payload* pPeerPayload)
+IMS_BOOL AudioProfileNegotiator::FindMatchingEvsPayload(IN AudioProfile* pLocalProfile,
+        IN AudioProfile::Payload* pPeerPayload, IN AudioProfile::Payload* pNextPeerPayload)
 {
     if (pLocalProfile == IMS_NULL || pPeerPayload == IMS_NULL)
     {
@@ -1325,6 +1330,49 @@ IMS_BOOL AudioProfileNegotiator::FindMatchingEvsPayload(
             if (FindMatchedEvsFmtp(pLocalPayload, pPeerPayload))
             {
                 pLocalProfile->SetNegotiatedPayloadIndex(i);
+                IMS_EVS_CONFIG nNegotiatedEVSConfig =
+                        CompareEVSBwBrWithIR92(pLocalProfile, pPeerPayload, pNextPeerPayload);
+                if (nNegotiatedEVSConfig != IMS_EVS_CONFIG_INVALID)
+                {
+                    std::shared_ptr<AudioProfile::EvsFmtp> pPeerFmtp =
+                            std::static_pointer_cast<AudioProfile::EvsFmtp>(
+                                    pPeerPayload->GetFmtp());
+                    IMS_EVS_CONFIG nPeerEVSConfig = EVSMapToIR92Config(pPeerFmtp);
+
+                    if (nNegotiatedEVSConfig != nPeerEVSConfig)
+                    {
+                        if (pNextPeerPayload != IMS_NULL &&
+                                pNextPeerPayload->GetRtpMap().GetPayloadType().EqualsIgnoreCase(
+                                        "EVS"))
+                        {
+                            std::shared_ptr<AudioProfile::EvsFmtp> pNextPeerFmtp =
+                                    std::static_pointer_cast<AudioProfile::EvsFmtp>(
+                                            pNextPeerPayload->GetFmtp());
+                            IMS_EVS_CONFIG nNextPeerEVSConfig = EVSMapToIR92Config(pNextPeerFmtp);
+
+                            if (nNegotiatedEVSConfig == nNextPeerEVSConfig ||
+                                    (nPeerEVSConfig == IMS_EVS_CONFIG_B2 &&
+                                            nNegotiatedEVSConfig == IMS_EVS_CONFIG_A1 &&
+                                            nNextPeerEVSConfig == IMS_EVS_CONFIG_A2))
+                            {
+                                if (FindMatchedEvsFmtp(pLocalPayload, pNextPeerPayload))
+                                {
+                                    IMS_TRACE_D("FindMatchingEvsPayload(): Skip current Peer PT as "
+                                                "next PT is a better match for IR92",
+                                            0, 0, 0);
+                                    return IMS_FALSE;
+                                }
+                                else
+                                {
+                                    IMS_TRACE_D(
+                                            "FindMatchingEvsPayload(): Next Peer PT matches "
+                                            "IR92 but fails Fmtp negotiation. Keeping current PT.",
+                                            0, 0, 0);
+                                }
+                            }
+                        }
+                    }
+                }
                 IMS_TRACE_D(
                         "FindMatchingEvsPayload(): Found, Local Payload index[%d], local PT[%d]", i,
                         pLocalPayload->GetRtpMap().GetPayloadNumber(), 0);
