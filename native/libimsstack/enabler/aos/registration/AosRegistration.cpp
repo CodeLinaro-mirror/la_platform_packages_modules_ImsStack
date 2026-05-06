@@ -32,6 +32,7 @@
 #include "CarrierConfig.h"
 #include "ISipConfigV.h"
 
+#include "IConfigurable.h"
 #include "IConfiguration.h"
 #include "IRegContact.h"
 #include "IRegistration.h"
@@ -73,6 +74,7 @@
 #include "interface/IAosRegistrationListener.h"
 #include "interface/IAosRegStateManager.h"
 #include "interface/IAosSubscriber.h"
+#include "interface/IAosSubscriberManager.h"
 #include "handle/AosFeatureTag.h"
 #include "provider/AosLog.h"
 #include "provider/AosProvider.h"
@@ -2023,6 +2025,8 @@ PROTECTED VIRTUAL void AosRegistration::DestroyRegistration()
 {
     A_IMS_TRACE_I(REGID, "DestroyRegistration", 0, 0, 0);
 
+    RestoreHomeDomainName();
+
     if (GetState() == STATE_DEREGISTERING &&
             m_pUtil->IsFeatureOn(PENDING_PDN_RECONNECT_WITH_AWT, m_nTxnPending))
     {
@@ -3049,6 +3053,110 @@ PROTECTED VIRTUAL void AosRegistration::UpdateIpsecSupported(
     }
 
     A_IMS_TRACE_I(REGID, "UpdateIpsecSupported :: (%x)", m_nIpsecBlockReason, 0, 0);
+}
+
+PROTECTED VIRTUAL void AosRegistration::UpdateHomeDomainName()
+{
+    if (m_piRegistration == IMS_NULL)
+    {
+        A_IMS_TRACE_E(0, REGID, "IRegistration is null", 0, 0, 0);
+        return;
+    }
+
+    IConfigurable* piConfigurable = GetConfigurableForHomeDomainNameUpdate();
+    if (piConfigurable == IMS_NULL)
+    {
+        return;
+    }
+
+    const AStringArray& objAssociatedUris = m_piRegistration->GetAssociatedUris();
+    for (IMS_SINT32 i = 0; i < objAssociatedUris.GetCount(); i++)
+    {
+        SipAddress objAor(objAssociatedUris.GetElementAt(i));
+        if (objAor.IsSchemeSip() || objAor.IsSchemeSips())
+        {
+            AString strDomain = objAor.GetHost();
+            if (strDomain.GetLength() > 0)
+            {
+                piConfigurable->Update(IConfigurable::CP_I_HOME_DOMAIN_NAME, strDomain);
+                A_IMS_TRACE_I(REGID,
+                        "UpdateHomeDomainName() - Update home domain name from P-Associated-URI "
+                        "[%s]",
+                        strDomain.GetStr(), 0, 0);
+                break;
+            }
+        }
+    }
+}
+
+PROTECTED VIRTUAL void AosRegistration::RestoreHomeDomainName()
+{
+    IConfigurable* piConfigurable = GetConfigurableForHomeDomainNameUpdate();
+    if (piConfigurable == IMS_NULL)
+    {
+        return;
+    }
+
+    const IAosSubscriberManager* piSubscriberManager =
+            AosProvider::GetInstance()->GetSubscriberManager(m_nSlotId);
+    if (piSubscriberManager == IMS_NULL)
+    {
+        A_IMS_TRACE_E(0, REGID, "RestoreHomeDomainName :: IAosSubscriberManager is null", 0, 0, 0);
+        return;
+    }
+
+    const AString& strDomain = piSubscriberManager->GetTemporaryHomeDomainName();
+    if (strDomain.GetLength() == 0)
+    {
+        return;
+    }
+
+    piConfigurable->Update(IConfigurable::CP_I_HOME_DOMAIN_NAME, strDomain);
+    A_IMS_TRACE_I(REGID, "RestoreHomeDomainName() - Restore home domain name [%s]",
+            strDomain.GetStr(), 0, 0);
+}
+
+PROTECTED VIRTUAL IConfigurable* AosRegistration::GetConfigurableForHomeDomainNameUpdate()
+{
+    if (m_eRegType != AosRegistrationType::NORMAL)
+    {
+        return IMS_NULL;
+    }
+
+    if (!GET_N_CONFIG(m_nSlotId)->IsUpdateHomeDomainNameFromPAssociatedUri())
+    {
+        return IMS_NULL;
+    }
+
+    const IAosSubscriber* piSubscriber =
+            (m_piContext != IMS_NULL) ? m_piContext->GetSubscriber() : IMS_NULL;
+    if (piSubscriber == IMS_NULL)
+    {
+        return IMS_NULL;
+    }
+
+    const ISubscriberConfig* piSubsConfig = piSubscriber->GetSubscriberConfig();
+    if (piSubsConfig == IMS_NULL)
+    {
+        A_IMS_TRACE_E(0, REGID,
+                "GetConfigurableForHomeDomainNameUpdate :: ISubscriberConfig is null", 0, 0, 0);
+        return IMS_NULL;
+    }
+
+    if (piSubsConfig->IsIsimSupported())
+    {
+        return IMS_NULL;
+    }
+
+    IConfigurable* piConfigurable = piSubsConfig->GetConfigurable();
+    if (piConfigurable == IMS_NULL)
+    {
+        A_IMS_TRACE_E(0, REGID, "GetConfigurableForHomeDomainNameUpdate :: IConfigurable is null",
+                0, 0, 0);
+        return IMS_NULL;
+    }
+
+    return piConfigurable;
 }
 
 PROTECTED VIRTUAL IMS_UINT32 AosRegistration::GetActualWaitTime()
@@ -5961,6 +6069,8 @@ PROTECTED VIRTUAL void AosRegistration::Registration_Started()
     CheckPending();
 
     RecordImpu();
+
+    UpdateHomeDomainName();
 }
 
 PROTECTED VIRTUAL void AosRegistration::Registration_StartFailed(IN IMS_SINT32 nReason)
@@ -6064,6 +6174,8 @@ PROTECTED VIRTUAL void AosRegistration::Registration_Updated()
     CheckPending();
 
     RecordImpu();
+
+    UpdateHomeDomainName();
 }
 
 PROTECTED VIRTUAL void AosRegistration::Registration_UpdateFailed(IN IMS_SINT32 nReason)
