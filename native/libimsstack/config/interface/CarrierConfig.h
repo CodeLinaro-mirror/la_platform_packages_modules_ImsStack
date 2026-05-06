@@ -618,6 +618,16 @@ public:
         static const IMS_CHAR KEY_SUPPORT_VERSTAT_FOR_REG_BOOL[];
 
         /**
+         * Specifies whether to update the UE's home domain name using the domain information
+         * found in the P-Associated-URI header of a REGISTER 200 OK response.
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_UPDATE_HOME_DOMAIN_NAME_FROM_P_ASSOCIATED_URI_BOOL[];
+
+        /**
          * Specifies whether to update ongoing reg retry timer when ims establishment timer is
          * expired and the data is maintained.
          *

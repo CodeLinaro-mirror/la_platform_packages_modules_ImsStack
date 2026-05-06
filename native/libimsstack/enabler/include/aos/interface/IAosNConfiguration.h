@@ -795,6 +795,14 @@ public:
     virtual IMS_BOOL IsVerstatSupportedBasedOnNetworkForReg() const = 0;
 
     /**
+     * @brief Indicate whether to update the home domain name from the P-Associated-URI.
+     *
+     * @return IMS_TRUE if enabled, IMS_FALSE otherwise.
+     * @see {@code ims.update_home_domain_name_from_p_associated_uri_bool}
+     */
+    virtual IMS_BOOL IsUpdateHomeDomainNameFromPAssociatedUri() const = 0;
+
+    /**
      * @brief Flag specifying if service fallback is required when voice call is unavailable.
      *        This flag is only applicable for VoPS NOT SUPPORTED and SSAC barring cases.
      *

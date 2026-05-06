@@ -79,6 +79,7 @@ public:
             bSupportSmsBasedOnNetworkForReg(IMS_FALSE),
             bSupportVerstatBasedOnNetworkForReg(IMS_FALSE),
             bSupportVerstatForReg(IMS_FALSE),
+            bUpdateHomeDomainNameFromPAssociatedUri(IMS_FALSE),
             bSupportVideoForEmergencyReg(IMS_FALSE),
             bUpdateOngoingRegRetryTimerOnImsEstTimerExpiry(IMS_TRUE),
             bUseLastAvailablePcscfOnCall(IMS_FALSE),
@@ -215,6 +216,7 @@ public:
     IMS_BOOL bSupportSmsBasedOnNetworkForReg;
     IMS_BOOL bSupportVerstatBasedOnNetworkForReg;
     IMS_BOOL bSupportVerstatForReg;
+    IMS_BOOL bUpdateHomeDomainNameFromPAssociatedUri;
     IMS_BOOL bSupportVideoForEmergencyReg;
     IMS_BOOL bUpdateOngoingRegRetryTimerOnImsEstTimerExpiry;
     IMS_BOOL bUseLastAvailablePcscfOnCall;

@@ -507,6 +507,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "support_verstat_based_on_network_for_reg_bool";
         public static final String KEY_SUPPORT_VERSTAT_FOR_REG_BOOL =
                 KEY_PREFIX + "support_verstat_for_reg_bool";
+        public static final String KEY_UPDATE_HOME_DOMAIN_NAME_FROM_P_ASSOCIATED_URI_BOOL =
+                KEY_PREFIX + "update_home_domain_name_from_p_associated_uri_bool";
         public static final String KEY_UPDATE_ONGOING_REG_RETRY_TIMER_ON_IMS_EST_TIMER_EXPIRY_BOOL =
                 KEY_PREFIX + "update_ongoing_reg_retry_timer_on_ims_est_timer_expiry_bool";
         public static final String KEY_USE_LAST_AVAILABLE_PCSCF_ON_CALL_BOOL =
