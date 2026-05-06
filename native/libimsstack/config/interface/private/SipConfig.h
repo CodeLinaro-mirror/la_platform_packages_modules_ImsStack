@@ -218,6 +218,10 @@ public:
         return ((m_nRegExpiresMask & EXPIRES_REG_SUB) != EXPIRES_REG_SUB) ? INVALID_EXPIRATION
                                                                           : m_nRegSubExpiration;
     }
+    inline IMS_BOOL ShouldAddContentLengthForSdpInMultipartBody() const
+    {
+        return m_bAddContentLengthForSdpInMultipartBody;
+    }
 
     inline const SipConfigV* GetServiceConfig() const { return m_pSipConfigV; }
 
@@ -315,6 +319,7 @@ private:
     AStringArray m_objAllowMethods;
     IMS_BOOL m_bRegSubscription;
     IMS_SINT32 m_nRegSubExpiration;
+    IMS_BOOL m_bAddContentLengthForSdpInMultipartBody;
 
     // SERVICE SPECIFIC SIP CONFIGURATIONS
     SipConfigV* m_pSipConfigV;

@@ -266,6 +266,16 @@ public:
      */
     static IMS_BOOL IsTransportParameterIgnoredForContactUriComparison(IN IMS_SINT32 nSlotId);
 
+    /**
+     * @brief Checks if the Content-Length header for SDP in the multipart body is required.
+     *
+     * This is particularly relevant when the SIP message body is composed of multipart bodies.
+     *
+     * @param nSlotId The current slot id
+     * @return If it's required, returns IMS_TRUE. Otherwise, returns IMS_FALSE.
+     */
+    static IMS_BOOL ShouldAddContentLengthForSdpInMultipartBody(IN IMS_SINT32 nSlotId);
+
     // "service-specific"
     /**
      * @brief Gets a service specific SIP configuration.

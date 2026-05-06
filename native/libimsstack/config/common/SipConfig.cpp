@@ -84,6 +84,7 @@ SipConfig::SipConfig(IN IMS_SINT32 nSlotId) :
         m_nRegExpiration(DEFAULT_EXPIRATION),
         m_bRegSubscription(IMS_TRUE),
         m_nRegSubExpiration(DEFAULT_EXPIRATION),
+        m_bAddContentLengthForSdpInMultipartBody(IMS_TRUE),
         m_pSipConfigV(IMS_NULL),
         m_pConfigurable(IMS_NULL)
 {
@@ -240,6 +241,9 @@ PROTECTED VIRTUAL IMS_BOOL SipConfig::ReadFrom()
     {
         m_nRegSubExpiration = DEFAULT_EXPIRATION;
     }
+
+    m_bAddContentLengthForSdpInMultipartBody = piCc->GetBoolean(
+            CarrierConfig::Ims::KEY_ADD_CONTENT_LENGTH_FOR_SDP_IN_MULTIPART_BODY_BOOL, IMS_TRUE);
 
     IMS_TRACE_D("SIP feature caps: %08X", m_nSipFeatureCaps, 0, 0);
 

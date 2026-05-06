@@ -297,6 +297,14 @@ PUBLIC GLOBAL IMS_BOOL SipConfigProxy::IsTransportParameterIgnoredForContactUriC
     return pSipConfig->IsTransportParameterIgnoredForContactUriComparison();
 }
 
+PUBLIC GLOBAL IMS_BOOL SipConfigProxy::ShouldAddContentLengthForSdpInMultipartBody(
+        IN IMS_SINT32 nSlotId)
+{
+    const SipConfig* pSipConfig = ConfigurationManager::GetInstance()->GetSipConfig(nSlotId);
+
+    return pSipConfig->ShouldAddContentLengthForSdpInMultipartBody();
+}
+
 PUBLIC GLOBAL const ISipConfigV* SipConfigProxy::GetSipConfigV(IN IMS_SINT32 nSlotId)
 {
     const SipConfig* pSipConfig = ConfigurationManager::GetInstance()->GetSipConfig(nSlotId);
