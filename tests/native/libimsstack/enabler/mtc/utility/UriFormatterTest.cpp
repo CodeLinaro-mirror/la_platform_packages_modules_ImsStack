@@ -29,6 +29,7 @@
 using ::testing::_;
 using ::testing::Return;
 using ::testing::ReturnRef;
+using ::testing::StrEq;
 
 LOCAL AString ANY_NUMBER = "12345";
 LOCAL AString ANY_TEL_URI = "tel:12345";
@@ -168,9 +169,9 @@ TEST_F(UriFormatterTest, GetReferToForByeReuseUri)
     // Invited URI by configuration.
     AString strUri;
     ON_CALL(*pConfigurationProxy,
-            GetInt(ConfigVoice::KEY_CONFERENCE_DROP_REFER_TO_URI_SOURCE_TYPE_INT))
-            .WillByDefault(Return(
-                    ConfigVoice::CONFERENCE_DROP_REFER_TO_URI_SOURCE_REFER_TO_URI_FOR_INVITE));
+            GetInt(StrEq(ConfigVoice::KEY_CONFERENCE_DROP_REFER_TO_URI_SOURCE_TYPE_INT)))
+        .WillByDefault(Return(
+            ConfigVoice::CONFERENCE_DROP_REFER_TO_URI_SOURCE_REFER_TO_URI_FOR_INVITE));
 
     ConfUser* pConfUser = new ConfUser();
     pConfUser->strUserEntity = "sip:anyUri";
@@ -184,9 +185,9 @@ TEST_F(UriFormatterTest, GetReferToForByeInvalidAnonymous)
     // invalid anonymous -> Invited URI
     AString strUri;
     ON_CALL(*pConfigurationProxy,
-            GetInt(ConfigVoice::KEY_CONFERENCE_DROP_REFER_TO_URI_SOURCE_TYPE_INT))
-            .WillByDefault(Return(ConfigVoice::
-                            CONFERENCE_DROP_REFER_TO_URI_SOURCE_USER_ENTITY_IN_CONFERENCE_EVENT_PACKAGE));
+            GetInt(StrEq(ConfigVoice::KEY_CONFERENCE_DROP_REFER_TO_URI_SOURCE_TYPE_INT)))
+        .WillByDefault(Return(
+            ConfigVoice::CONFERENCE_DROP_REFER_TO_URI_SOURCE_USER_ENTITY_IN_CEP_APPEND_USER_PHONE));
 
     ConfUser* pConfUser = new ConfUser();
     pConfUser->strUserEntity = "sip:anonymous@anonymous.invalid";
@@ -195,15 +196,38 @@ TEST_F(UriFormatterTest, GetReferToForByeInvalidAnonymous)
     EXPECT_STREQ(ANY_SIP_URI_WITH_USER.GetStr(), strUri.GetStr());
 }
 
-TEST_F(UriFormatterTest, GetReferToForBye)
+TEST_F(UriFormatterTest, GetReferToForByeUseUserEntityFromCepAppendUserPhone)
 {
     // User Entity with user=phone
     AString strUri;
+    ON_CALL(*pConfigurationProxy,
+            GetInt(StrEq(ConfigVoice::KEY_CONFERENCE_DROP_REFER_TO_URI_SOURCE_TYPE_INT)))
+        .WillByDefault(Return(
+            ConfigVoice::CONFERENCE_DROP_REFER_TO_URI_SOURCE_USER_ENTITY_IN_CEP_APPEND_USER_PHONE));
+
     ConfUser* pConfUser = new ConfUser();
     pConfUser->strUserEntity = ANY_SIP_URI;
     pConfUser->strTarget = ANY_SIP_URI_WITH_USER;
     UriFormatter::GetReferToForBye(strUri, *pConfigurationProxy, pConfUser, ANY_SIP_URI_WITH_USER);
     EXPECT_STREQ(ANY_SIP_URI_WITH_USER.GetStr(), strUri.GetStr());
+
+    delete pConfUser;
+}
+
+TEST_F(UriFormatterTest, GetReferToForByeUseUserEntityFromCep)
+{
+    // User Entity without user=phone
+    AString strUri;
+    ON_CALL(*pConfigurationProxy,
+            GetInt(StrEq(ConfigVoice::KEY_CONFERENCE_DROP_REFER_TO_URI_SOURCE_TYPE_INT)))
+        .WillByDefault(Return(
+            ConfigVoice::CONFERENCE_DROP_REFER_TO_URI_SOURCE_USER_ENTITY_IN_CEP));
+
+    ConfUser* pConfUser = new ConfUser();
+    pConfUser->strUserEntity = ANY_SIP_URI;
+    pConfUser->strTarget = ANY_SIP_URI_WITH_USER;
+    UriFormatter::GetReferToForBye(strUri, *pConfigurationProxy, pConfUser, ANY_SIP_URI_WITH_USER);
+    EXPECT_STREQ(ANY_SIP_URI.GetStr(), strUri.GetStr());
 
     delete pConfUser;
 }

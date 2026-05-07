@@ -32,6 +32,7 @@ public:
     static IMS_BOOL IsSubscriptionFirst(IN const MtcConfigurationProxy& objProxy);
     static IMS_BOOL IsSubscriptionNotifyRequiredForRefer(IN const MtcConfigurationProxy& objProxy);
     static IMS_BOOL IsPaidPreferred(IN const MtcConfigurationProxy& objProxy);
+    static IMS_BOOL IsAppendUserPhoneToReferToUriForBye(IN const MtcConfigurationProxy& objProxy);
     static IMS_BOOL IsReUseReferToUri(IN const MtcConfigurationProxy& objProxy);
     static IMS_BOOL IsReferToExHeaderUsed(IN const MtcConfigurationProxy& objProxy);
 

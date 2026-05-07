@@ -3814,14 +3814,19 @@ public:
          * Possible Values:
          *   {@code CONFERENCE_DROP_REFER_TO_URI_SOURCE_REFER_TO_URI_FOR_INVITE} (0)
          *   - The same Refer-To URI is used as the one used when inviting a participant.
-         *   {@code CONFERENCE_DROP_REFER_TO_URI_SOURCE_USER_ENTITY_IN_CONFERENCE_EVENT_PACKAGE} (1)
-         *   - The user-entity value in CEP is used.
+         *   {@code CONFERENCE_DROP_REFER_TO_URI_SOURCE_USER_ENTITY_IN_CEP_APPEND_USER_PHONE} (1)
+         *   - The user-entity value in Conference Event Package is used, and ;user=phone is
+         *     appended if necessary.
+         *   {@code CONFERENCE_DROP_REFER_TO_URI_SOURCE_USER_ENTITY_IN_CEP} (2)
+         *   - The exact user-entity value in Conference Event Package is used without
+         *     modifications.
          */
         static const IMS_CHAR KEY_CONFERENCE_DROP_REFER_TO_URI_SOURCE_TYPE_INT[];
         enum
         {
             CONFERENCE_DROP_REFER_TO_URI_SOURCE_REFER_TO_URI_FOR_INVITE = 0,
-            CONFERENCE_DROP_REFER_TO_URI_SOURCE_USER_ENTITY_IN_CONFERENCE_EVENT_PACKAGE = 1
+            CONFERENCE_DROP_REFER_TO_URI_SOURCE_USER_ENTITY_IN_CEP_APPEND_USER_PHONE = 1,
+            CONFERENCE_DROP_REFER_TO_URI_SOURCE_USER_ENTITY_IN_CEP = 2
         };
 
         /**

@@ -66,6 +66,13 @@ PUBLIC GLOBAL IMS_BOOL ConferenceConfigurationHelper::IsPaidPreferred(
     return objProxy.GetBoolean(ConfigVoice::KEY_CONFERENCE_REFER_TO_URI_SOURCE_PAID_BOOL);
 }
 
+PUBLIC GLOBAL IMS_BOOL ConferenceConfigurationHelper::IsAppendUserPhoneToReferToUriForBye(
+        IN const MtcConfigurationProxy& objProxy)
+{
+    return objProxy.GetInt(ConfigVoice::KEY_CONFERENCE_DROP_REFER_TO_URI_SOURCE_TYPE_INT) ==
+            ConfigVoice::CONFERENCE_DROP_REFER_TO_URI_SOURCE_USER_ENTITY_IN_CEP_APPEND_USER_PHONE;
+}
+
 PUBLIC GLOBAL IMS_BOOL ConferenceConfigurationHelper::IsReUseReferToUri(
         IN const MtcConfigurationProxy& objProxy)
 {
