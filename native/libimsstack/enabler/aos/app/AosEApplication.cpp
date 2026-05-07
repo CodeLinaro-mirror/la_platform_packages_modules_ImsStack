@@ -854,7 +854,12 @@ PROTECTED VIRTUAL void AosEApplication::CallTracker_ECallSessionReleased(IN IMS_
 {
     A_IMS_TRACE_I(APPID, "CallTracker_ECallSessionReleased", 0, 0, 0);
 
-    if (GET_N_CONFIG(m_nSlotId)->IsDelayEPdnReleaseWhenECallFailure() && !bEstablished)
+    INetworkWatcher* piNw = PhoneInfoService::GetPhoneInfoService()->GetNetworkWatcher(m_nSlotId);
+    const NETRADIO_ENTYPE eRat =
+            (piNw != IMS_NULL) ? piNw->GetNetRadioTechType() : NW_REPORT_RADIO_INVALID;
+
+    if (GET_N_CONFIG(m_nSlotId)->IsDelayEPdnReleaseWhenECallFailure() && !bEstablished &&
+            eRat != NW_REPORT_RADIO_NR)
     {
         A_IMS_TRACE_I(APPID,
                 "Wait for TIMER_APP_TERMINATED to expire to avoid delaying domain reselection by "
