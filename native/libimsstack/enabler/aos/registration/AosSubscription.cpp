@@ -175,6 +175,7 @@ PUBLIC VIRTUAL void AosSubscription::Destroy()
 
     if (piTransaction != IMS_NULL)
     {
+        piTransaction->StopTraffic(IAosTransaction::TYPE_SUB);
         piTransaction->RemoveListener(IAosTransaction::TYPE_SUB, this);
     }
 

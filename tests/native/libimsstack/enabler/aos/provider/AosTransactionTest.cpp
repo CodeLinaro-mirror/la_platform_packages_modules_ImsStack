@@ -45,6 +45,8 @@ const IMS_SINT32 SLOT_ID = 0;
     using Base::IsStarted;                         \
     using Base::IsStartUpdated;                    \
     using Base::IsTimerRunning;                    \
+    using Base::StartTimer;                        \
+    using Base::StopTimer;                         \
     using Base::IsTrafficResponseWaiting;          \
     using Base::Timer_TimerExpired;                \
     using Base::Traffic_OnConnectionFailed;        \
@@ -69,12 +71,22 @@ public:
 
     inline void SetOriginRadio() { m_piImsRadio = piOriginRadio; }
 
-    inline void InvokeTimerExpired()
+    inline void InvokeTimerExpired(IN IMS_UINT32 nType)
     {
-        if (m_piStopTimer != IMS_NULL)
+        if (nType == AosTransaction::TIMER_START && m_piStartTimer != IMS_NULL)
+        {
+            Timer_TimerExpired(m_piStartTimer);
+        }
+        else if (nType == AosTransaction::TIMER_STOP && m_piStopTimer != IMS_NULL)
         {
             Timer_TimerExpired(m_piStopTimer);
         }
+    }
+
+    inline void ClearTimers()
+    {
+        StopTimer(TIMER_START);
+        StopTimer(TIMER_STOP);
     }
 
 private:
@@ -110,6 +122,7 @@ protected:
     {
         if (m_pAosTransaction)
         {
+            m_pAosTransaction->ClearTimers();
             m_pAosTransaction->SetOriginRadio();
             delete m_pAosTransaction;
             m_pAosTransaction = IMS_NULL;
@@ -270,13 +283,13 @@ TEST_F(AosTransactionTest, StartTrafficStopsTimerIfStartUpdatedAndStopTimerIsRun
     m_pAosTransaction->StopTraffic(IAosTransaction::TYPE_REG);
 
     EXPECT_TRUE(m_pAosTransaction->IsStartUpdated());
-    EXPECT_TRUE(m_pAosTransaction->IsTimerRunning());
+    EXPECT_TRUE(m_pAosTransaction->IsTimerRunning(AosTransaction::TIMER_STOP));
 
     // WHEN
     EXPECT_TRUE(m_pAosTransaction->StartTraffic(IAosTransaction::TYPE_REG, NW_REPORT_RADIO_LTE));
 
     // THEN
-    EXPECT_FALSE(m_pAosTransaction->IsTimerRunning());
+    EXPECT_FALSE(m_pAosTransaction->IsTimerRunning(AosTransaction::TIMER_STOP));
 }
 
 TEST_F(AosTransactionTest, AddTheTrafficTypeToTheWaitingListIfStartUpdatedAndTrafficResponseWaiting)
@@ -339,6 +352,7 @@ TEST_F(AosTransactionTest, StartImsTrafficIfStartNotUpdated)
 
     // THEN
     EXPECT_FALSE(m_pAosTransaction->StartTraffic(IAosTransaction::TYPE_REG, NW_REPORT_RADIO_LTE));
+    EXPECT_TRUE(m_pAosTransaction->IsTimerRunning(AosTransaction::TIMER_START));
 }
 
 TEST_F(AosTransactionTest, EmergencyTrafficIsNotStartedIfImsRadioIsNull)
@@ -412,11 +426,7 @@ TEST_F(AosTransactionTest, StopTrafficForTheTypeAndStartTimerIfTrafficStarted)
 
     // THEN
     EXPECT_FALSE(m_pAosTransaction->IsStarted(IAosTransaction::TYPE_REG));
-    EXPECT_TRUE(m_pAosTransaction->IsTimerRunning());
-
-    // Cleaning up the timer
-    m_pAosTransaction->InvokeTimerExpired();
-    EXPECT_FALSE(m_pAosTransaction->IsTimerRunning());
+    EXPECT_TRUE(m_pAosTransaction->IsTimerRunning(AosTransaction::TIMER_STOP));
 }
 
 TEST_F(AosTransactionTest, InvokeStopImsTrafficIfTypeIsDereg)
@@ -755,4 +765,30 @@ TEST_F(AosTransactionTest, DoNothingIfInvalidTimerWhenTimerIsExpired)
 {
     MockITimer objMockITimer;
     m_pAosTransaction->Timer_TimerExpired(&objMockITimer);
+}
+
+TEST_F(AosTransactionTest, StopStartTimerWhenStartTimerIsExpired)
+{
+    // GIVEN
+    m_pAosTransaction->StartTraffic(IAosTransaction::TYPE_REG, NW_REPORT_RADIO_LTE);
+
+    // WHEN
+    m_pAosTransaction->InvokeTimerExpired(AosTransaction::TIMER_START);
+
+    // THEN
+    EXPECT_FALSE(m_pAosTransaction->IsTimerRunning(AosTransaction::TIMER_START));
+}
+
+TEST_F(AosTransactionTest, StopStopTimerWhenStopTimerIsExpired)
+{
+    // GIVEN
+    m_pAosTransaction->StartTraffic(IAosTransaction::TYPE_REG, NW_REPORT_RADIO_LTE);
+    m_pAosTransaction->StopTraffic(IAosTransaction::TYPE_REG);
+    EXPECT_TRUE(m_pAosTransaction->IsTimerRunning(AosTransaction::TIMER_STOP));
+
+    // WHEN
+    m_pAosTransaction->InvokeTimerExpired(AosTransaction::TIMER_STOP);
+
+    // THEN
+    EXPECT_FALSE(m_pAosTransaction->IsStartUpdated());
 }

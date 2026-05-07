@@ -32,6 +32,7 @@ __IMS_TRACE_TAG_AOS__;
 PUBLIC
 AosTransaction::AosTransaction(IN IMS_SINT32 nSlotId) :
         m_piImsRadio(IMS_NULL),
+        m_piStartTimer(IMS_NULL),
         m_piStopTimer(IMS_NULL),
         m_bIsEmergencyStartUpdated(IMS_FALSE),
         m_bIsStartUpdated(IMS_FALSE),
@@ -61,7 +62,8 @@ PUBLIC VIRTUAL AosTransaction::~AosTransaction()
 {
     A_IMS_TRACE_D(AOSTAG, "~AosTransaction()", 0, 0, 0);
 
-    StopTimer();
+    StopTimer(TIMER_START);
+    StopTimer(TIMER_STOP);
 
     for (IMS_UINT32 i = 0; i < m_objTraffics.GetSize(); ++i)
     {
@@ -198,7 +200,7 @@ PUBLIC VIRTUAL IMS_BOOL AosTransaction::StartTraffic(IN IMS_UINT32 nType, IN IMS
     {
         if (m_piStopTimer != IMS_NULL)
         {
-            StopTimer();
+            StopTimer(TIMER_STOP);
             return IMS_TRUE;
         }
 
@@ -230,6 +232,8 @@ PUBLIC VIRTUAL IMS_BOOL AosTransaction::StartTraffic(IN IMS_UINT32 nType, IN IMS
         m_piImsRadio->StartImsTraffic(IImsRadio::TRAFFIC_TYPE_REGISTRATION,
                 GetAccessNetworkType(nRadioType), IImsRadio::DIRECTION_MO,
                 m_objTraffics.GetValueAt(nIndex));
+
+        StartTimer(TIMER_START, TIME_START_TIMEOUT);
     }
 
     return IMS_FALSE;
@@ -275,12 +279,12 @@ PUBLIC VIRTUAL void AosTransaction::StopTraffic(IN IMS_UINT32 nType)
         {
             if (nType == TYPE_DEREG)
             {
-                StopTimer();
-                ProcessTimerExpired();
+                StopTimer(TIMER_STOP);
+                ProcessStopTimerExpired();
             }
             else
             {
-                StartTimer(TIME_STOP_DELAY);
+                StartTimer(TIMER_STOP, TIME_STOP_DELAY);
             }
         }
     }
@@ -330,9 +334,19 @@ PROTECTED IMS_BOOL AosTransaction::IsStartUpdated() const
     return m_bIsStartUpdated;
 }
 
-PROTECTED IMS_BOOL AosTransaction::IsTimerRunning() const
+PROTECTED IMS_BOOL AosTransaction::IsTimerRunning(IN IMS_UINT32 nType) const
 {
-    return (m_piStopTimer != IMS_NULL);
+    switch (nType)
+    {
+        case TIMER_START:
+            return (m_piStartTimer != IMS_NULL);
+
+        case TIMER_STOP:
+            return (m_piStopTimer != IMS_NULL);
+
+        default:
+            return IMS_FALSE;
+    }
 }
 
 PROTECTED IMS_BOOL AosTransaction::IsTrafficResponseWaiting() const
@@ -363,6 +377,63 @@ PROTECTED IMS_UINT32 AosTransaction::GetAccessNetworkType(IN IMS_UINT32 nRadioTy
     }
 }
 
+PROTECTED void AosTransaction::StartTimer(IN IMS_UINT32 nType, IN IMS_UINT32 nDuration)
+{
+    if (nDuration == 0)
+    {
+        return;
+    }
+
+    ITimer** ppiTimer = IMS_NULL;
+
+    switch (nType)
+    {
+        case TIMER_START:
+            ppiTimer = &m_piStartTimer;
+            break;
+
+        case TIMER_STOP:
+            ppiTimer = &m_piStopTimer;
+            break;
+
+        default:
+            return;
+    }
+
+    if (*ppiTimer != IMS_NULL)
+    {
+        StopTimer(nType);
+    }
+
+    *ppiTimer = AosUtil::GetInstance()->StartTimer(nDuration, this, TimerToString(nType));
+}
+
+PROTECTED void AosTransaction::StopTimer(IN IMS_UINT32 nType)
+{
+    ITimer** ppiTimer = IMS_NULL;
+
+    switch (nType)
+    {
+        case TIMER_START:
+            ppiTimer = &m_piStartTimer;
+            break;
+
+        case TIMER_STOP:
+            ppiTimer = &m_piStopTimer;
+            break;
+
+        default:
+            return;
+    }
+
+    if (*ppiTimer == IMS_NULL)
+    {
+        return;
+    }
+
+    AosUtil::GetInstance()->StopTimer(*ppiTimer, TimerToString(nType));
+}
+
 PROTECTED VIRTUAL void AosTransaction::Timer_TimerExpired(IN ITimer* piTimer)
 {
     if (piTimer == IMS_NULL)
@@ -370,14 +441,19 @@ PROTECTED VIRTUAL void AosTransaction::Timer_TimerExpired(IN ITimer* piTimer)
         return;
     }
 
-    if (piTimer != m_piStopTimer)
+    if (piTimer == m_piStartTimer)
     {
+        StopTimer(TIMER_START);
+        ProcessStartTimerExpired();
         return;
     }
 
-    StopTimer();
-
-    ProcessTimerExpired();
+    if (piTimer == m_piStopTimer)
+    {
+        StopTimer(TIMER_STOP);
+        ProcessStopTimerExpired();
+        return;
+    }
 }
 
 PROTECTED VIRTUAL void AosTransaction::Traffic_OnConnectionFailed(IN IMS_UINT32 nType,
@@ -541,33 +617,38 @@ PRIVATE void AosTransaction::RemoveForWaitingResponse(IN IMS_UINT32 nType)
     m_nResponseWaitingTraffics &= (~nType);
 }
 
-PRIVATE void AosTransaction::StartTimer(IN IMS_UINT32 nDuration)
+PRIVATE void AosTransaction::ProcessStartTimerExpired()
 {
-    if (m_piStopTimer != IMS_NULL)
+    A_IMS_TRACE_I(AOSTAG, "ProcessStartTimerExpired :: traffics(%x), started(%d)", m_nTraffics,
+            m_bIsStartUpdated, 0);
+
+    if (IsStartUpdated())
     {
-        StopTimer();
+        m_bIsStartUpdated = IMS_FALSE;
+
+        IMS_SLONG nIndex = m_objTraffics.GetIndexOfKey(m_nStartType);
+        if (nIndex >= 0)
+        {
+            m_piImsRadio->StopImsTraffic(m_objTraffics.GetValueAt(nIndex));
+            StopTimer(TIMER_STOP);
+        }
     }
 
-    m_piStopTimer = AosUtil::GetInstance()->StartTimer(nDuration, this, "TRANSACTION_START_TIMER");
-}
-
-PRIVATE void AosTransaction::StopTimer()
-{
-    if (m_piStopTimer == IMS_NULL)
+    if (IsTrafficResponseWaiting())
     {
-        return;
+        Traffic_OnConnectionSetupPrepared(m_nStartType);
     }
 
-    AosUtil::GetInstance()->StopTimer(m_piStopTimer, "TRANSACTION_STOP_TIMER");
+    m_nTraffics = TYPE_NONE;
 }
 
-PRIVATE void AosTransaction::ProcessTimerExpired()
+PRIVATE void AosTransaction::ProcessStopTimerExpired()
 {
     if (IsStartUpdated())
     {
         if (!IsStarted())
         {
-            A_IMS_TRACE_I(AOSTAG, "ProcessTimerExpired :: set end to transaction", 0, 0, 0);
+            A_IMS_TRACE_I(AOSTAG, "ProcessStopTimerExpired :: set end to trx", 0, 0, 0);
             m_bIsStartUpdated = IMS_FALSE;
 
             IMS_SLONG nIndex = m_objTraffics.GetIndexOfKey(m_nStartType);
@@ -575,7 +656,23 @@ PRIVATE void AosTransaction::ProcessTimerExpired()
             if (nIndex >= 0)
             {
                 m_piImsRadio->StopImsTraffic(m_objTraffics.GetValueAt(nIndex));
+                StopTimer(TIMER_START);
             }
         }
+    }
+}
+
+PRIVATE GLOBAL const IMS_CHAR* AosTransaction::TimerToString(IN IMS_UINT32 nType)
+{
+    switch (nType)
+    {
+        case TIMER_START:
+            return "TIMER_TRANSACTION_START";
+
+        case TIMER_STOP:
+            return "TIMER_TRANSACTION_STOP";
+
+        default:
+            return "__INVALID__";
     }
 }
