@@ -58,6 +58,8 @@ AosCondition::AosCondition(IN IAosAppContext* piAppContext) :
         m_bCellServiceAvailable(IMS_FALSE),
         m_bWifiServiceAvailable(IMS_FALSE),
         m_bIsTtyOn(IMS_FALSE),
+        m_bAirplaneModeOn(IMS_FALSE),
+        m_bWifiSettingOn(IMS_FALSE),
         m_nHoldEvents(HOLD_EVENT_NONE),
         m_nListeners(LISTENER_ALL)
 {
@@ -210,6 +212,16 @@ PUBLIC VIRTUAL IMS_BOOL AosCondition::IsReady()
     }
 
     return bReturn;
+}
+
+PUBLIC VIRTUAL IMS_BOOL AosCondition::IsAirplaneModeOn() const
+{
+    return m_bAirplaneModeOn;
+}
+
+PUBLIC VIRTUAL IMS_BOOL AosCondition::IsWifiSettingOn() const
+{
+    return m_bWifiSettingOn;
 }
 
 PUBLIC VIRTUAL IMS_UINT32 AosCondition::CheckServiceAvailable(IN SERVICE_TYPE eType)
@@ -738,6 +750,7 @@ PROTECTED
 void AosCondition::ProcessAirPlaneEvent(IN IMS_BOOL bIsOn)
 {
     SendConditionEvent(AosServiceAvailable::EVENT_AIRPLANE, static_cast<IMS_UINT32>(bIsOn));
+    m_bAirplaneModeOn = bIsOn;
 
     if (bIsOn)
     {
@@ -828,6 +841,8 @@ void AosCondition::ProcessTtyEvent(IN IMS_BOOL bIsOn)
 PROTECTED
 void AosCondition::ProcessWifiSettingEvent(IN IMS_BOOL bIsOn)
 {
+    m_bWifiSettingOn = bIsOn;
+
     if (!bIsOn)
     {
         RequestCommand(REQUEST_REASON_UPDATE, AosReason::WIFI_OFF);

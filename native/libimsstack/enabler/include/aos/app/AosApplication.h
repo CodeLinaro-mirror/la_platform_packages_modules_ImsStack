@@ -133,6 +133,7 @@ protected:
     IMS_BOOL IsReasonBlockedForImsEstablishmentTimer() const;
     IMS_BOOL IsImsEstablishmentTimerStopRequired() const;
     IMS_BOOL IsPdnDeactivationRequired() const;
+    IMS_BOOL IsRegStopRequiredInWifi() const;
 
     IMS_SINT32 GetImsEstablishmentTime() const;
 

@@ -1203,6 +1203,20 @@ TEST_F(AosConditionTest, ServiceSetting_AirplaneChanged_True_MatchedClearReason)
     m_pAosCondition->ServiceSetting_AirplaneChanged(IMS_TRUE);
 }
 
+TEST_F(AosConditionTest, AirplaneModeOnIsTrueWhenServiceSetting_AirplaneChangedWithOn)
+{
+    m_pAosCondition->ServiceSetting_AirplaneChanged(IMS_TRUE);
+
+    EXPECT_TRUE(m_pAosCondition->IsAirplaneModeOn());
+}
+
+TEST_F(AosConditionTest, AirplaneModeOnIsFalseWhenServiceSetting_AirplaneChangedWithOff)
+{
+    m_pAosCondition->ServiceSetting_AirplaneChanged(IMS_FALSE);
+
+    EXPECT_FALSE(m_pAosCondition->IsAirplaneModeOn());
+}
+
 TEST_F(AosConditionTest, ServiceSetting_AirplaneChanged_False)
 {
     MockIAosConditionListener objMockIAosConditionListener;
@@ -1267,6 +1281,20 @@ TEST_F(AosConditionTest, InvokeReasonUpdateWhenServiceSetting_WifiChangedWithOff
             Condition_RequestCommand(AosCondition::REQUEST_REASON_UPDATE, AosReason::WIFI_OFF));
 
     m_pAosCondition->ServiceSetting_WifiChanged(IMS_FALSE);
+}
+
+TEST_F(AosConditionTest, WifiSettingOnIsTrueWhenServiceSetting_WifiChangedWithOn)
+{
+    m_pAosCondition->ServiceSetting_WifiChanged(IMS_TRUE);
+
+    EXPECT_TRUE(m_pAosCondition->IsWifiSettingOn());
+}
+
+TEST_F(AosConditionTest, WifiSettingOnIsFalseWhenServiceSetting_WifiChangedWithOff)
+{
+    m_pAosCondition->ServiceSetting_WifiChanged(IMS_FALSE);
+
+    EXPECT_FALSE(m_pAosCondition->IsWifiSettingOn());
 }
 
 TEST_F(AosConditionTest, ShouldRequestRegStopAndSetBlockIfTtyIsTurnedOnWhenDeregIsRequired)

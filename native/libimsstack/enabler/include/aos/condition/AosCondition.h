@@ -59,6 +59,8 @@ public:
     virtual void ResetBlock(IN BLOCK_REASON eReason, IN IMS_BOOL bNotify = IMS_TRUE);
     virtual IMS_BOOL IsReasonBlocked(IN BLOCK_REASON eReason) const;
     virtual IMS_BOOL IsReady();
+    virtual IMS_BOOL IsAirplaneModeOn() const;
+    virtual IMS_BOOL IsWifiSettingOn() const;
 
     virtual IMS_UINT32 CheckServiceAvailable(IN SERVICE_TYPE eType = SERVICE_WHOLE);
 
@@ -218,6 +220,8 @@ protected:
     IMS_BOOL m_bCellServiceAvailable;
     IMS_BOOL m_bWifiServiceAvailable;
     IMS_BOOL m_bIsTtyOn;
+    IMS_BOOL m_bAirplaneModeOn;
+    IMS_BOOL m_bWifiSettingOn;
     IMS_UINT32 m_nHoldEvents;
     IMS_UINT32 m_nListeners;
 
