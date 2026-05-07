@@ -181,6 +181,12 @@ void MtcUiNotifier::SendProgressing()
         return;
     }
 
+    if (!m_objContext.GetMediaManager().Is180Received())
+    {
+        IMS_TRACE_I("skip SendProgressing - 180 Ringing not received yet", 0, 0, 0);
+        return;
+    }
+
     MediaInfo objRefinedMediaInfo =
             m_objContext.GetMediaManager().GetMediaInfo(m_objContext.GetSession()->GetISession());
     if (m_objContext.GetMediaManager().IsLocalTone())

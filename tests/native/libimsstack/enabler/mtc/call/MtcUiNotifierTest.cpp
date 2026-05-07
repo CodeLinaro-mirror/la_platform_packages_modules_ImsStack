@@ -102,6 +102,7 @@ protected:
                 .WillByDefault(ReturnRef(objMediaInfo));
 
         ON_CALL(objMockJniEnabler, GetJniThread).WillByDefault(Return(&objMockCallThread));
+        ON_CALL(objMediaManager, Is180Received()).WillByDefault(Return(IMS_TRUE));
     }
 
     virtual void TearDown() override
@@ -223,6 +224,14 @@ TEST_F(MtcUiNotifierTest, SendInitiating)
     pConnector->SetJniEnabler(SLOT_ID, EnablerType::MTC_CALL, IMS_NULL, CALL_KEY);
     EXPECT_CALL(objMockCallThread, OnInitiating(_, _)).Times(0);
     pNotifier->SendInitiating();
+}
+
+TEST_F(MtcUiNotifierTest, SendProgressingDoesNotNotifyIf180NotReceived)
+{
+    ON_CALL(objMediaManager, Is180Received()).WillByDefault(Return(IMS_FALSE));
+    EXPECT_CALL(objMockCallThread, OnProgressing(_, _, _)).Times(0);
+
+    pNotifier->SendProgressing();
 }
 
 TEST_F(MtcUiNotifierTest, SendProgressing)

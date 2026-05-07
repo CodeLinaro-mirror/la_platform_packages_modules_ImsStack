@@ -2658,6 +2658,7 @@ TEST_F(OutgoingStateTest, SessionProvisionalResponseReceivedInvokesSendProgressi
     EXPECT_CALL(objPreconditionManager, OnMessageReceived(&objSession, &objMessage));
     EXPECT_CALL(objMediaManager, Run(&objSession, &objMessage, IMS_TRUE));
     EXPECT_CALL(objUiNotifier, SendProgressing());
+    ON_CALL(objMediaManager, Is180Received()).WillByDefault(Return(IMS_TRUE));
 
     EXPECT_EQ(CallStateName::OUTGOING,
             pOutgoingState->SessionProvisionalResponseReceived(&objSession, 0));
@@ -3152,6 +3153,7 @@ TEST_F(OutgoingStateTest, SessionRprReceivedInvokesSendProgressing)
     EXPECT_CALL(objPreconditionManager, OnMessageReceived(&objSession, &objMessage));
     EXPECT_CALL(objMediaManager, Run(&objSession, &objMessage, IMS_TRUE));
     EXPECT_CALL(objUiNotifier, SendProgressing());
+    ON_CALL(objMediaManager, Is180Received()).WillByDefault(Return(IMS_TRUE));
 
     EXPECT_EQ(CallStateName::OUTGOING, pOutgoingState->SessionRprReceived(&objSession, 0));
 
@@ -3299,6 +3301,7 @@ TEST_F(OutgoingStateTest,
     EXPECT_CALL(objPreconditionManager, OnMessageReceived(&objSession, &objMessage));
     EXPECT_CALL(objMediaManager, Run(&objSession, &objMessage, IMS_TRUE));
     EXPECT_CALL(objUiNotifier, SendProgressing());
+    ON_CALL(objMediaManager, Is180Received()).WillByDefault(Return(IMS_TRUE));
 
     EXPECT_EQ(CallStateName::OUTGOING, pOutgoingState->SessionRprReceived(&objSession, 0));
 }
@@ -3326,6 +3329,7 @@ TEST_F(OutgoingStateTest,
     EXPECT_CALL(objPreconditionManager, OnMessageReceived(&objSession, &objMessage));
     EXPECT_CALL(objMediaManager, Run(&objSession, &objMessage, IMS_TRUE));
     EXPECT_CALL(objUiNotifier, SendProgressing());
+    ON_CALL(objMediaManager, Is180Received()).WillByDefault(Return(IMS_TRUE));
 
     EXPECT_EQ(CallStateName::OUTGOING, pOutgoingState->SessionRprReceived(&objSession, 0));
 }
@@ -3353,6 +3357,7 @@ TEST_F(OutgoingStateTest,
 
     EXPECT_CALL(objPreconditionManager, OnMessageReceived(&objSession, &objMessage));
     EXPECT_CALL(objUiNotifier, SendProgressing());
+    ON_CALL(objMediaManager, Is180Received()).WillByDefault(Return(IMS_TRUE));
     {
         InSequence s;
         EXPECT_CALL(objMediaManager, Run(&objSession, &objMessage, IMS_TRUE));
