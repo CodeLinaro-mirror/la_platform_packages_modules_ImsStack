@@ -87,6 +87,11 @@ public class PhoneStateAgent implements PhoneStateInterface,
                 public void onSimStateChanged() {
                     handleSimStateChanged();
                 }
+
+                @Override
+                public void onSubscriptionChanged() {
+                    handleSimStateChanged();
+                }
             };
         SimInterface sim = AgentFactory.getInstance().getAgent(SimInterface.class, mSlotId);
         if (sim != null) {

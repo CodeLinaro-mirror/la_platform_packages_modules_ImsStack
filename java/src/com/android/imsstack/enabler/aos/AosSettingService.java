@@ -80,6 +80,10 @@ public class AosSettingService {
             public void onSimStateChanged() {
                 updateSubscription();
             }
+            @Override
+            public void onSubscriptionChanged() {
+                updateSubscription();
+            }
         };
         SimInterface sim = AgentFactory.getInstance().getAgent(SimInterface.class, mSlotId);
         if (sim != null) {

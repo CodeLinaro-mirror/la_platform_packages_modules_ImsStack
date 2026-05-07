@@ -261,6 +261,21 @@ public class AosTelephonyCallbackTrackerTest {
                 any(Executor.class), eq(mAosTelephonyCallbackTracker.mSecurityAlgorithmsListener));
     }
 
+    @Test
+    @SmallTest
+    public void registerSecuAlgoCbWhenUpdatedSubId() {
+        mAosTelephonyCallbackTracker.registerForSecurityAlgorithms();
+        Sim.Listener simListener = captureSimListener();
+
+        when(mSimInterface.isSimLoadCompleted()).thenReturn(true);
+        when(mSimInterface.getSubId()).thenReturn(SUB_ID_2);
+
+        simListener.onSubscriptionChanged();
+
+        verify(mTelephonyManagerProxy, times(1)).registerTelephonyCallback(
+                any(Executor.class), eq(mAosTelephonyCallbackTracker.mSecurityAlgorithmsListener));
+    }
+
     private TelephonyCallback.CallStateListener captureCallStateListener() {
         ArgumentCaptor<TelephonyCallback> captor = ArgumentCaptor.forClass(TelephonyCallback.class);
         ArgumentMatcher<TelephonyCallback> isCallStateListener = callback ->

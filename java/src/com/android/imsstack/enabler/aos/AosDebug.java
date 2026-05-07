@@ -169,6 +169,10 @@ public class AosDebug implements IAosDebug {
             public void onSimStateChanged() {
                 Message.obtain(mHandler, DEBUG_SUBSCRIPTION_CHANGED).sendToTarget();
             }
+            @Override
+            public void onSubscriptionChanged() {
+                Message.obtain(mHandler, DEBUG_SUBSCRIPTION_CHANGED).sendToTarget();
+            }
         };
 
         SimInterface si = AgentFactory.getInstance().getAgent(SimInterface.class, mSlotId);

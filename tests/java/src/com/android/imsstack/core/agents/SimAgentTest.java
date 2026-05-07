@@ -580,6 +580,22 @@ public class SimAgentTest {
 
     @Test
     @SmallTest
+    public void testSubscriptionChanged() {
+        mSimAgent.addListener(mSimListener);
+        BroadcastReceiver receiver = getBroadcastReceiver();
+        receiver.onReceive(mTestAppContext.getContext(),
+                createSimApplicationStateChangedIntent(Sim.STATE_LOADED, TestAppContext.SUB_ID_1));
+        assertEquals(TestAppContext.SUB_ID_1, mSimAgent.getSubId());
+
+        receiver.onReceive(mTestAppContext.getContext(),
+                createSimApplicationStateChangedIntent(Sim.STATE_LOADED, TestAppContext.SUB_ID_2));
+
+        assertEquals(TestAppContext.SUB_ID_2, mSimAgent.getSubId());
+        verify(mSimListener).onSubscriptionChanged();
+    }
+
+    @Test
+    @SmallTest
     public void testRequestSimAuthenticationForIsim() throws Exception {
         String response = "2wgB9X9Haqnj4xA5E6y5r44SxQ7tVvwkeadzEKX0wenwECw/EUHzIDCq5P8A";
         String nonce = "EMQHeGstjjt2pkTck3aM95AQtArxaBmBAADaolOr+yoMYw==";

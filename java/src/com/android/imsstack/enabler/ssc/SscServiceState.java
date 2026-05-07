@@ -720,6 +720,14 @@ public class SscServiceState {
                 }
             }
         }
+
+        @Override
+        public void onSubscriptionChanged() {
+            SimInterface sim = getSimInterface();
+            if (sim != null) {
+                updateSubscription(sim.getSubId());
+            }
+        }
     }
 
     private final class SscCarrierConfigListener implements ConfigInterface.Listener {

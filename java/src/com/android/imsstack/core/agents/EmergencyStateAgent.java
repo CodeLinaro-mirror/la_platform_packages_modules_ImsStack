@@ -59,8 +59,8 @@ public class EmergencyStateAgent implements EmergencyStateInterface {
 
         mSimListener = new Sim.Listener() {
                 @Override
-                public void onSimStateChanged() {
-                    handleSimStateChanged();
+                public void onSubscriptionChanged() {
+                    handleSubscriptionChanged();
                 }
             };
         SimInterface sim = AgentFactory.getInstance().getAgent(SimInterface.class, mSlotId);
@@ -140,7 +140,7 @@ public class EmergencyStateAgent implements EmergencyStateInterface {
         }
     }
 
-    private void handleSimStateChanged() {
+    private void handleSubscriptionChanged() {
         SimInterface sim = AgentFactory.getInstance().getAgent(SimInterface.class, mSlotId);
 
         // Don't check sim.isSimLoadCompleted() since the emergency call can be initiated w/o UICC.
@@ -157,7 +157,7 @@ public class EmergencyStateAgent implements EmergencyStateInterface {
                 return;
             }
 
-            ImsLog.i(this, mSlotId, "handleSimStateChanged: subId=" + subId);
+            ImsLog.i(this, mSlotId, "handleSubscriptionChanged: subId=" + subId);
             // Do not clear mEmergencyModes or mEmergencyCallbackModes here. Both are managed based
             // on the SIM slot rather than the Subscription ID; therefore, these states must persist
             // across Subscription ID changes.

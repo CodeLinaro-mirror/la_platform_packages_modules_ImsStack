@@ -920,6 +920,25 @@ public class SscServiceStateTest {
     }
 
     @Test
+    public void testSscSimStateListener_onSubscriptionChanged() {
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfigManager.ImsSs.KEY_UT_SUPPORTED_WHEN_PS_DATA_OFF_BOOL))
+                .thenReturn(false);
+        mSscServiceState = new SscServiceState(SLOT0, mLooper.getLooper());
+        mSscServiceState.init();
+        TelephonyManagerProxy tmpForSubId2 = org.mockito.Mockito.mock(TelephonyManagerProxy.class);
+        when(mMockTelephonyManagerProxy.createForSubscriptionId(SUB_ID_2)).thenReturn(tmpForSubId2);
+        when(mMockSimInterface.getSubId()).thenReturn(SUB_ID_2);
+
+        ((Sim.Listener) mSscServiceState.mSimStateListener).onSubscriptionChanged();
+
+        verify(mMockTelephonyManagerProxy)
+                .unregisterTelephonyCallback(any(SscMobileDataStateListener.class));
+        verify(tmpForSubId2).registerTelephonyCallback(AppContext.getInstance().getMainExecutor(),
+                mSscServiceState.mMobileDataStateListener);
+    }
+
+    @Test
     public void testSscCarrierConfigListener_onCarrierConfigChanged() {
         when(mMockCarrierConfig.getIntArray(
                 CarrierConfigManager.ImsSs.KEY_XCAP_OVER_UT_SUPPORTED_RATS_INT_ARRAY))

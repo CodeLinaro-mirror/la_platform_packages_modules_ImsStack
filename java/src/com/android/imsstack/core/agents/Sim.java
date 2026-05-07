@@ -145,6 +145,12 @@ public interface Sim {
          */
         default void onSimStateChanged() {
         }
+
+        /**
+         * Notifies the application that Subscription ID is changed.
+         */
+        default void onSubscriptionChanged() {
+        }
     }
 
     /**

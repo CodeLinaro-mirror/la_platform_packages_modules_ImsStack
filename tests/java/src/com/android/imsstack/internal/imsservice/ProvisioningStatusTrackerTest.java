@@ -108,28 +108,28 @@ public class ProvisioningStatusTrackerTest {
 
     @Test
     @SmallTest
-    public void onSimStateChanged_subIdIsNotChanged_ignored() {
+    public void onSubscriptionChanged_subIdIsNotChanged_ignored() {
         // register callback for initial subscriber (SUB_ID_1)
         mProvisioningStatusTracker.start();
         verify(mProvisioningManagerProxy).registerFeatureProvisioningChangedCallback(any(), any());
 
-        // onSimStateChanged for same subscriber (SUB_ID_1)
+        // onSubscriptionChanged for same subscriber (SUB_ID_1)
         ArgumentCaptor<Sim.Listener> captor =
                 ArgumentCaptor.forClass(Sim.Listener.class);
         verify(mSimInterface).addListener(captor.capture());
         Sim.Listener listener = captor.getValue();
-        listener.onSimStateChanged();
+        listener.onSubscriptionChanged();
 
         verifyNoMoreInteractions(mProvisioningManagerProxy);
     }
 
     @Test
     @SmallTest
-    public void onSimStateChanged_subIdIsChanged_registerCallbackAgain() {
+    public void onSubscriptionChanged_subIdIsChanged_registerCallbackAgain() {
         // register callback for initial subscriber (SUB_ID_1)
         mProvisioningStatusTracker.start();
 
-        // onSimStateChanged for different subscriber (SUB_ID_2)
+        // onSubscriptionChanged for different subscriber (SUB_ID_2)
         SubscriptionManagerProxy smp =
                 mTestAppContext.getSystemServiceProxy(SubscriptionManagerProxy.class);
         when(smp.getSubscriptionId(TestAppContext.SLOT0)).thenReturn(TestAppContext.SUB_ID_2);
@@ -138,7 +138,7 @@ public class ProvisioningStatusTrackerTest {
                 ArgumentCaptor.forClass(Sim.Listener.class);
         verify(mSimInterface).addListener(captor.capture());
         Sim.Listener listener = captor.getValue();
-        listener.onSimStateChanged();
+        listener.onSubscriptionChanged();
 
         // re-register callback
         verify(mProvisioningManagerProxy).unregisterFeatureProvisioningChangedCallback(any());

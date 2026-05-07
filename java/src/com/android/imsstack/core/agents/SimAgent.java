@@ -438,10 +438,17 @@ public final class SimAgent implements SimInterface {
         }
     }
 
+    private void notifySubscriptionChanged() {
+        for (Sim.Listener l : mListeners) {
+            l.onSubscriptionChanged();
+        }
+    }
+
     private void setSubId(int subId) {
         if (mSubId != subId) {
             logi(this, "setSubId: " + mSubId + " >> " + subId);
             mSubId = subId;
+            notifySubscriptionChanged();
         }
     }
 

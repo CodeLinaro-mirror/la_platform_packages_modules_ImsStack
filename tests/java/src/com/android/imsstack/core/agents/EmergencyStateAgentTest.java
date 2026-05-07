@@ -281,7 +281,7 @@ public class EmergencyStateAgentTest {
 
         // Change subId
         when(mSimInterface.getSubId()).thenReturn(TestAppContext.SUB_ID_2);
-        simListener.onSimStateChanged();
+        simListener.onSubscriptionChanged();
         processAllMessages();
 
         // Clear callback and register again.

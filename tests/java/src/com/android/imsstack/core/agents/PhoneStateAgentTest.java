@@ -259,6 +259,32 @@ public class PhoneStateAgentTest {
 
     @Test
     @SmallTest
+    public void testOnSubscriptionChanged() {
+        int eventCount = getEventCount(mPsAgent.getPhoneStateEvents().getEvents());
+        TelephonyManagerProxy tmp = mock(TelephonyManagerProxy.class);
+        when(mTelephonyManagerProxy.createForSubscriptionId(eq(SUB_ID_1)))
+                .thenReturn(tmp);
+        TelephonyManagerProxy tmp1 = mock(TelephonyManagerProxy.class);
+        when(mTelephonyManagerProxy.createForSubscriptionId(eq(SUB_ID_2)))
+                .thenReturn(tmp1);
+        ArgumentCaptor<Sim.Listener> captor = ArgumentCaptor.forClass(Sim.Listener.class);
+        verify(mSimInterface).addListener(captor.capture());
+        Sim.Listener simListener = captor.getValue();
+        AgentFactory.getInstance()
+                .setAgent(SimInterface.class, mSimInterface, SLOT0);
+        when(mSimInterface.isSimLoadCompleted()).thenReturn(true);
+        when(mSimInterface.getSubId()).thenReturn(SUB_ID_2);
+
+        simListener.onSubscriptionChanged();
+
+        verify(tmp1, times(eventCount))
+                .registerTelephonyCallback(any(Executor.class), any(TelephonyCallback.class));
+        verify(tmp, times(eventCount))
+                .unregisterTelephonyCallback(any(TelephonyCallback.class));
+    }
+
+    @Test
+    @SmallTest
     public void testTelephonyCallbackCalled() {
         TelephonyManagerProxy tmp = mock(TelephonyManagerProxy.class);
         when(mTelephonyManagerProxy.createForSubscriptionId(eq(SUB_ID_1)))
