@@ -46,6 +46,7 @@ import com.android.imsstack.core.agents.PhoneStateInterface;
 import com.android.imsstack.enabler.mtc.CallTracker;
 import com.android.imsstack.enabler.mtc.MtcApp;
 import com.android.imsstack.enabler.mtc.MtcCall;
+import com.android.imsstack.enabler.mtc.ConferenceInfoManager;
 import com.android.imsstack.imsservice.mmtel.base.ICallContext;
 import com.android.imsstack.imsservice.mmtel.base.IMmTelCallListener;
 import com.android.imsstack.util.ImsWakeLock;
@@ -743,6 +744,33 @@ public class ImsCallManagerTest {
         mImsCallManager.closeAllSessions();
         verify(mockRuntimeException).getMessage();
         verify(pendingCallSession).close();
+    }
+
+
+    @Test
+    public void testOnCallDestroyDoesNotDestroyConferenceInfo() {
+        // Arrange
+        ConferenceInfoManager cim =
+                ConferenceInfoManager.getInstance();
+        cim.createConferenceInfo("test_ccid");
+        Assert.assertNotNull(cim.getConferenceInfo("test_ccid"));
+
+        ImsCallSessionImpl session = Mockito.mock(ImsCallSessionImpl.class);
+        when(session.getCallId()).thenReturn(CALL_ID);
+        mImsCallManager.getSession().put(CALL_ID, session);
+
+        // Act
+        // Removing the session triggers mSessions.isEmpty() -> true
+        mImsCallManager.new ImsCallTracker().updateCallState(session,
+                CallTracker.CALL_EVENT_DESTROY, null);
+
+        // Assert
+        Assert.assertTrue(mImsCallManager.getSession().isEmpty());
+        Assert.assertNotNull("ConferenceInfo should not be destroyed",
+                cim.getConferenceInfo("test_ccid"));
+
+        // Cleanup
+        cim.destroyAllConferenceInfos();
     }
 
     class TestImsCallManager extends ImsCallManager {
