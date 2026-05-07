@@ -1365,8 +1365,6 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_AUDIO_MAXRED_INT[] =
         KEY_IMS_VOICE_PREFIX "audio_maxred_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_AUDIO_RTP_DSCP_INT[] =
         KEY_IMS_VOICE_PREFIX "audio_rtp_dscp_int";
-const IMS_CHAR CarrierConfig::ImsVoice::KEY_AUDIO_SHOW_CODEC_ATTRIBUTE_MODESET_BOOL[] =
-        KEY_IMS_VOICE_PREFIX "audio_show_codec_attribute_modeset_bool";
 const IMS_CHAR
         CarrierConfig::ImsVoice::KEY_AUDIO_AMRWB_CODEC_ATTRIBUTE_DEFAULT_MODESET_INT_ARRAY[] =
                 KEY_IMS_VOICE_PREFIX "audio_amrwb_codec_attribute_default_modeset_int_array";

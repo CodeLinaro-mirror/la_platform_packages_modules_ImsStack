@@ -106,8 +106,6 @@ PUBLIC VIRTUAL IMS_BOOL CodecAmrConfig::Create(IN ICarrierConfig* piCc)
                     CarrierConfig::ImsVoice::KEY_AMR_CODEC_ATTRIBUTE_PAYLOAD_FORMAT_INT,
                     DEFAULT_PAYLOAD_FORMAT);
 
-            SetVisibleModeSet(GetVisibleModeSet());
-
             ImsVector<IMS_SINT32> objCodecAttributeModeset = piCcSubBundle->GetIntArray(
                     CarrierConfig::ImsVoice::KEY_AMR_CODEC_ATTRIBUTE_MODESET_INT_ARRAY);
             IMS_SINT32 nModeSetList = 0;
@@ -116,7 +114,6 @@ PUBLIC VIRTUAL IMS_BOOL CodecAmrConfig::Create(IN ICarrierConfig* piCc)
                 nModeSetList = (m_nCodec == ImsCodec::AUDIO_AMR)
                         ? CodecAudioConfig::FULL_MODESET_AMRNB
                         : CodecAudioConfig::FULL_MODESET_AMRWB;
-                SetVisibleModeSet(IMS_FALSE);
             }
             else
             {
@@ -124,6 +121,14 @@ PUBLIC VIRTUAL IMS_BOOL CodecAmrConfig::Create(IN ICarrierConfig* piCc)
             }
 
             SetModeSetList(nModeSetList);
+
+            IMS_BOOL bIsFullModeSet =
+                    (m_nCodec == ImsCodec::AUDIO_AMR &&
+                            nModeSetList == CodecAudioConfig::FULL_MODESET_AMRNB) ||
+                    (m_nCodec == ImsCodec::AUDIO_AMR_WB &&
+                            nModeSetList == CodecAudioConfig::FULL_MODESET_AMRWB);
+
+            SetVisibleModeSet(bIsFullModeSet ? IMS_FALSE : IMS_TRUE);
 
             IMS_SINT32 nModeChangeCapability = piCcSubBundle->GetInt(
                     CarrierConfig::ImsVoice::KEY_CODEC_ATTRIBUTE_MODE_CHANGE_CAPABILITY_INT,

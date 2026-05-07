@@ -87,10 +87,6 @@ TEST_F(CodecAmrConfigTest, Create_AmrCodec)
     CodecAmrConfig codecConfig(nCodecType, nPayloadType);
 
     EXPECT_CALL(*m_pMockICarrierConfig,
-            GetBoolean(CarrierConfig::ImsVoice::KEY_AUDIO_SHOW_CODEC_ATTRIBUTE_MODESET_BOOL,
-                    IMS_FALSE))
-            .WillOnce(Return(IMS_FALSE));  // Default behavior, can be adjusted if needed
-    EXPECT_CALL(*m_pMockICarrierConfig,
             GetBoolean(CarrierConfig::ImsVoice::KEY_AMR_CODEC_ATTRIBUTE_DTX_BOOL, DEFAULT_DTX))
             .WillOnce(Return(DEFAULT_DTX));
     EXPECT_CALL(*m_pMockICarrierConfig,
@@ -177,10 +173,6 @@ TEST_F(CodecAmrConfigTest, Create_AmrWbCodec)
     CodecAmrConfig codecConfig(nCodecType, nPayloadType);
 
     EXPECT_CALL(*m_pMockICarrierConfig,
-            GetBoolean(CarrierConfig::ImsVoice::KEY_AUDIO_SHOW_CODEC_ATTRIBUTE_MODESET_BOOL,
-                    IMS_FALSE))
-            .WillOnce(Return(IMS_FALSE));  // Default behavior, can be adjusted if needed
-    EXPECT_CALL(*m_pMockICarrierConfig,
             GetBoolean(CarrierConfig::ImsVoice::KEY_AMR_CODEC_ATTRIBUTE_DTX_BOOL, DEFAULT_DTX))
             .WillOnce(Return(DEFAULT_DTX));
     EXPECT_CALL(*m_pMockICarrierConfig,
@@ -244,10 +236,6 @@ TEST_F(CodecAmrConfigTest, Create_NullBundle)
     CodecAmrConfig codecConfig(nCodecType, nPayloadType);
 
     EXPECT_CALL(*m_pMockICarrierConfig,
-            GetBoolean(CarrierConfig::ImsVoice::KEY_AUDIO_SHOW_CODEC_ATTRIBUTE_MODESET_BOOL,
-                    IMS_FALSE))
-            .WillOnce(Return(IMS_FALSE));  // Default behavior, can be adjusted if needed
-    EXPECT_CALL(*m_pMockICarrierConfig,
             GetBundle(StrEq(CarrierConfig::ImsVoice::KEY_AMRNB_PAYLOAD_DESCRIPTION_BUNDLE)))
             .WillOnce(Return(IMS_NULL));
 
@@ -280,10 +268,6 @@ TEST_F(CodecAmrConfigTest, Create_NullSubBundle)
     CodecAmrConfig codecConfig(nCodecType, nPayloadType);
 
     // Set expectations: main bundle is returned, but sub-bundle is IMS_NULL
-    EXPECT_CALL(*m_pMockICarrierConfig,
-            GetBoolean(CarrierConfig::ImsVoice::KEY_AUDIO_SHOW_CODEC_ATTRIBUTE_MODESET_BOOL,
-                    IMS_FALSE))
-            .WillOnce(Return(IMS_FALSE));
     EXPECT_CALL(*m_pMockICarrierConfig,
             GetBundle(StrEq(CarrierConfig::ImsVoice::KEY_AMRNB_PAYLOAD_DESCRIPTION_BUNDLE)))
             .WillOnce(Return(m_pMockBundle.get()));
@@ -322,10 +306,6 @@ TEST_F(CodecAmrConfigTest, Create_ModesetArrayProcessing)
         ImsVector<IMS_SINT32> objEmptyModesetArray;
 
         EXPECT_CALL(*m_pMockICarrierConfig,
-                GetBoolean(CarrierConfig::ImsVoice::KEY_AUDIO_SHOW_CODEC_ATTRIBUTE_MODESET_BOOL,
-                        IMS_FALSE))
-                .WillOnce(Return(IMS_FALSE));
-        EXPECT_CALL(*m_pMockICarrierConfig,
                 GetBoolean(CarrierConfig::ImsVoice::KEY_AMR_CODEC_ATTRIBUTE_DTX_BOOL, DEFAULT_DTX))
                 .WillOnce(Return(DEFAULT_DTX));
         EXPECT_CALL(*m_pMockICarrierConfig, GetBundle(_)).WillOnce(Return(m_pMockBundle.get()));
@@ -359,10 +339,6 @@ TEST_F(CodecAmrConfigTest, Create_ModesetArrayProcessing)
         objModesetArrayWithNegative.Push(-2);
         objModesetArrayWithNegative.Push(7);
 
-        EXPECT_CALL(*m_pMockICarrierConfig,
-                GetBoolean(CarrierConfig::ImsVoice::KEY_AUDIO_SHOW_CODEC_ATTRIBUTE_MODESET_BOOL,
-                        IMS_FALSE))
-                .WillOnce(Return(IMS_FALSE));
         EXPECT_CALL(*m_pMockICarrierConfig,
                 GetBoolean(CarrierConfig::ImsVoice::KEY_AMR_CODEC_ATTRIBUTE_DTX_BOOL, DEFAULT_DTX))
                 .WillOnce(Return(DEFAULT_DTX));
