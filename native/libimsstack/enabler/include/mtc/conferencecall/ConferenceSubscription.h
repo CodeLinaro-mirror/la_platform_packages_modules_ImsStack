@@ -60,7 +60,7 @@ private:
     void HandleUpdateResult(IN IMS_UINT32 nResult);
     void Notify();
 
-    IMS_BOOL OnReceiving403(IN ISubscription* piSubscription);
+    IMS_BOOL MaybeFallbackToInDialog(IN ISubscription* piSubscription);
     IMS_BOOL OnReceiving423(IN const ISubscription* piSubscription);
 
     void ReleaseISubscription();
