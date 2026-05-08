@@ -19,6 +19,8 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
+import androidx.annotation.NonNull;
+
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.core.agents.dcm.DcFactory;
 import com.android.imsstack.core.agents.dcmif.IDcNetWatcher;
@@ -29,6 +31,8 @@ import com.android.imsstack.system.ISystem;
 import com.android.imsstack.system.ImsEventDef;
 import com.android.imsstack.system.SystemInterface;
 import com.android.imsstack.util.ImsLog;
+import com.android.imsstack.util.IndentingPrintWriter;
+import com.android.imsstack.util.LocalLog;
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Set;
@@ -38,6 +42,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
  * A class for tracking the native logic's states.
  */
 public class NativeStateAgent implements NativeStateInterface {
+    private final LocalLog mLocalLog = new LocalLog(10);
     private final Set<Listener> mListeners = new CopyOnWriteArraySet<>();
     private final int mSlotId;
     private final Handler mHandler;
@@ -103,6 +108,22 @@ public class NativeStateAgent implements NativeStateInterface {
         });
     }
 
+    @Override
+    public void dump(@NonNull IndentingPrintWriter pw) {
+        pw.println("NativeStateAgent:");
+        pw.increaseIndent();
+        pw.println("Most recent logs:");
+        pw.increaseIndent();
+        mLocalLog.dump(pw);
+        pw.decreaseIndent();
+        pw.decreaseIndent();
+    }
+
+    private void plogi(String s) {
+        ImsLog.i(this, mSlotId, s);
+        mLocalLog.log(s);
+    }
+
     private void initState() {
         BatteryStateInterface bs = AgentFactory.getInstance().getAgent(BatteryStateInterface.class);
 
@@ -156,8 +177,8 @@ public class NativeStateAgent implements NativeStateInterface {
 
     private void setServiceReady(boolean serviceReady) {
         if (mServiceReady != serviceReady) {
-            ImsLog.i(this, mSlotId, "setServiceReady: "
-                    + mServiceReady + " >> " + serviceReady);
+            plogi("setServiceReady: " + mServiceReady + " >> " + serviceReady
+                    + " " + ServiceCaps.getServiceCaps(mSlotId));
             mServiceReady = serviceReady;
         }
 

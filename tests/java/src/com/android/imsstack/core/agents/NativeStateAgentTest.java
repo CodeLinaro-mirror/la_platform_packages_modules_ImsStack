@@ -39,6 +39,7 @@ import com.android.imsstack.core.config.ServiceCaps;
 import com.android.imsstack.system.ISystem;
 import com.android.imsstack.system.ImsEventDef;
 import com.android.imsstack.system.SystemInterface;
+import com.android.imsstack.util.IndentingPrintWriter;
 
 import org.junit.After;
 import org.junit.Before;
@@ -47,6 +48,8 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
+
+import java.io.StringWriter;
 
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper
@@ -172,6 +175,19 @@ public class NativeStateAgentTest {
         verify(mBatteryState, never()).notifyLowBatteryState(anyInt());
         verify(mSystem, never()).notifyEvent(anyInt(), anyInt(), anyInt());
         verify(mNativeStateListener).onNativeServiceReady();
+    }
+
+    @Test
+    @SmallTest
+    public void testDump() {
+        StringWriter stringWriter = new StringWriter();
+        IndentingPrintWriter pw = new IndentingPrintWriter(stringWriter, "  ");
+        mNativeStateAgent.dump(pw);
+        pw.flush();
+
+        String dumpOutput = stringWriter.toString();
+        assertTrue(dumpOutput.contains("NativeStateAgent:"));
+        assertTrue(dumpOutput.contains("Most recent logs:"));
     }
 
     private void processAllMessages() {

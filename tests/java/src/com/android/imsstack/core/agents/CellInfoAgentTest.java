@@ -60,6 +60,7 @@ import com.android.imsstack.base.TestAppContext;
 import com.android.imsstack.core.agents.dcm.DcFactory;
 import com.android.imsstack.core.agents.dcmif.IDcNetWatcher;
 import com.android.imsstack.core.config.CarrierConfig;
+import com.android.imsstack.core.config.ServiceCaps;
 
 import org.junit.After;
 import org.junit.Before;
@@ -448,6 +449,23 @@ public class CellInfoAgentTest {
 
         String[] defaultAni = mCellInfoAgent.getAccessNetworkInfo();
         assertNull(defaultAni);
+    }
+
+    @Test
+    @SmallTest
+    public void testStartTrackingCellInfoWhenCarrierConfigChangedAndWfcEnabled() {
+        ServiceCaps.setServiceCapabilities(SLOT0, false, false, true);
+        ArgumentCaptor<ConfigInterface.Listener> configListenerCaptor =
+                ArgumentCaptor.forClass(ConfigInterface.Listener.class);
+        verify(mConfigInterface).addListener(configListenerCaptor.capture());
+        ConfigInterface.Listener listener = configListenerCaptor.getValue();
+
+        listener.onCarrierConfigChanged(SLOT0, SUB_ID_1);
+        processAllMessages();
+
+        verify(mTelephonyManagerProxy)
+                .registerTelephonyCallback(any(Executor.class), any(TelephonyCallback.class));
+        verify(mDcNetWatcher).addListener(any(IDcNetWatcher.Listener.class));
     }
 
     private void testUpdateAllCellInfoWithInvalidCellIdentity(int networkType) {
