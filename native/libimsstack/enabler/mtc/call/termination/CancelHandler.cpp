@@ -43,12 +43,12 @@ CallReasonInfo CancelHandler::Handle(IN const IMessage& objMessage) const
 
 PRIVATE
 CallReasonInfo CancelHandler::GetCallReasonInfo(
-        IMtcCallContext& objContext, const IMessage& objMessage)
+        IN IMtcCallContext& objContext, IN const IMessage& objMessage)
 {
     ReasonHeaderValue objReasonResult = objContext.GetMessageUtils().GetPrioritizedReasonHeader(
             &objMessage, {REASON_SIP_PROTOCOL, REASON_Q850_PROTOCOL, AString::ConstNull()});
 
-    const IMS_SINT32 nCode = GetCodeFromReason(objReasonResult);
+    const IMS_SINT32 nCode = GetCodeFromReason(objContext, objReasonResult);
     CallReasonInfo objReasonInfo(nCode);
 
     EnrichCallReasonInfo(objContext, objReasonResult, objReasonInfo);
@@ -60,7 +60,8 @@ CallReasonInfo CancelHandler::GetCallReasonInfo(
 }
 
 PRIVATE
-IMS_SINT32 CancelHandler::GetCodeFromReason(const ReasonHeaderValue& objReasonResult)
+IMS_SINT32 CancelHandler::GetCodeFromReason(
+        IN IMtcCallContext& objContext, IN const ReasonHeaderValue& objReasonResult)
 {
     if (objReasonResult.strProtocol.EqualsIgnoreCase(REASON_SIP_PROTOCOL))
     {
@@ -74,22 +75,26 @@ IMS_SINT32 CancelHandler::GetCodeFromReason(const ReasonHeaderValue& objReasonRe
             return CODE_ANSWERED_ELSEWHERE;
         }
 
-        // Fallback to cause code for SIP protocol.
-        switch (objReasonResult.nCause)
+        if (objContext.GetConfigurationProxy().GetBoolean(
+                    ConfigVoice::KEY_USE_CAUSE_CODE_TO_DETERMINE_CANCEL_REASON_BOOL))
         {
-            case SipStatusCode::SC_200:
-                return CODE_ANSWERED_ELSEWHERE;
-            case SipStatusCode::SC_600:
-            case SipStatusCode::SC_603:
-                return CODE_REJECTED_ELSEWHERE;
+            // Fallback to cause code for SIP protocol.
+            switch (objReasonResult.nCause)
+            {
+                case SipStatusCode::SC_200:
+                    return CODE_ANSWERED_ELSEWHERE;
+                case SipStatusCode::SC_600:
+                case SipStatusCode::SC_603:
+                    return CODE_REJECTED_ELSEWHERE;
+            }
         }
     }
     return CODE_USER_TERMINATED_BY_REMOTE;
 }
 
 PRIVATE
-void CancelHandler::EnrichCallReasonInfo(IMtcCallContext& objContext,
-        const ReasonHeaderValue& objReasonResult, CallReasonInfo& objReasonInfo)
+void CancelHandler::EnrichCallReasonInfo(IN IMtcCallContext& objContext,
+        IN const ReasonHeaderValue& objReasonResult, IN CallReasonInfo& objReasonInfo)
 {
     if (objContext.GetConfigurationProxy().GetBoolean(
                 ConfigVoice::KEY_ENRICH_CALLREASONINFO_WITH_REASON_HEADER_BOOL))

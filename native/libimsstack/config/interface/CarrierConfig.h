@@ -4174,6 +4174,16 @@ public:
         static const IMS_CHAR KEY_USER_CANCEL_REASON_AFTER_RESPONSE_TIMEOUT_TIMER_MILLIS_INT[];
 
         /**
+         * Specifies whether to check the cause code in the Reason header to determine the
+         * cancellation reason to report, if no defined reason text matches.
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_USE_CAUSE_CODE_TO_DETERMINE_CANCEL_REASON_BOOL[];
+
+        /**
          * Specifies a shorter transaction timeout for an outgoing call on a 5G (NR) network
          * to enable faster fallback to LTE (EPS).
          *
