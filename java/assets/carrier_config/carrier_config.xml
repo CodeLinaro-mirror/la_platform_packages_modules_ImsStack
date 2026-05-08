@@ -877,7 +877,7 @@
         <item value="be,,100,2"/>
     </string-array>
     <boolean name="imsemergency.keep_invite_transaction_timeout_during_call_bool" value="false"/>
-    <boolean name="imswfc.override_media_inactivity_to_wifi_lost_bool" value="false"/>
+    <int name="imswfc.policy_for_override_media_inactivity_to_wifi_lost_int" value="0"/>
     <int name="imsvoice.policy_for_multiple_p_asserted_identity_headers_int" value="0"/>
 
     <!-- Media -->

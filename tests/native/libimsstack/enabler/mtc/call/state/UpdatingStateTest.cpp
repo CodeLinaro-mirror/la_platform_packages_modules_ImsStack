@@ -24,8 +24,10 @@
 #include "MockIMtcService.h"
 #include "MockISession.h"
 #include "MtcDef.h"
+#include "PlatformContext.h"
 #include "SipMethod.h"
 #include "SipStatusCode.h"
+#include "TestPhoneInfoService.h"
 #include "call/IMtcCall.h"
 #include "call/MockIMtcCallContext.h"
 #include "call/MockIMtcSession.h"
@@ -74,6 +76,7 @@ public:
     MockIMessage objMessage;
     MockMtcTimerWrapper objTimer;
     TestMtcPendingOperationHolder objPendingOperationHolder;
+    TestPhoneInfoService objPhoneInfoService;
     MockIMessageUtils objMessageUtils;
     MediaInfo objMediaInfo;
     SipMethod* pSipMethod;
@@ -83,6 +86,9 @@ public:
 protected:
     virtual void SetUp() override
     {
+        PlatformContext::GetInstance()->SetService(
+                PlatformContext::SERVICE_PHONE_INFO, &objPhoneInfoService);
+
         pConfigurationProxy = new MockMtcConfigurationProxy();
         pMtcSupplementaryService = new MtcSupplementaryService(objContext, *pConfigurationProxy);
         ON_CALL(objContext, GetConfigurationProxy).WillByDefault(ReturnRef(*pConfigurationProxy));
@@ -125,6 +131,8 @@ protected:
         delete pConfigurationProxy;
         delete pMtcSupplementaryService;
         delete pSipMethod;
+
+        PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_PHONE_INFO, IMS_NULL);
     }
 
     void SetUpOnSdpReceivedFailed()
@@ -445,9 +453,9 @@ TEST_F(UpdatingStateTest, SessionTerminatedTerminatesCall)
 
 TEST_F(UpdatingStateTest, OnReceivingMediaDataFailedWithAudioTerminatesCall)
 {
-    EXPECT_CALL(objMtcService, IsWlanIpCanType)
-            .WillOnce(Return(IMS_TRUE))
-            .WillOnce(Return(IMS_FALSE));
+    ON_CALL(*pConfigurationProxy,
+            GetInt(ConfigWfc::KEY_POLICY_FOR_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_INT))
+            .WillByDefault(Return(ConfigWfc::OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_NEVER));
     EXPECT_CALL(objMtcSession,
             Terminate(IMS_TRUE, IsEqualCallReason(CallReasonInfo(CODE_MEDIA_NO_DATA))))
             .Times(2);
@@ -461,12 +469,39 @@ TEST_F(UpdatingStateTest, OnReceivingMediaDataFailedWithAudioTerminatesCall)
             pUpdatingState->OnReceivingMediaDataFailed(MEDIATYPE_AUDIO, MEDIA_PROTOCOL_RTP));
 }
 
-TEST_F(UpdatingStateTest, OnReceivingMediaDataFailedWithAudioOverridesReasonHeader)
+TEST_F(UpdatingStateTest, OnReceivingMediaDataFailedWithAudioOverridesReasonHeaderOnWlan)
 {
     ON_CALL(*pConfigurationProxy,
-            GetBoolean(ConfigWfc::KEY_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_BOOL))
-            .WillByDefault(Return(IMS_TRUE));
+            GetInt(ConfigWfc::KEY_POLICY_FOR_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_INT))
+            .WillByDefault(Return(ConfigWfc::OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_ON_WLAN));
 
+    EXPECT_CALL(objMtcService, IsWlanIpCanType)
+            .WillOnce(Return(IMS_TRUE))
+            .WillOnce(Return(IMS_FALSE));
+    EXPECT_CALL(
+            objMtcSession, Terminate(IMS_TRUE, IsEqualCallReason(CallReasonInfo(CODE_WIFI_LOST))));
+    EXPECT_CALL(objMtcSession,
+            Terminate(IMS_TRUE, IsEqualCallReason(CallReasonInfo(CODE_MEDIA_NO_DATA))));
+    EXPECT_CALL(objUiNotifier, SendTerminated(IsEqualCallReason(CallReasonInfo(CODE_WIFI_LOST))));
+    EXPECT_CALL(
+            objUiNotifier, SendTerminated(IsEqualCallReason(CallReasonInfo(CODE_MEDIA_NO_DATA))));
+
+    EXPECT_EQ(CallStateName::TERMINATING,
+            pUpdatingState->OnReceivingMediaDataFailed(MEDIATYPE_AUDIO, MEDIA_PROTOCOL_RTP));
+    EXPECT_EQ(CallStateName::TERMINATING,
+            pUpdatingState->OnReceivingMediaDataFailed(MEDIATYPE_AUDIO, MEDIA_PROTOCOL_RTP));
+}
+
+TEST_F(UpdatingStateTest,
+        OnReceivingMediaDataFailedWithAudioOverridesReasonHeaderWhenWifiDisconnected)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetInt(ConfigWfc::KEY_POLICY_FOR_OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_INT))
+            .WillByDefault(Return(
+                    ConfigWfc::OVERRIDE_MEDIA_INACTIVITY_TO_WIFI_LOST_WHEN_WIFI_DISCONNECTED));
+
+    ON_CALL(objPhoneInfoService.GetMockWifiWatcher(), GetState())
+            .WillByDefault(Return(IWifiWatcher::STATE_DISCONNECTED));
     EXPECT_CALL(objMtcService, IsWlanIpCanType)
             .WillOnce(Return(IMS_TRUE))
             .WillOnce(Return(IMS_FALSE));
