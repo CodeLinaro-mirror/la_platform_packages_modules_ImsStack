@@ -42,6 +42,24 @@ public class SmsTPdu {
     private static final int IEI_CONCATENATED_SMS_8BIT_LENGTH = 3;
     private static final int IEI_CONCATENATED_SMS_16BIT_LENGTH = 4;
 
+    // TP-PID values
+    private static final int TP_PID_USIM_DATA_DOWNLOAD = 0x7F;
+    private static final int TP_PID_ANSI_136_R_DATA = 0x7C;
+
+    // TP-DCS Constants
+    private static final int TP_DCS_CODING_GROUP_GENERAL_MASK = 0x80;
+    private static final int TP_DCS_MESSAGE_CLASS_PRESENT_MASK = 0x10;
+    private static final int TP_DCS_MESSAGE_CLASS_MASK = 0x03;
+    private static final int TP_DCS_MESSAGE_CLASS_2 = 0x02;
+    private static final int TP_DCS_CODING_GROUP_MASK = 0xF0;
+    private static final int TP_DCS_CODING_GROUP_DATA_CLASS = 0xF0;
+
+    /** TP-Parameter-Indicator (TP-PI) flags. See TS 23.040 9.2.3.27 */
+    public static final int TP_PI_NONE = 0x00;
+    public static final int TP_PI_PID_PRESENT = 0x01;
+    public static final int TP_PI_DCS_PRESENT = 0x02;
+    public static final int TP_PI_UDL_PRESENT = 0x04;
+
     private int mMessageTypeIndicator = -1;
     private int mReplyPath;
     private int mMessageRef;
@@ -66,6 +84,9 @@ public class SmsTPdu {
     private byte[] mDestinationAddress; // Also used for RecipientAddress in StatusReport
     private Direction mDirection;
     private int mRpMti;
+
+    private String mServiceCentreTimeStamp;
+    private String mDischargeTime;
 
     // Fields Parsed from User Data Header
     private int mUdhIei = -1; // IEI for concatenated SMS if present
@@ -157,7 +178,7 @@ public class SmsTPdu {
         }
 
         // TP-PID (Optional)
-        if ((mParameterIndicator & 0x01) != 0) {
+        if ((mParameterIndicator & TP_PI_PID_PRESENT) != 0) {
             if (!parser.hasMoreData()) {
                 return;
             }
@@ -165,7 +186,7 @@ public class SmsTPdu {
         }
 
         // TP-DCS (Optional)
-        if ((mParameterIndicator & 0x02) != 0) {
+        if ((mParameterIndicator & TP_PI_DCS_PRESENT) != 0) {
             if (!parser.hasMoreData()) {
                 return;
             }
@@ -173,7 +194,7 @@ public class SmsTPdu {
         }
 
         // TP-UDL & TP-UD (Optional)
-        if ((mParameterIndicator & 0x04) != 0) {
+        if ((mParameterIndicator & TP_PI_UDL_PRESENT) != 0) {
             if (!parser.hasMoreData()) {
                 return;
             }
@@ -201,7 +222,7 @@ public class SmsTPdu {
         if (!parser.hasMoreData(PduParser.TIMESTAMPS_OCTETS)) {
             return;
         }
-        parser.getTimeStamp(); // TP-SCTS
+        mServiceCentreTimeStamp = parser.getTimeStamp(); // TP-SCTS
         parseOptionalParameters(parser);
     }
 
@@ -250,7 +271,7 @@ public class SmsTPdu {
         mOriginatingAddress = parser.getAddress(); // TP-OA
         mProtocolIdentifier = parser.getOctet(); // TP-PID
         mDataCodingScheme = parser.getOctet(); // TP-DCS
-        parser.getTimeStamp(); // TP-SCTS
+        mServiceCentreTimeStamp = parser.getTimeStamp(); // TP-SCTS
 
         mUserDataLength = parser.getOctet(); // TP-UDL
         if (mUserDataHeaderIndicator == USER_DATA_HEADER_PRESENT) {
@@ -268,16 +289,44 @@ public class SmsTPdu {
 
         mMessageRef = parser.getOctet(); // TP-MR
         mDestinationAddress = parser.getAddress(); // TP-RA
-        parser.getTimeStamp(); // TP-SCTS
-        parser.getTimeStamp(); // TP-DT
+        mServiceCentreTimeStamp = parser.getTimeStamp(); // TP-SCTS
+        mDischargeTime = parser.getTimeStamp(); // TP-DT
         mStatus = parser.getOctet(); // TP-ST
 
         parseParameterIndicator(parser);
         parseOptionalParameters(parser);
     }
 
+    public int getProtocolIdentifier() {
+        return mProtocolIdentifier;
+    }
+
+    public int getDataCodingScheme() {
+        return mDataCodingScheme;
+    }
+
     public String getDataCodingSchemeHex() {
         return String.format("0x%02X", mDataCodingScheme);
+    }
+
+    /**
+     * Checks if the TPDU is a USIM Data Download.
+     * @return true if it is USIM Data Download, false otherwise
+     */
+    public boolean isUsimDataDownload() {
+        int pid = mProtocolIdentifier;
+        int dcs = mDataCodingScheme;
+        boolean isClass2 = false;
+
+        if ((dcs & TP_DCS_CODING_GROUP_GENERAL_MASK) == 0) {
+            if ((dcs & TP_DCS_MESSAGE_CLASS_PRESENT_MASK) != 0) {
+                isClass2 = ((dcs & TP_DCS_MESSAGE_CLASS_MASK) == TP_DCS_MESSAGE_CLASS_2);
+            }
+        } else if ((dcs & TP_DCS_CODING_GROUP_MASK) == TP_DCS_CODING_GROUP_DATA_CLASS) {
+            isClass2 = ((dcs & TP_DCS_MESSAGE_CLASS_MASK) == TP_DCS_MESSAGE_CLASS_2);
+        }
+
+        return isClass2 && (pid == TP_PID_USIM_DATA_DOWNLOAD || pid == TP_PID_ANSI_136_R_DATA);
     }
 
     // --- PduParser Inner Class ---
@@ -337,16 +386,40 @@ public class SmsTPdu {
             return address;
         }
 
-        long getTimeStamp() {
-            long timestamp = 0;
+        String getTimeStamp() {
             if (hasMoreData(TIMESTAMPS_OCTETS)) {
-                // Skipped parsing logic for now, just consume bytes
+                byte[] ts = Arrays.copyOfRange(mPdu, mCur, mCur + TIMESTAMPS_OCTETS);
                 mCur += TIMESTAMPS_OCTETS;
+
+                int year = gsmBcdByteToInt(ts[0]);
+                int month = gsmBcdByteToInt(ts[1]);
+                int day = gsmBcdByteToInt(ts[2]);
+                int hour = gsmBcdByteToInt(ts[3]);
+                int minute = gsmBcdByteToInt(ts[4]);
+                int second = gsmBcdByteToInt(ts[5]);
+
+                byte tzByte = ts[6];
+                int tzOffset = gsmBcdByteToInt((byte) (tzByte & ~0x08));
+                tzOffset = ((tzByte & 0x08) == 0) ? tzOffset : -tzOffset;
+
+                return String.format("%02d/%02d/%02d %02d:%02d:%02d%+d",
+                        year, month, day, hour, minute, second, tzOffset);
             } else {
                 loge("Failed to parse the timestamp, not enough data");
                 mCur = mPdu.length;
+                return null;
             }
-            return timestamp;
+        }
+
+        private int gsmBcdByteToInt(byte b) {
+            int ret = 0;
+            if ((b & 0xf0) <= 0x90) {
+                ret = (b >>> 4) & 0x0f;
+            }
+            if ((b & 0x0f) <= 0x09) {
+                ret += (b & 0x0f) * 10;
+            }
+            return ret;
         }
 
         void parseValidityPeriod(int format) {
@@ -512,6 +585,7 @@ public class SmsTPdu {
                 logd("  TP-OA (Originating Address): " + byteArrayToString(mOriginatingAddress));
                 logd("  TP-PID (Protocol ID): " + String.format("0x%02X", mProtocolIdentifier));
                 logd("  TP-DCS (Data Coding Scheme): " + getDataCodingSchemeHex());
+                logd("  TP-SCTS (Service Centre Time Stamp): " + mServiceCentreTimeStamp);
                 logd("  TP-UDL (User Data Length): " + mUserDataLength);
             } else if (mMessageTypeIndicator == MTI_STATUS_REPORT) {
                 logd("  TP-SRQ (Status Report Qualifier): " + mStatusReportQualifier);
@@ -519,10 +593,13 @@ public class SmsTPdu {
                 logd("  TP-MMS (More Messages to Send): " + mMoreMessageToSend);
                 logd("  TP-MR (Message Reference): " + mMessageRef);
                 logd("  TP-RA (Recipient Address): " + byteArrayToString(mDestinationAddress));
+                logd("  TP-SCTS (Service Centre Time Stamp): " + mServiceCentreTimeStamp);
+                logd("  TP-DT (Discharge Time): " + mDischargeTime);
                 logd("  TP-ST (Status): " + String.format("0x%02X", mStatus));
                 appendOptionalParamsToLog();
             } else if (mMessageTypeIndicator == MTI_SUBMIT_REPORT) {
                 logi("  TP-FCS (Failure Cause): " + String.format("0x%02X", mFailureCause));
+                logd("  TP-SCTS (Service Centre Time Stamp): " + mServiceCentreTimeStamp);
                 appendOptionalParamsToLog();
             }
         }
@@ -548,13 +625,13 @@ public class SmsTPdu {
     private void appendOptionalParamsToLog() {
         if (mParameterIndicator != -1) {
             logd("  TP-PI (Parameter Indicator): " + String.format("0x%02X", mParameterIndicator));
-            if ((mParameterIndicator & 0x01) != 0) {
+            if ((mParameterIndicator & TP_PI_PID_PRESENT) != 0) {
                 logd("    TP-PID: " + String.format("0x%02X", mProtocolIdentifier));
             }
-            if ((mParameterIndicator & 0x02) != 0) {
+            if ((mParameterIndicator & TP_PI_DCS_PRESENT) != 0) {
                 logd("    TP-DCS: " + getDataCodingSchemeHex());
             }
-            if ((mParameterIndicator & 0x04) != 0) {
+            if ((mParameterIndicator & TP_PI_UDL_PRESENT) != 0) {
                 logd("    TP-UDL: " + mUserDataLength);
             }
         } else {

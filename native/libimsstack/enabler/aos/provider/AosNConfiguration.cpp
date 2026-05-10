@@ -181,11 +181,6 @@ PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsSmsOverImsAvailableWithoutVoiceCapa
     return m_objAsset.bSmsOverImsAvailableWithoutVoiceCapa;
 }
 
-PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsAnonymousECallActionSupported() const
-{
-    return m_objAsset.bSupportAnonymousECallAction;
-}
-
 PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsRequiredVolteBlockBySsac() const
 {
     return m_objAsset.bRequiredVolteBlockBySsac;
@@ -428,6 +423,11 @@ PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsUpdateOngoingRegRetryTimerOnImsEstT
     return m_objAsset.bUpdateOngoingRegRetryTimerOnImsEstTimerExpiry;
 }
 
+PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsUseLastAvailablePcscfOnCall() const
+{
+    return m_objAsset.bUseLastAvailablePcscfOnCall;
+}
+
 PUBLIC VIRTUAL IMS_BOOL
 AosNConfiguration::IsGGsmaRcsTelephonyFeatureTagUsedAsAvailableVoiceCallType() const
 {
@@ -623,6 +623,11 @@ PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetUssdMethod() const
 PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetPreferredIpType() const
 {
     return m_objAsset.nImsPreferredIpType;
+}
+
+PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetAnonymousECallSupportMode() const
+{
+    return m_objAsset.nAnonymousECallSupportMode;
 }
 
 PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetEmergencyPreferredIpType() const
@@ -1759,8 +1764,6 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             piCc->GetBoolean(CarrierConfig::Ims::KEY_SIP_OVER_IPSEC_ENABLED_IN_ROAMING_BOOL);
     m_objAsset.bSmsOverImsAvailableWithoutVoiceCapa = piCc->GetBoolean(
             CarrierConfig::ImsSms::KEY_SMS_OVER_IMS_AVAILABLE_WITHOUT_VOICE_CAPA_BOOL);
-    m_objAsset.bSupportAnonymousECallAction =
-            piCc->GetBoolean(CarrierConfig::ImsEmergency::KEY_SUPPORT_ANONYMOUS_ECALL_ACTION_BOOL);
     m_objAsset.bSupportERegWhenEAttachWithValidSim = piCc->GetBoolean(
             CarrierConfig::ImsEmergency::KEY_SUPPORT_EREG_WHEN_EATTACH_WITH_VALID_SIM_BOOL);
     m_objAsset.bSupportEmergencyReregOnIpcanChange =
@@ -1775,6 +1778,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             piCc->GetBoolean(CarrierConfig::ImsEmergency::KEY_SUPPORT_VIDEO_FOR_EREG_BOOL);
     m_objAsset.bUpdateOngoingRegRetryTimerOnImsEstTimerExpiry = piCc->GetBoolean(
             CarrierConfig::Ims::KEY_UPDATE_ONGOING_REG_RETRY_TIMER_ON_IMS_EST_TIMER_EXPIRY_BOOL);
+    m_objAsset.bUseLastAvailablePcscfOnCall =
+            piCc->GetBoolean(CarrierConfig::Ims::KEY_USE_LAST_AVAILABLE_PCSCF_ON_CALL_BOOL);
     m_objAsset.bUseRcsTelephonyFeatureTagAsAvailableVoiceCallType = piCc->GetBoolean(CarrierConfig::
                     Ims::KEY_USE_RCS_TELEPHONY_FEATURE_TAG_AS_AVAILABLE_VOICE_CALL_TYPE_BOOL);
     m_objAsset.bUseRegInfoContactWithoutUriCheck =
@@ -1794,6 +1799,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             piCc->GetInt(CarrierConfig::Ims::KEY_AUTH_FAILURE_RETRY_MAX_CNT_INT);
     m_objAsset.nContactUserInfoPolicyForNonRegMessage =
             piCc->GetInt(CarrierConfig::Ims::KEY_CONTACT_USER_INFO_POLICY_FOR_NON_REG_MESSAGE_INT);
+    m_objAsset.nAnonymousECallSupportMode =
+            piCc->GetInt(CarrierConfig::ImsEmergency::KEY_ANONYMOUS_ECALL_ACTION_SUPPORT_MODE_INT);
     m_objAsset.nEmcPreferredIpType =
             piCc->GetInt(CarrierConfig::ImsEmergency::KEY_EPDN_PREFERRED_IPTYPE_INT);
     m_objAsset.nEmcRegRetryMaxCnt =
