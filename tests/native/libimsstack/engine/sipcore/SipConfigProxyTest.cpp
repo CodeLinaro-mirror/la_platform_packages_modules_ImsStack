@@ -101,6 +101,7 @@ TEST_F(SipConfigProxyTest, GetAndIsConfiguredMethods)
             SipConfigProxy::GetHideMacInPaniHeaderPolicy(IMS_SLOT_0), ISipConfig::HIDE_MAC_IN_PANI);
     EXPECT_FALSE(SipConfigProxy::IsLocalTimezoneParameterSupportedInPaniHeader(IMS_SLOT_0));
     EXPECT_FALSE(SipConfigProxy::IsTransportParameterIgnoredForContactUriComparison(IMS_SLOT_0));
+    EXPECT_TRUE(SipConfigProxy::ShouldAddContentLengthForSdpInMultipartBody(IMS_SLOT_0));
 
     EXPECT_EQ(SipConfigProxy::GetTimerValue100Trying(IMS_SLOT_0), 200);
     EXPECT_EQ(SipConfigProxy::GetTimerValueT1(IMS_SLOT_0), 2000);

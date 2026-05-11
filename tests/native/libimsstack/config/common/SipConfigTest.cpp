@@ -301,6 +301,7 @@ TEST_F(SipConfigTest, Update)
     EXPECT_TRUE(objSipConfig.IsRegSubscriptionConfigured());
     EXPECT_FALSE(objSipConfig.IsRegSubExpirationConfigured());
     EXPECT_EQ(objSipConfig.GetRegSubExpiration(), -1);
+    EXPECT_TRUE(objSipConfig.ShouldAddContentLengthForSdpInMultipartBody());
 }
 
 TEST_F(SipConfigTest, CarrierConfig_NotifyConfigChanged)

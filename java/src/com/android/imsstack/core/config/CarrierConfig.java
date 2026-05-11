@@ -355,6 +355,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "session_timer_update_required_in_session_update_by_reinvite_bool";
         public static final String KEY_ALLOW_SESSION_TIMER_TURN_OFF_BOOL =
                 KEY_PREFIX + "allow_session_timer_turn_off_bool";
+        public static final String KEY_ADD_CONTENT_LENGTH_FOR_SDP_IN_MULTIPART_BODY_BOOL =
+                KEY_PREFIX + "add_content_length_for_sdp_in_multipart_body_bool";
         public static final String KEY_ALLOW_SIP_INSTANCE_PARAM_IN_CONTACT_FOR_NON_REGISTER_REQUEST_BOOL =
                 KEY_PREFIX + "allow_sip_instance_param_in_contact_for_non_register_request_bool";
         public static final String KEY_IGNORE_TRANSPORT_PARAMETER_FOR_CONTACT_URI_COMPARISON_BOOL =
