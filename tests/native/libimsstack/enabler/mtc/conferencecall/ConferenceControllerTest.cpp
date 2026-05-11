@@ -424,7 +424,8 @@ TEST_F(ConferenceControllerTest, OnSubscriptionStateTerminated)
 {
     EXPECT_CALL(*pMockQueue, CompleteCurrentOperation(CONTROL_OPERATION_UNSUBSCRIBE, _)).Times(1);
 
-    EXPECT_CALL(*pMockQueue, CreateNPutWithReason(CONTROL_OPERATION_TERMINATE_CONFERENCE, _, _))
+    EXPECT_CALL(*pMockQueue,
+            CreateNPutWithReason(CONTROL_OPERATION_TERMINATE_CONFERENCE, CODE_USER_TERMINATED, _))
             .Times(1);
 
     pController->OnSubscriptionUpdated(SubscriptionUpdateType::TERMINATED);
