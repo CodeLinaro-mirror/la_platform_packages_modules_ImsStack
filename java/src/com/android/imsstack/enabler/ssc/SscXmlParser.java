@@ -108,6 +108,10 @@ public class SscXmlParser {
 
         if (data != null && queryData.getSsType() != ESsType.NONE) {
             updateCachedDoc(queryData, doc, cachedDoc);
+            if (SscConfig.insertNewRule(slotId)) {
+                // Update Rule IDs if the XCAP server changed the Rule IDs that UE inserted.
+                updateRuleIdForService(slotId, queryData.getSsType(), doc.getDocumentElement());
+            }
         }
 
         return data;
@@ -198,6 +202,14 @@ public class SscXmlParser {
     }
 
     private void updateRuleIdForService(int slotId, ESsType ssType, Element rootElement) {
+        if (ssType != ESsType.CF && ssType != ESsType.ICB && ssType != ESsType.OCB) {
+            return;
+        }
+
+        if (rootElement == null) {
+            return;
+        }
+
         Element serviceElement = SscUtils.getElementByName(rootElement, ssType.getSsName());
         if (serviceElement == null) {
             ImsLog.d(slotId, ssType.getSsName() + " is null");
@@ -235,10 +247,6 @@ public class SscXmlParser {
 
     private void updateRuleIds(int slotId, Element rootElement) {
         ImsLog.d(slotId, "");
-        if (rootElement == null) {
-            return;
-        }
-
         updateRuleIdForService(slotId, ESsType.CF, rootElement);
         updateRuleIdForService(slotId, ESsType.ICB, rootElement);
         updateRuleIdForService(slotId, ESsType.OCB, rootElement);
