@@ -17,8 +17,11 @@
 
 #include "AString.h"
 #include "AStringArray.h"
+#include "CarrierConfig.h"
 #include "IpAddress.h"
 #include "PlatformContext.h"
+
+#include "private/ConfigurationManager.h"
 
 #include "ISipHeader.h"
 #include "Sip.h"
@@ -28,6 +31,7 @@
 #include "MockISipMessage.h"
 #include "MockSipFactoryProxy.h"
 #include "MockSipTransportHelper.h"
+#include "TestConfigService.h"
 #include "TestCoreService.h"
 #include "TestThreadService.h"
 
@@ -35,6 +39,7 @@ using ::testing::_;
 using ::testing::Eq;
 using ::testing::Return;
 using ::testing::ReturnRef;
+using ::testing::StrEq;
 
 namespace android
 {
@@ -44,6 +49,7 @@ class ServiceTest : public ::testing::Test
 public:
     inline ServiceTest() :
             m_pThreadService(new TestThreadService()),
+            m_pConfigService(new TestConfigService()),
             m_pCoreService(IMS_NULL),
             m_pSipFactoryProxy(IMS_NULL),
             m_nPortS(39001),
@@ -67,6 +73,8 @@ protected:
     {
         PlatformContext::GetInstance()->SetService(
                 PlatformContext::SERVICE_THREAD, m_pThreadService);
+        PlatformContext::GetInstance()->SetService(
+                PlatformContext::SERVICE_CONFIG, m_pConfigService);
 
         m_pSipFactoryProxy = new MockSipFactoryProxy();
         SipFactoryProxy::SetInstance(m_pSipFactoryProxy);
@@ -82,6 +90,7 @@ protected:
         delete m_pCoreService;
 
         SipFactoryProxy::SetInstance(IMS_NULL);
+        PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_CONFIG, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_THREAD, IMS_NULL);
     }
 
@@ -109,6 +118,7 @@ protected:
 
 protected:
     TestThreadService* m_pThreadService;
+    TestConfigService* m_pConfigService;
     TestCoreService* m_pCoreService;
     MockSipFactoryProxy* m_pSipFactoryProxy;
     MockSipTransportHelper m_objSipTransportHelper;
@@ -169,6 +179,20 @@ TEST_F(ServiceTest, ValidateRequestUri)
     objRequestUri.Create("sip:192.168.0.5:5060");
     bResult = m_pCoreService->ValidateRequestUri(objRequestUri);
     EXPECT_FALSE(bResult);
+}
+
+TEST_F(ServiceTest, ValidateRequestUri_SkipValidation)
+{
+    ON_CALL(m_pConfigService->GetMockCarrierConfig(),
+            GetBoolean(StrEq(CarrierConfig::Ims::KEY_SKIP_REQUEST_URI_VALIDATION_BOOL), _))
+            .WillByDefault(Return(IMS_TRUE));
+
+    ConfigurationManager::GetInstance()->Initialize();
+    ConfigurationManager::GetInstance()->InitConfigs(IMS_SLOT_0);
+    SetUpRegBinding();
+
+    SipAddress objRequestUri("sip:user@ims.com");
+    EXPECT_TRUE(m_pCoreService->ValidateRequestUri(objRequestUri));
 }
 
 TEST_F(ServiceTest, SetPPreferredIdentityHeader_CaseInsensitive)

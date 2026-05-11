@@ -192,6 +192,8 @@ const IMS_CHAR CarrierConfig::Ims::KEY_SDP_NEGOTIATION_REQUIRED_FOR_NON_RPR_BOOL
         KEY_IMS_PREFIX "sdp_negotiation_required_for_non_rpr_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_REQUEST_URI_VALIDATION_REQUIRED_IN_MID_DIALOG_BOOL[] =
         KEY_IMS_PREFIX "request_uri_validation_required_in_mid_dialog_bool";
+const IMS_CHAR CarrierConfig::Ims::KEY_SKIP_REQUEST_URI_VALIDATION_BOOL[] =
+        KEY_IMS_PREFIX "skip_request_uri_validation_bool";
 const IMS_CHAR
         CarrierConfig::Ims::KEY_SESSION_TIMER_UPDATE_REQUIRED_IN_SESSION_UPDATE_BY_REINVITE_BOOL[] =
                 KEY_IMS_PREFIX "session_timer_update_required_in_session_update_by_reinvite_bool";

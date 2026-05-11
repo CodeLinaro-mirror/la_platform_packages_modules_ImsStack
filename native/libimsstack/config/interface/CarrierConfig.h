@@ -210,6 +210,15 @@ public:
 
         static const IMS_CHAR KEY_SDP_NEGOTIATION_REQUIRED_FOR_NON_RPR_BOOL[];
         static const IMS_CHAR KEY_REQUEST_URI_VALIDATION_REQUIRED_IN_MID_DIALOG_BOOL[];
+
+        /**
+         * Specifies whether to validate the Request-URI for incoming SIP requests.
+         *
+         * This config is set to {@code false} by default.
+         * When this config is enabled, it skips Request-URI validation
+         * for all incoming SIP requests, including mid-dialog requests.
+         */
+        static const IMS_CHAR KEY_SKIP_REQUEST_URI_VALIDATION_BOOL[];
         static const IMS_CHAR
                 KEY_SESSION_TIMER_UPDATE_REQUIRED_IN_SESSION_UPDATE_BY_REINVITE_BOOL[];
         static const IMS_CHAR KEY_ALLOW_SESSION_TIMER_TURN_OFF_BOOL[];

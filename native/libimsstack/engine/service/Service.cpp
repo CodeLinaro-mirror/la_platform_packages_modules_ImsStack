@@ -1426,6 +1426,14 @@ IMS_BOOL Service::ValidateRequestUri(IN const SipAddress& objRequestUri,
         IN const ISipDialog* piDialog /*= IMS_NULL*/,
         IN IMS_BOOL bIsMidDialogRequest /*= IMS_FALSE*/)
 {
+    const SipConfig* pSipConfig = ConfigurationManager::GetInstance()->GetSipConfig(GetSlotId());
+
+    if (pSipConfig != IMS_NULL && pSipConfig->ShouldSkipRequestUriValidation())
+    {
+        IMS_TRACE_D("Skip R-URI validation", 0, 0, 0);
+        return IMS_TRUE;
+    }
+
     if (bIsMidDialogRequest)
     {
         // Checks GRUU identities if it is supported

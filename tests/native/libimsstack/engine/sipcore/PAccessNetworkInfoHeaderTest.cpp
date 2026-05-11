@@ -25,6 +25,7 @@
 #include "TestNetworkService.h"
 
 #include "ISipConfig.h"
+#include "private/ConfigurationManager.h"
 
 #include "ISipHeader.h"
 #include "ISipRtConfigHelper.h"
@@ -81,6 +82,8 @@ public:
 protected:
     virtual void SetUp() override
     {
+        ConfigurationManager::GetInstance()->Initialize();
+
         m_pNetworkService->SetConnection(&m_objNetworkConnection);
 
         // To disable all the features, set an arbitrary SIP feature

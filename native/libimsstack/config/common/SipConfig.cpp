@@ -79,6 +79,7 @@ SipConfig::SipConfig(IN IMS_SINT32 nSlotId) :
         m_nHideMacInPaniHeader(HIDE_MAC_IN_PANI),
         m_nSupportMultipleReg(CarrierConfig::Ims::MULTIPLE_REGISTRATION_NONE),
         m_bIgnoreTransportParameterForContactUriComparison(IMS_FALSE),
+        m_bSkipRequestUriValidation(IMS_FALSE),
         m_nRegContactUserInfoPart(CarrierConfig::Ims::REGISTRATION_CONTACT_USER_INFO_PART_UUID),
         m_nRegExpiresMask(EXPIRES_NONE),
         m_nRegExpiration(DEFAULT_EXPIRATION),
@@ -198,6 +199,14 @@ PROTECTED VIRTUAL IMS_BOOL SipConfig::ReadFrom()
             CarrierConfig::Ims::MULTIPLE_REGISTRATION_NONE);
     m_bIgnoreTransportParameterForContactUriComparison = piCc->GetBoolean(
             CarrierConfig::Ims::KEY_IGNORE_TRANSPORT_PARAMETER_FOR_CONTACT_URI_COMPARISON_BOOL);
+    m_bSkipRequestUriValidation =
+            piCc->GetBoolean(CarrierConfig::Ims::KEY_SKIP_REQUEST_URI_VALIDATION_BOOL);
+
+    if (m_bSkipRequestUriValidation && !IsRequestUriValidationRequiredInMidDialog())
+    {
+        m_nSipFeatureCaps |= SIP_FEATURE_CAPS_REQUEST_URI_VALIDATION_REQUIRED_IN_MID_DIALOG;
+    }
+
     m_nRegContactUserInfoPart =
             piCc->GetInt(CarrierConfig::Ims::KEY_REGISTRATION_CONTACT_USER_INFO_PART_INT,
                     CarrierConfig::Ims::REGISTRATION_CONTACT_USER_INFO_PART_UUID);

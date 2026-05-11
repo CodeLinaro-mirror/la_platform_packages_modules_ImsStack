@@ -962,7 +962,7 @@ PRIVATE GLOBAL Service* SipConnectionNotifierManagerPrivate::RouteSipRequest(
         IN ISipServerConnection* piSsc, OUT SipStatusCode& objStatusCode)
 {
     ImsList<Service*> objServices =
-            ImsCoreContext::GetInstance()->GetServiceManager()->GetServices();
+            ImsCoreContext::GetInstance()->GetServiceManager()->GetServices(piSsc->GetSlotId());
 
     if (objServices.IsEmpty())
     {

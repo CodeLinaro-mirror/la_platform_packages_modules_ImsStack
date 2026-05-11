@@ -15,11 +15,13 @@
  */
 #include <gtest/gtest.h>
 
-#include "ISipConfig.h"
-#include "MockICarrierConfig.h"
 #include "PlatformContext.h"
-#include "TestConfigService.h"
+
+#include "ISipConfig.h"
 #include "private/SipConfig.h"
+
+#include "MockICarrierConfig.h"
+#include "TestConfigService.h"
 
 using ::testing::_;
 using ::testing::AnyNumber;
@@ -302,6 +304,29 @@ TEST_F(SipConfigTest, Update)
     EXPECT_FALSE(objSipConfig.IsRegSubExpirationConfigured());
     EXPECT_EQ(objSipConfig.GetRegSubExpiration(), -1);
     EXPECT_TRUE(objSipConfig.ShouldAddContentLengthForSdpInMultipartBody());
+}
+
+TEST_F(SipConfigTest, ShouldSkipRequestUriValidation)
+{
+    SipConfig objSipConfig(IMS_SLOT_0);
+
+    // default value
+    EXPECT_FALSE(objSipConfig.ShouldSkipRequestUriValidation());
+
+    ON_CALL(m_pConfigService->GetMockCarrierConfig(),
+            GetBoolean(StrEq(CarrierConfig::Ims::KEY_SKIP_REQUEST_URI_VALIDATION_BOOL), _))
+            .WillByDefault(Return(IMS_TRUE));
+
+    ON_CALL(m_pConfigService->GetMockCarrierConfig(),
+            GetBoolean(StrEq(CarrierConfig::Ims::
+                                       KEY_REQUEST_URI_VALIDATION_REQUIRED_IN_MID_DIALOG_BOOL),
+                    _))
+            .WillByDefault(Return(IMS_FALSE));
+
+    objSipConfig.Init();
+
+    EXPECT_TRUE(objSipConfig.ShouldSkipRequestUriValidation());
+    EXPECT_TRUE(objSipConfig.IsRequestUriValidationRequiredInMidDialog());
 }
 
 TEST_F(SipConfigTest, CarrierConfig_NotifyConfigChanged)

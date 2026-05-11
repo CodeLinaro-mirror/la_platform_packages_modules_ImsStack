@@ -222,6 +222,7 @@ public:
     {
         return m_bAddContentLengthForSdpInMultipartBody;
     }
+    inline IMS_BOOL ShouldSkipRequestUriValidation() const { return m_bSkipRequestUriValidation; }
 
     inline const SipConfigV* GetServiceConfig() const { return m_pSipConfigV; }
 
@@ -304,6 +305,7 @@ private:
     IMS_SINT32 m_nHideMacInPaniHeader;
     IMS_SINT32 m_nSupportMultipleReg;
     IMS_BOOL m_bIgnoreTransportParameterForContactUriComparison;
+    IMS_BOOL m_bSkipRequestUriValidation;
 
     // Registration parameters
     enum
