@@ -367,6 +367,30 @@ PUBLIC VIRTUAL CallStateName IdleState::OnTimerExpired(IN IMS_SINT32 nType)
     return GetStateName();
 }
 
+PUBLIC VIRTUAL CallStateName IdleState::OnRatChanged(
+        IN IMS_SINT32 eOldRatType, IN IMS_SINT32 eRatType)
+{
+    if (MtcCallState::OnRatChanged(eOldRatType, eRatType) == CallStateName::TERMINATING)
+    {
+        return CallStateName::TERMINATING;
+    }
+
+    if (eRatType == INetworkWatcher::RADIOTECH_TYPE_LTE ||
+            eRatType == INetworkWatcher::RADIOTECH_TYPE_LTE_CA)
+    {
+        if (m_objContext.GetEpsFallbackTrigger().IsWaitingEpsFallback())
+        {
+            m_objContext.GetEpsFallbackTrigger().OnEpsFallbackCompleted();
+
+            m_pBlockChecker = std::unique_ptr<IMtcBlockChecker>(
+                    m_objContext.CreateBlockChecker(GetBlockRulesAfterEpsFallback()));
+            return OnBlockChecked(m_pBlockChecker->Check());
+        }
+    }
+
+    return GetStateName();
+}
+
 PROTECTED VIRTUAL CallStateName IdleState::HandleAosConnected()
 {
     if (m_objContext.GetEpsFallbackTrigger().IsWaitingRegistration())

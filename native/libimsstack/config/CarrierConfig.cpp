@@ -1314,6 +1314,9 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_EPS_FALLBACK_TRIGGER_BY_RRC_REJECT_W
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_EPS_FALLBACK_TRIGGER_BY_AC_BARRING_BOOL[] =
         KEY_IMS_VOICE_PREFIX "eps_fallback_trigger_by_ac_barring_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::
+        KEY_EPS_FALLBACK_TRIGGER_BY_AC_BARRING_REQUIRES_REGISTRATION_BOOL[] = KEY_IMS_VOICE_PREFIX
+        "eps_fallback_trigger_by_ac_barring_requires_registration_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::
         KEY_REQUIRE_REGISTRATION_AFTER_EPS_FALLBACK_TRIGGER_FOR_SILENT_REDIAL_BOOL[] =
                 KEY_IMS_VOICE_PREFIX
         "require_registration_after_eps_fallback_trigger_for_silent_redial_bool";

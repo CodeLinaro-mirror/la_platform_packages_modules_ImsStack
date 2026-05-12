@@ -230,7 +230,9 @@ void EpsFallbackTrigger::TriggerEpsFallback(
     IMS_UINT32 eRadioReason;
     if (m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE ||
             m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG ||
-            m_eTriggerReason == EpsFallbackReason::RADIO_CHECK_BLOCK)
+            (m_eTriggerReason == EpsFallbackReason::RADIO_CHECK_BLOCK &&
+                    m_objContext.GetConfigurationProxy().GetBoolean(ConfigVoice::
+                            KEY_EPS_FALLBACK_TRIGGER_BY_AC_BARRING_REQUIRES_REGISTRATION_BOOL)))
     {
         eRadioReason = IImsRadio::EPSFB_REASON_NO_NETWORK_RESPONSE;
     }
