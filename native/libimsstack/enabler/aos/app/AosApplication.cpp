@@ -768,6 +768,11 @@ IMS_BOOL AosApplication::IsImsEstablishmentTimerStopRequired() const
 PROTECTED
 IMS_BOOL AosApplication::IsPdnDeactivationRequired() const
 {
+    if (m_pCondition != IMS_NULL && m_pCondition->IsReasonBlocked(BLOCK_TTY_MODE_ON))
+    {
+        return IMS_TRUE;
+    }
+
     return m_bPdnDeactivationRequired;
 }
 

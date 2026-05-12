@@ -4732,3 +4732,19 @@ TEST_F(AosApplicationTest, ShouldResetReadyRecoveryWhenRatChangedFromValidRat)
 
     m_pAosApplication->NetTracker_StatusChanged();
 }
+
+TEST_F(AosApplicationTest, SetPdnDeactivationRequiredTrueWhenTtyModeOnBlocked)
+{
+    ON_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_TTY_MODE_ON))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_TRUE(m_pAosApplication->IsPdnDeactivationRequired());
+}
+
+TEST_F(AosApplicationTest, SetPdnDeactivationRequiredFalseWhenTtyModeOnNotBlocked)
+{
+    ON_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_TTY_MODE_ON))
+            .WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_FALSE(m_pAosApplication->IsPdnDeactivationRequired());
+}
