@@ -83,16 +83,7 @@ public class SscUrl {
                 queryUri += ruleIdPostfix;
             }
 
-            if (SscXmlFormat.isNamespaceSsSupported(slotId)
-                    || SscXmlFormat.isNamespaceCpSupported(slotId)) {
-                queryUri += "?";
-                if (SscXmlFormat.isNamespaceSsSupported(slotId)) {
-                    queryUri += SscXmlFormat.NS_SS_URI;
-                }
-                if (SscXmlFormat.isNamespaceCpSupported(slotId)) {
-                    queryUri += SscXmlFormat.NS_CP_URI;
-                }
-            }
+            queryUri = appendNamespaceBindings(slotId, queryUri);
         }
 
         ImsLog.d("queryUri : " + queryUri);
@@ -158,16 +149,7 @@ public class SscUrl {
                 break;
         }
 
-        if (SscXmlFormat.isNamespaceSsSupported(slotId)
-                || SscXmlFormat.isNamespaceCpSupported(slotId)) {
-            updateUri += "?";
-            if (SscXmlFormat.isNamespaceSsSupported(slotId)) {
-                updateUri += SscXmlFormat.NS_SS_URI;
-            }
-            if (SscXmlFormat.isNamespaceCpSupported(slotId)) {
-                updateUri += SscXmlFormat.NS_CP_URI;
-            }
-        }
+        updateUri = appendNamespaceBindings(slotId, updateUri);
 
         ImsLog.d("updateUri : " + updateUri);
         return updateUri;
@@ -247,6 +229,30 @@ public class SscUrl {
         String uriPrefix = SscConfig.getAuidPrefix(slotId);
         return (TextUtils.isEmpty(uriPrefix)) ? "" :
                 (uriPrefix.startsWith("/") ? uriPrefix : "/" + uriPrefix);
+    }
+
+    private String appendNamespaceBindings(int slotId, String uri) {
+        boolean includeSsNamespace = SscXmlFormat.isNamespaceSsSupported(slotId);
+        if (includeSsNamespace && SscConfig.isOmitUnusedNamespaceBinding(slotId)) {
+            includeSsNamespace = uri.contains(SscXmlFormat.NS_SS_PREFIX);
+        }
+
+        boolean includeCpNamespace = SscXmlFormat.isNamespaceCpSupported(slotId);
+        if (includeCpNamespace && SscConfig.isOmitUnusedNamespaceBinding(slotId)) {
+            includeCpNamespace = uri.contains(SscXmlFormat.NS_CP_PREFIX);
+        }
+
+        if (includeSsNamespace || includeCpNamespace) {
+            uri += "?";
+            if (includeSsNamespace) {
+                uri += SscXmlFormat.NS_SS_URI;
+            }
+            if (includeCpNamespace) {
+                uri += SscXmlFormat.NS_CP_URI;
+            }
+        }
+
+        return uri;
     }
 
     @VisibleForTesting

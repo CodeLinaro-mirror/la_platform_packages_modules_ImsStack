@@ -340,6 +340,10 @@ public final class SscConfig {
         return getBoolean(slotId, CarrierConfig.ImsSs.KEY_UT_OMIT_NAMESPACE_CP_BOOL);
     }
 
+    static boolean isOmitUnusedNamespaceBinding(int slotId) {
+        return getBoolean(slotId, CarrierConfig.ImsSs.KEY_UT_OMIT_UNUSED_NAMESPACE_BINDING_BOOL);
+    }
+
     static int getXcapApnInactivityTimer(int slotId) {
         return getInt(slotId, CarrierConfig.ImsSs.KEY_UT_XCAP_APN_INACTIVITY_TIMER_SEC_INT) * 1000;
     }

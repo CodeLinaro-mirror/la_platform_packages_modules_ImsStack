@@ -624,6 +624,61 @@ public class SscUrlTest {
         assertEquals(expectedUri, insertUri);
     }
 
+    @Test
+    public void getQueryUri_omitUnusedNamespaceBinding() {
+        String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
+                + "/~~/ss:simservs/ss:communication-diversion"
+                + "?xmlns(ss=http://uri.etsi.org/ngn/params/xml/simservs/xcap)";
+
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_OMIT_UNUSED_NAMESPACE_BINDING_BOOL))
+                .thenReturn(true);
+
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.SIMSERVS, "ss");
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.RULESET, "cp");
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CF);
+        String queryUri = mSscUrl.getQueryUri(queryData, mXui);
+
+        assertEquals(expectedUri, queryUri);
+    }
+
+    @Test
+    public void getQueryUri_cfWithRuleId_omitUnusedNamespaceBinding() {
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_OMIT_UNUSED_NAMESPACE_BINDING_BOOL))
+                .thenReturn(true);
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_QUERY_BY_RULE_ID_BOOL))
+                .thenReturn(true);
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.SIMSERVS, "ss");
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.RULESET, "cp");
+
+        int[] conditions = {
+                SscConstant.CONDITION_CFU,
+                SscConstant.CONDITION_CFB,
+                SscConstant.CONDITION_CFNRC
+        };
+        String[] ruleIds = {"cfu", "cfb", "cfnrc"};
+
+        for (int i = 0; i < conditions.length; i++) {
+            SscXmlFormat.setRuleId(SLOT_0, SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.CD,
+                    conditions[i], ruleIds[i]);
+
+            String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
+                    + "/~~/ss:simservs/ss:communication-diversion/cp:ruleset/cp:rule%5B@id=%22"
+                    + ruleIds[i] + "%22%5D"
+                    + "?xmlns(ss=http://uri.etsi.org/ngn/params/xml/simservs/xcap)"
+                    + "xmlns(cp=urn:ietf:params:xml:ns:common-policy)";
+
+            SscServiceQueryData queryData = getQueryData(ESsType.CF);
+            queryData.setCondition(conditions[i]);
+            String queryUri = mSscUrl.getQueryUri(queryData, mXui);
+
+            assertEquals(expectedUri, queryUri);
+        }
+    }
+
     private SscServiceQueryData getQueryData(ESsType ssType) {
         return SscXmlGovTest.createQueryData(ssType, 0, 0, SscServiceClassUtil.SERVICE_CLASS_NONE);
     }
