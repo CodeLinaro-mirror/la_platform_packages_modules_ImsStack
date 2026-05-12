@@ -451,8 +451,8 @@ TEST_F(MergeControllerTest, OnIndividualCallTerminatedStartsSipFragWaitTimer)
     pMockTimerWrapper = std::make_unique<MockMtcTimerWrapper>();
     // Refer to ConferenceController.h
     // TIMER_FINAL_SIPFRAG_WAIT = 0;
-    // TIME_FINAL_SIPFRAG_WAIT = 3000;
-    EXPECT_CALL(*pMockTimerWrapper, Start(0, 3000));
+    // TIME_FINAL_SIPFRAG_WAIT = 5000;
+    EXPECT_CALL(*pMockTimerWrapper, Start(0, 5000));
 
     ON_CALL(objMockContext, CreateTimer)
             .WillByDefault(Invoke(
@@ -474,7 +474,7 @@ TEST_F(MergeControllerTest, OnIndividualCallTerminatedUpdatesUserStateIfCopyCont
 {
     pMockTimerWrapper = std::make_unique<MockMtcTimerWrapper>();
     EXPECT_CALL(*pMockTimerWrapper, Stop(_)).Times(0);  // Because m_pTimer is null.
-    EXPECT_CALL(*pMockTimerWrapper, Start(0, 3000));
+    EXPECT_CALL(*pMockTimerWrapper, Start(0, 5000));
 
     ON_CALL(objMockContext, CreateTimer)
             .WillByDefault(Invoke(
@@ -839,6 +839,71 @@ TEST_F(MergeControllerTest, OnTimerExpiredNotifiesFailureInAdditionalMergeCase)
     EXPECT_CALL(*pMockQueue, Clear());
 
     pController->OnTimerExpired(/* TIMER_FINAL_SIPFRAG_WAIT */ 0);
+}
+
+TEST_F(MergeControllerTest, OnTimerExpiredInvokesRecoverAfter1to1TerminatedAnd100TryingReceived)
+{
+    // Start must be called twice when 1to1 terminates and 100 TRYING is received.
+    pMockTimerWrapper = std::make_unique<MockMtcTimerWrapper>();
+    EXPECT_CALL(*pMockTimerWrapper, Stop(_)).Times(AnyNumber());
+    EXPECT_CALL(*pMockTimerWrapper, Start(0, 5000)).Times(2);
+
+    ON_CALL(objMockContext, CreateTimer)
+            .WillByDefault(Invoke(
+                    [&]()
+                    {
+                        return std::move(pMockTimerWrapper);
+                    }));
+
+    // Set the current operation to REFER_INVITE to induce RecoverOnReferring.
+    ON_CALL(*pMockQueue, GetTypeOfCurrentOperation)
+            .WillByDefault(Return(CONTROL_OPERATION_REFER_INVITE));
+
+    ImsList<ConfUser*> objUsers;
+    ConfUser objUser;
+    objUser.eStatus = STATUS_IDLE;
+    const IMS_UINT32 nAnyConnectionId = 100;
+    objUser.nConnectionId = nAnyConnectionId;
+    objUsers.Append(&objUser);
+    ON_CALL(*pMockQueue, GetUsersOfCurrentOperation).WillByDefault(ReturnRef(objUsers));
+
+    ON_CALL(*piMockConferenceCall, GetState).WillByDefault(Return(IMtcCall::State::ESTABLISHED));
+    ON_CALL(*pMockParticipantList, GetConnectedParticipantSize).WillByDefault(Return(0));
+    ON_CALL(*pMockParticipantList, GetSize).WillByDefault(Return(1));
+    ON_CALL(*pMockParticipantList, GetConfUser(EXPLICIT_INT_0)).WillByDefault(Return(&objUser));
+
+    ConferenceParticipantList::ConferenceParticipant* pParticipant =
+            new ConferenceParticipantList::ConferenceParticipant();
+    pParticipant->SetInfoUpdated(IMS_FALSE);
+    ON_CALL(*pMockParticipantList, GetAt(0)).WillByDefault(Return(pParticipant));
+
+    const CallKey n1to1Key = 10;
+    ON_CALL(*pMockIdManager, GetCallKey(nAnyConnectionId)).WillByDefault(Return(n1to1Key));
+
+    MockIConferenceReference objReference;
+    pParticipant->SetReference(&objReference);
+    ON_CALL(objReference, GetType).WillByDefault(Return(REFERENCE_TYPE_INVITE));
+    ON_CALL(*pMockParticipantList, GetConfUser(&objReference)).WillByDefault(Return(&objUser));
+    ON_CALL(objReference, GetResponseCode).WillByDefault(Return(SipStatusCode::SC_100));
+
+    // Set expectations for the side effects inside Recover().
+    EXPECT_CALL(*pMockNotifier, NotifyIndividualCallTerminated(n1to1Key)).Times(1);
+    EXPECT_CALL(*pMockNotifier, NotifyMergeFailed(CallReasonInfo(CODE_LOCAL_INTERNAL_ERROR, -1)))
+            .Times(1);
+    EXPECT_CALL(*pMockQueue, Clear()).Times(1);
+
+    // Step 1: 1to1 Call Terminated -> The timer is started for the first time.
+    pController->OnCallStateChanged(n1to1Key, IMtcCall::State::TERMINATING, CallType::VOIP,
+            IMS_FALSE, 0, ServiceType::NORMAL);
+
+    // Step 2: 100 TRYING received for REFER -> The timer is restarted.
+    pController->OnReferenceUpdated(
+            &objReference, SipStatusCode::SC_100, ReferSubscriptionState::ACTIVE);
+
+    // Step 3: Simulate Timer expiration -> Induce Recover() call.
+    pController->OnTimerExpired(/* TIMER_FINAL_SIPFRAG_WAIT */ 0);
+
+    delete pParticipant;
 }
 
 }  // namespace android

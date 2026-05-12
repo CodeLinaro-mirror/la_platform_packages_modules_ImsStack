@@ -220,13 +220,13 @@ protected:
     std::unique_ptr<ConferenceOperationQueue> m_pOperationQueue;
     ConferenceSubscription* m_pSubscription;
     ImsList<IConferenceReference*> m_objIConfReferences;
-    std::unique_ptr<MtcTimerWrapper> m_pTimer;
+    std::unique_ptr<MtcTimerWrapper> m_pWaitFinalSipfragTimer;
 
     IMS_UINT32 m_nConditionFinalSipfragTimer;
     IMS_SINT32 m_nState;
 
     static const IMS_UINT32 TIMER_FINAL_SIPFRAG_WAIT = 0;
-    static const IMS_UINT32 TIME_FINAL_SIPFRAG_WAIT = 3000;
+    static const IMS_UINT32 TIME_FINAL_SIPFRAG_WAIT = 5000;
 };
 
 #endif
