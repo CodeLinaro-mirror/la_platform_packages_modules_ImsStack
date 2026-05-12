@@ -135,6 +135,8 @@ protected:
 
 TEST_F(ServiceTest, ValidateRequestUri)
 {
+    ConfigurationManager::GetInstance()->Initialize();
+    ConfigurationManager::GetInstance()->InitConfigs(IMS_SLOT_0);
     SetUpRegBinding();
 
     SipAddress objAor(m_strImpu1);
