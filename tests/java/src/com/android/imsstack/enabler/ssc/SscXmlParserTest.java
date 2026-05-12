@@ -1211,6 +1211,41 @@ public class SscXmlParserTest {
     }
 
     @Test
+    public void getSscServiceFromDoc_cfUpdatesRuleIdWhenInsertNewRuleIsTrue() {
+        String xml = "<ss:communication-diversion active=\"true\">"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"custom-cfu-rule-id\">"
+                + "<cp:conditions>"
+                + "<ss:media>audio</ss:media>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:forward-to>"
+                + "<ss:target>tel:+1234567890</ss:target>"
+                + "</ss:forward-to>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:communication-diversion>";
+
+        when(mMockCarrierConfig.getBoolean(CarrierConfig.ImsSs.KEY_UT_INSERT_NEW_RULE_BOOL))
+                .thenReturn(true);
+        processEntireDocumentQuery();
+
+        // Verify initial state (from entire doc).
+        assertEquals("call-diversion-unconditional-audio", SscXmlFormat.getRuleId(SLOT_0,
+                SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.CD, SscConstant.CONDITION_CFU));
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CF, SscConstant.CONDITION_CFU,
+                SscServiceClassUtil.SERVICE_CLASS_VOICE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+        mSscXmlParser.getSscServiceFromDoc(queryData, getDocumentFromString(xml), null);
+
+        // Verify it was updated.
+        assertEquals("custom-cfu-rule-id", SscXmlFormat.getRuleId(SLOT_0,
+                SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.CD, SscConstant.CONDITION_CFU));
+    }
+
+    @Test
     public void getSscServiceFromDoc_icb() {
         String xml = "<ss:incoming-communication-barring>"
                 + "<cp:ruleset>"
@@ -1361,6 +1396,39 @@ public class SscXmlParserTest {
                 getEmptyXmlDoc(), null);
 
         assertNull(data);
+    }
+
+    @Test
+    public void getSscServiceFromDoc_cbUpdatesRuleIdWhenInsertNewRuleIsTrue() {
+        String xml = "<ss:incoming-communication-barring active=\"true\">"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"custom-baic-rule-id\">"
+                + "<cp:conditions>"
+                + "<ss:media>audio</ss:media>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:allow>false</ss:allow>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:incoming-communication-barring>";
+
+        when(mMockCarrierConfig.getBoolean(CarrierConfig.ImsSs.KEY_UT_INSERT_NEW_RULE_BOOL))
+                .thenReturn(true);
+        processEntireDocumentQuery();
+
+        // Verify initial state (from entire doc)
+        assertEquals("call-barring-all-incoming", SscXmlFormat.getRuleId(SLOT_0,
+                SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.ICB, SscConstant.CONDITION_BAIC));
+
+        SscServiceQueryData queryData = getQueryData(ESsType.ICB, SscConstant.CONDITION_BAIC,
+                SscServiceClassUtil.SERVICE_CLASS_VOICE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+        mSscXmlParser.getSscServiceFromDoc(queryData, getDocumentFromString(xml), null);
+
+        // Verify it was updated
+        assertEquals("custom-baic-rule-id", SscXmlFormat.getRuleId(SLOT_0,
+                SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.ICB, SscConstant.CONDITION_BAIC));
     }
 
     @Test
