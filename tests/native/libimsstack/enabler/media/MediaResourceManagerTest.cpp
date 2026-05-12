@@ -15,6 +15,9 @@
  */
 
 #include <gtest/gtest.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 #include <MediaResourceManager.h>
 
@@ -52,4 +55,61 @@ TEST_F(MediaResourceManagerTest, testAcquireReleasePort)
 
     EXPECT_EQ(m_pManager->ReleaseRtpPort(nPort), IMS_TRUE);
     EXPECT_EQ(m_pManager->ReleaseRtpPort(30000), IMS_FALSE);
+}
+
+TEST_F(MediaResourceManagerTest, testAcquirePortAvoidsSystemUsedPort)
+{
+    // Choose a port and bind it manually without SO_REUSEADDR
+    IMS_UINT32 nTestPort = 50050;
+    int hSocket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    ASSERT_GE(hSocket, 0);
+
+    struct sockaddr_in stSockAddr;
+    memset(&stSockAddr, 0, sizeof(stSockAddr));
+    stSockAddr.sin_family = AF_INET;
+    stSockAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+    stSockAddr.sin_port = htons((unsigned short)nTestPort);
+
+    // Bind without SO_REUSEADDR to simulate mdnsd-like collision
+    if (bind(hSocket, (struct sockaddr*)&stSockAddr, sizeof(stSockAddr)) < 0)
+    {
+        close(hSocket);
+        GTEST_SKIP() << "Could not bind test port " << nTestPort << ", maybe it is already in use.";
+    }
+
+    // Try to acquire a port in a range that includes nTestPort
+    IMS_UINT32 nPort = m_pManager->AcquireRtpPort(nTestPort, nTestPort + 2);
+
+    // Verify it didn't pick nTestPort
+    EXPECT_NE(nPort, nTestPort);
+    EXPECT_EQ(nPort, nTestPort + 2);
+
+    close(hSocket);
+}
+
+TEST_F(MediaResourceManagerTest, testAcquirePortFailsIfAllPortsUsed)
+{
+    // Range with only one possible even port: 50100
+    IMS_UINT32 nTestPort = 50100;
+    int hSocket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    ASSERT_GE(hSocket, 0);
+
+    struct sockaddr_in stSockAddr;
+    memset(&stSockAddr, 0, sizeof(stSockAddr));
+    stSockAddr.sin_family = AF_INET;
+    stSockAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+    stSockAddr.sin_port = htons((unsigned short)nTestPort);
+
+    if (bind(hSocket, (struct sockaddr*)&stSockAddr, sizeof(stSockAddr)) < 0)
+    {
+        close(hSocket);
+        GTEST_SKIP() << "Could not bind test port " << nTestPort;
+    }
+
+    // Try to acquire with range [50100, 50101] -> only 50100 is valid even port
+    IMS_UINT32 nPort = m_pManager->AcquireRtpPort(nTestPort, nTestPort + 1);
+
+    EXPECT_EQ(nPort, 0);
+
+    close(hSocket);
 }

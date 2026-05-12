@@ -16,11 +16,72 @@
 
 #include "MediaResourceManager.h"
 
+#include <errno.h>
+#include <netinet/in.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
 #include "ServiceTrace.h"
 #include "ServiceSystemTime.h"
 #include "config/MediaConfiguration.h"
 
 __IMS_TRACE_TAG_MEDIA__;
+
+LOCAL IMS_BOOL CheckPortAvailability(IMS_UINT32 nPort, int nAf)
+{
+    int hSocket = socket(nAf, SOCK_DGRAM | SOCK_CLOEXEC, IPPROTO_UDP);
+    if (hSocket < 0)
+    {
+        if (errno == EAFNOSUPPORT)
+        {
+            return IMS_TRUE;
+        }
+        IMS_TRACE_E(0, "CheckPortAvailability() - socket failed: %d(%s)", errno, strerror(errno),
+                0);
+        return IMS_FALSE;
+    }
+
+    int nOptionValue = 1;
+    if (setsockopt(hSocket, SOL_SOCKET, SO_REUSEADDR, &nOptionValue,
+                sizeof(nOptionValue)) < 0)
+    {
+        IMS_TRACE_E(0, "CheckPortAvailability() - setsockopt failed: %d(%s)",
+                errno, strerror(errno), 0);
+        close(hSocket);
+        return IMS_FALSE;
+    }
+
+    if (nAf == AF_INET)
+    {
+        struct sockaddr_in stSockAddr;
+        memset(&stSockAddr, 0, sizeof(stSockAddr));
+        stSockAddr.sin_family = AF_INET;
+        stSockAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+        stSockAddr.sin_port = htons((unsigned short)nPort);
+        if (bind(hSocket, (struct sockaddr*)&stSockAddr, sizeof(stSockAddr)) < 0)
+        {
+            close(hSocket);
+            return IMS_FALSE;
+        }
+    }
+    else
+    {
+        struct sockaddr_in6 stSockAddr;
+        memset(&stSockAddr, 0, sizeof(stSockAddr));
+        stSockAddr.sin6_family = AF_INET6;
+        stSockAddr.sin6_addr = in6addr_any;
+        stSockAddr.sin6_port = htons((unsigned short)nPort);
+        if (bind(hSocket, (struct sockaddr*)&stSockAddr, sizeof(stSockAddr)) < 0)
+        {
+            close(hSocket);
+            return IMS_FALSE;
+        }
+    }
+
+    close(hSocket);
+    return IMS_TRUE;
+}
 
 PUBLIC MediaResourceManager::MediaResourceManager() :
         m_lstUsedRtpPort(ImsList<IMS_UINT32>())
@@ -96,7 +157,19 @@ PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(
             }
         }
 
-        if (bFoundSamePort == IMS_TRUE)
+        if (!bFoundSamePort)
+        {
+            // Check system port availability (both IPv4 and IPv6)
+            if (!CheckPortAvailability(nChosenPort, AF_INET) ||
+                    !CheckPortAvailability(nChosenPort, AF_INET6))
+            {
+                IMS_TRACE_D("AcquireRtpPort() - Port[%d] is already used by other process",
+                        nChosenPort, 0, 0);
+                bFoundSamePort = IMS_TRUE;
+            }
+        }
+
+        if (bFoundSamePort)
         {
             // Increase RTP Port
             nChosenPort += 2;
@@ -116,7 +189,7 @@ PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(
                 break;
             }
         }
-    } while (bFoundSamePort == IMS_TRUE);
+    } while (bFoundSamePort);
 
     // STEP 4. Save a selected RTP port to list
     if (nChosenPort != 0)
