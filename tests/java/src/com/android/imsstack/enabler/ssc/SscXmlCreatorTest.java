@@ -1687,6 +1687,100 @@ public class SscXmlCreatorTest {
         assertEquals("false", allowNodeList.item(0).getTextContent());
     }
 
+    @Test
+    public void createXml_doNotRemoveNonStandardElement() {
+        String xmlData = "<ss:simservs>"
+                + "<ss:outgoing-communication-barring active=\"true\">"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"call-barring-all-outgoing-audio\">"
+                + "<cp:conditions/>"
+                + "<cp:actions>"
+                + "<ss:allow>false</ss:allow>"
+                + "<mmt-serv:play-announcement/>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:outgoing-communication-barring>"
+                + "</ss:simservs>";
+
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_OMIT_UNRECOGNIZED_ELEMENTS_IN_CB_ACTION_BOOL))
+                .thenReturn(false);
+        SscServiceData updateData = getCbUpdateData(ESsType.OCB, SscConstant.ACTION_ACTIVATION,
+                SscConstant.CONDITION_BAOC, SscServiceClassUtil.SERVICE_CLASS_NONE);
+        Element xml = mSscXmlCreator.createXml(getDocumentFromString(xmlData), updateData);
+
+        assertNotNull(xml);
+        assertEquals(SscXmlFormat.getSsElement(SLOT_0, SscXmlFormat.RULE), xml.getTagName());
+        assertEquals("call-barring-all-outgoing-audio", xml.getAttribute(SscXmlFormat.ID));
+
+        NodeList playAnnList = xml.getElementsByTagName("mmt-serv:play-announcement");
+        assertEquals(1, playAnnList.getLength());
+    }
+
+    @Test
+    public void createXml_removeNonStandardElementForOcbWhenAllowOnlyIsTrue() {
+        String xmlData = "<ss:simservs>"
+                + "<ss:outgoing-communication-barring active=\"true\">"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"call-barring-all-outgoing-audio\">"
+                + "<cp:conditions/>"
+                + "<cp:actions>"
+                + "<ss:allow>false</ss:allow>"
+                + "<mmt-serv:play-announcement/>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:outgoing-communication-barring>"
+                + "</ss:simservs>";
+
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_OMIT_UNRECOGNIZED_ELEMENTS_IN_CB_ACTION_BOOL))
+                .thenReturn(true);
+        SscServiceData updateData = getCbUpdateData(ESsType.OCB, SscConstant.ACTION_ACTIVATION,
+                SscConstant.CONDITION_BAOC, SscServiceClassUtil.SERVICE_CLASS_NONE);
+        Element xml = mSscXmlCreator.createXml(getDocumentFromString(xmlData), updateData);
+
+        assertNotNull(xml);
+        assertEquals(SscXmlFormat.getSsElement(SLOT_0, SscXmlFormat.RULE), xml.getTagName());
+        assertEquals("call-barring-all-outgoing-audio", xml.getAttribute(SscXmlFormat.ID));
+
+        assertNull(SscUtils.getElementByName(xml, "play-announcement"));
+    }
+
+    @Test
+    public void createXml_removeNonStandardElementForIcbWhenAllowOnlyIsTrue() {
+        String xmlData = "<ss:simservs>"
+                + "<ss:incoming-communication-barring active=\"true\">"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"call-barring-anonymous-incoming\">"
+                + "<cp:conditions>"
+                + "<ss:rule-deactivated/>"
+                + "<ss:anonymous/>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<mmt-serv:play-announcement/>"
+                + "<ss:allow>false</ss:allow>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:incoming-communication-barring>"
+                + "</ss:simservs>";
+
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_OMIT_UNRECOGNIZED_ELEMENTS_IN_CB_ACTION_BOOL))
+                .thenReturn(true);
+        SscServiceData updateData = getCbUpdateData(ESsType.ICB, SscConstant.ACTION_ACTIVATION,
+                SscConstant.CONDITION_ACR, SscServiceClassUtil.SERVICE_CLASS_NONE);
+        Element xml = mSscXmlCreator.createXml(getDocumentFromString(xmlData), updateData);
+
+        assertNotNull(xml);
+        assertEquals(SscXmlFormat.getSsElement(SLOT_0, SscXmlFormat.RULE), xml.getTagName());
+        assertEquals("call-barring-anonymous-incoming", xml.getAttribute(SscXmlFormat.ID));
+
+        assertNull(SscUtils.getElementByName(xml, "play-announcement"));
+    }
+
     private void updateTagsAndRules(Document doc) {
         new SscXmlParser().updateTagsAndRules(SLOT_0, doc);
     }

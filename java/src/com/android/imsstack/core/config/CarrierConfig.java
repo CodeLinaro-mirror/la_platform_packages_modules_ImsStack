@@ -1017,6 +1017,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "ut_query_by_rule_id_bool";
         public static final String KEY_UT_USE_ROOT_ELEMENT_WHEN_DOC_QUERY_BOOL =
                 KEY_PREFIX + "ut_use_root_element_when_doc_query_bool";
+        public static final String KEY_UT_OMIT_UNRECOGNIZED_ELEMENTS_IN_CB_ACTION_BOOL =
+                KEY_PREFIX + "ut_omit_unrecognized_elements_in_cb_action_bool";
 
         private ImsSs() {}
     }
