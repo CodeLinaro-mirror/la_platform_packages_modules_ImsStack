@@ -164,6 +164,85 @@ public class SscXmlGovTest {
     }
 
     @Test
+    public void hasRule_ruleIdIsNull_returnsFalse() throws Exception {
+        // Set Rule ID null.
+        SscXmlFormat.setRuleId(SLOT_0, SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.ICB,
+                SscConstant.CONDITION_BAIC, null);
+
+        CbServiceUpdateData data = new CbServiceUpdateData(SLOT_0, ESsType.ICB,
+                SscConstant.EVENT_SSC_UPDATE_CB, 1, SscConstant.STATUS_ENABLE,
+                SscConstant.CONDITION_BAIC, null, SscServiceClassUtil.SERVICE_CLASS_VOICE, null);
+
+        assertFalse(mSscXmlGov.hasRule(data));
+    }
+
+    @Test
+    public void hasRule_docIsNull_returnsFalse() throws Exception {
+        mSscXmlGov.mSimservDoc = null;
+        // Set Rule ID fo BAIC.
+        SscXmlFormat.setRuleId(SLOT_0, SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.ICB,
+                SscConstant.CONDITION_BAIC, "call-barring-all-incoming");
+
+        CbServiceUpdateData data = new CbServiceUpdateData(SLOT_0, ESsType.ICB,
+                SscConstant.EVENT_SSC_UPDATE_CB, 1, SscConstant.STATUS_ENABLE,
+                SscConstant.CONDITION_BAIC, null, SscServiceClassUtil.SERVICE_CLASS_VOICE, null);
+
+        assertFalse(mSscXmlGov.hasRule(data));
+    }
+
+    @Test
+    public void hasRule_ruleIdIsNotNullButRuleDoesNotExist_returnsFalse() throws Exception {
+        // Setup XML WITHOUT the ICB rule
+        String xml = "<ss:simservs xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\" "
+                + "xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\">"
+                + "  <ss:incoming-communication-barring active=\"true\">"
+                + "    <cp:ruleset>"
+                + "      <!-- No rules -->"
+                + "    </cp:ruleset>"
+                + "  </ss:incoming-communication-barring>"
+                + "</ss:simservs>";
+        // Set Rule ID fo BAIC.
+        SscXmlFormat.setRuleId(SLOT_0, SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.ICB,
+                SscConstant.CONDITION_BAIC, "call-barring-all-incoming");
+
+        mSscXmlGov.mSimservDoc = createDocumentFromString(xml);
+        assertNotNull(mSscXmlGov.mSimservDoc);
+
+        CbServiceUpdateData data = new CbServiceUpdateData(SLOT_0, ESsType.ICB,
+                SscConstant.EVENT_SSC_UPDATE_CB, 1, SscConstant.STATUS_ENABLE,
+                SscConstant.CONDITION_BAIC, null, SscServiceClassUtil.SERVICE_CLASS_VOICE, null);
+
+        assertFalse(mSscXmlGov.hasRule(data));
+    }
+
+    @Test
+    public void hasRule_ruleIsNotNullAndRuleExists_returnsTrue() throws Exception {
+        // Setup XML containing the ICB rule for BAIC.
+        String xml = "<ss:simservs xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\" "
+                + "xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\">"
+                + "  <ss:incoming-communication-barring active=\"true\">"
+                + "    <cp:ruleset>"
+                + "      <cp:rule id=\"call-barring-all-incoming\">"
+                + "        <cp:conditions/>"
+                + "        <cp:actions><ss:allow>false</ss:allow></cp:actions>"
+                + "      </cp:rule>"
+                + "    </cp:ruleset>"
+                + "  </ss:incoming-communication-barring>"
+                + "</ss:simservs>";
+        mSscXmlGov.mSimservDoc = createDocumentFromString(xml);
+        assertNotNull(mSscXmlGov.mSimservDoc);
+        // Set Rule ID fo BAIC.
+        SscXmlFormat.setRuleId(SLOT_0, SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.ICB,
+                SscConstant.CONDITION_BAIC, "call-barring-all-incoming");
+
+        CbServiceUpdateData data = new CbServiceUpdateData(SLOT_0, ESsType.ICB,
+                SscConstant.EVENT_SSC_UPDATE_CB, 1, SscConstant.STATUS_ENABLE,
+                SscConstant.CONDITION_BAIC, null, SscServiceClassUtil.SERVICE_CLASS_VOICE, null);
+
+        assertTrue(mSscXmlGov.hasRule(data));
+    }
+
+    @Test
     public void parserXmlStream_documentQueryDataOmittingNsOfRootElement() {
         Document xmlDoc = createEntireXmlDoc();
         SscServiceQueryData queryData = createDocumentQueryData();

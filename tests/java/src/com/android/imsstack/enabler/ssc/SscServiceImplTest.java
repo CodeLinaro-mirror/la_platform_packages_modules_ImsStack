@@ -1514,6 +1514,47 @@ public class SscServiceImplTest {
     }
 
     @Test
+    public void testUpdateCallBarringWithPassword_insertNewRuleWhenRuleWasRemovedAfterInsertion() {
+        mIsIcbRulesExist = false;
+        mIsCbRuleActivated = true;
+
+        when(mMockCarrierConfig.getBoolean(eq(CarrierConfig.ImsSs.KEY_UT_INSERT_NEW_RULE_BOOL)))
+                .thenReturn(true);
+        int tId = 1;
+
+        // Inserts BAIC and updates Rule ID.
+        mSscServiceImpl.updateCallBarringWithPassword(tId, SscConstant.CONDITION_BAIC,
+                SscConstant.STATUS_ENABLE, null, SscServiceClassUtil.SERVICE_CLASS_VOICE, null);
+        processEntireXmlDocQueryAsSuccess();
+        processPutTransactionAsSuccess(ESsType.ICB, SscConstant.EVENT_SSC_INSERT_CB,
+                SscConstant.CONDITION_BAIC);
+        mLooper.processAllMessages();
+        verify(mMockUtListener).utConfigurationUpdated(eq(tId));
+
+        // Queries BAIC, and XCAP server doesn't have it.
+        tId = 2;
+        mSscServiceImpl.queryCallBarringForServiceClass(tId, SscConstant.CONDITION_BAIC,
+                SscServiceClassUtil.SERVICE_CLASS_VOICE);
+        processGetTransactionAsSuccess(ESsType.ICB, SscConstant.EVENT_SSC_QUERY_CB,
+                SscConstant.CONDITION_BAIC);
+        mLooper.processAllMessages();
+
+        verify(mMockUtListener).utConfigurationCallBarringQueried(eq(tId), captorSsInfos.capture());
+        ImsSsInfo[] cbInfos = captorSsInfos.getValue();
+        assertNotNull(cbInfos);
+        assertEquals(SscConstant.STATUS_DISABLE, cbInfos[0].mStatus); // Disabled since no ICB rule.
+
+        // Inserts BAIC again. It should be INSERT instead of UPDATE.
+        tId = 3;
+        mSscServiceImpl.updateCallBarringWithPassword(tId, SscConstant.CONDITION_BAIC,
+                SscConstant.STATUS_ENABLE, null, SscServiceClassUtil.SERVICE_CLASS_VOICE, null);
+        processPutTransactionAsSuccess(ESsType.ICB, SscConstant.EVENT_SSC_INSERT_CB,
+                SscConstant.CONDITION_BAIC);
+        mLooper.processAllMessages();
+        verify(mMockUtListener).utConfigurationUpdated(eq(tId));
+    }
+
+    @Test
     public void testUpdateCallBarringWithPassword_entireDocumentQueryFailure() {
         int tId = 1;
 
