@@ -69,11 +69,10 @@ import com.android.imsstack.imsservice.mmtel.call.IVideoCallSession;
 import com.android.imsstack.imsservice.mmtel.internal.ConferenceProxy;
 import com.android.imsstack.imsservice.mmtel.videocall.ImsVideoCallProviderFactory;
 import com.android.imsstack.imsservice.mmtel.videocall.base.ImsVideoCallProviderBase;
+import com.android.imsstack.metrics.ImsMetricsLogger;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.ImsUtils;
 import com.android.internal.annotations.VisibleForTesting;
-
-import com.android.imsstack.metrics.ImsMetricsLogger;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -121,7 +120,7 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
     private ImsCallProfile mCallProfile = null;
     private ImsCallProfile mProposedCallProfile = new ImsCallProfile();
     protected ImsReasonInfo mImmediateCallEndReason = null;
-    private ImsReasonInfo mOperationFailReason = null;
+    private ImsReasonInfo mEctFailReason = null;
     private int mTerminationReason = ImsReasonInfo.CODE_UNSPECIFIED;
     private ConferenceProxy mConferenceProxy = null;
     private MoPendingCall mMoPendingCall = null;
@@ -3510,15 +3509,17 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
                 mCallDetails.clear(CallDetails.ON_ECT);
                 mCallDetails.clear(CallDetails.IMPLICIT_ON_HOLD);
 
-                if (mOperationFailReason != null) {
-                    if (!mTransferRequestedSession.mIsEctConfirmationRequired) {
-                        log("CallTransfer: Confirmation not required");
-                    } else {
-                        mTransferRequestedSession.mCallback.invokeCallSessionTransferFailed(
-                                mTransferRequestedSession, mOperationFailReason);
+                if (mEctFailReason != null) {
+                    if (mTransferRequestedSession != null) {
+                        if (!mTransferRequestedSession.mIsEctConfirmationRequired) {
+                            log("CallTransfer: Confirmation not required");
+                        } else {
+                            mTransferRequestedSession.mCallback.invokeCallSessionTransferFailed(
+                                    mTransferRequestedSession, mEctFailReason);
+                        }
                     }
 
-                    mOperationFailReason = null;
+                    mEctFailReason = null;
                 }
 
                 clearTransferRequestedSessionEctDetails();
@@ -4016,7 +4017,7 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
                 MtcCall transferTargetCall = mTransferTargetSession.mCall;
                 if (transferTargetCall.isOnHold()
                         && mTransferTargetSession.mCallDetails.is(CallDetails.IMPLICIT_ON_HOLD)) {
-                    mOperationFailReason = reasonInfo;
+                    mEctFailReason = reasonInfo;
                     transferTargetCall.resume(MtcCallUtils.createUnholdMedia(
                             transferTargetCall.getCallInfo(), transferTargetCall.getMediaInfo(),
                             isCallFeatureSupported(CF_VIDEO_HOLD_WITH_INACTIVE)));
@@ -4027,6 +4028,7 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
                 log("CallTransfer: Confirmation not required");
             } else {
                 mCallback.invokeCallSessionTransferFailed(ImsCallSessionImpl.this, reasonInfo);
+                mEctFailReason = null;
             }
 
             clearTransferTargetSessionEctDetails();
