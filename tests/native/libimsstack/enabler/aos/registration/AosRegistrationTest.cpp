@@ -208,6 +208,7 @@ using ::testing::SetArgReferee;
     using Base::UpdateFeatureTag;                                   \
     using Base::UpdateIpsecSupported;                               \
     using Base::UpdateNetworkFeatureRtt;                            \
+    using Base::UpdateNetworkFeatureSms;                            \
     using Base::UpdatePreloadedRoute;                               \
     using Base::UpdateRegIpcanCategory;                             \
     using Base::UpdateTransactionStarted;
@@ -8334,4 +8335,183 @@ TEST_F(AosRegistrationTest, IsReinitiationRequestedAlwaysReturnsFalseInBaseClass
 
     // WHEN & THEN
     EXPECT_FALSE(m_pAosRegistration->IsReinitiationRequested());
+}
+
+TEST_F(AosRegistrationTest, UpdateNetworkFeatureSmsReturnsFalseIfSupportSmsBasedOnNetworkIsFalse)
+{
+    // GIVEN: IsRegSupportSmsBasedOnNetwork is false
+    ON_CALL(m_objMockIAosNConfiguration, IsRegSupportSmsBasedOnNetwork())
+            .WillByDefault(Return(IMS_FALSE));
+
+    // WHEN & THEN
+    EXPECT_FALSE(m_pAosRegistration->UpdateNetworkFeatureSms());
+}
+
+TEST_F(AosRegistrationTest, UpdateNetworkFeatureSmsReturnsFalseIfIRegContactIsNull)
+{
+    // GIVEN: m_piRegContact is IMS_NULL
+    m_pAosRegistration->UpdateRegInstances(&m_objMockIRegistration, &m_objMockAosSubscription,
+            IMS_NULL, &m_objMockIRegParameter, &m_objMockAosIpsecHelper);
+
+    // WHEN & THEN
+    EXPECT_FALSE(m_pAosRegistration->UpdateNetworkFeatureSms());
+}
+
+TEST_F(AosRegistrationTest, UpdateNetworkFeatureSmsReturnsFalseIfMtsHandleIsNull)
+{
+    // GIVEN: MTS handle cannot be found
+    ON_CALL(m_objMockIAosNConfiguration, IsRegSupportSmsBasedOnNetwork())
+            .WillByDefault(Return(IMS_TRUE));
+    EXPECT_CALL(m_objMockIAosAppContext, GetHandle(ImsAosService::MTS)).WillOnce(Return(IMS_NULL));
+
+    // WHEN & THEN
+    EXPECT_FALSE(m_pAosRegistration->UpdateNetworkFeatureSms());
+}
+
+TEST_F(AosRegistrationTest, UpdateNetworkFeatureSmsReturnsFalseIfRegTypeIsEmergency)
+{
+    // GIVEN: RegType is emergency
+    ON_CALL(m_objMockIAosNConfiguration, IsRegSupportSmsBasedOnNetwork())
+            .WillByDefault(Return(IMS_TRUE));
+    m_pAosRegistration->SetRegType(AosRegistrationType::EMERGENCY);
+
+    // WHEN & THEN
+    EXPECT_FALSE(m_pAosRegistration->UpdateNetworkFeatureSms());
+}
+
+TEST_F(AosRegistrationTest, UpdateNetworkFeatureSmsReturnsFalseIfSmsFeatureNotBinded)
+{
+    // GIVEN: SMSIP feature is not in the binding list
+    ON_CALL(m_objMockIAosNConfiguration, IsRegSupportSmsBasedOnNetwork())
+            .WillByDefault(Return(IMS_TRUE));
+    AosFeatureTagList objBindedList;  // SMSIP not included in Features
+    ON_CALL(m_objMockIAosHandle, GetBindedFeatureTagList()).WillByDefault(ReturnRef(objBindedList));
+
+    // WHEN & THEN
+    EXPECT_FALSE(m_pAosRegistration->UpdateNetworkFeatureSms());
+}
+
+TEST_F(AosRegistrationTest, UpdateNetworkFeatureSmsRemovesSmsipFromUnavailableIfNetworkSupportsSms)
+{
+    // GIVEN: SMSIP feature exists and is currently 'unavailable', but the network supports SMS
+    ON_CALL(m_objMockIAosNConfiguration, IsRegSupportSmsBasedOnNetwork())
+            .WillByDefault(Return(IMS_TRUE));
+    AosFeatureTagList objBindedList;
+    objBindedList.AddFeature(ImsAosFeature::SMSIP);
+    objBindedList.AddUnavailableFeature(ImsAosFeature::SMSIP);
+
+    ON_CALL(m_objMockIAosHandle, GetBindedFeatureTagList()).WillByDefault(ReturnRef(objBindedList));
+    ON_CALL(m_objMockIRegContact,
+            IsFeatureRegistered(AString(AosString::STR_SMS_FEATURE), AString::ConstNull()))
+            .WillByDefault(Return(IMS_TRUE));
+
+    // WHEN
+    IMS_BOOL bResult = m_pAosRegistration->UpdateNetworkFeatureSms();
+
+    // THEN: Result should be TRUE and SMSIP should be removed from the 'unavailable' list
+    EXPECT_TRUE(bResult);
+    EXPECT_FALSE(objBindedList.HasUnavailableFeature(ImsAosFeature::SMSIP));
+}
+
+TEST_F(AosRegistrationTest, UpdateNetworkFeatureSmsAddsSmsipToUnavailableIfNetworkDoesNotSupportSms)
+{
+    // GIVEN: SMSIP feature exists but the network does not support SMS
+    ON_CALL(m_objMockIAosNConfiguration, IsRegSupportSmsBasedOnNetwork())
+            .WillByDefault(Return(IMS_TRUE));
+    AosFeatureTagList objBindedList;
+    objBindedList.AddFeature(ImsAosFeature::SMSIP);
+
+    ON_CALL(m_objMockIAosHandle, GetBindedFeatureTagList()).WillByDefault(ReturnRef(objBindedList));
+    ON_CALL(m_objMockIRegContact,
+            IsFeatureRegistered(AString(AosString::STR_SMS_FEATURE), AString::ConstNull()))
+            .WillByDefault(Return(IMS_FALSE));
+
+    // WHEN
+    IMS_BOOL bResult = m_pAosRegistration->UpdateNetworkFeatureSms();
+
+    // THEN: Result should be FALSE and SMSIP should be added to the 'unavailable' list
+    EXPECT_FALSE(bResult);
+    EXPECT_TRUE(objBindedList.HasUnavailableFeature(ImsAosFeature::SMSIP));
+}
+
+TEST_F(AosRegistrationTest, UpdateNetworkFeatureSmsUnavailableWhenRegistrationStarted)
+{
+    // GIVEN: SMSIP feature is binded and the network does not support SMS
+    ON_CALL(m_objMockIAosNConfiguration, IsRegSupportSmsBasedOnNetwork())
+            .WillByDefault(Return(IMS_TRUE));
+    AosFeatureTagList objBindedList;
+    objBindedList.AddFeature(ImsAosFeature::SMSIP);
+
+    ON_CALL(m_objMockIAosHandle, GetBindedFeatureTagList()).WillByDefault(ReturnRef(objBindedList));
+    ON_CALL(m_objMockIRegContact,
+            IsFeatureRegistered(AString(AosString::STR_SMS_FEATURE), AString::ConstNull()))
+            .WillByDefault(Return(IMS_FALSE));
+
+    // WHEN
+    m_pAosRegistration->Registration_Started();
+
+    // THEN: Verify that SMSIP became Unavailable as a result of Registration_Started
+    EXPECT_TRUE(objBindedList.HasUnavailableFeature(ImsAosFeature::SMSIP));
+}
+
+TEST_F(AosRegistrationTest, UpdateNetworkFeatureSmsAvailableWhenRegistrationStarted)
+{
+    // GIVEN: SMSIP feature is binded and the network supports SMS
+    ON_CALL(m_objMockIAosNConfiguration, IsRegSupportSmsBasedOnNetwork())
+            .WillByDefault(Return(IMS_TRUE));
+    AosFeatureTagList objBindedList;
+    objBindedList.AddFeature(ImsAosFeature::SMSIP);
+
+    ON_CALL(m_objMockIAosHandle, GetBindedFeatureTagList()).WillByDefault(ReturnRef(objBindedList));
+    ON_CALL(m_objMockIRegContact,
+            IsFeatureRegistered(AString(AosString::STR_SMS_FEATURE), AString::ConstNull()))
+            .WillByDefault(Return(IMS_TRUE));
+
+    // WHEN
+    m_pAosRegistration->Registration_Started();
+
+    // THEN: Verify that SMSIP became Available as a result of Registration_Started
+    EXPECT_FALSE(objBindedList.HasUnavailableFeature(ImsAosFeature::SMSIP));
+}
+
+TEST_F(AosRegistrationTest, UpdateNetworkFeatureSmsUnavailableWhenRegistrationUpdated)
+{
+    // GIVEN: SMSIP feature is binded and currently Available, but the network does not supports SMS
+    ON_CALL(m_objMockIAosNConfiguration, IsRegSupportSmsBasedOnNetwork())
+            .WillByDefault(Return(IMS_TRUE));
+    AosFeatureTagList objBindedList;
+    objBindedList.AddFeature(ImsAosFeature::SMSIP);
+    objBindedList.AddUnavailableFeature(ImsAosFeature::SMSIP);
+
+    ON_CALL(m_objMockIAosHandle, GetBindedFeatureTagList()).WillByDefault(ReturnRef(objBindedList));
+    ON_CALL(m_objMockIRegContact,
+            IsFeatureRegistered(AString(AosString::STR_SMS_FEATURE), AString::ConstNull()))
+            .WillByDefault(Return(IMS_FALSE));
+
+    // WHEN
+    m_pAosRegistration->Registration_Updated();
+
+    // THEN: Verify that SMSIP became Unavailable as a result of Registration_Updated
+    EXPECT_TRUE(objBindedList.HasUnavailableFeature(ImsAosFeature::SMSIP));
+}
+
+TEST_F(AosRegistrationTest, UpdateNetworkFeatureSmsAvailableWhenRegistrationUpdated)
+{
+    // GIVEN: SMSIP feature is binded and currently Unavailable, but the network supports SMS
+    ON_CALL(m_objMockIAosNConfiguration, IsRegSupportSmsBasedOnNetwork())
+            .WillByDefault(Return(IMS_TRUE));
+    AosFeatureTagList objBindedList;
+    objBindedList.AddFeature(ImsAosFeature::SMSIP);
+    objBindedList.AddUnavailableFeature(ImsAosFeature::SMSIP);
+
+    ON_CALL(m_objMockIAosHandle, GetBindedFeatureTagList()).WillByDefault(ReturnRef(objBindedList));
+    ON_CALL(m_objMockIRegContact,
+            IsFeatureRegistered(AString(AosString::STR_SMS_FEATURE), AString::ConstNull()))
+            .WillByDefault(Return(IMS_TRUE));
+
+    // WHEN
+    m_pAosRegistration->Registration_Updated();
+
+    // THEN: Verify that SMSIP's Unavailable status is cleared as a result of Registration_Updated
+    EXPECT_FALSE(objBindedList.HasUnavailableFeature(ImsAosFeature::SMSIP));
 }

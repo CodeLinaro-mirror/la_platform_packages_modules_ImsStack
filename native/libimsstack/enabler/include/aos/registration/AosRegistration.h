@@ -164,6 +164,7 @@ protected:
 
     IMS_BOOL UpdateCallingNumberVerification();
     IMS_BOOL UpdateNetworkFeatureRtt();
+    IMS_BOOL UpdateNetworkFeatureSms();
     IMS_BOOL IsPdnReconnectWithDelayRequiredOnWfcSetupFailure();
 
     void ProcessStopForPdnReconnectWithAwt();

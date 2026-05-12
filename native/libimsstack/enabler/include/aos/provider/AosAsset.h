@@ -71,6 +71,7 @@ public:
             bSupportERegWhenEAttachWithValidSim(IMS_FALSE),
             bSupportEmergencyReregOnIpcanChange(IMS_FALSE),
             bSupportGibaForERegInRoaming(IMS_FALSE),
+            bSupportSmsBasedOnNetworkForReg(IMS_FALSE),
             bSupportVerstatBasedOnNetworkForReg(IMS_FALSE),
             bSupportVerstatForReg(IMS_FALSE),
             bSupportVideoForEmergencyReg(IMS_FALSE),
@@ -196,6 +197,7 @@ public:
     IMS_BOOL bSupportERegWhenEAttachWithValidSim;
     IMS_BOOL bSupportEmergencyReregOnIpcanChange;
     IMS_BOOL bSupportGibaForERegInRoaming;
+    IMS_BOOL bSupportSmsBasedOnNetworkForReg;
     IMS_BOOL bSupportVerstatBasedOnNetworkForReg;
     IMS_BOOL bSupportVerstatForReg;
     IMS_BOOL bSupportVideoForEmergencyReg;

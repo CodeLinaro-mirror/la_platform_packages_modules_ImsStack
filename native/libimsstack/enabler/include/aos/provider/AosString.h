@@ -27,6 +27,7 @@ public:
     static const IMS_CHAR STR_VERSTAT_FEATURE[];
     static const IMS_CHAR STR_NW_INIT_USSI_FEATURE[];
     static const IMS_CHAR STR_RTT_FEATURE[];
+    static const IMS_CHAR STR_SMS_FEATURE[];
     static const IMS_CHAR STR_ACCESS_TYPE_FEATURE[];
     static const IMS_CHAR STR_ACCESS_TYPE_CELLULAR[];
     static const IMS_CHAR STR_ACCESS_TYPE_CELLULAR2[];

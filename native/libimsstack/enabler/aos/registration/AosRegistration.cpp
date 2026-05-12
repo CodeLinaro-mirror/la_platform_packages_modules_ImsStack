@@ -1257,6 +1257,55 @@ IMS_BOOL AosRegistration::UpdateNetworkFeatureRtt()
     return bNetworkSupportsRtt;
 }
 
+PROTECTED
+IMS_BOOL AosRegistration::UpdateNetworkFeatureSms()
+{
+    if (!IsRegTypeEqual(AosRegistrationType::NORMAL))
+    {
+        return IMS_FALSE;
+    }
+
+    if (!GET_N_CONFIG(m_nSlotId)->IsRegSupportSmsBasedOnNetwork())
+    {
+        return IMS_FALSE;
+    }
+
+    if (m_piRegContact == IMS_NULL)
+    {
+        return IMS_FALSE;
+    }
+
+    IAosHandle* piAosHandleMts = m_piContext->GetHandle(ImsAosService::MTS);
+    if (piAosHandleMts == IMS_NULL)
+    {
+        return IMS_FALSE;
+    }
+
+    AosFeatureTagList& objBindedList = piAosHandleMts->GetBindedFeatureTagList();
+    if ((objBindedList.GetFeatures() & ImsAosFeature::SMSIP) == 0)
+    {
+        return IMS_FALSE;
+    }
+
+    IMS_UINT32 nOldUnavailableFeatures = objBindedList.GetUnavailableFeatures();
+    IMS_BOOL bNetworkSupportsSms = m_piRegContact->IsFeatureRegistered(AosString::STR_SMS_FEATURE);
+    if (bNetworkSupportsSms)
+    {
+        objBindedList.RemoveUnavailableFeature(ImsAosFeature::SMSIP);
+    }
+    else
+    {
+        objBindedList.AddUnavailableFeature(ImsAosFeature::SMSIP);
+    }
+
+    if (nOldUnavailableFeatures != objBindedList.GetUnavailableFeatures())
+    {
+        A_IMS_TRACE_D(REGID, "Network supports SMS (%s)", _TRACE_B_(bNetworkSupportsSms), 0, 0);
+    }
+
+    return bNetworkSupportsSms;
+}
+
 PROTECTED IMS_BOOL AosRegistration::IsPdnReconnectWithDelayRequiredOnWfcSetupFailure()
 {
     IMS_SINT32 nPdnReconnectionDelay =
@@ -5757,6 +5806,7 @@ PROTECTED VIRTUAL void AosRegistration::Registration_Started()
     }
 
     UpdateNetworkFeatureRtt();
+    UpdateNetworkFeatureSms();
 
     SetState(STATE_REGISTERED);
 
@@ -5849,6 +5899,7 @@ PROTECTED VIRTUAL void AosRegistration::Registration_Updated()
     }
 
     UpdateNetworkFeatureRtt();
+    UpdateNetworkFeatureSms();
 
     SetState(STATE_REGISTERED);
 
