@@ -88,6 +88,8 @@ public:
     MOCK_METHOD(IMS_BOOL, IsForkedSession, (IN const ISession* piSession), (const, override));
     MOCK_METHOD(void, Set180Received, (), (override));
     MOCK_METHOD(IMS_BOOL, Is180Received, (), (const, override));
+    MOCK_METHOD(IMS_BOOL, IsQosAcquisitionPossible,
+            (IN const ISession* piSession, IN IMS_UINT32 eMediaType), (const, override));
 };
 
 #endif

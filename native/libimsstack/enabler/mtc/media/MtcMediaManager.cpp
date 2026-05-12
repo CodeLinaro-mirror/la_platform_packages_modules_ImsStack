@@ -650,6 +650,15 @@ PUBLIC VIRTUAL IMS_BOOL MtcMediaManager::Is180Received() const
     return m_b180Received;
 }
 
+PUBLIC VIRTUAL IMS_BOOL MtcMediaManager::IsQosAcquisitionPossible(
+        IN const ISession* piSession, IN IMS_UINT32 eMediaType) const
+{
+    return (m_piMediaSession)
+            ? m_piMediaSession->IsQosAcquisitionPossible(GetMediaNegoId(piSession),
+                      MtcMediaUtil::GetMediaContentsFromMediaTypes(eMediaType))
+            : IMS_FALSE;
+}
+
 PRIVATE void MtcMediaManager::DestroySessionMedia(IN const ISession& objISession)
 {
     IMS_SLONG nIndex = m_objSessionMedias.GetIndexOfKey(&objISession);

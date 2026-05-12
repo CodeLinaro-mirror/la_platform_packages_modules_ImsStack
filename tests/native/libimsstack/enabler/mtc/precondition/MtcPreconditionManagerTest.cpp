@@ -521,6 +521,80 @@ TEST_F(MtcPreconditionManagerTest,
     ON_CALL(objSession, GetCallType()).WillByDefault(Return(CallType::VOIP));
     ON_CALL(objTimer, IsQosTimerActivated(QosTimerType::WAIT_AVAILABLE_AFTER_W2L_HANDOVER))
             .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objMediaManager, IsQosAcquisitionPossible(&objISession, MEDIATYPE_AUDIO))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_FALSE(pPreconditionManager->IsAvailableToAlertUser(&objISession));
+}
+
+TEST_F(MtcPreconditionManagerTest,
+        IsAvailableToAlertUserReturnsTrueIfFurtherQosIsBlockedInEarlyDialog)
+{
+    SetUpMockQosInfo();
+    SetUpNothingOnDefaultBearerSupported();
+
+    ON_CALL(*pInfo, GetAudioStatus()).WillByDefault(Return(QosStatus::IDLE));
+    ON_CALL(objSession, GetCallType()).WillByDefault(Return(CallType::VOIP));
+    ON_CALL(objTimer, IsQosTimerActivated(QosTimerType::WAIT_AVAILABLE_AFTER_W2L_HANDOVER))
+            .WillByDefault(Return(IMS_FALSE));
+
+    ON_CALL(objMediaManager, IsQosAcquisitionPossible(&objISession, MEDIATYPE_AUDIO))
+            .WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::FORCE_AVAILABLE));
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::WAIT_AUDIO_DEDICATED_BEARER));
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::WAIT_AVAILABLE_AFTER_W2L_HANDOVER));
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::WAIT_VIDEO_TEXT_AVAILABLE));
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::GUARD_AFTER_LOST));
+
+    EXPECT_TRUE(pPreconditionManager->IsAvailableToAlertUser(&objISession));
+}
+
+TEST_F(MtcPreconditionManagerTest,
+        IsAvailableToAlertUserReturnsTrueIfFurtherQosIsBlockedInConfirmedDialog)
+{
+    SetUpMockQosInfo();
+    SetUpNothingOnDefaultBearerSupported();
+
+    ON_CALL(objISession, GetState()).WillByDefault(Return(ISession::STATE_ESTABLISHED));
+
+    ON_CALL(*pInfo, GetAudioStatus()).WillByDefault(Return(QosStatus::AVAILABLE));
+    ON_CALL(*pInfo, GetVideoStatus()).WillByDefault(Return(QosStatus::IDLE));
+    ON_CALL(objSession, GetCallType()).WillByDefault(Return(CallType::VT));
+    ON_CALL(objTimer, IsQosTimerActivated(QosTimerType::WAIT_AVAILABLE_AFTER_W2L_HANDOVER))
+            .WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(objMediaManager, IsQosAcquisitionPossible(&objISession, MEDIATYPE_AUDIO)).Times(0);
+
+    EXPECT_CALL(objMediaManager, IsQosAcquisitionPossible(&objISession, MEDIATYPE_VIDEO))
+            .WillOnce(Return(IMS_FALSE));
+
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::FORCE_AVAILABLE));
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::WAIT_AUDIO_DEDICATED_BEARER));
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::WAIT_AVAILABLE_AFTER_W2L_HANDOVER));
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::WAIT_VIDEO_TEXT_AVAILABLE));
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::GUARD_AFTER_LOST));
+
+    EXPECT_TRUE(pPreconditionManager->IsAvailableToAlertUser(&objISession));
+}
+
+TEST_F(MtcPreconditionManagerTest, IsAvailableToAlertUserReturnsFalseIfFurtherQosIsNotBlocked)
+{
+    SetUpMockQosInfo();
+    SetUpNothingOnDefaultBearerSupported();
+
+    ON_CALL(*pInfo, GetAudioStatus()).WillByDefault(Return(QosStatus::IDLE));
+    ON_CALL(*pInfo, GetVideoStatus()).WillByDefault(Return(QosStatus::IDLE));
+    ON_CALL(objSession, GetCallType()).WillByDefault(Return(CallType::VT));
+    ON_CALL(objTimer, IsQosTimerActivated(QosTimerType::WAIT_AVAILABLE_AFTER_W2L_HANDOVER))
+            .WillByDefault(Return(IMS_FALSE));
+
+    ON_CALL(objMediaManager, IsQosAcquisitionPossible(&objISession, MEDIATYPE_AUDIO))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(objMediaManager, IsQosAcquisitionPossible(&objISession, MEDIATYPE_VIDEO))
+            .WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(objTimer, StopQosTimer(_)).Times(0);
 
     EXPECT_FALSE(pPreconditionManager->IsAvailableToAlertUser(&objISession));
 }

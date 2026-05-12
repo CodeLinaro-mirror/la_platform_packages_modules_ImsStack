@@ -207,6 +207,14 @@ PUBLIC VIRTUAL IMS_BOOL MtcPreconditionManager::IsAvailableToAlertUser(IN ISessi
                     QosTimerType::WAIT_AVAILABLE_AFTER_W2L_HANDOVER);
     if (!IsPreconditionSupported(piSession))
     {
+        if (!bLocalReserved && IsFurtherQosBlocked(piSession))
+        {
+            IMS_TRACE_D(
+                    "IsAvailableToAlertUser forced returning true by blocked further QoS", 0, 0, 0);
+            StopAllQosTimer(piSession);
+            return IMS_TRUE;
+        }
+
         return bLocalReserved;
     }
     IMS_BOOL bAvailable = bLocalReserved && IsRemoteResourceReserved(piSession);
@@ -1582,4 +1590,27 @@ IMS_BOOL MtcPreconditionManager::IsVideoOrTextIncluded(IN CallType eCallType) co
 {
     return (eCallType == CallType::VT || eCallType == CallType::RTT ||
             eCallType == CallType::VIDEO_RTT);
+}
+
+PRIVATE
+IMS_BOOL MtcPreconditionManager::IsFurtherQosBlocked(IN ISession* piSession) const
+{
+    std::vector<IMS_UINT32> objMediaTypeList =
+            MtcMediaUtil::GetMediaTypeListFromCallType(m_objContext.GetSession()->GetCallType());
+
+    IMS_BOOL bAllUnreservedMediaCannotAcquireQos = IMS_FALSE;
+    for (IMS_UINT32 eMediaType : objMediaTypeList)
+    {
+        if (!IsLocalResourceReservedByMediaType(piSession, eMediaType))
+        {
+            if (m_objContext.GetMediaManager().IsQosAcquisitionPossible(piSession, eMediaType))
+            {
+                return IMS_FALSE;
+            }
+
+            bAllUnreservedMediaCannotAcquireQos = IMS_TRUE;
+        }
+    }
+
+    return bAllUnreservedMediaCannotAcquireQos;
 }
