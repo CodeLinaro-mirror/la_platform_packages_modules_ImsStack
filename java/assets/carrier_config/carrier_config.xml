@@ -371,6 +371,7 @@
     <boolean name="imsss.ut_omit_namespace_of_document_element_bool" value="false"/>
     <boolean name="imsss.ut_omit_namespace_ss_bool" value="false"/>
     <boolean name="imsss.ut_omit_namespace_cp_bool" value="false"/>
+    <boolean name="imsss.ut_omit_unused_namespace_binding_bool" value="false"/>
     <boolean name="imsss.ut_insert_new_rule_bool" value="false"/>
     <int name="imsss.ut_uri_type_for_cf_target_number_int" value="0"/>
     <int name="imsss.ut_transaction_timer_sec_int" value="0"/>

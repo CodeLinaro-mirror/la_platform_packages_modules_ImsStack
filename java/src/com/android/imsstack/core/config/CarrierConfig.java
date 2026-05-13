@@ -1001,6 +1001,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "ut_omit_namespace_ss_bool";
         public static final String KEY_UT_OMIT_NAMESPACE_CP_BOOL =
                 KEY_PREFIX + "ut_omit_namespace_cp_bool";
+        public static final String KEY_UT_OMIT_UNUSED_NAMESPACE_BINDING_BOOL =
+                KEY_PREFIX + "ut_omit_unused_namespace_binding_bool";
         public static final String KEY_UT_INSERT_NEW_RULE_BOOL =
                 KEY_PREFIX + "ut_insert_new_rule_bool";
         public static final String KEY_UT_URI_TYPE_FOR_CF_TARGET_NUMBER_INT =
