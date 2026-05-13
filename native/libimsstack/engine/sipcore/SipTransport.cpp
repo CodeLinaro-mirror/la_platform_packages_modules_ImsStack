@@ -24,6 +24,7 @@
 
 #include "ISipHeader.h"
 #include "ISipTransportListener.h"
+#include "SipBuffer.h"
 #include "SipConfigProxy.h"
 #include "SipDebug.h"
 #include "SipError.h"
@@ -223,12 +224,14 @@ IMS_BOOL SipTransport::EncodeMessage(IN_OUT ::SipMessage*& pSipMsg, OUT ByteArra
 
     IMS_MEM_Memset(pBuffer, 0x00, nBuffLen);
 
-    if (!SipStack::EncodeMessage(pSipMsg, SipPrivate::GetEncodingOptions(), pBuffer, nBuffLen))
+    SipBuffer objSipBuffer(pBuffer, nBuffLen);
+
+    if (!SipStack::EncodeMessage(pSipMsg, SipPrivate::GetEncodingOptions(), objSipBuffer))
     {
         return IMS_FALSE;
     }
 
-    objBuffer.Append(pBuffer, nBuffLen);
+    objBuffer.Append(objSipBuffer.GetBuffer(), objSipBuffer.GetLength());
 
     return IMS_TRUE;
 }

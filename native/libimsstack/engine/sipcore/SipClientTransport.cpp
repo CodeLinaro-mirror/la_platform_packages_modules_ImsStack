@@ -23,6 +23,7 @@
 
 #include "ISipHeader.h"
 #include "SipAddress.h"
+#include "SipBuffer.h"
 #include "SipClientTransport.h"
 #include "SipConfigProxy.h"
 #include "SipDebug.h"
@@ -225,16 +226,19 @@ PUBLIC VIRTUAL IMS_BOOL SipClientTransport::FormViaHeader(
 
         IMS_MEM_Memset(pBuffer, 0x00, nBuffLen);
 
+        SipBuffer objSipBuffer(pBuffer, nBuffLen);
+
         // Apply the criteria of SIP message size
-        if (!SipStack::EncodeMessage(pSipMsg, SipPrivate::GetEncodingOptions(), pBuffer, nBuffLen))
+        if (!SipStack::EncodeMessage(pSipMsg, SipPrivate::GetEncodingOptions(), objSipBuffer))
         {
             SipStack::FreeHeaderEx(pSipHdr);
             return IMS_FALSE;
         }
 
-        IMS_TRACE_D("ClientTransport: transport protocol selection(l:%d)", nBuffLen, 0, 0);
+        IMS_TRACE_D("ClientTransport: transport protocol selection(l:%d)", objSipBuffer.GetLength(),
+                0, 0);
 
-        if (nBuffLen > SipConfigProxy::GetTcpCriterionLength(GetSlotId(), pProfile))
+        if (objSipBuffer.GetLength() > SipConfigProxy::GetTcpCriterionLength(GetSlotId(), pProfile))
         {
             // The sent-protocol in Via header needs to modify with TCP.
             strSentProtocol = Sip::STR_SIP_VERSION;
