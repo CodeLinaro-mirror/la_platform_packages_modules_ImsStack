@@ -226,18 +226,18 @@ AString Replaces::ToString(IN IMS_BOOL bPercentEncoding) const
             strReplaces.Append(strDomainPart);
         }
 
-        strReplaces.Append("%3Bfrom-tag%3D");
-        strReplaces.Append(m_strFromTag);
         strReplaces.Append("%3Bto-tag%3D");
         strReplaces.Append(m_strToTag);
+        strReplaces.Append("%3Bfrom-tag%3D");
+        strReplaces.Append(m_strFromTag);
     }
     else
     {
         strReplaces.Append(m_strCallId);
-        strReplaces.Append(";from-tag=");
-        strReplaces.Append(m_strFromTag);
         strReplaces.Append(";to-tag=");
         strReplaces.Append(m_strToTag);
+        strReplaces.Append(";from-tag=");
+        strReplaces.Append(m_strFromTag);
     }
 
     if (m_bIsEarlyOnly)
