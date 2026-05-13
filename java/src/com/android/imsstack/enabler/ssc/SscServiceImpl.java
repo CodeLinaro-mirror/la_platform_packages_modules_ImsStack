@@ -27,6 +27,7 @@ import android.telephony.ims.ImsCallForwardInfo;
 import android.telephony.ims.ImsReasonInfo;
 import android.telephony.ims.ImsSsInfo;
 import android.text.TextUtils;
+import android.util.SparseIntArray;
 
 import com.android.imsstack.base.ImsPrivateProperties;
 import com.android.imsstack.core.agents.AgentFactory;
@@ -299,7 +300,10 @@ public class SscServiceImpl implements IUtInterface {
     public void queryCallBarringForServiceClass(int tId, int condition, int serviceClass) {
         final ESsType ssType;
 
-        if (condition == SscConstant.CONDITION_BAOC || condition == SscConstant.CONDITION_BOIC
+        if (condition == SscConstant.CONDITION_CBA) {
+            ssType = ESsType.CB;
+        } else if (condition == SscConstant.CONDITION_BAOC
+                || condition == SscConstant.CONDITION_BOIC
                 || condition == SscConstant.CONDITION_BOIC_EXHC) {
             ssType = ESsType.OCB;
         } else {
@@ -517,7 +521,10 @@ public class SscServiceImpl implements IUtInterface {
             String[] barringList, int serviceClass, String password) {
         final ESsType ssType;
 
-        if (condition == SscConstant.CONDITION_BAOC || condition == SscConstant.CONDITION_BOIC
+        if (condition == SscConstant.CONDITION_CBA) {
+            ssType = ESsType.CB;
+        } else if (condition == SscConstant.CONDITION_BAOC
+                || condition == SscConstant.CONDITION_BOIC
                 || condition == SscConstant.CONDITION_BOIC_EXHC) {
             ssType = ESsType.OCB;
         } else {
@@ -553,9 +560,27 @@ public class SscServiceImpl implements IUtInterface {
                     SscConstant.EVENT_SSC_QUERY_DOCUMENT, tId, 0));
         }
 
-        requestData.offerSscData(new CbServiceUpdateData(mSlotId, ssType,
-                SscConstant.EVENT_SSC_UPDATE_CB,  tId, action, condition, barringList,
-                serviceClass, password));
+        if (condition == SscConstant.CONDITION_CBA) {
+            for (int cond : SscConstant.CB_CONDITIONS_ICB) {
+                if (isServerBasedService(ESsType.ICB, cond)) {
+                    requestData.offerSscData(new CbServiceUpdateData(mSlotId, ESsType.ICB,
+                            SscConstant.EVENT_SSC_UPDATE_CB, tId, action, cond, barringList,
+                            serviceClass, password));
+                }
+            }
+
+            for (int cond : SscConstant.CB_CONDITIONS_OCB) {
+                if (isServerBasedService(ESsType.OCB, cond)) {
+                    requestData.offerSscData(new CbServiceUpdateData(mSlotId, ESsType.OCB,
+                            SscConstant.EVENT_SSC_UPDATE_CB, tId, action, cond, barringList,
+                            serviceClass, password));
+                }
+            }
+        } else {
+            requestData.offerSscData(new CbServiceUpdateData(mSlotId, ssType,
+                    SscConstant.EVENT_SSC_UPDATE_CB,  tId, action, condition, barringList,
+                    serviceClass, password));
+        }
 
         addRequestToQueue(requestData);
     }
@@ -1222,6 +1247,20 @@ public class SscServiceImpl implements IUtInterface {
                 || (regState == android.telephony.NetworkRegistrationInfo.REGISTRATION_STATE_HOME);
     }
 
+    private ImsSsInfo[] createCallBarringInfoArray(SparseIntArray states) {
+        int size = SscConstant.CB_CONDITIONS_ALL.size();
+        ImsSsInfo[] cbInfo = new ImsSsInfo[size + 1];
+        int combinedState = SscConstant.STATUS_ENABLE;
+        for (int i = 0; i < size; i++) {
+            int condition = SscConstant.CB_CONDITIONS_ALL.get(i);
+            int state = states.get(condition, SscConstant.STATUS_DISABLE);
+            cbInfo[condition] = new ImsSsInfo.Builder(state).build();
+            combinedState &= state;
+        }
+        cbInfo[0] = new ImsSsInfo.Builder(combinedState).build();
+        return cbInfo;
+    }
+
     private final class SscCarrierConfigListener implements ConfigInterface.Listener {
 
         @Override
@@ -1489,13 +1528,14 @@ public class SscServiceImpl implements IUtInterface {
             }
 
             switch (data.getSsType()) {
+                case CB:
                 case OCB:
                 case ICB:
                     final ImsSsInfo[] cbInfo = createCallBarringInfo(data);
                     if (cbInfo == null) {
                         ImsReasonInfo ri = new ImsReasonInfo(
-                            ImsReasonInfo.CODE_UT_OPERATION_NOT_ALLOWED,
-                            ImsReasonInfo.CODE_UNSPECIFIED, null);
+                                ImsReasonInfo.CODE_UT_OPERATION_NOT_ALLOWED,
+                                ImsReasonInfo.CODE_UNSPECIFIED, null);
                         mUtListener.utConfigurationQueryFailed(id, ri);
                     } else {
                         mUtListener.utConfigurationCallBarringQueried(id, cbInfo);
@@ -1540,7 +1580,8 @@ public class SscServiceImpl implements IUtInterface {
                 return null;
             }
 
-            if (data.getSsType() != ESsType.OCB && data.getSsType() != ESsType.ICB) {
+            if (data.getSsType() != ESsType.OCB && data.getSsType() != ESsType.ICB
+                        && data.getSsType() != ESsType.CB) {
                 ImsLog.e(mSlotId, "Invalid SsType");
                 return null;
             }
@@ -1555,6 +1596,19 @@ public class SscServiceImpl implements IUtInterface {
 
                 // No RuleSet case : status_disable
                 cbInfo[0] = new ImsSsInfo.Builder(SscConstant.STATUS_DISABLE).build();
+                return cbInfo;
+            }
+
+            if (data.getSsType() == ESsType.CB) {
+                SparseIntArray states = new SparseIntArray();
+                for (SscRuleData ruleData : cbData.getRuleSet()) {
+                    int condition = ruleData.getSsCondition();
+                    if (SscConstant.CB_CONDITIONS_ALL.contains(condition)) {
+                        states.put(condition, ruleData.getState());
+                    }
+                }
+                ImsSsInfo[] cbInfo = createCallBarringInfoArray(states);
+                ImsLog.d(mSlotId, "CB_ALL index 0: " + cbInfo[0].toString());
                 return cbInfo;
             }
 

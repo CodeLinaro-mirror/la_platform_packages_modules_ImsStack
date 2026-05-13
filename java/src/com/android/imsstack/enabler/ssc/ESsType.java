@@ -55,7 +55,15 @@ public enum ESsType {
 
     /**
      * Communication Barring
+     *
+     * ICB and OCB are the standard supplementary services defined in the XCAP schema
+     * for managing incoming and outgoing communication barring respectively.
+     *
+     * CB is a Combined pseudo-service type used for optimizing CB_ALL query support.
+     * Since no single parent Call Barring element wrapping both ICB and OCB exists,
+     * this virtual type is mapped to SscXmlFormat.SIMSERVS.
      */
+    CB(SscXmlFormat.SIMSERVS, "cb.xsd"),
     OCB(SscXmlFormat.OCB, "cb.xsd"),
     ICB(SscXmlFormat.ICB, "cb.xsd"),
 

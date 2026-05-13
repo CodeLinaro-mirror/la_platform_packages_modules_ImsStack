@@ -69,6 +69,9 @@ public class SscUrl {
             if (SscConfig.useRootElementWhenDocQuery(slotId)) {
                 queryUri += URI_NODE_SELECTOR_SEPARATOR + "/" + SscXmlFormat.SIMSERVS;
             }
+        } else if (data.getSsType() == ESsType.CB) {
+            // Always add a root element for CB all.
+            queryUri += URI_NODE_SELECTOR_SEPARATOR + "/" + getSimservsElement(slotId);
         } else {
             queryUri += URI_NODE_SELECTOR_SEPARATOR
                     + "/" + getSimservsElement(slotId)

@@ -73,6 +73,8 @@ public final class SscConfig {
             CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_IDENTIFICATION_OIR; // 10
     public static final int SERVICE_TYPE_TIR =
             CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_IDENTIFICATION_TIR; // 11
+    public static final int SERVICE_TYPE_CBA =
+            CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CB_ALL; // 12
     public static final int SERVICE_TYPE_BAOC =
             CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CB_BAOC; // 14
     public static final int SERVICE_TYPE_BOIC =
@@ -100,6 +102,7 @@ public final class SscConfig {
             SERVICE_TYPE_TIP,
             SERVICE_TYPE_OIR,
             SERVICE_TYPE_TIR,
+            SERVICE_TYPE_CBA,
             SERVICE_TYPE_BAOC,
             SERVICE_TYPE_BOIC,
             SERVICE_TYPE_BOIC_EXHC,

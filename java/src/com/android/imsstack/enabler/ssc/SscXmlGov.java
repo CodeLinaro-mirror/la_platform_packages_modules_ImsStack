@@ -128,7 +128,7 @@ public class SscXmlGov {
             document = getDocFromString(strDocument);
         }
 
-        if (queryData.getSsType() == ESsType.NONE
+        if ((queryData.getSsType() == ESsType.NONE || queryData.getSsType() == ESsType.CB)
                 && queryData.getResponseCode() == SscConstant.HTTP_OK) {
             if (SscConfig.isOmitNamespaceOfDocumentElement(slotId)) {
                 ImsLog.d(slotId, "remove namespace of root element");
