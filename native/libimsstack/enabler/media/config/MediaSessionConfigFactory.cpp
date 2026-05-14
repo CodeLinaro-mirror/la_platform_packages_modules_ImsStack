@@ -31,7 +31,6 @@ PUBLIC VIRTUAL MediaSessionConfigFactory::~MediaSessionConfigFactory()
     for (IMS_UINT32 nIdx = 0; nIdx <= IMS_SLOT_1; nIdx++)
     {
         DestroyListSessionConfigImpl(nIdx);
-        m_mapListMediaSessionConfig.Remove(nIdx);
     }
 }
 
@@ -92,10 +91,12 @@ void MediaSessionConfigFactory::DestroyListSessionConfigImpl(IN IMS_SINT32 nSlot
     {
         while (!pListMediaSessionConfig->IsEmpty())
         {
-            DestroySessionConfig(pListMediaSessionConfig->GetAt(0));
+            MediaSessionConfig* pConfig = pListMediaSessionConfig->GetAt(0);
+            pListMediaSessionConfig->RemoveAt(0);
+            delete pConfig;
         }
 
-        pListMediaSessionConfig->Clear();
+        m_mapListMediaSessionConfig.Remove(nSlotId);
         delete pListMediaSessionConfig;
     }
 }
