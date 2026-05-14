@@ -813,6 +813,9 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
             .WillOnce(Return(0));
     EXPECT_CALL(objCarrierConfig, GetInt(CarrierConfig::Ims::KEY_REG_DEFAULT_WAIT_TIME_INT, -1))
             .WillOnce(Return(0));
+    EXPECT_CALL(objCarrierConfig,
+            GetInt(CarrierConfig::Ims::KEY_REG_GEOLOCATION_ROUTING_HEADER_MODE_INT, -1))
+            .WillOnce(Return(CarrierConfig::Ims::REG_GEOLOCATION_HEADER_MODE_NOT_PRESENT));
     EXPECT_CALL(objCarrierConfig, GetInt(CarrierConfig::Ims::KEY_REG_OUT_OF_SERVICE_POLICY_INT, -1))
             .WillOnce(Return(CarrierConfig::Ims::REG_OOS_POLICY_DEFAULT));
     EXPECT_CALL(objCarrierConfig, GetInt(CarrierConfig::Ims::KEY_REG_PCSCF_UPDATE_POLICY_INT, -1))
@@ -1114,6 +1117,8 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
     EXPECT_EQ(0, m_pAosNConfiguration->GetPdnReconnectDelayOnWfcSetupFailAllPcscfsWithCsRoam());
     EXPECT_EQ(0, m_pAosNConfiguration->GetRegActualWaitTimePolicy());
     EXPECT_EQ(0, m_pAosNConfiguration->GetRegDefaultWaitTime());
+    EXPECT_EQ(CarrierConfig::Ims::REG_GEOLOCATION_HEADER_MODE_NOT_PRESENT,
+            m_pAosNConfiguration->GetRegGeolocationRoutingHeaderMode());
     EXPECT_EQ(CarrierConfig::Ims::REG_OOS_POLICY_DEFAULT,
             m_pAosNConfiguration->GetRegOutOfServicePolicy());
     EXPECT_EQ(CarrierConfig::Ims::SIP_305_CODE_POLICY_DEFAULT,

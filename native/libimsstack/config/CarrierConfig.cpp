@@ -353,6 +353,8 @@ const IMS_CHAR CarrierConfig::Ims::KEY_REG_ACTUAL_WAIT_TIME_POLICY_INT[] =
         KEY_IMS_PREFIX "reg_actual_wait_time_policy_int";
 const IMS_CHAR CarrierConfig::Ims::KEY_REG_DEFAULT_WAIT_TIME_INT[] =
         KEY_IMS_PREFIX "reg_default_wait_time_int";
+const IMS_CHAR CarrierConfig::Ims::KEY_REG_GEOLOCATION_ROUTING_HEADER_MODE_INT[] =
+        KEY_IMS_PREFIX "reg_geolocation_routing_header_mode_int";
 const IMS_CHAR CarrierConfig::Ims::KEY_REG_OUT_OF_SERVICE_POLICY_INT[] =
         KEY_IMS_PREFIX "reg_out_of_service_policy_int";
 const IMS_CHAR CarrierConfig::Ims::KEY_REG_PCSCF_UPDATE_POLICY_INT[] =

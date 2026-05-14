@@ -7115,6 +7115,35 @@ TEST_F(AosRegistrationTest,
     GeolocationHelper::GetInstance()->DestroyPidfCreator(SLOT_ID);
 }
 
+TEST_F(AosRegistrationTest, SetGeolocationRoutingHeaderWithYesOnWlanWhenAddLocationHeaderBody)
+{
+    GeolocationHelper::GetInstance()->CreatePidfCreator(SLOT_ID);
+
+    ON_CALL(m_objMockIAosNConfiguration, IsGeolocationPidfSupported(_))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosNConfiguration, GetGeolocationPidfFormingPolicy())
+            .WillByDefault(Return(CarrierConfig::Ims::GEOLOCATION_POLICY_WITHOUT_POSITION));
+    ON_CALL(m_objMockIAosNConfiguration, GetRegGeolocationRoutingHeaderMode())
+            .WillByDefault(
+                    Return(CarrierConfig::Ims::REG_GEOLOCATION_HEADER_MODE_INCLUDE_YES_ON_IWLAN));
+    ON_CALL(m_objMockIAosNConfiguration, IsWfcImsAvailable()).WillByDefault(Return(IMS_TRUE));
+    MockISipMessageBodyPart objMockISipMessageBodyPart;
+    ON_CALL(m_objMockISipMessage, CreateBodyPart())
+            .WillByDefault(Return(&objMockISipMessageBodyPart));
+    ON_CALL(m_objMockIAosConnection, GetIpcanCategory())
+            .WillByDefault(Return(IIpcan::CATEGORY_WLAN));
+    m_pAosRegistration->UpdateRegIpcanCategory();
+
+    EXPECT_CALL(m_objMockISipMessage, SetHeader(ISipHeader::GEOLOCATION, _, _));
+    EXPECT_CALL(
+            m_objMockISipMessage, SetHeader(ISipHeader::GEOLOCATION_ROUTING, AString("yes"), _));
+
+    m_pAosRegistration->AddLocationHeaderBody(
+            &m_objMockISipMessage, IMessageMediator::MESSAGE_NORMAL);
+
+    GeolocationHelper::GetInstance()->DestroyPidfCreator(SLOT_ID);
+}
+
 TEST_F(AosRegistrationTest, AddLocationHeaderBodyReturnsFalseIfGeoLocationInfoIsNotRequired)
 {
     m_pAosRegistration->SetRegType(AosRegistrationType::FAKE);

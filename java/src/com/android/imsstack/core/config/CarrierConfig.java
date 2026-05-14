@@ -532,6 +532,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "reg_default_wait_time_int";
         public static final String KEY_REG_OUT_OF_SERVICE_POLICY_INT =
                 KEY_PREFIX + "reg_out_of_service_policy_int";
+        public static final String KEY_REG_GEOLOCATION_ROUTING_HEADER_MODE_INT =
+                KEY_PREFIX + "reg_geolocation_routing_header_mode_int";
         public static final String KEY_REG_PCSCF_UPDATE_POLICY_INT =
                 KEY_PREFIX + "reg_pcscf_update_policy_int";
         public static final String KEY_REG_RETRY_305_POLICY_INT =

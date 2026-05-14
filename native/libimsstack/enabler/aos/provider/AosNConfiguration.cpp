@@ -721,6 +721,11 @@ PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetRegDefaultWaitTime() const
     return m_objAsset.nRegDefaultWaitTime;
 }
 
+PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetRegGeolocationRoutingHeaderMode() const
+{
+    return m_objAsset.nRegGeolocationRoutingHeaderMode;
+}
+
 PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetRegOutOfServicePolicy() const
 {
     return m_objAsset.nRegOutOfServicePolicy;
@@ -1842,6 +1847,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             piCc->GetInt(CarrierConfig::Ims::KEY_REG_ACTUAL_WAIT_TIME_POLICY_INT);
     m_objAsset.nRegDefaultWaitTime =
             piCc->GetInt(CarrierConfig::Ims::KEY_REG_DEFAULT_WAIT_TIME_INT);
+    m_objAsset.nRegGeolocationRoutingHeaderMode =
+            piCc->GetInt(CarrierConfig::Ims::KEY_REG_GEOLOCATION_ROUTING_HEADER_MODE_INT);
     m_objAsset.nRegOutOfServicePolicy =
             piCc->GetInt(CarrierConfig::Ims::KEY_REG_OUT_OF_SERVICE_POLICY_INT);
     m_objAsset.nRegPcscfUpdatePolicy =

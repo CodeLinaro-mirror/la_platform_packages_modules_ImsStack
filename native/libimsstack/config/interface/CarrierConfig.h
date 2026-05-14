@@ -780,6 +780,22 @@ public:
         static const IMS_CHAR KEY_REG_DEFAULT_WAIT_TIME_INT[];
 
         /**
+         * Specifies the mode for including the Geolocation-Routing header for registration.
+         *
+         * Possible Values:
+         *   {@code REG_GEOLOCATION_HEADER_MODE_NOT_PRESENT} (0) : The Geolocation-Routing header is
+         *   not included.
+         *   {@code REG_GEOLOCATION_HEADER_MODE_INCLUDE_YES_ON_IWLAN} (1) : Include "yes" in the
+         *   Geolocation-Routing header only when on IWLAN.
+         */
+        static const IMS_CHAR KEY_REG_GEOLOCATION_ROUTING_HEADER_MODE_INT[];
+        enum
+        {
+            REG_GEOLOCATION_HEADER_MODE_NOT_PRESENT = 0,
+            REG_GEOLOCATION_HEADER_MODE_INCLUDE_YES_ON_IWLAN = 1
+        };
+
+        /**
          * Specifies how to handle the registration when registration is refresh during out of
          * service.
          *

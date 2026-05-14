@@ -149,6 +149,7 @@ public:
             (const, override));
     MOCK_METHOD(IMS_SINT32, GetRegActualWaitTimePolicy, (), (const, override));
     MOCK_METHOD(IMS_SINT32, GetRegDefaultWaitTime, (), (const, override));
+    MOCK_METHOD(IMS_SINT32, GetRegGeolocationRoutingHeaderMode, (), (const, override));
     MOCK_METHOD(IMS_SINT32, GetRegOutOfServicePolicy, (), (const, override));
     MOCK_METHOD(IMS_SINT32, GetRoamingPreferredEmcReg, (), (const, override));
     MOCK_METHOD(IMS_SINT32, GetWaitTimeMillisForReleaseEpdnAfterEmcModeExitInFakeModeWithUicc, (),
