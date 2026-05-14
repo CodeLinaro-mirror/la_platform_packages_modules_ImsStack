@@ -1349,8 +1349,6 @@ public class CarrierConfig {
                 KEY_PREFIX + "audio_ptime_millis_int";
         public static final String KEY_AUDIO_MAXPTIME_MILLIS_INT =
                 KEY_PREFIX + "audio_maxptime_millis_int";
-        public static final String KEY_AUDIO_SHOW_CODEC_ATTRIBUTE_MODESET_BOOL =
-                KEY_PREFIX + "audio_show_codec_attribute_modeset_bool";
         public static final String KEY_AUDIO_SHOW_CODEC_ATTRIBUTE_DTX_BOOL =
                 KEY_PREFIX + "audio_show_codec_attribute_dtx_bool";
         public static final String KEY_AUDIO_SHOW_CODEC_ATTRIBUTE_AMRWBIO_MODESET_BOOL =

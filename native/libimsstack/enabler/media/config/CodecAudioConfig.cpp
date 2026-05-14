@@ -65,8 +65,7 @@ PUBLIC VIRTUAL IMS_BOOL CodecAudioConfig::Create(IN ICarrierConfig* piCc)
         return IMS_FALSE;
     }
 
-    m_bVisibleModeSet = piCc->GetBoolean(
-            CarrierConfig::ImsVoice::KEY_AUDIO_SHOW_CODEC_ATTRIBUTE_MODESET_BOOL, IMS_FALSE);
+    m_bVisibleModeSet = IMS_FALSE;
 
     return IMS_TRUE;
 }
