@@ -116,7 +116,7 @@ PUBLIC VIRTUAL void ConferenceController::OnSubscriptionUpdated(IN SubscriptionU
         case SubscriptionUpdateType::TERMINATED:
             CompleteCurrentAndDoNextOperation(CONTROL_OPERATION_UNSUBSCRIBE);  // to stop timer
             m_pOperationQueue->CreateNPutWithReason(
-                    CONTROL_OPERATION_TERMINATE_CONFERENCE, CODE_NONE, IMS_TRUE);
+                    CONTROL_OPERATION_TERMINATE_CONFERENCE, CODE_USER_TERMINATED, IMS_TRUE);
             break;
         case SubscriptionUpdateType::NOTIFY_RECEIVED:
             if (ConferenceConfigurationHelper::IsSubscriptionNotifyRequiredForRefer(
