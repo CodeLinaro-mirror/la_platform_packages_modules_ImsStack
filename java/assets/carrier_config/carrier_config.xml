@@ -825,6 +825,7 @@
     <boolean name="imsvoice.set_inactive_p_early_media_when_no_header_bool" value="false"/>
     <int name="imsvoice.policy_for_local_ringback_tone_with_180_response_int" value="0"/>
     <int name="imsvoice.user_cancel_reason_after_response_timeout_timer_millis_int" value="-1"/>
+    <boolean name="imsvoice.use_cause_code_to_determine_cancel_reason_bool" value="true"/>
     <int name="imsvoice.mo_call_request_timeout_for_eps_fallback_trigger_millis_int" value="-1"/>
     <int name="imsvoice.eps_fallback_watchdog_time_millis_int" value="-1"/>
     <boolean name="imsvoice.eps_fallback_trigger_by_rrc_reject_wait_time_bool" value="false"/>

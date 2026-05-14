@@ -37,7 +37,8 @@ public:
 private:
     static CallReasonInfo GetCallReasonInfo(
             IN IMtcCallContext& objContext, IN const IMessage& objMessage);
-    static IMS_SINT32 GetCodeFromReason(IN const ReasonHeaderValue& objReasonResult);
+    static IMS_SINT32 GetCodeFromReason(
+            IN IMtcCallContext& objContext, IN const ReasonHeaderValue& objReasonResult);
     static void EnrichCallReasonInfo(IN IMtcCallContext& objContext,
             IN const ReasonHeaderValue& objReasonResult, IN CallReasonInfo& objReasonInfo);
 

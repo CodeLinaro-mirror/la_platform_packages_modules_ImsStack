@@ -56,6 +56,9 @@ protected:
         ON_CALL(objMessage, GetMessage).WillByDefault(Return(&objSipMessage));
         pConfigurationProxy = new MockMtcConfigurationProxy();
         ON_CALL(objContext, GetConfigurationProxy).WillByDefault(ReturnRef(*pConfigurationProxy));
+        ON_CALL(*pConfigurationProxy,
+                GetBoolean(ConfigVoice::KEY_USE_CAUSE_CODE_TO_DETERMINE_CANCEL_REASON_BOOL))
+                .WillByDefault(Return(IMS_TRUE));
     }
 
     virtual void TearDown() override { delete pConfigurationProxy; }
@@ -263,4 +266,35 @@ TEST_F(CancelHandlerTest, HandleMessageWithCompletedSubstringReturnsAnsweredElse
 
     // Expect the call to be classified as answered elsewhere.
     EXPECT_EQ(CallReasonInfo(CODE_ANSWERED_ELSEWHERE), objHandler.Handle(objMessage));
+}
+
+TEST_F(CancelHandlerTest, GetCodeFromReasonReturnsTerminatedByRemoteForCauseCode200IfConfigDisabled)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_USE_CAUSE_CODE_TO_DETERMINE_CANCEL_REASON_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+    SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 200, "any text");
+
+    EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE), objHandler.Handle(objMessage));
+}
+
+TEST_F(CancelHandlerTest, GetCodeFromReasonReturnsTerminatedByRemoteForCauseCode600IfConfigDisabled)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_USE_CAUSE_CODE_TO_DETERMINE_CANCEL_REASON_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+    SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 600, "any text");
+
+    EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE), objHandler.Handle(objMessage));
+}
+
+TEST_F(CancelHandlerTest,
+        GetCodeFromReasonReturnsTerminatedByRemoteForCauseCause603IfConfigDisabled)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_USE_CAUSE_CODE_TO_DETERMINE_CANCEL_REASON_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+    SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 603, "any text");
+
+    EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE), objHandler.Handle(objMessage));
 }

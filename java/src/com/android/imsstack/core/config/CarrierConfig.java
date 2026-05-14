@@ -1288,6 +1288,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "policy_for_local_ringback_tone_with_180_response_int";
         public static final String KEY_USER_CANCEL_REASON_AFTER_RESPONSE_TIMEOUT_TIMER_MILLIS_INT =
                 KEY_PREFIX + "user_cancel_reason_after_response_timeout_timer_millis_int";
+        public static final String KEY_USE_CAUSE_CODE_TO_DETERMINE_CANCEL_REASON_BOOL =
+                KEY_PREFIX + "use_cause_code_to_determine_cancel_reason_bool";
         public static final String KEY_MO_CALL_REQUEST_TIMEOUT_FOR_EPS_FALLBACK_TRIGGER_MILLIS_INT =
                 KEY_PREFIX + "mo_call_request_timeout_for_eps_fallback_trigger_millis_int";
         public static final String KEY_EPS_FALLBACK_WATCHDOG_TIME_MILLIS_INT =
