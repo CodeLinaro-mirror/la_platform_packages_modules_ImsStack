@@ -18,11 +18,10 @@
 #define EPS_FALLBACK_TRIGGER_H_
 
 #include "CallReasonInfo.h"
+#include "IMtcCallContext.h"
 #include "ITimer.h"
 #include "ImsTypeDef.h"
-
-class IMtcCallContext;
-class MtcConfigurationProxy;
+#include "configuration/MtcConfigurationProxy.h"
 
 enum class EpsFallbackReason
 {
@@ -86,12 +85,17 @@ public:
     inline virtual IMS_BOOL IsWaitingEpsFallback() const
     {
         return m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE ||
-                m_eTriggerReason == EpsFallbackReason::FAILURE_RESPONSE;
+                m_eTriggerReason == EpsFallbackReason::FAILURE_RESPONSE ||
+                (m_eTriggerReason == EpsFallbackReason::RADIO_CHECK_BLOCK &&
+                        !m_objContext.GetConfigurationProxy().GetBoolean(ConfigVoice::
+                                KEY_EPS_FALLBACK_TRIGGER_BY_AC_BARRING_REQUIRES_REGISTRATION_BOOL));
     }
     inline virtual IMS_BOOL IsWaitingRegistration() const
     {
         return m_eTriggerReason == EpsFallbackReason::NO_NETWORK_RESPONSE_REQUIRING_REG ||
-                m_eTriggerReason == EpsFallbackReason::RADIO_CHECK_BLOCK;
+                (m_eTriggerReason == EpsFallbackReason::RADIO_CHECK_BLOCK &&
+                        m_objContext.GetConfigurationProxy().GetBoolean(ConfigVoice::
+                                KEY_EPS_FALLBACK_TRIGGER_BY_AC_BARRING_REQUIRES_REGISTRATION_BOOL));
     }
 
 private:

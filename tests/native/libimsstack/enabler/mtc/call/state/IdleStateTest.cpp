@@ -27,8 +27,10 @@
 #include "MockISession.h"
 #include "MockISipMessage.h"
 #include "MtcDef.h"
+#include "PlatformContext.h"
 #include "SipMethod.h"
 #include "SipStatusCode.h"
+#include "TestPhoneInfoService.h"
 #include "call/IMtcCall.h"
 #include "call/MockEpsFallbackTrigger.h"
 #include "call/MockIMtcCallContext.h"
@@ -105,6 +107,7 @@ public:
     MockILastComeFirstServedHelper objLastComeFirstServedHelper;
     MockILocationInfo objLocationInfo;
     MtcLocationRefresher* pLocationRefresher;
+    TestPhoneInfoService objPhoneInfoService;
 
     MediaInfo objInputMediaInfo;
     MediaInfo objOutputMediaInfo;
@@ -133,6 +136,8 @@ protected:
 
         pEpsfbTrigger = new MockEpsFallbackTrigger(objCallContext);
 
+        PlatformContext::GetInstance()->SetService(
+                PlatformContext::SERVICE_PHONE_INFO, &objPhoneInfoService);
         ON_CALL(objCallContext, GetDialingPlan).WillByDefault(ReturnRef(objDialingPlan));
         ON_CALL(objCallContext, GetCallInfo).WillByDefault(ReturnRef(objCallInfo));
         ON_CALL(objCallContext, GetService).WillByDefault(ReturnRef(objService));
@@ -179,6 +184,7 @@ protected:
         delete pUssiController;
         delete pEpsfbTrigger;
         delete pLocationRefresher;
+        PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_PHONE_INFO, IMS_NULL);
     }
 
     MtcExtensionSet GetTestExtensionSet(IN const AString& strOptionTag)
@@ -1938,6 +1944,58 @@ TEST_F(IdleStateTest, OnTimerExpiredRejectIncomingCallIfAlertingTimerExpired)
 
     EXPECT_EQ(CallStateName::TERMINATING,
             pIdleState->OnTimerExpired(MtcCallState::TIMER_MT_ALERTING));
+}
+
+TEST_F(IdleStateTest, OnRatChangedTerminatesCallIfTransitionIsNotSupported)
+{
+    MockIMtcSession objSession;
+    ON_CALL(objCallContext, GetSession()).WillByDefault(Return(&objSession));
+    EXPECT_CALL(objSession, Terminate(IMS_TRUE, CallReasonInfo(CODE_LOCAL_NETWORK_NO_SERVICE)));
+    EXPECT_CALL(objUiNotifier, SendTerminated(CallReasonInfo(CODE_LOCAL_NETWORK_NO_SERVICE)));
+    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), IsImsServiceContinuitySupported(_, _))
+            .WillByDefault(Return(IMS_FALSE));
+
+    const IMS_SINT32 eAnyRat = INetworkWatcher::RADIOTECH_TYPE_UNKNOWN;
+    EXPECT_EQ(CallStateName::TERMINATING, pIdleState->OnRatChanged(eAnyRat, eAnyRat));
+}
+
+TEST_F(IdleStateTest, OnRatChangedDoesNothingIfNoEpsFb)
+{
+    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), IsImsServiceContinuitySupported(_, _))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(*pEpsfbTrigger, OnEpsFallbackCompleted()).Times(0);
+
+    const IMS_SINT32 eAnyRat = INetworkWatcher::RADIOTECH_TYPE_UNKNOWN;
+    EXPECT_EQ(CallStateName::IDLE, pIdleState->OnRatChanged(eAnyRat, eAnyRat));
+}
+
+TEST_F(IdleStateTest, OnRatChangedDoesNothingIfNotWaitingEpsFb)
+{
+    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), IsImsServiceContinuitySupported(_, _))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(*pEpsfbTrigger, IsWaitingEpsFallback).WillOnce(Return(IMS_FALSE));
+    EXPECT_CALL(*pEpsfbTrigger, OnEpsFallbackCompleted()).Times(0);
+
+    EXPECT_EQ(CallStateName::IDLE, pIdleState->OnRatChanged(
+            INetworkWatcher::RADIOTECH_TYPE_NR, INetworkWatcher::RADIOTECH_TYPE_LTE));
+}
+
+TEST_F(IdleStateTest, OnRatChangedCompletesEpsFbIfWaitingEpsFb)
+{
+    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), IsImsServiceContinuitySupported(_, _))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(*pEpsfbTrigger, IsWaitingEpsFallback).WillOnce(Return(IMS_TRUE));
+
+    EXPECT_CALL(*pEpsfbTrigger, OnEpsFallbackCompleted());
+    EXPECT_CALL(*pBlockChecker, Check)
+            .WillOnce(
+                    Return(IMtcBlockChecker::Result(IMtcBlockChecker::Result::Status::PENDING)));
+
+    EXPECT_EQ(CallStateName::IDLE, pIdleState->OnRatChanged(
+            INetworkWatcher::RADIOTECH_TYPE_NR, INetworkWatcher::RADIOTECH_TYPE_LTE_CA));
 }
 
 TEST_F(IdleStateTest, HandleAosConnectedDoesNothingIfNoEpsFallbackOngoing)

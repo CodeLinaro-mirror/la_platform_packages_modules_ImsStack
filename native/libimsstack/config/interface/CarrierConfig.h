@@ -2605,6 +2605,7 @@ public:
         static const IMS_CHAR KEY_ADD_VIDEO_TAG_CONTACT_HEADER_IN_PUBLISH_BOOL[];
     };
 
+    /// @brief
     class ImsVoice
     {
     public:
@@ -4262,6 +4263,31 @@ public:
          *   {@code false}
          */
         static const IMS_CHAR KEY_EPS_FALLBACK_TRIGGER_BY_AC_BARRING_BOOL[];
+
+        /**
+         * Specifies whether EPS Fallback (EPS-FB) triggered by Access Class (AC) Barring
+         * requires local deregistration on NR and subsequent registration on LTE via AoS.
+         *
+         * This configuration determines the registration behavior and INVITE transmission
+         * timing when an EPS-FB is initiated due to AC Barring:
+         *
+         * If {@code true}:
+         *   The device explicitly sends {@code IImsAosInfo::EPSFB_CALL_START} to AoS to destroy
+         *   the existing NR registration. Once EPS-FB completes and the LTE connection is
+         *   successfully established, a new registration is initiated. Consequently, the SIP
+         *   INVITE is transmitted only after the AoS registration status transitions to connected.
+         *
+         * If {@code false}:
+         *   The device triggers EPS-FB directly without any intermediate AoS
+         *   deregistration/registration procedures.
+         *   The SIP INVITE is transmitted immediately once the Radio Access Technology (RAT) type
+         *   transitions to LTE.
+         *
+         * Possible Values:
+         *   {@code true} (Default)
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_EPS_FALLBACK_TRIGGER_BY_AC_BARRING_REQUIRES_REGISTRATION_BOOL[];
 
         /**
          * Specifies whether a new IMS registration is required after performing an EPS (LTE)

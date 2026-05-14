@@ -77,14 +77,17 @@ protected:
         ON_CALL(objContext, GetConfigurationProxy).WillByDefault(ReturnRef(*pConfigurationProxy));
         ON_CALL(objContext, GetCallInfo).WillByDefault(ReturnRef(objCallInfo));
         ON_CALL(objContext, GetOtherCalls).WillByDefault(Return(objOtherCalls));
+        ON_CALL(*pConfigurationProxy, GetBoolean(
+                ConfigVoice::KEY_EPS_FALLBACK_TRIGGER_BY_AC_BARRING_REQUIRES_REGISTRATION_BOOL))
+                .WillByDefault(Return(IMS_TRUE));
 
         pEpsFbTrigger = new EpsFallbackTrigger(objContext);
     }
 
     virtual void TearDown() override
     {
-        delete pConfigurationProxy;
         delete pEpsFbTrigger;
+        delete pConfigurationProxy;
 
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_TIMER, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_RADIO, IMS_NULL);
@@ -505,6 +508,26 @@ TEST_F(EpsFallbackTriggerTest, TriggerRadioCheckBlockEpsFallbackTriggersEpsFallb
 
     // call terminated without OnEpsFallbackCompleted() case.
     EXPECT_CALL(objAosConnector, NotifyEpsfbCallState(IImsAosInfo::EPSFB_CALL_FAILED));
+}
+
+TEST_F(EpsFallbackTriggerTest, TriggerRadioCheckBlockEpsFallbackTriggersEpsFallbackWithoutReg)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(
+                    ConfigVoice::KEY_EPS_FALLBACK_TRIGGER_BY_AC_BARRING_REQUIRES_REGISTRATION_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(objAosConnector, NotifyEpsfbCallState(IImsAosInfo::EPSFB_CALL_START)).Times(0);
+    EXPECT_CALL(objImsRadioService.GetMockImsRadio(),
+            TriggerEpsFallback(IImsRadio::EPSFB_REASON_NO_NETWORK_TRIGGER));
+
+    pEpsFbTrigger->TriggerEpsFallback(
+            EpsFallbackReason::RADIO_CHECK_BLOCK, CallReasonInfo(CODE_CALL_BARRED));
+    EXPECT_TRUE(pEpsFbTrigger->IsWaitingEpsFallback());
+    EXPECT_FALSE(pEpsFbTrigger->IsWaitingRegistration());
+
+    // call terminated without OnEpsFallbackCompleted() case.
+    EXPECT_CALL(objAosConnector, NotifyEpsfbCallState(IImsAosInfo::EPSFB_CALL_FAILED)).Times(0);
 }
 
 TEST_F(EpsFallbackTriggerTest, TriggerNoTriggerEpsFallbackTriggersEpsFallback)
