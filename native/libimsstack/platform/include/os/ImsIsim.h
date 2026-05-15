@@ -19,6 +19,8 @@
 #include "IIsim.h"
 #include "ImsSlot.h"
 
+class ByteArray;
+
 class ImsIsim : public ImsSlot, public IIsim
 {
 public:
@@ -34,6 +36,8 @@ public:
     inline virtual void Destroy() { delete this; }
 
     virtual void DispatchServiceMessage(IN IMS_UINTP nWparam, IN IMS_UINTP nLparam) = 0;
+
+    static IMS_BOOL IsValidAuthResponse(IN const ByteArray& objResponse);
 };
 
 #endif
