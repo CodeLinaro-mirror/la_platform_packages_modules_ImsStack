@@ -1295,9 +1295,15 @@ public class SscServiceImpl implements IUtInterface {
 
             int resultState = rr.getResultState();
             if (resultState == SscConstant.REQUEST_FAILURE) {
-                if (rr.getCode() == SscConstant.HTTP_PRECONDITION_FAILURE) {
+                int responseCode = rr.getCode();
+                if (responseCode == SscConstant.HTTP_PRECONDITION_FAILURE) {
                     if (handlePreconditionFailure(requestData)) {
                         ImsLog.d(mSlotId, "handlePreconditionFailure");
+                        return;
+                    }
+                } else if (SscConfig.shouldRetryToAlternateServer(mSlotId, responseCode)) {
+                    if (handleRetryToAlternateServer(requestData)) {
+                        ImsLog.d(mSlotId, "handleRetryToAlternateServer");
                         return;
                     }
                 }
@@ -1305,6 +1311,12 @@ public class SscServiceImpl implements IUtInterface {
                 if (handleRetryWhenFailure(requestData)) {
                     ImsLog.d(mSlotId, "Need to retry. retryCount = " + requestData.getRetryCount());
                     return;
+                }
+
+                if (responseCode == ISscHttpConnection.HTTP_REQUEST_FAILED_BY_DNS) {
+                    SscServiceStateAgent.getInstance().setDnsQueryFailed(mSlotId, true);
+                } else if (responseCode == ISscHttpConnection.HTTP_REQUEST_FAILED_BY_TIMEOUT) {
+                    SscServiceStateAgent.getInstance().setSocketConnectionExpired(mSlotId, true);
                 }
             }
 
@@ -1343,6 +1355,7 @@ public class SscServiceImpl implements IUtInterface {
                 mSscTransaction = null;
             }
 
+            SscDnsQueryHelper.getInstance(mSlotId).clear();
             mSscRequestQueue.pollFirst();
             processQueueData();
         }
@@ -1360,6 +1373,20 @@ public class SscServiceImpl implements IUtInterface {
                     SscConstant.EVENT_SSC_QUERY_DOCUMENT, requestData.getTransactionId(), 0));
             processQueueData();
             return true;
+        }
+
+        private boolean handleRetryToAlternateServer(SscRequestData requestData) {
+            if (requestData.isTriedToAlternateXcapServer()) {
+                return false;
+            }
+
+            if (SscDnsQueryHelper.getInstance(mSlotId).moveToNextAddress()) {
+                requestData.setTriedToAlternateXcapServer(true);
+                processQueueData();
+                return true;
+            }
+
+            return false;
         }
 
         private boolean handleRetryWhenFailure(SscRequestData requestData) {

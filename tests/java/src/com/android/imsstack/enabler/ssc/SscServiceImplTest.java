@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
@@ -51,6 +52,7 @@ import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import android.text.TextUtils;
 
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.imsstack.ContextFixture;
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.core.agents.AgentFactory;
@@ -80,6 +82,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.mockito.MockitoSession;
+import org.mockito.quality.Strictness;
 import org.w3c.dom.Document;
 import org.xml.sax.InputSource;
 
@@ -486,6 +490,108 @@ public class SscServiceImplTest {
         verify(mMockUtListener).utConfigurationUpdateFailed(eq(tId), any());
         verify(mMockSscTransaction).close();
         verifyNoMoreInteractions(mMockSscTransaction);
+    }
+
+    @Test
+    public void testBasicOperation_dnsQueryFailure() {
+        mHttpErrorResponse = ISscHttpConnection.HTTP_REQUEST_FAILED_BY_DNS;
+        int tId = 1;
+
+        mSscServiceImpl.queryCallForward(tId, SscConstant.CONDITION_CFU, "");
+        processEntireXmlDocQueryAsFailure();
+        mLooper.processAllMessages();
+
+        verify(mMockSscServiceState).setDnsQueryFailed(true);
+        verify(mMockUtListener).utConfigurationQueryFailed(eq(tId), any());
+        verify(mMockSscTransaction).close();
+    }
+
+    @Test
+    public void testBasicOperation_requestTimeoutFailure() {
+        mHttpErrorResponse = ISscHttpConnection.HTTP_REQUEST_FAILED_BY_TIMEOUT;
+        int tId = 1;
+
+        mSscServiceImpl.queryCallForward(tId, SscConstant.CONDITION_CFU, "");
+        processEntireXmlDocQueryAsFailure();
+        mLooper.processAllMessages();
+
+        verify(mMockSscServiceState).setSocketConnectionExpired(true);
+        verify(mMockUtListener).utConfigurationQueryFailed(eq(tId), any());
+        verify(mMockSscTransaction).close();
+    }
+
+    @Test
+    public void testBasicOperation_retryToAlternateServer() {
+        MockitoSession mockitoSession = ExtendedMockito.mockitoSession()
+                .mockStatic(SscDnsQueryHelper.class)
+                .strictness(Strictness.LENIENT)
+                .startMocking();
+        try {
+            SscDnsQueryHelper mockDnsHelper = mock(SscDnsQueryHelper.class);
+            ExtendedMockito.doReturn(mockDnsHelper)
+                    .when(() -> SscDnsQueryHelper.getInstance(SLOT_0));
+            when(mockDnsHelper.moveToNextAddress()).thenReturn(true);
+
+            int[] errorCodes = new int[]{503};
+            when(mMockCarrierConfig.getIntArray(eq(CarrierConfig.ImsSs
+                    .KEY_UT_RETRY_TO_ALTERNATE_SERVER_ON_ERROR_CODES_INT_ARRAY)))
+                    .thenReturn(errorCodes);
+
+            mHttpErrorResponse = 503;
+            int tId = 1;
+
+            mSscServiceImpl.queryCallForward(tId, SscConstant.CONDITION_CFU, "");
+
+            // 1st attempt: Fail with 503
+            processEntireXmlDocQueryAsFailure();
+            mLooper.processAllMessages();
+
+            // 2nd attempt: Success
+            processEntireXmlDocQueryAsSuccess();
+            processGetTransactionAsSuccess(ESsType.CF, SscConstant.EVENT_SSC_QUERY_CF,
+                    SscConstant.CONDITION_CFU);
+            mLooper.processAllMessages();
+
+            verify(mMockUtListener).utConfigurationCallForwardQueried(eq(tId), any());
+            verify(mMockSscTransaction).close();
+        } finally {
+            mockitoSession.finishMocking();
+        }
+    }
+
+    @Test
+    public void testBasicOperation_retryToAlternateServer_noMoreServers() {
+        MockitoSession mockitoSession = ExtendedMockito.mockitoSession()
+                .mockStatic(SscDnsQueryHelper.class)
+                .strictness(Strictness.LENIENT)
+                .startMocking();
+        try {
+            SscDnsQueryHelper mockDnsHelper = mock(SscDnsQueryHelper.class);
+            ExtendedMockito.doReturn(mockDnsHelper)
+                    .when(() -> SscDnsQueryHelper.getInstance(SLOT_0));
+            when(mockDnsHelper.moveToNextAddress()).thenReturn(false);
+
+            int[] errorCodes = new int[]{503};
+            when(mMockCarrierConfig.getIntArray(eq(CarrierConfig.ImsSs
+                    .KEY_UT_RETRY_TO_ALTERNATE_SERVER_ON_ERROR_CODES_INT_ARRAY)))
+                    .thenReturn(errorCodes);
+            when(mMockCarrierConfig.getInt(eq(CarrierConfig.ImsSs.KEY_UT_MAX_RETRY_COUNT_INT)))
+                    .thenReturn(0);
+
+            mHttpErrorResponse = 503;
+            int tId = 1;
+
+            mSscServiceImpl.queryCallForward(tId, SscConstant.CONDITION_CFU, "");
+
+            // 1st attempt: Fail with 503
+            processEntireXmlDocQueryAsFailure();
+            mLooper.processAllMessages();
+
+            verify(mMockUtListener).utConfigurationQueryFailed(eq(tId), any());
+            verify(mMockSscTransaction).close();
+        } finally {
+            mockitoSession.finishMocking();
+        }
     }
 
     @Test

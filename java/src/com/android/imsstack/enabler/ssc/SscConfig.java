@@ -406,6 +406,11 @@ public final class SscConfig {
                 CarrierConfig.ImsSs.KEY_UT_OMIT_NAMESPACE_OF_SIMSERVS_IN_URI_BOOL);
     }
 
+    static int[] getRetryToAlternateServerOnErrorCodes(int slotId) {
+        return getIntArray(slotId,
+                CarrierConfig.ImsSs.KEY_UT_RETRY_TO_ALTERNATE_SERVER_ON_ERROR_CODES_INT_ARRAY);
+    }
+
     // Specific APIs
     static boolean isGbaSupported(int slotId) {
         int gbaType = SscConfig.getGbaMode(slotId);
@@ -496,6 +501,23 @@ public final class SscConfig {
         }
 
         return Arrays.stream(tempBlockCodes).anyMatch(value -> {
+            if (value % 100 == 99) { // N99 case
+                if ((value / 100) == (responseCode / 100)) {
+                    return true;
+                }
+            }
+
+            return value == responseCode;
+        });
+    }
+
+    static boolean shouldRetryToAlternateServer(int slotId, int responseCode) {
+        int[] errorCodes = getRetryToAlternateServerOnErrorCodes(slotId);
+        if (errorCodes == null) {
+            return false;
+        }
+
+        return Arrays.stream(errorCodes).anyMatch(value -> {
             if (value % 100 == 99) { // N99 case
                 if ((value / 100) == (responseCode / 100)) {
                     return true;
