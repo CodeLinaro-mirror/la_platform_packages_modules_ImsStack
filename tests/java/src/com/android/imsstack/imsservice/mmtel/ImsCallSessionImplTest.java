@@ -1543,6 +1543,39 @@ public class ImsCallSessionImplTest extends ImsStackTest {
     }
 
     @Test
+    public void testOnCallResumedWithEctFailReason() throws Exception {
+        // 1st onCallResumed with ECT fail
+        mImsCallSession.getCallDetails().set(mCallDetails.ON_ECT);
+        mImsCallSession.getCallDetails().set(mCallDetails.IMPLICIT_ON_HOLD);
+
+        ImsReasonInfo mockReasonInfo =
+                new ImsReasonInfo(ImsReasonInfo.CODE_LOCAL_NETWORK_NO_SERVICE, 0);
+        replaceInstance(ImsCallSessionImpl.class, "mEctFailReason",
+                mImsCallSession, mockReasonInfo);
+
+        TestImsCallSessionImpl transferReqSession = createImsCallSession("transfer_req", true);
+        mImsCallSession.mTransferRequestedSession = transferReqSession;
+        transferReqSession.mIsEctConfirmationRequired = true;
+
+        mImsCallSession.getCallListenerProxy().onCallResumed(mMockMtcCall, mMockCallInfo,
+                mMockMediaInfo, Mockito.mock(SuppInfo.class));
+
+        // 2nd onCallResumed
+        mImsCallSession.getCallDetails().set(mCallDetails.ON_ECT);
+        mImsCallSession.getCallDetails().set(mCallDetails.IMPLICIT_ON_HOLD);
+
+        mImsCallSession.mTransferRequestedSession = transferReqSession;
+        transferReqSession.mIsEctConfirmationRequired = true;
+
+        mImsCallSession.getCallListenerProxy().onCallResumed(mMockMtcCall, mMockCallInfo,
+                mMockMediaInfo, Mockito.mock(SuppInfo.class));
+
+        // verify mEctFailReason is reset, reported once
+        verify(mMockImsCallSessionCallback, times(1))
+                .invokeCallSessionTransferFailed(eq(transferReqSession), eq(mockReasonInfo));
+    }
+
+    @Test
     public void testOnCallResumeFailedWithUserTerminated() {
         CallReasonInfo mockCallReasonInfo = Mockito.mock(CallReasonInfo.class);
 
