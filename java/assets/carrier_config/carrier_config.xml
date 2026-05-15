@@ -547,6 +547,7 @@
     <int name="ims.pdn_reconnect_delay_on_wfc_setup_fail_all_pcscfs_with_cs_roam_sec_int" value="0"/>
     <int name="ims.reg_actual_wait_time_policy_int" value="0"/>
     <int name="ims.reg_default_wait_time_int" value="0"/>
+    <int name="ims.reg_geolocation_routing_header_mode_int" value="0"/>
     <int name="ims.reg_out_of_service_policy_int" value="0"/>
     <int name="ims.reg_pcscf_update_policy_int" value="0"/>
     <int name="ims.reg_retry_305_policy_int" value="1"/>

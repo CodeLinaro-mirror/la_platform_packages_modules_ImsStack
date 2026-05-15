@@ -1238,6 +1238,14 @@ public:
     virtual IMS_SINT32 GetRegDefaultWaitTime() const = 0;
 
     /**
+     * @brief Indicate the mode for including the Geolocation-Routing header for registration.
+     *
+     * @return IMS_SINT32 Return the mode for setting Geolocation-Routing header.
+     * @see {@code ims.reg_geolocation_routing_header_mode_int}
+     */
+    virtual IMS_SINT32 GetRegGeolocationRoutingHeaderMode() const = 0;
+
+    /**
      * @brief Get the out of service policy object
      *
      *        CarrierConfig::Ims::REG_OOS_POLICY_DEFAULT

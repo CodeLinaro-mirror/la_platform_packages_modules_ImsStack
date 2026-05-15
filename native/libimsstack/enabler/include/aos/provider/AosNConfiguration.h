@@ -160,6 +160,7 @@ public:
     IMS_SINT32 GetPdnReconnectDelayOnWfcSetupFailAllPcscfsWithCsRoam() const override;
     IMS_SINT32 GetRegActualWaitTimePolicy() const override;
     IMS_SINT32 GetRegDefaultWaitTime() const override;
+    IMS_SINT32 GetRegGeolocationRoutingHeaderMode() const override;
     IMS_SINT32 GetRegOutOfServicePolicy() const override;
     IMS_SINT32 GetRoamingPreferredEmcReg() const override;
     IMS_SINT32 GetWaitTimeMillisForReleaseEpdnAfterEmcModeExitInFakeModeWithUicc() const override;

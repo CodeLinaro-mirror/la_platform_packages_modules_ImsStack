@@ -7039,6 +7039,16 @@ PROTECTED VIRTUAL IMS_BOOL AosRegistration::AddLocationHeaderBody(
     strGeolocation.Sprintf("<cid:%s>", strNewContentId.GetStr());
     piSipMsg->SetHeader(ISipHeader::GEOLOCATION, strGeolocation);
 
+    // Set Geolocation routing header
+    if (GET_N_CONFIG(m_nSlotId)->GetRegGeolocationRoutingHeaderMode() ==
+            CarrierConfig::Ims::REG_GEOLOCATION_HEADER_MODE_INCLUDE_YES_ON_IWLAN)
+    {
+        if (GET_N_CONFIG(m_nSlotId)->IsWfcImsAvailable() &&
+                GetRegIpcanCategory() == IIpcan::CATEGORY_WLAN)
+        {
+            piSipMsg->SetHeader(ISipHeader::GEOLOCATION_ROUTING, "yes");
+        }
+    }
     return IMS_TRUE;
 }
 

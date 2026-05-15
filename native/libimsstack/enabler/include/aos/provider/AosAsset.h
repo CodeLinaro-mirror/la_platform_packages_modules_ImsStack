@@ -101,6 +101,7 @@ public:
             nPdnReconnectDelayOnWfcSetupFailAllPcscfsWithCsRoam(0),
             nRegActualWaitTimePolicy(CarrierConfig::Ims::AWT_POLICY_RFC_RULE),
             nRegDefaultWaitTime(0),
+            nRegGeolocationRoutingHeaderMode(0),
             nRegOutOfServicePolicy(CarrierConfig::Ims::REG_OOS_POLICY_DEFAULT),
             nRegPcscfUpdatePolicy(CarrierConfig::Ims::REG_PCSCF_UPDATE_POLICY_DEFAULT),
             nRegRetry305Policy(CarrierConfig::Ims::SIP_305_CODE_POLICY_DEFAULT),
@@ -226,6 +227,7 @@ public:
     IMS_SINT32 nPdnReconnectDelayOnWfcSetupFailAllPcscfsWithCsRoam;
     IMS_SINT32 nRegActualWaitTimePolicy;
     IMS_SINT32 nRegDefaultWaitTime;
+    IMS_SINT32 nRegGeolocationRoutingHeaderMode;
     IMS_SINT32 nRegOutOfServicePolicy;
     IMS_SINT32 nRegPcscfUpdatePolicy;
     IMS_SINT32 nRegRetry305Policy;
