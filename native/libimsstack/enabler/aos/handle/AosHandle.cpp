@@ -775,24 +775,39 @@ IMS_BOOL AosHandle::IsCapabilityExistedForNetworkType(
     switch (nNetworkType)
     {
         case NW_REPORT_RADIO_LTE:
-            nCapabilities =
-                    m_objCapabilities.GetValue(static_cast<IMS_UINT32>(AosNetworkType::LTE));
+            if (m_objCapabilities.GetIndexOfKey(static_cast<IMS_UINT32>(AosNetworkType::LTE)) >= 0)
+            {
+                nCapabilities =
+                        m_objCapabilities.GetValue(static_cast<IMS_UINT32>(AosNetworkType::LTE));
+            }
             break;
 
         case NW_REPORT_RADIO_NR:
-            nCapabilities = m_objCapabilities.GetValue(static_cast<IMS_UINT32>(AosNetworkType::NR));
+            if (m_objCapabilities.GetIndexOfKey(static_cast<IMS_UINT32>(AosNetworkType::NR)) >= 0)
+            {
+                nCapabilities =
+                        m_objCapabilities.GetValue(static_cast<IMS_UINT32>(AosNetworkType::NR));
+            }
             break;
 
         case NW_REPORT_RADIO_WLAN:
-            nCapabilities =
-                    m_objCapabilities.GetValue(static_cast<IMS_UINT32>(AosNetworkType::IWLAN));
+            if (m_objCapabilities.GetIndexOfKey(static_cast<IMS_UINT32>(AosNetworkType::IWLAN)) >=
+                    0)
+            {
+                nCapabilities =
+                        m_objCapabilities.GetValue(static_cast<IMS_UINT32>(AosNetworkType::IWLAN));
+            }
             break;
 
         default:
             if (Is3G(nNetworkType))
             {
-                nCapabilities =
-                        m_objCapabilities.GetValue(static_cast<IMS_UINT32>(AosNetworkType::UTRAN));
+                if (m_objCapabilities.GetIndexOfKey(
+                            static_cast<IMS_UINT32>(AosNetworkType::UTRAN)) >= 0)
+                {
+                    nCapabilities = m_objCapabilities.GetValue(
+                            static_cast<IMS_UINT32>(AosNetworkType::UTRAN));
+                }
             }
             break;
     }
