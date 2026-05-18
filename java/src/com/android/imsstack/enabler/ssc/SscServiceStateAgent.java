@@ -78,6 +78,16 @@ public class SscServiceStateAgent {
         return serviceState.isUtAvailable();
     }
 
+    protected void onCarrierConfigChanged(int slotId) {
+        SscServiceState serviceState = getSscServiceState(slotId);
+        if (serviceState == null) {
+            ImsLog.e(slotId, "serviceState is null");
+            return;
+        }
+
+        serviceState.onCarrierConfigChanged();
+    }
+
     protected void changeCapabilities(int slotId, List<CapabilityPair> enabledCaps,
             List<CapabilityPair> disabledCaps) {
         SscServiceState serviceState = getSscServiceState(slotId);

@@ -170,16 +170,9 @@ public class SscServiceImplTest {
 
         AgentFactory.getInstance()
                 .setAgent(PhoneStateInterface.class, mMockPhoneStateInterface, SLOT_0);
+        AgentFactory.getInstance()
+                .setAgent(ConfigInterface.class, mMockConfigInterface, SLOT_0);
 
-        mQueryCount = 1;
-        mUpdateCount = 1;
-        mSscServiceImpl = new SscServiceImpl(SLOT_0);
-        mSscServiceImpl.start(mContext);
-        mSscServiceImpl.setListener(mMockUtListener);
-        mSscServiceImpl.setSscTransactionFactory(mMockSscTransactionFactory);
-
-        // mMockConfigInterface should be set after starting SscServiceImpl
-        SscConfig.setConfigInterface(SLOT_0, mMockConfigInterface);
         when(mMockConfigInterface.getCarrierConfig()).thenReturn(mMockCarrierConfig);
         when(mMockCarrierConfig.getIntArray(
             CarrierConfigManager.ImsSs.KEY_UT_SERVER_BASED_SERVICES_INT_ARRAY))
@@ -191,6 +184,13 @@ public class SscServiceImplTest {
                 .thenReturn(mMockSharedPreferences);
         when(mMockSharedPreferences.getString(eq(KEY_WIFI_TEST), anyString()))
                 .thenReturn(String.valueOf(0));
+
+        mQueryCount = 1;
+        mUpdateCount = 1;
+        mSscServiceImpl = new SscServiceImpl(SLOT_0);
+        mSscServiceImpl.start(mContext);
+        mSscServiceImpl.setListener(mMockUtListener);
+        mSscServiceImpl.setSscTransactionFactory(mMockSscTransactionFactory);
 
         HandlerThread serviceThreadHandler = mSscServiceImpl.getServiceHandlerThread();
         mLooper = new TestableLooper(serviceThreadHandler.getLooper());
@@ -210,8 +210,48 @@ public class SscServiceImplTest {
         SscConfig.clear(SLOT_0);
 
         AgentFactory.getInstance().setAgent(PhoneStateInterface.class, null, SLOT_0);
+        AgentFactory.getInstance().setAgent(ConfigInterface.class, null, SLOT_0);
 
         AppContext.deinit();
+    }
+
+    @Test
+    public void testStart_registerCarrierConfigListener() {
+        verify(mMockConfigInterface).addListener(any(ConfigInterface.Listener.class));
+    }
+
+    @Test
+    public void testClose_unregisterCarrierConfigListener() {
+        mSscServiceImpl.close();
+
+        verify(mMockConfigInterface).removeListener(any(ConfigInterface.Listener.class));
+    }
+
+    @Test
+    public void testOnCarrierConfigChanged() {
+        int subId = 1;
+        ArgumentCaptor<ConfigInterface.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(ConfigInterface.Listener.class);
+        verify(mMockConfigInterface).addListener(listenerCaptor.capture());
+        ConfigInterface.Listener listener = listenerCaptor.getValue();
+
+        // Default APN type is XCAP.
+        ISscNetConnection netConn = ((SscNetConnectionGov) SscNetConnectionGov.getInstance())
+                .getSscNetConnection(SLOT_0);
+        assertEquals(EApnType.XCAP, ((SscNetConnection) netConn).mApnType);
+
+        // Set WiFI test to initialize with WiFi APN type.
+        when(mMockSharedPreferences.getString(eq(KEY_WIFI_TEST), anyString()))
+                .thenReturn(String.valueOf(1));
+        listener.onCarrierConfigChanged(SLOT_0, subId);
+
+        // Verify SscServiceStateAgent is notified.
+        verify(mMockSscServiceState).onCarrierConfigChanged();
+
+        netConn = ((SscNetConnectionGov) SscNetConnectionGov.getInstance())
+                .getSscNetConnection(SLOT_0);
+        // APN type should be changed to WiFi.
+        assertEquals(EApnType.WIFI, ((SscNetConnection) netConn).mApnType);
     }
 
     @Test

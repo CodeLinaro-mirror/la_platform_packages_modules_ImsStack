@@ -30,6 +30,7 @@ import android.text.TextUtils;
 
 import com.android.imsstack.base.ImsPrivateProperties;
 import com.android.imsstack.core.agents.AgentFactory;
+import com.android.imsstack.core.agents.ConfigInterface;
 import com.android.imsstack.core.agents.PhoneStateInterface;
 import com.android.imsstack.core.agents.dcmif.EApnType;
 import com.android.imsstack.enabler.ssc.data.CbServiceData;
@@ -95,6 +96,7 @@ public class SscServiceImpl implements IUtInterface {
 
     private final int mSlotId;
     private final ConcurrentLinkedDeque<SscRequestData> mSscRequestQueue;
+    private final SscCarrierConfigListener mCarrierConfigListener;
 
     private Context mContext = null;
     private IUtListener mUtListener = null;
@@ -114,6 +116,7 @@ public class SscServiceImpl implements IUtInterface {
     public SscServiceImpl(int slotId) {
         mSlotId = slotId;
         mSscRequestQueue = new ConcurrentLinkedDeque<SscRequestData>();
+        mCarrierConfigListener = new SscCarrierConfigListener();
         setSscPreferenceHelper(new SscPreferenceHelper(mSlotId));
         setSscTransactionFactory(new SscTransactionFactory());
     }
@@ -151,6 +154,11 @@ public class SscServiceImpl implements IUtInterface {
 
         initConnections();
 
+        ConfigInterface config = getConfigInterface();
+        if (config != null) {
+            config.addListener(mCarrierConfigListener);
+        }
+
         mSscServiceThread = new HandlerThread("SscServiceImplThread");
         mSscServiceThread.start();
 
@@ -180,6 +188,11 @@ public class SscServiceImpl implements IUtInterface {
     public void close() {
         ImsLog.d(mSlotId, "");
 
+        ConfigInterface config = getConfigInterface();
+        if (config != null) {
+            config.removeListener(mCarrierConfigListener);
+        }
+
         clearConnections();
         SscConfig.clear(mSlotId);
         SscXmlGov.getInstance(mSlotId).clear();
@@ -196,6 +209,10 @@ public class SscServiceImpl implements IUtInterface {
         }
 
         mSscRequestQueue.clear();
+    }
+
+    private ConfigInterface getConfigInterface() {
+        return AgentFactory.getInstance().getAgent(ConfigInterface.class, mSlotId);
     }
 
     private void initConnections() {
@@ -1192,6 +1209,19 @@ public class SscServiceImpl implements IUtInterface {
         int regState = phoneState.getCsNetworkRegistrationState();
         return (regState == android.telephony.NetworkRegistrationInfo.REGISTRATION_STATE_ROAMING)
                 || (regState == android.telephony.NetworkRegistrationInfo.REGISTRATION_STATE_HOME);
+    }
+
+    private final class SscCarrierConfigListener implements ConfigInterface.Listener {
+
+        @Override
+        public void onCarrierConfigChanged(int slotId, int subId) {
+            ImsLog.d(mSlotId, "slotId : " + slotId + ", subId : " + subId);
+
+            SscConfig.init(mSlotId);
+            initConnections();
+
+            SscServiceStateAgent.getInstance().onCarrierConfigChanged(mSlotId);
+        }
     }
 
     private final class SscRequestHandler extends Handler {

@@ -99,6 +99,22 @@ public class SscServiceStateAgentTest {
     }
 
     @Test
+    public void testOnCarrierConfigChanged() {
+        mSscServiceStateAgent.onCarrierConfigChanged(SLOT_0);
+
+        verify(mockSscServiceState).onCarrierConfigChanged();
+    }
+
+    @Test
+    public void testOnCarrierConfigChanged_whenServiceStateIsNull() {
+        mSscServiceStateAgent.removeSscServiceState(SLOT_0);
+
+        mSscServiceStateAgent.onCarrierConfigChanged(SLOT_0);
+
+        verify(mockSscServiceState, never()).onCarrierConfigChanged();
+    }
+
+    @Test
     public void testChangeCapabilities() {
         ArrayList<CapabilityPair> enabledCaps = new ArrayList<CapabilityPair>();
         ArrayList<CapabilityPair> disabledCaps = new ArrayList<CapabilityPair>();
