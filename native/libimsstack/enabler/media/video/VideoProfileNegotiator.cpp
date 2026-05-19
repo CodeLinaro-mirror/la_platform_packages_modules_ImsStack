@@ -800,7 +800,15 @@ PRIVATE IMS_BOOL VideoProfileNegotiator::MakeNegotiatedCapaNegoProfile(
                 if (lstSplitEquals.GetAt(0).Equals('t') && lstSplitEquals.GetSize() > 1)
                 {
                     // compare transport capa
-                    AString strTmp = mapPeerTCap.GetValue(lstSplitEquals.GetAt(1).ToInt32());
+                    IMS_SINT32 nKey = lstSplitEquals.GetAt(1).ToInt32();
+                    if (mapPeerTCap.GetIndexOfKey(nKey) < 0)
+                    {
+                        IMS_TRACE_E(0, "MakeNegotiatedCapaNegoProfile(): TCap key %d not found",
+                                nKey, 0, 0);
+                        bAttributeCheckable = IMS_FALSE;
+                        break;
+                    }
+                    AString strTmp = mapPeerTCap.GetValue(nKey);
 
                     for (k = 0; k < mapLocalTCap.GetSize(); k++)
                     {
@@ -861,8 +869,14 @@ PRIVATE IMS_BOOL VideoProfileNegotiator::MakeNegotiatedCapaNegoProfile(
                     // check attribute capa negotiation
                     for (k = 0; k < lstSplitComma.GetSize(); k++)
                     {
-                        AString strDestAttributeCapa =
-                                mapPeerACap.GetValue(lstSplitComma.GetAt(k).ToInt32());
+                        IMS_SINT32 nKey = lstSplitComma.GetAt(k).ToInt32();
+                        if (mapPeerACap.GetIndexOfKey(nKey) < 0)
+                        {
+                            IMS_TRACE_E(0, "MakeNegotiatedCapaNegoProfile(): ACap key %d not found",
+                                    nKey, 0, 0);
+                            continue;
+                        }
+                        AString strDestAttributeCapa = mapPeerACap.GetValue(nKey);
                         IMS_TRACE_I("MakeNegotiatedCapaNego(): strDestAttributeCapa [%s]",
                                 strDestAttributeCapa.GetStr(), 0, 0);
 
@@ -886,21 +900,28 @@ PRIVATE IMS_BOOL VideoProfileNegotiator::MakeNegotiatedCapaNegoProfile(
                         else if (strDestAttributeCapa.Contains("crypto"))
                         {
                             // crypto attribute negotiate only srtp profile type
-                            ImsList<AString> lstSrcCryptoAttribute =
-                                    mapLocalACap.GetValueAt(l).Split(' ');
+                            ImsList<AString> lstSrcCryptoAttribute;
+                            if (mapLocalACap.GetSize() > 0)
+                            {
+                                lstSrcCryptoAttribute = mapLocalACap.GetValueAt(l).Split(' ');
+                            }
                             ImsList<AString> lstDestCryptoAttribute =
                                     strDestAttributeCapa.Split(' ');
-                            if (lstDestCryptoAttribute.GetAt(1).Equals(
-                                        lstSrcCryptoAttribute.GetAt(1)))
+                            if (lstDestCryptoAttribute.GetSize() > 1 &&
+                                    lstSrcCryptoAttribute.GetSize() > 1)
                             {
-                                cnt++;
-                                pNegotiatedCapaNego->GetMapAcap().Add(
-                                        lstSplitComma.GetAt(k).ToInt32(), strDestAttributeCapa);
+                                if (lstDestCryptoAttribute.GetAt(1).Equals(
+                                            lstSrcCryptoAttribute.GetAt(1)))
+                                {
+                                    cnt++;
+                                    pNegotiatedCapaNego->GetMapAcap().Add(
+                                            lstSplitComma.GetAt(k).ToInt32(), strDestAttributeCapa);
 
-                                IMS_TRACE_I("MakeNegotiatedCapaNego(): strDestAttributeCapa.Equals "
-                                            "CNT[%d]",
-                                        cnt, 0, 0);
-                                break;
+                                    IMS_TRACE_I("MakeNegotiatedCapaNego(): "
+                                                "strDestAttributeCapa.Equals CNT[%d]",
+                                            cnt, 0, 0);
+                                    break;
+                                }
                             }
                         }
                     }

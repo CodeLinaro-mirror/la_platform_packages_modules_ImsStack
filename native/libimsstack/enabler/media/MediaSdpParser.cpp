@@ -206,7 +206,7 @@ IMS_BOOL MediaSdpParser::ParseAcap(
                 }
                 else
                 {
-                    strAcap.Append("" + lstSplitSpace.GetAt(j));
+                    strAcap.Append(" " + lstSplitSpace.GetAt(j));
                 }
             }
         }
