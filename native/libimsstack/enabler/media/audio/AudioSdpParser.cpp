@@ -334,9 +334,17 @@ IMS_BOOL AudioSdpParser::ParseModeSet(IN const ImsList<AString>& objSplitEqual,
 
         for (IMS_UINT32 i = 0; i < objSplitComma.GetSize(); i++)
         {
-            IMS_UINT32 nModeSet = (IMS_UINT32)objSplitComma.GetAt(i).ToInt32();
-            pFmtp->SetModeSetList((pFmtp->GetModeSetList() | (1 << nModeSet)));
+            IMS_SINT32 nModeSet = objSplitComma.GetAt(i).ToInt32();
+            // RFC 4867 §8.1: AMR mode-set ∈ 0..7, AMR-WB ∈ 0..8. Reject anything else
+            // (also avoids shift-exponent UB on `1 << n` for n >= 31).
+            if (nModeSet < 0 || nModeSet > 8)
+            {
+                continue;
+            }
+
+            pFmtp->SetModeSetList((pFmtp->GetModeSetList() | (1u << nModeSet)));
         }
+
         pFmtp->SetVisibleModeSet(IMS_TRUE);
 
         IMS_TRACE_D("ParseModeSet(): modeSetList[%d], visible[%d]", pFmtp->GetModeSetList(),

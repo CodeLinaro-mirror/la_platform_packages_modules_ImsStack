@@ -392,6 +392,41 @@ TEST_F(AudioSdpParserTest, ParseEvsFmtp_EvsModeSwitchAndModeSetInteraction)
     EXPECT_EQ(pFmtp->GetModeSetList(), 1);
 }
 
+TEST_F(AudioSdpParserTest, ParseModeSetInvalidValues)
+{
+    TestableAudioSdpParser objParser;
+    auto pFmtp = std::make_shared<AudioProfile::AudioFmtp>();
+    ImsList<AString> objSplitEqual;
+
+    // Test mode-set=0,9 (9 is invalid)
+    objSplitEqual.Append("mode-set");
+    objSplitEqual.Append("0,9");
+
+    EXPECT_TRUE(objParser.ParseModeSet(objSplitEqual, pFmtp));
+    // Only bit 0 should be set, bit 9 should be ignored.
+    EXPECT_EQ(pFmtp->GetModeSetList(), 1);
+
+    // Test mode-set=32 (causes shift overflow if not checked)
+    pFmtp->SetModeSetList(0); // Reset
+    objSplitEqual.Clear();
+    objSplitEqual.Append("mode-set");
+    objSplitEqual.Append("32");
+
+    EXPECT_TRUE(objParser.ParseModeSet(objSplitEqual, pFmtp));
+    // Should be ignored, bitmask remains 0.
+    EXPECT_EQ(pFmtp->GetModeSetList(), 0);
+
+    // Test mode-set=-1 (invalid)
+    pFmtp->SetModeSetList(0); // Reset
+    objSplitEqual.Clear();
+    objSplitEqual.Append("mode-set");
+    objSplitEqual.Append("-1");
+
+    EXPECT_TRUE(objParser.ParseModeSet(objSplitEqual, pFmtp));
+    // Should be ignored, bitmask remains 0.
+    EXPECT_EQ(pFmtp->GetModeSetList(), 0);
+}
+
 TEST_F(AudioSdpParserTest, ParseEvsFmtpBrBwLists)
 {
     TestableAudioSdpParser objParser;

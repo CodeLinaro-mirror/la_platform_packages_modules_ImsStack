@@ -162,7 +162,7 @@ PUBLIC GLOBAL IMS_SINT32 AudioProfileUtil::ConvertToBandwidthAS(IN IMS_SINT32 eC
         nModeCount = 8;
     }
 
-    if (bGetMaxValue || (nModeSet >= nModeCount))
+    if (bGetMaxValue || (nModeSet >= nModeCount) || (nModeSet < 0))
     {
         // Bandwidth for bandwidth-efficient mode
         // Bandwidth for octet-align mode
@@ -198,7 +198,7 @@ PUBLIC GLOBAL IMS_SINT32 AudioProfileUtil::ConvertToBandwidthAS(IN IMS_SINT32 eC
         nModeCount = 12;
     }
 
-    if (bGetMaxValue || (nCodecMode >= nModeCount))
+    if (bGetMaxValue || (nCodecMode >= nModeCount) || (nCodecMode < 0))
     {
         nCodecMode = nModeCount - 1;
     }
