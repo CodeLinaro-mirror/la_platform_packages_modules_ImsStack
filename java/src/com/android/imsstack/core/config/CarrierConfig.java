@@ -448,6 +448,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "block_reg_on_cs_call_bool";
         public static final String KEY_CALL_END_AND_PDN_REACTIVATION_BY_REG_TERMINATED_BOOL =
                 KEY_PREFIX + "call_end_and_pdn_reactivation_by_reg_terminated_bool";
+        public static final String KEY_DEREG_REQUIRED_WHEN_TTY_ENABLED_BOOL =
+                KEY_PREFIX + "dereg_required_when_tty_enabled_bool";
         public static final String KEY_DESTROY_UNSECURE_TCP_SOCKET_ON_ACCOMPLISHING_REG_BOOL =
                 KEY_PREFIX + "destroy_unsecure_tcp_socket_on_accomplishing_reg_bool";
         public static final String KEY_DISABLE_N1_MODE_ON_IMS_PDU_ESTABLISH_FAILURE_BOOL =

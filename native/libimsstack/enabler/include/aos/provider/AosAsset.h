@@ -29,6 +29,7 @@ public:
             bBlockPcscfOnRegFailure(IMS_TRUE),
             bBlockRegOnCsCall(IMS_TRUE),
             bCallEndAndPdnReactivationByRegTerminated(IMS_FALSE),
+            bDeregRequiredWhenTtyEnabled(IMS_FALSE),
             bDestroyUnsecureTcpSocketOnAccomplishingReg(IMS_FALSE),
             bDisableN1ModeOnImsPduEstablishFailure(IMS_FALSE),
             bDelayEPdnReleaseWhenECallFailure(IMS_FALSE),
@@ -156,6 +157,7 @@ public:
     IMS_BOOL bBlockPcscfOnRegFailure;
     IMS_BOOL bBlockRegOnCsCall;
     IMS_BOOL bCallEndAndPdnReactivationByRegTerminated;
+    IMS_BOOL bDeregRequiredWhenTtyEnabled;
     IMS_BOOL bDestroyUnsecureTcpSocketOnAccomplishingReg;
     IMS_BOOL bDisableN1ModeOnImsPduEstablishFailure;
     IMS_BOOL bDelayEPdnReleaseWhenECallFailure;

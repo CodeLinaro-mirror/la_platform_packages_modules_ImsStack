@@ -287,6 +287,11 @@ PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsCallEndAndPdnReactivationByRegTermi
     return m_objAsset.bCallEndAndPdnReactivationByRegTerminated;
 }
 
+PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsDeregRequiredWhenTtyEnabled() const
+{
+    return m_objAsset.bDeregRequiredWhenTtyEnabled;
+}
+
 PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsUnsecureTcpSocketOnAccomplishingRegDestroyed() const
 {
     return m_objAsset.bDestroyUnsecureTcpSocketOnAccomplishingReg;
@@ -1708,6 +1713,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             piCc->GetBoolean(CarrierConfig::Ims::KEY_BLOCK_REG_ON_CS_CALL_BOOL);
     m_objAsset.bCallEndAndPdnReactivationByRegTerminated = piCc->GetBoolean(
             CarrierConfig::Ims::KEY_CALL_END_AND_PDN_REACTIVATION_BY_REG_TERMINATED_BOOL);
+    m_objAsset.bDeregRequiredWhenTtyEnabled =
+            piCc->GetBoolean(CarrierConfig::Ims::KEY_DEREG_REQUIRED_WHEN_TTY_ENABLED_BOOL);
     m_objAsset.bDestroyUnsecureTcpSocketOnAccomplishingReg = piCc->GetBoolean(
             CarrierConfig::Ims::KEY_DESTROY_UNSECURE_TCP_SOCKET_ON_ACCOMPLISHING_REG_BOOL);
     m_objAsset.bDisableN1ModeOnImsPduEstablishFailure = piCc->GetBoolean(

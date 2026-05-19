@@ -332,6 +332,15 @@ public:
     virtual IMS_BOOL IsCallEndAndPdnReactivationByRegTerminated() const = 0;
 
     /**
+     * @brief Check if TTY mode triggers IMS deregistration on carriers that do not support VoLTE
+     * TTY.
+     *
+     * @return IMS_TRUE if required, IMS_FALSE if not required.
+     * @see {@code ims.dereg_required_when_tty_enabled_bool}
+     */
+    virtual IMS_BOOL IsDeregRequiredWhenTtyEnabled() const = 0;
+
+    /**
      * @brief Returns whether unsecure tcp socket is destroyed on accomplishing the registration
      *
      * @return IMS_BOOL Return whether to be applied or not
