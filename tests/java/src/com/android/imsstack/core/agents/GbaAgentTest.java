@@ -175,7 +175,7 @@ public class GbaAgentTest {
     }
 
     @Test
-    public void getGbaKey_bootstrapAuthenticationRequestWithUsimAndGbaUAndTlsNullCipherSuite() {
+    public void getGbaKey_bootstrapAuthenticationRequestWithTlsAndUnsupportedCipherSuite() {
         int appType = SscConstant.APPTYPE_USIM;
         int gbaMode = SscConfig.GBA_U;
         boolean tls = true;
@@ -205,6 +205,28 @@ public class GbaAgentTest {
         assertEquals(0, uspi.getTlsCipherSuite());
 
         assertEquals(forceBootStrapping, mForceBootstrappingCaptor.getValue());
+    }
+
+    @Test
+    public void getGbaKey_bootstrapAuthenticationRequestWithTlsAndNullCipherSuite() {
+        int appType = SscConstant.APPTYPE_USIM;
+        int gbaMode = SscConfig.GBA_ME;
+        boolean tls = true;
+        String nafFqdn = "xcap.test.3gpp.com";
+        String securityProtocol = null;
+        boolean forceBootStrapping = true;
+
+        mGbaAgent.getGbaKey(appType, gbaMode, tls, nafFqdn, securityProtocol, forceBootStrapping,
+                BOOTSTRAPPING_TIMEOUT_SEC);
+
+        verify(mTelephonyManager).bootstrapAuthenticationRequest(anyInt(), any(),
+                mUspiCaptor.capture(), anyBoolean(), any(), any());
+
+        UaSecurityProtocolIdentifier uspi = mUspiCaptor.getValue();
+        assertEquals(UaSecurityProtocolIdentifier.UA_SECURITY_PROTOCOL_3GPP_TLS_DEFAULT,
+                uspi.getProtocol());
+        // Default TLS_RSA_WITH_AES_128_CBC_SHA (0x002F)
+        assertEquals(0x002F, uspi.getTlsCipherSuite());
     }
 
     @Test

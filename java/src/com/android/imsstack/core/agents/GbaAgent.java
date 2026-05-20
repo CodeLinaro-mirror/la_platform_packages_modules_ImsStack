@@ -74,8 +74,8 @@ public class GbaAgent implements GbaInterface {
         Uri nafUri = getNafUri(gbaMode, isTls, nafFqdn);
         GbaCredentials credentials = null;
         try {
-            credentials = requestTelephonyGbaAuthentication(appType, nafUri, securityProtocol,
-                    forceBootStrapping).get(timeoutSeconds, TimeUnit.SECONDS);
+            credentials = requestTelephonyGbaAuthentication(appType, isTls, nafUri,
+                    securityProtocol, forceBootStrapping).get(timeoutSeconds, TimeUnit.SECONDS);
         } catch (CancellationException e) {
             ImsLog.e(this, mSlotId, "CancellationException");
             credentials = new GbaCredentials(GBA_FAILURE_REASON_CANCELLATION_EXCEPTION);
@@ -97,18 +97,19 @@ public class GbaAgent implements GbaInterface {
     }
 
     private CompletableFuture<GbaCredentials> requestTelephonyGbaAuthentication(int appType,
-            Uri nafUri, String securityProtocol, boolean forceBootStrapping) {
-        int protocol =
+            boolean isTls, Uri nafUri, String securityProtocol, boolean forceBootStrapping) {
+        final int protocol = isTls
+                ? UaSecurityProtocolIdentifier.UA_SECURITY_PROTOCOL_3GPP_TLS_DEFAULT :
                 UaSecurityProtocolIdentifier.UA_SECURITY_PROTOCOL_3GPP_HTTP_DIGEST_AUTHENTICATION;
-        if (!TextUtils.isEmpty(securityProtocol)) {
-            protocol = UaSecurityProtocolIdentifier.UA_SECURITY_PROTOCOL_3GPP_TLS_DEFAULT;
-        }
 
         UaSecurityProtocolIdentifier.Builder uspi = new UaSecurityProtocolIdentifier.Builder()
                 .setOrg(UaSecurityProtocolIdentifier.ORG_3GPP).setProtocol(protocol);
 
-        if (!TextUtils.isEmpty(securityProtocol)) {
-            int tlsCipherSuite = UaCipherSuite.getInstance().getCipherSuiteValue(securityProtocol);
+        if (isTls) {
+            int tlsCipherSuite = !TextUtils.isEmpty(securityProtocol)
+                    ? UaCipherSuite.getInstance().getCipherSuiteValue(securityProtocol) :
+                    UaCipherSuite.getInstance()
+                            .getCipherSuiteValue("TLS_RSA_WITH_AES_128_CBC_SHA");
             uspi.setTlsCipherSuite(tlsCipherSuite);
         }
 
