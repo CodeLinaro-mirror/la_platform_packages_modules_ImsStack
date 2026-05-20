@@ -19,6 +19,7 @@ package {
 cc_library_headers {
     name: "libimsstack_test_protocol_headers",
     export_include_dirs: [
+        "interface/sdp",
         "interface/xml",
     ],
 }
@@ -31,6 +32,7 @@ cc_defaults {
     header_libs: [
         "libimsstack_platform_headers",
         "libimsstack_protocol_headers",
+        "libimsstack_test_protocol_headers",
     ],
     static_libs: [
         "libimsstack-platform",

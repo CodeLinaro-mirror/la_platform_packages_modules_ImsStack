@@ -39,7 +39,10 @@ __IMS_TRACE_TAG_IMS_CORE__;
 class SessionCapabilities
 {
 public:
-    inline SessionCapabilities() {}
+    inline SessionCapabilities() :
+            m_objCapabilities(SessionParameter(IMS_NULL))
+    {
+    }
 
     inline ~SessionCapabilities() {}
 
@@ -329,7 +332,8 @@ const IMS_SINT32 SdpOaState::STATE_RECEIVED[SdpOaState::STATE_MAX][SdpOaState::T
 
 PUBLIC
 SdpOaState::SdpOaState(IN IMS_BOOL bSdpVersionCheck /*= IMS_TRUE*/,
-        IN IMS_BOOL bAlwaysIncreaseSdpVersion /*= IMS_FALSE*/) :
+        IN IMS_BOOL bAlwaysIncreaseSdpVersion /*= IMS_FALSE*/,
+        IN IMS_BOOL bSkipSdpDirectionValidation /*= IMS_FALSE*/) :
         m_nState(STATE_IDLE),
         m_nOldState(STATE_IDLE),
         m_nMode(MODE_IDLE),
@@ -340,6 +344,7 @@ SdpOaState::SdpOaState(IN IMS_BOOL bSdpVersionCheck /*= IMS_TRUE*/,
         m_bProvisionalRespWithSdp(IMS_FALSE),
         m_bSdpVersionCheck(bSdpVersionCheck),
         m_bAlwaysIncreaseSdpVersion(bAlwaysIncreaseSdpVersion),
+        m_bSkipSdpDirectionValidation(bSkipSdpDirectionValidation),
         m_pLastOfferMade(IMS_NULL),
         m_pCurrentView(IMS_NULL),
         m_pPeerView(IMS_NULL),
@@ -361,6 +366,7 @@ SdpOaState::SdpOaState(IN const SdpOaState& other) :
         m_bProvisionalRespWithSdp(other.m_bProvisionalRespWithSdp),
         m_bSdpVersionCheck(other.m_bSdpVersionCheck),
         m_bAlwaysIncreaseSdpVersion(other.m_bAlwaysIncreaseSdpVersion),
+        m_bSkipSdpDirectionValidation(other.m_bSkipSdpDirectionValidation),
         m_pLastOfferMade(IMS_NULL),
         m_pCurrentView(IMS_NULL),
         m_pPeerView(IMS_NULL),
@@ -859,7 +865,7 @@ IMS_BOOL SdpOaState::InitiateOffer(IN IMS_SINT32 nType)
         return IMS_FALSE;
     }
 
-    SessionParameter* pOffer = new SessionParameter();
+    SessionParameter* pOffer = new SessionParameter(this);
 
     if (pOffer == IMS_NULL)
     {
@@ -1565,7 +1571,7 @@ SessionParameter*& SdpOaState::GetNewProposalView()
         delete m_pProposalView;
     }
 
-    m_pProposalView = new SessionParameter();
+    m_pProposalView = new SessionParameter(this);
 
     return m_pProposalView;
 }
@@ -1581,7 +1587,7 @@ SessionParameter*& SdpOaState::GetNewPeerView()
         delete m_pPeerView;
     }
 
-    m_pPeerView = new SessionParameter();
+    m_pPeerView = new SessionParameter(this);
 
     return m_pPeerView;
 }
@@ -1592,7 +1598,7 @@ SessionParameter*& SdpOaState::GetNewPeerView()
 PUBLIC
 IMS_SINT32 SdpOaState::HandleAnswer(IN const SdpParser& objParser, IN IMS_BOOL bUpdateRemoteVersion)
 {
-    SessionParameter* pAnswer = new SessionParameter();
+    SessionParameter* pAnswer = new SessionParameter(this);
 
     IMS_TRACE_D("SDP_OA: HandleAnswer", 0, 0, 0);
 
@@ -1669,7 +1675,7 @@ IMS_SINT32 SdpOaState::HandleAnswer(IN const SdpParser& objParser, IN IMS_BOOL b
 PUBLIC
 IMS_SINT32 SdpOaState::HandleOffer(IN const SdpParser& objParser)
 {
-    SessionParameter* pOffer = new SessionParameter();
+    SessionParameter* pOffer = new SessionParameter(this);
 
     IMS_TRACE_D("SDP_OA: HandleOffer", 0, 0, 0);
 

@@ -21,7 +21,12 @@
 #include "SdpAttribute.h"
 #include "SdpBandwidth.h"
 #include "SdpDescription.h"
+#include "offeranswer/ISdpConfig.h"
 #include "offeranswer/SdpParameter.h"
+
+#include "offeranswer/MockISdpConfig.h"
+
+using ::testing::Return;
 
 namespace android
 {
@@ -69,7 +74,7 @@ TEST_F(SdpParameterTest, Create)
     SdpDescription objDesc;
     ASSERT_TRUE(objDesc.Decode(m_objSdpLines));
 
-    SdpParameter objParameter;
+    SdpParameter objParameter(IMS_NULL);
     EXPECT_TRUE(objParameter.Create(objDesc));
     VerifySdpLines(objParameter);
 
@@ -90,7 +95,7 @@ TEST_F(SdpParameterTest, CreateWithSetupAndConnection)
     SdpDescription objDesc;
     ASSERT_TRUE(objDesc.Decode(m_objSdpLines));
 
-    SdpParameter objParameter;
+    SdpParameter objParameter(IMS_NULL);
     EXPECT_TRUE(objParameter.Create(objDesc));
     VerifySdpLines(objParameter);
 
@@ -106,13 +111,34 @@ TEST_F(SdpParameterTest, CreateWithInvalidSetupAndConnection)
     SdpDescription objDesc;
     ASSERT_TRUE(objDesc.Decode(m_objSdpLines));
 
-    SdpParameter objParameter;
+    SdpParameter objParameter(IMS_NULL);
     EXPECT_TRUE(objParameter.Create(objDesc));
     EXPECT_EQ(Sdp::SETUP_NONE, objParameter.GetAttributeSetup());
     EXPECT_EQ(Sdp::CONNECTION_NONE, objParameter.GetAttributeConnection());
 
     AString strSdp = objParameter.ToSdp();
     EXPECT_TRUE(strSdp.GetLength() > 0);
+}
+
+TEST_F(SdpParameterTest, ValidateDirection)
+{
+    SdpParameter objOffer(IMS_NULL);
+    objOffer.SetDirection(Sdp::DIRECTION_SENDONLY);
+
+    SdpParameter objAnswer(IMS_NULL);
+    objAnswer.SetDirection(Sdp::DIRECTION_SENDONLY);
+
+    // Default validation: sendonly vs sendonly should fail.
+    EXPECT_FALSE(objAnswer.ValidateDirection(&objOffer));
+
+    MockISdpConfig objSdpConfig;
+    ON_CALL(objSdpConfig, ShouldSkipDirectionValidation()).WillByDefault(Return(IMS_TRUE));
+
+    SdpParameter objAnswerWithoutValidation(&objSdpConfig);
+    objAnswerWithoutValidation.SetDirection(Sdp::DIRECTION_SENDONLY);
+
+    // Skip validation: sendonly vs sendonly should succeed.
+    EXPECT_TRUE(objAnswerWithoutValidation.ValidateDirection(&objOffer));
 }
 
 }  // namespace android

@@ -16,6 +16,7 @@
 #ifndef SESSION_PARAMETER_H_
 #define SESSION_PARAMETER_H_
 
+#include "offeranswer/ISdpConfig.h"
 #include "offeranswer/SdpSessionParameter.h"
 #include "offeranswer/SdpMediaGroup.h"
 
@@ -26,7 +27,7 @@ class SdpMediaParameter;
 class SessionParameter : public ISessionParameter
 {
 public:
-    SessionParameter();
+    explicit SessionParameter(IN const ISdpConfig* piSdpConfig);
     SessionParameter(IN const SessionParameter& other);
     ~SessionParameter() override;
 
@@ -99,6 +100,7 @@ private:
             IN const SessionParameter* pProposalView, IN const SessionParameter* pPeerView);
 
 private:
+    const ISdpConfig* m_piSdpConfig;
     AString m_strRemoteVersion;
     IMS_BOOL m_bLastSdpProvidedWithNegotiatedSdp;
     // Session-level description

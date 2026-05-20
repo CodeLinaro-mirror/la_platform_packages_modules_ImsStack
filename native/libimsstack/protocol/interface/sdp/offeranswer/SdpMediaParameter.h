@@ -21,6 +21,7 @@
 #include "offeranswer/SdpParameter.h"
 #include "offeranswer/SdpPrecondition.h"
 
+class ISdpConfig;
 class SdpMediaDescription;
 class SdpMediaFormat;
 
@@ -29,7 +30,7 @@ class SdpMediaFormat;
 class SdpMediaParameter : public SdpParameter
 {
 public:
-    explicit SdpMediaParameter(IN IMS_SINT32 nMid);
+    SdpMediaParameter(IN IMS_SINT32 nMid, IN const ISdpConfig* piSdpConfig);
     SdpMediaParameter(IN const SdpMediaParameter& other);
     ~SdpMediaParameter() override;
 

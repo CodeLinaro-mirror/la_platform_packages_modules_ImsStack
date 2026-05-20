@@ -150,6 +150,11 @@ PRIVATE VIRTUAL void ConfigEnabler::Start()
         nSdpFeatures |= SdpProfile::FEATURE_A_DIRECTION_REQUIRED_FOR_REMOVED_MEDIA;
     }
 
+    if (piCc->GetBoolean(CarrierConfig::Ims::KEY_SKIP_SDP_DIRECTION_VALIDATION_BOOL))
+    {
+        nSdpFeatures |= SdpProfile::FEATURE_A_SKIP_DIRECTION_VALIDATION;
+    }
+
     SdpProfile::GetInstance()->InitFeatures(GetSlotId(), nSdpFeatures);
 }
 

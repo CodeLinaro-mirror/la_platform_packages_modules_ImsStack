@@ -26,15 +26,18 @@
 __IMS_TRACE_TAG_IMS_CORE__;
 
 PUBLIC
-SessionParameter::SessionParameter() :
+SessionParameter::SessionParameter(IN const ISdpConfig* piSdpConfig) :
+        m_piSdpConfig(piSdpConfig),
         m_strRemoteVersion(AString::ConstNull()),
         m_bLastSdpProvidedWithNegotiatedSdp(IMS_FALSE),
+        m_objSessionParam(SdpSessionParameter(piSdpConfig)),
         m_nMid(0)
 {
 }
 
 PUBLIC
 SessionParameter::SessionParameter(IN const SessionParameter& other) :
+        m_piSdpConfig(other.m_piSdpConfig),
         m_strRemoteVersion(other.m_strRemoteVersion),
         m_bLastSdpProvidedWithNegotiatedSdp(other.m_bLastSdpProvidedWithNegotiatedSdp),
         m_objSessionParam(other.m_objSessionParam),
@@ -61,6 +64,7 @@ SessionParameter& SessionParameter::operator=(IN const SessionParameter& other)
     {
         Clear();
 
+        m_piSdpConfig = other.m_piSdpConfig;
         m_strRemoteVersion = other.m_strRemoteVersion;
         m_bLastSdpProvidedWithNegotiatedSdp = other.m_bLastSdpProvidedWithNegotiatedSdp;
         m_objSessionParam = other.m_objSessionParam;
@@ -114,7 +118,7 @@ IMS_BOOL SessionParameter::Create(IN const SdpSessionDescription& objSessionDesc
     {
         const SdpMediaDescription& objMediaDescription = objMediaDescriptions.GetAt(nIndex);
 
-        SdpMediaParameter* pMediaParam = new SdpMediaParameter(CreateMid());
+        SdpMediaParameter* pMediaParam = new SdpMediaParameter(CreateMid(), m_piSdpConfig);
 
         if (pMediaParam == IMS_NULL)
         {
@@ -162,7 +166,7 @@ IMS_BOOL SessionParameter::Create(IN const SdpSessionDescription& objSessionDesc
 PUBLIC
 SdpMediaParameter* SessionParameter::CreateMediaParameter()
 {
-    SdpMediaParameter* pMediaParam = new SdpMediaParameter(CreateMid());
+    SdpMediaParameter* pMediaParam = new SdpMediaParameter(CreateMid(), m_piSdpConfig);
 
     if (pMediaParam == IMS_NULL)
     {
@@ -519,7 +523,7 @@ void SessionParameter::Clear()
 PRIVATE
 void SessionParameter::Create()
 {
-    SdpSessionParameter objNewSessionParam;
+    SdpSessionParameter objNewSessionParam(m_piSdpConfig);
 
     Clear();
 

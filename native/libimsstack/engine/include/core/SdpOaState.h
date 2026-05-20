@@ -18,6 +18,8 @@
 
 #include "ISdpOaState.h"
 
+#include "offeranswer/ISdpConfig.h"
+
 class SdpParser;
 
 class ISipMessage;
@@ -25,11 +27,12 @@ class Service;
 class SessionCapabilities;
 class SessionParameter;
 
-class SdpOaState : public ISdpOaState
+class SdpOaState : public ISdpOaState, ISdpConfig
 {
 public:
     explicit SdpOaState(IN IMS_BOOL bSdpVersionCheck = IMS_TRUE,
-            IN IMS_BOOL bAlwaysIncreaseSdpVersion = IMS_FALSE);
+            IN IMS_BOOL bAlwaysIncreaseSdpVersion = IMS_FALSE,
+            IN IMS_BOOL bSkipSdpDirectionValidation = IMS_FALSE);
     SdpOaState(IN const SdpOaState& other);
     ~SdpOaState() override;
 
@@ -52,6 +55,12 @@ public:
             IN IMS_SINT32 nMid, OUT SdpMediaParameter*& pMediaParam) const override;
     void MarkRejectedOrRemoved(IN IMS_SINT32 nMid) override;
     void RemoveMediaParameter(IN IMS_SINT32 nMid) override;
+
+    // ISdpConfig interface implementations
+    inline IMS_BOOL ShouldSkipDirectionValidation() const override
+    {
+        return m_bSkipSdpDirectionValidation;
+    }
 
     IMS_BOOL CreateCapabilities(IN const Service* pService, IN IMS_BOOL bMProf = IMS_FALSE);
     const SessionParameter* GetCapabilities() const;
@@ -220,6 +229,8 @@ private:
     // Flag to check SDP version
     IMS_BOOL m_bSdpVersionCheck;
     IMS_BOOL m_bAlwaysIncreaseSdpVersion;
+    // Flag specifying whether to skip the SDP direction validation.
+    IMS_BOOL m_bSkipSdpDirectionValidation;
 
     // Last offer that was sent by the current session
     SessionParameter* m_pLastOfferMade;

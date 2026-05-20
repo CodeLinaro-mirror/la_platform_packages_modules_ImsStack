@@ -21,13 +21,15 @@
 #include "SdpDescription.h"
 #include "SdpEncryptionKey.h"
 #include "SdpInformation.h"
+#include "offeranswer/ISdpConfig.h"
 #include "offeranswer/SdpParameter.h"
 
 // 4 Check this attribute fields
 #define __IMS_SETUP_CONNECTION__
 
 PUBLIC
-SdpParameter::SdpParameter() :
+SdpParameter::SdpParameter(IN const ISdpConfig* piSdpConfig) :
+        m_piSdpConfig(piSdpConfig),
         m_bDirectionPresent(IMS_FALSE),
         m_nDirection(Sdp::DIRECTION_NONE),
         m_nPreviousDirection(Sdp::DIRECTION_NONE),
@@ -49,6 +51,7 @@ SdpParameter::SdpParameter() :
 
 PUBLIC
 SdpParameter::SdpParameter(IN const SdpParameter& other) :
+        m_piSdpConfig(other.m_piSdpConfig),
         m_bDirectionPresent(other.m_bDirectionPresent),
         m_nDirection(other.m_nDirection),
         m_nPreviousDirection(other.m_nPreviousDirection),
@@ -96,6 +99,7 @@ SdpParameter& SdpParameter::operator=(IN const SdpParameter& other)
             m_abLineContains[i] = other.m_abLineContains[i];
         }
 
+        m_piSdpConfig = other.m_piSdpConfig;
         m_bDirectionPresent = other.m_bDirectionPresent;
         m_nDirection = other.m_nDirection;
         m_nPreviousDirection = other.m_nPreviousDirection;
@@ -810,6 +814,11 @@ void SdpParameter::UpdateDirection(
 PUBLIC
 IMS_BOOL SdpParameter::ValidateDirection(IN const SdpParameter* pPeer) const
 {
+    if (m_piSdpConfig != IMS_NULL && m_piSdpConfig->ShouldSkipDirectionValidation())
+    {
+        return IMS_TRUE;
+    }
+
     // sendonly - sendonly or recvonly - recvonly ---> failure
     // sendonly - recvonly or recvonly - sendonly ---> success
     // sendonly - sendrecv or recvonly - sendrecv ---> success
