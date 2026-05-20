@@ -141,52 +141,56 @@ TEST_F(SipHeaderBaseTest, Encode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objBuffer(256);
 
     /* Encode empty ALLOW allowed */
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer1));
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_FALSE));
 
     pHeader->SetValue("INVITE");
 
     /* Encode ALLOW with value */
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("INVITE", &(aBuffer[0]));
+    EXPECT_STREQ("INVITE", objSipBuffer2.GetCharBuffer());
     EXPECT_STREQ("INVITE", objBuffer.GetCharString());
     pHeader->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
     pHeader = SipHeaderBase::CreateGenericHeader(SipHeaderBase::CONTENT_DISPOSITION, nullptr);
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Encode empty content-disposition not allowed */
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer3));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
 
     pHeader->SetValue("session");
 
     /* Encode content-disposition with only value */
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer4));
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("session", &(aBuffer[0]));
+    EXPECT_STREQ("session", objSipBuffer4.GetCharBuffer());
     EXPECT_STREQ("session", objBuffer.GetCharString());
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
     /* Encode content-disposition with value and parameters */
     pHeader->AddParam("handling", "required");
 
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer5));
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_TRUE));
-    EXPECT_STREQ("session;handling=required", &(aBuffer[0]));
+    EXPECT_STREQ("session;handling=required", objSipBuffer5.GetCharBuffer());
     EXPECT_STREQ("session;handling=required", objBuffer.GetCharString());
 
     pHeader->SipDelete();

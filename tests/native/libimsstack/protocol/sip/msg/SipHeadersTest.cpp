@@ -25,11 +25,31 @@ namespace android
 
 class SipHeadersTest : public ::testing::Test
 {
-public:
 protected:
     virtual void SetUp() override { SipMsgUtil::Init(); }
 
     virtual void TearDown() override {}
+
+    void VerifyShortHeaderNameEncoding(SIP_INT32 eHdrType, const SIP_CHAR* pszExpected)
+    {
+        const SIP_INT32 BUFFER_SIZE = 64;
+        SIP_CHAR aBuff[BUFFER_SIZE] = {0};
+
+        SipBuffer objSipBuffer(aBuff, BUFFER_SIZE);
+        EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(eHdrType, objSipBuffer));
+        EXPECT_STREQ(pszExpected, objSipBuffer.GetCharBuffer());
+    }
+
+    void VerifyHeaderNameEncoding(
+            SIP_INT32 eHdrType, SIP_UINT32 nOptions, const SIP_CHAR* pszExpected)
+    {
+        const SIP_INT32 BUFFER_SIZE = 64;
+        SIP_CHAR aBuff[BUFFER_SIZE] = {0};
+
+        SipBuffer objSipBuffer(aBuff, BUFFER_SIZE);
+        EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeHdrName(eHdrType, objSipBuffer, nOptions));
+        EXPECT_STREQ(pszExpected, objSipBuffer.GetCharBuffer());
+    }
 };
 
 TEST_F(SipHeadersTest, createCoreHdrObject)
@@ -588,10 +608,10 @@ TEST_F(SipHeadersTest, Encode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     /* Empty buffer */
-    EXPECT_EQ(SIP_FALSE, pHdrs->Encode(&pBuff, SipConfiguration::MSG_OPT_ENCODE_NONE));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHdrs->Encode(objSipBuffer1, SipConfiguration::MSG_OPT_ENCODE_NONE));
 
     SipUnknownHeader* pUnknownHdr = reinterpret_cast<SipUnknownHeader*>(
             SipHeaders::CreateCoreHdrObj(SipHeaderBase::UNKNOWN));
@@ -658,23 +678,22 @@ TEST_F(SipHeadersTest, Encode)
     pSupportedHdr->SipDelete();
     pUnknownHdr->SipDelete();
     pContentLengthHdr->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
     SIP_CHAR aShortFormBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pShortFormBuff = &(aShortFormBuffer[0]);
 
     /* Encode headers */
-    EXPECT_EQ(SIP_TRUE, pHdrs->Encode(&pBuff, SipConfiguration::MSG_OPT_ENCODE_NONE));
-    EXPECT_EQ(
-            SIP_TRUE, pHdrs->Encode(&pShortFormBuff, SipConfiguration::MSG_OPT_ENCODE_SHORT_FORM));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHdrs->Encode(objSipBuffer2, SipConfiguration::MSG_OPT_ENCODE_NONE));
 
-    SIP_UINT32 uiLength = pBuff - &(aBuffer[0]);
+    memset(aShortFormBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aShortFormBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHdrs->Encode(objSipBuffer3, SipConfiguration::MSG_OPT_ENCODE_SHORT_FORM));
 
-    const SIP_CHAR* pucStartPt = &(aBuffer[0]);
+    SIP_UINT32 uiLength = objSipBuffer2.GetLength();
+
+    const SIP_CHAR* pucStartPt = objSipBuffer2.GetCharBuffer();
     const SIP_CHAR* pucEndPt = pucStartPt + uiLength;
     const SIP_CHAR* pucTempPos = SIP_NULL;
 
@@ -723,8 +742,8 @@ TEST_F(SipHeadersTest, Encode)
 
     iHeaderCount = 0;
     bHdrEnd = SIP_FALSE;
-    uiLength = pShortFormBuff - &(aShortFormBuffer[0]);
-    pucStartPt = &(aShortFormBuffer[0]);
+    uiLength = objSipBuffer3.GetLength();
+    pucStartPt = objSipBuffer3.GetCharBuffer();
     pucEndPt = pucStartPt + uiLength;
     pucTempPos = SIP_NULL;
 
@@ -857,132 +876,36 @@ TEST_F(SipHeadersTest, Decode)
 TEST_F(SipHeadersTest, SipEncodeShortHdrName)
 {
     const SIP_INT32 BUFFER_SIZE = 64;
-    SIP_CHAR aBuff[BUFFER_SIZE] = {
-            0,
-    };
-    SIP_CHAR* pBuff = &aBuff[0];
+    SIP_CHAR aBuff[BUFFER_SIZE] = {0};
 
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_FALSE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::TYPE_INVALID, &pBuff));
+    SipBuffer objSipBuffer(aBuff, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE,
+            SipHeaders::SipEncodeShortHdrName(SipHeaderBase::TYPE_INVALID, objSipBuffer));
+    EXPECT_EQ(SIP_FALSE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::TYPE_END, objSipBuffer));
 
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_FALSE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::TYPE_END, &pBuff));
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::VIA, &pBuff));
-    EXPECT_STREQ("v: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::TO, &pBuff));
-    EXPECT_STREQ("t: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::FROM, &pBuff));
-    EXPECT_STREQ("f: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::CALL_ID, &pBuff));
-    EXPECT_STREQ("i: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::CONTACT, &pBuff));
-    EXPECT_STREQ("m: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::CONTACT_WILD, &pBuff));
-    EXPECT_STREQ("m: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::CONTACT_ANY, &pBuff));
-    EXPECT_STREQ("m: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::CONTENT_TYPE, &pBuff));
-    EXPECT_STREQ("c: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::CONTENT_LENGTH, &pBuff));
-    EXPECT_STREQ("l: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::ACCEPT_CONTACT, &pBuff));
-    EXPECT_STREQ("a: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::SESSION_EXPIRES, &pBuff));
-    EXPECT_STREQ("x: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::SUPPORTED, &pBuff));
-    EXPECT_STREQ("k: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE,
-            SipHeaders::SipEncodeShortHdrName(SipHeaderBase::REQUEST_DISPOSITION, &pBuff));
-    EXPECT_STREQ("d: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::REFERRED_BY, &pBuff));
-    EXPECT_STREQ("b: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::REFER_TO, &pBuff));
-    EXPECT_STREQ("r: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::CONTENT_ENCODING, &pBuff));
-    EXPECT_STREQ("e: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::SUBJECT, &pBuff));
-    EXPECT_STREQ("s: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::REJECT_CONTACT, &pBuff));
-    EXPECT_STREQ("j: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::EVENT, &pBuff));
-    EXPECT_STREQ("o: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::ALLOW_EVENTS, &pBuff));
-    EXPECT_STREQ("u: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::IDENTITY, &pBuff));
-    EXPECT_STREQ("y: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::IDENTITY_INFO, &pBuff));
-    EXPECT_STREQ("n: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, SipHeaders::SipEncodeShortHdrName(SipHeaderBase::ALLOW, &pBuff));
-    EXPECT_STREQ("Allow: ", &aBuff[0]);
-    pBuff = &aBuff[0];
+    VerifyShortHeaderNameEncoding(SipHeaderBase::VIA, "v: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::TO, "t: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::FROM, "f: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::CALL_ID, "i: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::CONTACT, "m: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::CONTACT_WILD, "m: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::CONTACT_ANY, "m: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::CONTENT_TYPE, "c: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::CONTENT_LENGTH, "l: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::ACCEPT_CONTACT, "a: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::SESSION_EXPIRES, "x: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::SUPPORTED, "k: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::REQUEST_DISPOSITION, "d: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::REFERRED_BY, "b: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::REFER_TO, "r: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::CONTENT_ENCODING, "e: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::SUBJECT, "s: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::REJECT_CONTACT, "j: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::EVENT, "o: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::ALLOW_EVENTS, "u: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::IDENTITY, "y: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::IDENTITY_INFO, "n: ");
+    VerifyShortHeaderNameEncoding(SipHeaderBase::ALLOW, "Allow: ");
 }
 
 TEST_F(SipHeadersTest, IsListHdr)
@@ -998,34 +921,20 @@ TEST_F(SipHeadersTest, IsListHdr)
 TEST_F(SipHeadersTest, SipEncodeHdrName)
 {
     const SIP_INT32 BUFFER_SIZE = 64;
-    SIP_CHAR aBuff[BUFFER_SIZE] = {
-            0,
-    };
-    SIP_CHAR* pBuff = &aBuff[0];
+    SIP_CHAR aBuff[BUFFER_SIZE] = {0};
 
-    memset(pBuff, 0, BUFFER_SIZE);
-
+    SipBuffer objSipBuffer(aBuff, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE,
+            SipHeaders::SipEncodeHdrName(SipHeaderBase::TYPE_INVALID, objSipBuffer,
+                    SipConfiguration::MSG_OPT_ENCODE_NONE));
     EXPECT_EQ(SIP_FALSE,
             SipHeaders::SipEncodeHdrName(
-                    SipHeaderBase::TYPE_INVALID, &pBuff, SipConfiguration::MSG_OPT_ENCODE_NONE));
-    EXPECT_EQ(SIP_FALSE,
-            SipHeaders::SipEncodeHdrName(
-                    SipHeaderBase::TYPE_END, &pBuff, SipConfiguration::MSG_OPT_ENCODE_NONE));
-    pBuff = &aBuff[0];
+                    SipHeaderBase::TYPE_END, objSipBuffer, SipConfiguration::MSG_OPT_ENCODE_NONE));
 
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE,
-            SipHeaders::SipEncodeHdrName(
-                    SipHeaderBase::ALLOW, &pBuff, SipConfiguration::MSG_OPT_ENCODE_NONE));
-    EXPECT_STREQ("Allow: ", &aBuff[0]);
-    pBuff = &aBuff[0];
-
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE,
-            SipHeaders::SipEncodeHdrName(
-                    SipHeaderBase::EVENT, &pBuff, SipConfiguration::MSG_OPT_ENCODE_SHORT_FORM));
-    EXPECT_STREQ("o: ", &aBuff[0]);
-    pBuff = &aBuff[0];
+    VerifyHeaderNameEncoding(
+            SipHeaderBase::ALLOW, SipConfiguration::MSG_OPT_ENCODE_NONE, "Allow: ");
+    VerifyHeaderNameEncoding(
+            SipHeaderBase::EVENT, SipConfiguration::MSG_OPT_ENCODE_SHORT_FORM, "o: ");
 }
 
 }  // namespace android

@@ -23,11 +23,24 @@ namespace android
 
 class SipWarningHeaderTest : public ::testing::Test
 {
-public:
 protected:
     virtual void SetUp() override {}
 
     virtual void TearDown() override {}
+
+    void VerifyWarningEncode(SipWarningHeader* pHeader, const SIP_CHAR* pszExpected)
+    {
+        const SIP_INT32 BUFFER_SIZE = 256;
+        SIP_CHAR aBuffer[BUFFER_SIZE] = {0};
+
+        SipBuffer objSipBuffer(aBuffer, BUFFER_SIZE);
+        EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer));
+        EXPECT_STREQ(pszExpected, objSipBuffer.GetCharBuffer());
+
+        AStringBuffer objValue(256);
+        EXPECT_EQ(SIP_TRUE, pHeader->Encode(objValue, SIP_TRUE));
+        EXPECT_STREQ(pszExpected, objValue.GetCharString());
+    }
 };
 
 TEST_F(SipWarningHeaderTest, Encode)
@@ -37,44 +50,40 @@ TEST_F(SipWarningHeaderTest, Encode)
     ASSERT_TRUE(pHeader != nullptr);
 
     const SIP_INT32 BUFFER_SIZE = 256;
-    SIP_CHAR aBuffer[BUFFER_SIZE] = {
-            0,
-    };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
+    SIP_CHAR aBuffer[BUFFER_SIZE] = {0};
 
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
     AStringBuffer objValue(256);
 
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
 
     pHeader->SetWarnCode(99);
-
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer2));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
 
     pHeader->SetWarnCode(1000);
-
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer3));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
 
     pHeader->SetWarnCode(300);
-
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer4));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
 
     pHeader->SetWarnAgent("Warn-Agent");
-
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer5));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
 
     pHeader->SetWarnText("\"Warn-Text\"");
-
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objValue, SIP_TRUE));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-
-    EXPECT_STREQ("300 Warn-Agent \"Warn-Text\"", objValue.GetCharString());
-    EXPECT_STREQ("300 Warn-Agent \"Warn-Text\"", &(aBuffer[0]));
-
+    VerifyWarningEncode(pHeader, "300 Warn-Agent \"Warn-Text\"");
     pHeader->SipDelete();
 
     pHeader = reinterpret_cast<SipWarningHeader*>(
@@ -84,64 +93,19 @@ TEST_F(SipWarningHeaderTest, Encode)
     pHeader->SetWarnCode(300);
     pHeader->SetWarnAgent("Warn-Agent");
     pHeader->SetWarnText("\"Warn Text\"");
-
-    objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objValue, SIP_TRUE));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-
-    EXPECT_STREQ("300 Warn-Agent \"Warn Text\"", objValue.GetCharString());
-    EXPECT_STREQ("300 Warn-Agent \"Warn Text\"", &(aBuffer[0]));
+    VerifyWarningEncode(pHeader, "300 Warn-Agent \"Warn Text\"");
 
     pHeader->SetWarnText("Warn Text");
-
-    objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objValue, SIP_TRUE));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-
-    EXPECT_STREQ("300 Warn-Agent \"Warn Text\"", objValue.GetCharString());
-    EXPECT_STREQ("300 Warn-Agent \"Warn Text\"", &(aBuffer[0]));
+    VerifyWarningEncode(pHeader, "300 Warn-Agent \"Warn Text\"");
 
     pHeader->SetWarnText("W");
-
-    objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objValue, SIP_TRUE));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-
-    EXPECT_STREQ("300 Warn-Agent \"W\"", objValue.GetCharString());
-    EXPECT_STREQ("300 Warn-Agent \"W\"", &(aBuffer[0]));
+    VerifyWarningEncode(pHeader, "300 Warn-Agent \"W\"");
 
     pHeader->SetWarnText("");
-
-    objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objValue, SIP_TRUE));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-
-    EXPECT_STREQ("300 Warn-Agent \"\"", objValue.GetCharString());
-    EXPECT_STREQ("300 Warn-Agent \"\"", &(aBuffer[0]));
+    VerifyWarningEncode(pHeader, "300 Warn-Agent \"\"");
 
     pHeader->SetWarnText(SIP_NULL);
-
-    objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objValue, SIP_TRUE));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-
-    EXPECT_STREQ("300 Warn-Agent \"\"", objValue.GetCharString());
-    EXPECT_STREQ("300 Warn-Agent \"\"", &(aBuffer[0]));
+    VerifyWarningEncode(pHeader, "300 Warn-Agent \"\"");
 
     pHeader->SipDelete();
 }

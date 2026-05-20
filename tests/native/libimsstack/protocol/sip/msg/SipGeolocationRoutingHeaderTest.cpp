@@ -42,24 +42,26 @@ TEST_F(SipGeolocationRoutingHeaderTest, DecodeAndEncode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objBuffer(64);
 
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("no", 2));
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
 
-    EXPECT_STREQ("no", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
+
+    EXPECT_STREQ("no", objSipBuffer2.GetCharBuffer());
     EXPECT_STREQ("no", objBuffer.GetCharString());
 
     objBuffer = AString::ConstNull();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
 
     pHeader->SipDelete();
 
@@ -76,9 +78,12 @@ TEST_F(SipGeolocationRoutingHeaderTest, DecodeAndEncode)
     pHeader->SipDelete();
 
     EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
 
-    EXPECT_STREQ("name=value", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer3));
+
+    EXPECT_STREQ("name=value", objSipBuffer3.GetCharBuffer());
     EXPECT_STREQ("name=value", objBuffer.GetCharString());
 
     pCopyHeader->SipDelete();

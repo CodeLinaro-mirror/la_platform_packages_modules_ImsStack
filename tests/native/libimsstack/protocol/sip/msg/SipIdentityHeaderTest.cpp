@@ -40,19 +40,21 @@ TEST_F(SipIdentityHeaderTest, Encode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objValue(256);
 
     /* Empty header, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
 
     pHeader->SetSignedIdentityDigest("signed.digest");
 
     /* Only signed identity digest present, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer2));
 
     pHeader->SipDelete();
 
@@ -64,29 +66,34 @@ TEST_F(SipIdentityHeaderTest, Encode)
 
     /* Only info present, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer3));
 
     pHeader->SetSignedIdentityDigest("signed.digest");
 
     /* Signed identity digest and info present, success */
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer4));
 
     EXPECT_STREQ("signed.digest;info=<InfoValue>", objValue.GetCharString());
-    EXPECT_STREQ("signed.digest;info=<InfoValue>", &(aBuffer[0]));
+    EXPECT_STREQ("signed.digest;info=<InfoValue>", objSipBuffer4.GetCharBuffer());
 
     objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
 
     pHeader->AddParam("alg", "ES256");
 
     /* Signed identity digest, info and parameters present, success */
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objValue, SIP_TRUE));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer5));
 
     EXPECT_STREQ("signed.digest;info=<InfoValue>;alg=ES256", objValue.GetCharString());
-    EXPECT_STREQ("signed.digest;info=<InfoValue>;alg=ES256", &(aBuffer[0]));
+    EXPECT_STREQ("signed.digest;info=<InfoValue>;alg=ES256", objSipBuffer5.GetCharBuffer());
 
     pHeader->SipDelete();
 }

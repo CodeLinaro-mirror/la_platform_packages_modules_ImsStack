@@ -73,11 +73,11 @@ TEST_F(SipReferSubHeaderTest, Decode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
 
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("true", &(aBuffer[0]));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer1));
+    EXPECT_STREQ("true", objSipBuffer1.GetCharBuffer());
     pHeader->SipDelete();
 
     pHeader = reinterpret_cast<SipReferSubHeader*>(
@@ -85,10 +85,10 @@ TEST_F(SipReferSubHeaderTest, Decode)
 
     /* Decode false valid value */
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("false", 5));
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("false", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
+    EXPECT_STREQ("false", objSipBuffer2.GetCharBuffer());
     pHeader->SipDelete();
 }
 

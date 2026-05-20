@@ -41,7 +41,7 @@ public:
     MOCK_METHOD(SIP_VOID, PreProcessMessageSentByStack,
             (IN SipMessage * pSipMsg, IN ISipUserData* pUserData), (override));
     MOCK_METHOD(SIP_VOID, PostProcessMessageSentByStack,
-            (IN SipMessage * pSipMsg, IN SIP_CHAR* pcBuffer, IN SIP_UINT32 uiBufferLen,
+            (IN SipMessage * pSipMsg, IN SIP_BYTE* pBuffer, IN SIP_UINT32 uiBufferLen,
                     IN ISipUserData* pUserData),
             (override));
     MOCK_METHOD(SIP_VOID, DisplayTxnKey, (IN SipTxnKey * pTxnKey), (override));

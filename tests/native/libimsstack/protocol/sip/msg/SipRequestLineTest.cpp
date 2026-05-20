@@ -77,24 +77,28 @@ TEST_F(SipRequestLineTest, Encode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     SipRequestLine* pRequestLine = new SipRequestLine();
     ASSERT_TRUE(pRequestLine != nullptr);
 
     /* Empty request line, fail */
-    EXPECT_EQ(SIP_FALSE, pRequestLine->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pRequestLine->Encode(objSipBuffer1));
 
     /* Only method set and no addrspec and sip version, fail */
     pRequestLine->SetMethod("INVITE");
-    EXPECT_EQ(SIP_FALSE, pRequestLine->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pRequestLine->Encode(objSipBuffer2));
 
     SipAddrSpec* pSipAddrSpec = new SipAddrSpec();
     ASSERT_TRUE(pSipAddrSpec != nullptr);
 
     /* method and addrspec present and no sip version, fail */
     pRequestLine->SetReqUri(pSipAddrSpec);
-    EXPECT_EQ(SIP_FALSE, pRequestLine->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pRequestLine->Encode(objSipBuffer3));
 
     pRequestLine->SipDelete();
 
@@ -107,8 +111,10 @@ TEST_F(SipRequestLineTest, Encode)
     ASSERT_TRUE(pRequestLine != nullptr);
 
     /* method, addrspec and sip version present, success */
-    EXPECT_EQ(SIP_TRUE, pRequestLine->Encode(&pBuff));
-    EXPECT_STREQ("INVITE sip:user@host SIP/2.0", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pRequestLine->Encode(objSipBuffer4));
+    EXPECT_STREQ("INVITE sip:user@host SIP/2.0", objSipBuffer4.GetCharBuffer());
 
     pRequestLine->SipDelete();
 }

@@ -55,11 +55,10 @@ TEST_F(SipRAcKHeaderTest, EncodeAndDecode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objBuffer(256);
-
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("", 0));
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("2", 1));
@@ -79,9 +78,11 @@ TEST_F(SipRAcKHeaderTest, EncodeAndDecode)
     ASSERT_TRUE(pCopyHeader != nullptr);
     pHeader->SipDelete();
 
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer2));
     EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("7183 1 INVITE", &(aBuffer[0]));
+    EXPECT_STREQ("7183 1 INVITE", objSipBuffer2.GetCharBuffer());
     EXPECT_STREQ("7183 1 INVITE", objBuffer.GetCharString());
 
     EXPECT_EQ(7183, pCopyHeader->GetResponseNum());

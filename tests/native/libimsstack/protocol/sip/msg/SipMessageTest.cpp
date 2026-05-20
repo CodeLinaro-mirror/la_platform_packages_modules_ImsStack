@@ -18,6 +18,7 @@
 #include "SipAbnfUtil.h"
 #include "msg/SipMessage.h"
 #include "msg/SipMsgUtil.h"
+#include "platform/SipMemory.h"
 #include "platform/SipString.h"
 
 namespace android
@@ -786,34 +787,35 @@ Test message body 2\r\n\
 TEST_F(SipMessageTest, EncodeMsgAndDecCompleteMessage)
 {
     const SIP_INT32 BUFFER_SIZE = 4096;
-    SIP_CHAR aBuffer[BUFFER_SIZE] = {
-            0,
-    };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
-    SIP_UINT32 sipMsgLength = 0;
+    SIP_CHAR aBuffer[BUFFER_SIZE] = {0};
+
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
 
     /* No request line or status line, fail */
-    EXPECT_EQ(SIP_FALSE, pMessage->Encode(&pBuff, &sipMsgLength, 0));
+    EXPECT_EQ(SIP_FALSE, pMessage->Encode(objSipBuffer1, 0));
 
     FillRequestLine();
 
     /* Invalid message type, fail */
-    EXPECT_EQ(SIP_FALSE, pMessage->Encode(&pBuff, &sipMsgLength, 0));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pMessage->Encode(objSipBuffer2, 0));
 
     pMessage->SetMessageType(SipMessage::REQ_TYPE);
 
     /* No headers, fail */
-    EXPECT_EQ(SIP_FALSE, pMessage->Encode(&pBuff, &sipMsgLength, 0));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pMessage->Encode(objSipBuffer3, 0));
 
     EXPECT_EQ(SIP_FALSE, pMessage->AppendMessageBody(nullptr));
 
     FillMandatoryHeaders();
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
     /* Valid msg type and request line, mandatory headers included. success */
-    EXPECT_EQ(SIP_TRUE, pMessage->Encode(&pBuff, &sipMsgLength, 0));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pMessage->Encode(objSipBuffer4, 0));
 
     SipMessage* pDecodeMessage = new SipMessage();
     ASSERT_TRUE(pDecodeMessage != nullptr);
@@ -821,7 +823,8 @@ TEST_F(SipMessageTest, EncodeMsgAndDecCompleteMessage)
     /* Empty buffer, fail */
     EXPECT_EQ(SIP_FALSE, pDecodeMessage->Decode(nullptr, 0));
 
-    EXPECT_EQ(SIP_TRUE, pDecodeMessage->Decode(pBuff, sipMsgLength));
+    EXPECT_EQ(SIP_TRUE,
+            pDecodeMessage->Decode(objSipBuffer4.GetCharBuffer(), objSipBuffer4.GetLength()));
 
     pDecodeMessage->SipDelete();
 
@@ -864,11 +867,9 @@ Messages-Waiting: yes\r\n";
 
     delete[] pMsgBuffer;
     pMessageBody->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyMessage->Encode(&pBuff, &sipMsgLength, 0));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyMessage->Encode(objSipBuffer5, 0));
 
     pCopyMessage->SipDelete();
 
@@ -911,11 +912,9 @@ gzip message body\r\n";
 
     delete[] pMsgBuffer;
     pMessageBody->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyMessage->Encode(&pBuff, &sipMsgLength, 0));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer6(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyMessage->Encode(objSipBuffer6, 0));
 
     pCopyMessage->SipDelete();
 
@@ -946,13 +945,11 @@ Messages-Waiting: No\r\n";
     EXPECT_EQ(SipMsgBody::SINGLE_BODY, pMessageBody->GetBodyType());
 
     pMessageBody->SipDelete();
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer7(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyMessage->Encode(objSipBuffer7, 0));
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyMessage->Encode(&pBuff, &sipMsgLength, 0));
-
-    EXPECT_STREQ(pBuff, pMsg);
+    EXPECT_STREQ(pMsg, objSipBuffer7.GetCharBuffer());
 
     pCopyMessage->SipDelete();
 
@@ -1016,11 +1013,9 @@ Test message body 2\r\n\
 
     delete[] pMsgBuffer;
     pMessageBody->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyMessage->Encode(&pBuff, &sipMsgLength, 0));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer8(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyMessage->Encode(objSipBuffer8, 0));
 
     const SIP_CHAR* pContentLengthLastHdr = "INVITE sip:user@host SIP/2.0\r\n\
 Via: SIP/2.0/TCP host;branch=test-br\r\n\
@@ -1044,7 +1039,7 @@ Test message body 2\r\n\
 \r\n\
 --abcxz--\r\n";
 
-    EXPECT_STREQ(pBuff, pContentLengthLastHdr);
+    EXPECT_STREQ(pContentLengthLastHdr, objSipBuffer8.GetCharBuffer());
 
     pCopyMessage->SipDelete();
 
@@ -1108,13 +1103,11 @@ Content-Type: application/body2\r\n\
 
     delete[] pMsgBuffer;
     pMessageBody->SipDelete();
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer9(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyMessage->Encode(objSipBuffer9, 0));
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyMessage->Encode(&pBuff, &sipMsgLength, 0));
-
-    EXPECT_STREQ(pBuff, pMsg);
+    EXPECT_STREQ(pMsg, objSipBuffer9.GetCharBuffer());
 
     pCopyMessage->SipDelete();
 
@@ -1374,41 +1367,62 @@ l: 0\r\n\
 \r\n";
     pDecodeMessage = new SipMessage();
     ASSERT_TRUE(pDecodeMessage != nullptr);
-
     EXPECT_EQ(SIP_TRUE, pDecodeMessage->Decode(pMsg, SipPf_Strlen(pMsg)));
-
     pDecodeMessage->SipDelete();
 
     /* Calling GetHdrType with null header name, fail */
     EXPECT_EQ(SipHeaderBase::TYPE_INVALID, SipMsgUtil::GetHeaderType(SIP_NULL));
 
     /* message contains only CRLFs, fail */
+    pDecodeMessage = new SipMessage();
+    ASSERT_TRUE(pDecodeMessage != nullptr);
+
     pMsg = "\r\n";
-
-    pDecodeMessage = new SipMessage();
-    ASSERT_TRUE(pDecodeMessage != nullptr);
-
     EXPECT_EQ(SIP_FALSE, pDecodeMessage->Decode(pMsg, SipPf_Strlen(pMsg)));
 
-    pDecodeMessage->SipDelete();
-
-    /* message contains only CRLFs, fail */
     pMsg = "\r\n\r";
+    EXPECT_EQ(SIP_FALSE, pDecodeMessage->Decode(pMsg, SipPf_Strlen(pMsg)));
 
-    pDecodeMessage = new SipMessage();
-    ASSERT_TRUE(pDecodeMessage != nullptr);
-
+    pMsg = "\r\n    \r\n";
     EXPECT_EQ(SIP_FALSE, pDecodeMessage->Decode(pMsg, SipPf_Strlen(pMsg)));
 
     pDecodeMessage->SipDelete();
+}
 
-    /* message contains only CRLFs ans SPACEs, fail */
-    pMsg = "\r\n    \r\n";
+TEST_F(SipMessageTest, Decode_IncomingBufferOverflowProtection)
+{
+    const SIP_INT32 MASSIVE_BUFFER_SIZE = 7000;
+    SIP_CHAR aMassiveMsg[MASSIVE_BUFFER_SIZE];
+    memset(aMassiveMsg, 0, MASSIVE_BUFFER_SIZE);
 
-    pDecodeMessage = new SipMessage();
+    const SIP_CHAR* pBaseReq = "INVITE sip:user@example.com SIP/2.0\r\n\
+Via: SIP/2.0/TCP host;branch=test-br\r\n\
+From: <sip:user@host>;tag=abcd\r\n\
+To: <sip:userA@host>\r\n\
+Call-ID: callid\r\n\
+CSeq: 3 INVITE\r\n\
+Unknown-Overflow-Header: ";
+
+    SIP_INT32 nBaseLen = SipPf_Strlen(pBaseReq);
+    SipPf_Memcpy(aMassiveMsg, pBaseReq, nBaseLen);
+
+    SIP_INT32 nFillLen = MASSIVE_BUFFER_SIZE - nBaseLen - 10;
+    memset(aMassiveMsg + nBaseLen, 'A', nFillLen);
+    SipPf_Memcpy(aMassiveMsg + nBaseLen + nFillLen, "\r\n\r\n", 4);
+
+    SipMessage* pDecodeMessage = new SipMessage();
     ASSERT_TRUE(pDecodeMessage != nullptr);
 
-    EXPECT_EQ(SIP_FALSE, pDecodeMessage->Decode(pMsg, SipPf_Strlen(pMsg)));
+    EXPECT_EQ(SIP_TRUE, pDecodeMessage->Decode(aMassiveMsg, SipPf_Strlen(aMassiveMsg)));
+    EXPECT_TRUE(pDecodeMessage->GetMsgType() == SipMessage::REQ_TYPE);
+
+    const SIP_INT32 ENCODE_BUFFER_SIZE = 6000;
+    SIP_CHAR aEncodeOut[ENCODE_BUFFER_SIZE];
+    memset(aEncodeOut, 0, ENCODE_BUFFER_SIZE);
+
+    SipBuffer objOutBuffer(aEncodeOut, ENCODE_BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pDecodeMessage->Encode(objOutBuffer, 0));
+    EXPECT_TRUE(objOutBuffer.GetLength() > ENCODE_BUFFER_SIZE);
 
     pDecodeMessage->SipDelete();
 }

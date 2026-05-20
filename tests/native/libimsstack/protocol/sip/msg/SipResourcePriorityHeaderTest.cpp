@@ -54,25 +54,29 @@ TEST_F(SipResourcePriorityHeaderTest, Encode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objBuffer(256);
 
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
 
     pHeader->SetNameSpace("Namespace");
 
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer2));
 
     pHeader->SetRPriority("ResourcePriority");
 
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_TRUE));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer3));
 
     EXPECT_STREQ("Namespace.ResourcePriority", objBuffer.GetCharString());
-    EXPECT_STREQ("Namespace.ResourcePriority", &(aBuffer[0]));
+    EXPECT_STREQ("Namespace.ResourcePriority", objSipBuffer3.GetCharBuffer());
 
     pHeader->SipDelete();
 
@@ -82,20 +86,21 @@ TEST_F(SipResourcePriorityHeaderTest, Encode)
                     SipHeaderBase::ACCEPT_RESOURCE_PRIORITY, nullptr));
     ASSERT_TRUE(pAcceptResourcePriorityHeader != nullptr);
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
     objBuffer = AString::ConstNull();
 
     /* Empty header allowed */
     EXPECT_EQ(SIP_TRUE, pAcceptResourcePriorityHeader->IsValidHeader());
-    EXPECT_EQ(SIP_TRUE, pAcceptResourcePriorityHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pAcceptResourcePriorityHeader->Encode(objSipBuffer4));
     EXPECT_EQ(SIP_TRUE, pAcceptResourcePriorityHeader->Encode(objBuffer, SIP_FALSE));
 
     /* Only namespace present, fail */
     pAcceptResourcePriorityHeader->SetNameSpace("namespace");
     EXPECT_EQ(SIP_FALSE, pAcceptResourcePriorityHeader->IsValidHeader());
-    EXPECT_EQ(SIP_FALSE, pAcceptResourcePriorityHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pAcceptResourcePriorityHeader->Encode(objSipBuffer5));
     EXPECT_EQ(SIP_FALSE, pAcceptResourcePriorityHeader->Encode(objBuffer, SIP_FALSE));
     pAcceptResourcePriorityHeader->SipDelete();
     pAcceptResourcePriorityHeader = nullptr;
@@ -107,11 +112,10 @@ TEST_F(SipResourcePriorityHeaderTest, Encode)
     pAcceptResourcePriorityHeader->SetRPriority("r-priority");
     EXPECT_EQ(SIP_FALSE, pAcceptResourcePriorityHeader->IsValidHeader());
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
     objBuffer = AString::ConstNull();
-    EXPECT_EQ(SIP_FALSE, pAcceptResourcePriorityHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer6(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pAcceptResourcePriorityHeader->Encode(objSipBuffer6));
     EXPECT_EQ(SIP_FALSE, pAcceptResourcePriorityHeader->Encode(objBuffer, SIP_FALSE));
     pAcceptResourcePriorityHeader->SipDelete();
     pAcceptResourcePriorityHeader = nullptr;
@@ -124,14 +128,13 @@ TEST_F(SipResourcePriorityHeaderTest, Encode)
     pAcceptResourcePriorityHeader->SetRPriority("r-priority");
     EXPECT_EQ(SIP_TRUE, pAcceptResourcePriorityHeader->IsValidHeader());
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
     objBuffer = AString::ConstNull();
-    EXPECT_EQ(SIP_TRUE, pAcceptResourcePriorityHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer7(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pAcceptResourcePriorityHeader->Encode(objSipBuffer7));
     EXPECT_EQ(SIP_TRUE, pAcceptResourcePriorityHeader->Encode(objBuffer, SIP_FALSE));
 
-    EXPECT_STREQ("namespace.r-priority", &(aBuffer[0]));
+    EXPECT_STREQ("namespace.r-priority", objSipBuffer7.GetCharBuffer());
     EXPECT_STREQ("namespace.r-priority", objBuffer.GetCharString());
     pAcceptResourcePriorityHeader->SipDelete();
 }

@@ -53,14 +53,15 @@ TEST_F(SipPChargingVectorHeaderTest, Encode_Null)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     SipPChargingVectorHeader* pHeader = reinterpret_cast<SipPChargingVectorHeader*>(
             SipPChargingVectorHeader::GetNewObj(SipHeaderBase::P_CHARGING_VECTOR, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Empty value not allowed */
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    SipBuffer objSipBuffer(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer));
+
     pHeader->SipDelete();
 }
 
@@ -116,9 +117,9 @@ TEST_F(SipPChargingVectorHeaderTest, Encode_Decode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
 
     pHeader->SipDelete();
 
@@ -136,9 +137,10 @@ TEST_F(SipPChargingVectorHeaderTest, Encode_Decode)
     pValue = "icid-value=1234bc9876e";
     EXPECT_EQ(SIP_TRUE, pHeader->Decode(pValue, SipPf_Strlen(pValue)));
 
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
+    EXPECT_STREQ(pValue, objSipBuffer2.GetCharBuffer());
     pHeader->SipDelete();
 
     pHeader = reinterpret_cast<SipPChargingVectorHeader*>(
@@ -157,11 +159,10 @@ TEST_F(SipPChargingVectorHeaderTest, Encode_Decode)
     EXPECT_STREQ("orig-ioi", pNameVal->m_pszName);
     EXPECT_EQ(1, pNameVal->m_objValueList.GetSize());
     EXPECT_STREQ("home1.net", pNameVal->m_objValueList.GetAt(0));
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer3));
+    EXPECT_STREQ(pValue, objSipBuffer3.GetCharBuffer());
     pHeader->SipDelete();
 }
 
@@ -187,14 +188,15 @@ TEST_F(SipPChargingVectorHeaderTest, PChargingVectorFunctionAddresses_Encode_Nul
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     SipPChargingVectorHeader* pHeader = reinterpret_cast<SipPChargingVectorHeader*>(
             SipPChargingVectorHeader::GetNewObj(SipHeaderBase::P_CHRG_FUN_ADDR, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Empty value not allowed */
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    SipBuffer objSipBuffer(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer));
+
     pHeader->SipDelete();
 }
 
@@ -249,9 +251,9 @@ TEST_F(SipPChargingVectorHeaderTest, PChargingVectorFunctionAddresses_Encode_Dec
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
 
     pHeader->SipDelete();
 
@@ -269,9 +271,10 @@ TEST_F(SipPChargingVectorHeaderTest, PChargingVectorFunctionAddresses_Encode_Dec
     pValue = "ccf=192.0.8.1;ecf=192.0.8.3";
     EXPECT_EQ(SIP_TRUE, pHeader->Decode(pValue, SipPf_Strlen(pValue)));
 
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
+    EXPECT_STREQ(pValue, objSipBuffer2.GetCharBuffer());
     pHeader->SipDelete();
 
     pHeader = reinterpret_cast<SipPChargingVectorHeader*>(
@@ -280,11 +283,10 @@ TEST_F(SipPChargingVectorHeaderTest, PChargingVectorFunctionAddresses_Encode_Dec
     pValue = "ccf-2=192.0.8.1;ecf-2=192.0.8.3";
     EXPECT_EQ(SIP_TRUE, pHeader->Decode(pValue, SipPf_Strlen(pValue)));
     EXPECT_EQ(SIP_TRUE, pHeader->IsValidHeader());
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer3));
+    EXPECT_STREQ(pValue, objSipBuffer3.GetCharBuffer());
     pHeader->SipDelete();
 }
 

@@ -40,32 +40,37 @@ TEST_F(SipTimeStampHeaderTest, Encode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objValue(256);
 
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
 
     pHeader->SetTimeVal("12.56");
 
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
+
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
 
     EXPECT_STREQ("12.56", objValue.GetCharString());
-    EXPECT_STREQ("12.56", &(aBuffer[0]));
+    EXPECT_STREQ("12.56", objSipBuffer2.GetCharBuffer());
 
     objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
 
     pHeader->SetDelay("1.30");
 
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
+
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer3));
 
     EXPECT_STREQ("12.56 1.30", objValue.GetCharString());
-    EXPECT_STREQ("12.56 1.30", &(aBuffer[0]));
+    EXPECT_STREQ("12.56 1.30", objSipBuffer3.GetCharBuffer());
 
     pHeader->SipDelete();
 }

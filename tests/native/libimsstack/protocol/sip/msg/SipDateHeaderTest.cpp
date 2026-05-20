@@ -41,57 +41,59 @@ TEST_F(SipDateHeaderTest, Encode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objValue(256);
 
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
 
     pHeader->SetDate(35);
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer2));
 
     pHeader->SetDate(25);
 
     objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
 
     pHeader->SetMonth(SipDateHeader::UNKNOWN_MONTH);
     objValue = AString::ConstNull();
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
 
     pHeader->SetMonth(SipDateHeader::JANUARY);
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer3));
 
     objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
 
     pHeader->SetYear(999);
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer4));
 
     pHeader->SetYear(2050);
 
     objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
 
     pHeader->SetWkDay(SipDateHeader::UNKNOWN_DAY);
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
 
     pHeader->SetWkDay(SipDateHeader::MONDAY);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer5));
+
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objValue, SIP_FALSE));
 
     EXPECT_STREQ("Mon, 25 Jan 2050 00:00:00 GMT", objValue.GetCharString());
-    EXPECT_STREQ("Mon, 25 Jan 2050 00:00:00 GMT", &(aBuffer[0]));
+    EXPECT_STREQ("Mon, 25 Jan 2050 00:00:00 GMT", objSipBuffer5.GetCharBuffer());
 
     objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
 
     pHeader->SetHour(24);
     pHeader->SetMinute(60);
@@ -104,8 +106,11 @@ TEST_F(SipDateHeaderTest, Encode)
     pHeader->SetHour(21);
     pHeader->SetSecond(30);
 
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("Mon, 25 Jan 2050 21:45:30 GMT", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer6(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer6));
+
+    EXPECT_STREQ("Mon, 25 Jan 2050 21:45:30 GMT", objSipBuffer6.GetCharBuffer());
 
     pHeader->SipDelete();
 }
