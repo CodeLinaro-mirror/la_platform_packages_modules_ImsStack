@@ -83,6 +83,11 @@ IMS_RESULT DialogInfo::Update(IN IElement* piElementDialogInfo)
 {
     IMS_TRACE_I("Update", 0, 0, 0);
 
+    if (piElementDialogInfo == IMS_NULL)
+    {
+        return IMS_FAILURE;
+    }
+
     if (!IsAttrExist(piElementDialogInfo, ATTR_DIALOG_INFO_VERSION) ||
             !IsAttrExist(piElementDialogInfo, ATTR_DIALOG_INFO_STATE) ||
             !IsAttrExist(piElementDialogInfo, ATTR_DIALOG_INFO_ENTITY))
@@ -146,6 +151,10 @@ IMS_RESULT DialogInfo::Update(IN IElement* piElementDialogInfo)
 PUBLIC GLOBAL IElement* DialogInfo::GetSubElement(
         IN const IElement* piElement, IN const IMS_CHAR* pszElement)
 {
+    if (piElement == IMS_NULL)
+    {
+        return IMS_NULL;
+    }
     INode* piNode = piElement->GetFirstChild();
 
     while (piNode != IMS_NULL)
@@ -171,6 +180,10 @@ PUBLIC GLOBAL AString& DialogInfo::GetSubElementValue(
 PUBLIC GLOBAL AString& DialogInfo::GetElementValue(
         IN const IElement* piElement, OUT AString& strElementValue)
 {
+    if (piElement == IMS_NULL)
+    {
+        return strElementValue;
+    }
     const INode* piNode = piElement->GetFirstChild();
 
     while (piNode != IMS_NULL)
@@ -189,6 +202,10 @@ PUBLIC GLOBAL AString& DialogInfo::GetElementValue(
 PUBLIC GLOBAL IMS_BOOL DialogInfo::IsElementExist(
         IN const IElement* piElement, IN const IMS_CHAR* pszElement)
 {
+    if (piElement == IMS_NULL)
+    {
+        return IMS_FALSE;
+    }
     const INode* piNode = piElement->GetFirstChild();
 
     while (piNode != IMS_NULL)
@@ -207,6 +224,10 @@ PUBLIC GLOBAL IMS_BOOL DialogInfo::IsElementExist(
 PUBLIC GLOBAL IMS_BOOL DialogInfo::IsAttrExist(
         IN const IElement* piElement, IN const IMS_CHAR* pszAttrName)
 {
+    if (piElement == IMS_NULL)
+    {
+        return IMS_FALSE;
+    }
     if (piElement->GetAttribute(pszAttrName).GetLength() > 0)
     {
         return IMS_TRUE;
@@ -253,6 +274,11 @@ PUBLIC
 IMS_RESULT Dialog::Update(IN const IElement* piElementDialog)
 {
     IMS_TRACE_I("+Update", 0, 0, 0);
+
+    if (piElementDialog == IMS_NULL)
+    {
+        return IMS_FAILURE;
+    }
 
     if (!DialogInfo::IsAttrExist(piElementDialog, ATTR_DIALOG_ID) ||
             !DialogInfo::IsElementExist(piElementDialog, ELEMENT_STATE))
@@ -337,6 +363,10 @@ IMS_UINT32 Dialog::ConvertDirection(IN const AString& strState)
 PUBLIC
 void Dialog::State::Update(IN const IElement* piElementState)
 {
+    if (piElementState == IMS_NULL)
+    {
+        return;
+    }
     m_nEvent = ConvertDialogStateEvent(piElementState->GetAttribute(ATTR_STATE_EVENT));
     m_nCode = piElementState->GetAttribute(ATTR_STATE_CDOE).ToInt32();
 
@@ -418,6 +448,10 @@ IMS_UINT32 Dialog::State::ConvertDialogStateEvent(IN const AString& strStateEven
 PUBLIC
 void Dialog::Replaces::Update(IN const IElement* piElementReplaces)
 {
+    if (piElementReplaces == IMS_NULL)
+    {
+        return;
+    }
     m_strCallId = piElementReplaces->GetAttribute(ATTR_REPLACES_CALL_ID);
     m_strLocalTag = piElementReplaces->GetAttribute(ATTR_REPLACES_LOCAL_TAG);
     m_strRemoteTag = piElementReplaces->GetAttribute(ATTR_REPLACES_REMOTE_TAG);
@@ -426,6 +460,10 @@ void Dialog::Replaces::Update(IN const IElement* piElementReplaces)
 PUBLIC
 void Dialog::NameAddr::Update(IN const IElement* piElementNameaddr)
 {
+    if (piElementNameaddr == IMS_NULL)
+    {
+        return;
+    }
     m_strDisplay = piElementNameaddr->GetAttribute(ATTR_NAMEADDR_DISPLAY);
 
     AString strUri;
@@ -438,6 +476,10 @@ void Dialog::NameAddr::Update(IN const IElement* piElementNameaddr)
 PUBLIC
 void Dialog::Participant::Update(IN const IElement* piElementParticipant)
 {
+    if (piElementParticipant == IMS_NULL)
+    {
+        return;
+    }
     INode* piNode = piElementParticipant->GetFirstChild();
 
     while (piNode != IMS_NULL)
@@ -464,6 +506,10 @@ void Dialog::Participant::Update(IN const IElement* piElementParticipant)
 PUBLIC
 void Dialog::Target::Update(IN const IElement* piElementTarget)
 {
+    if (piElementTarget == IMS_NULL)
+    {
+        return;
+    }
     INode* piNode = piElementTarget->GetFirstChild();
 
     while (piNode != IMS_NULL)
@@ -490,6 +536,10 @@ void Dialog::Target::Update(IN const IElement* piElementTarget)
 PUBLIC
 void Dialog::ExtraInfo::Update(IN const IElement* piElementDialog)
 {
+    if (piElementDialog == IMS_NULL)
+    {
+        return;
+    }
     // Updates carrier specific elements
     INode* piNode = piElementDialog->GetFirstChild();
 
@@ -519,6 +569,10 @@ void Dialog::ExtraInfo::Update(IN const IElement* piElementDialog)
 PRIVATE
 void Dialog::ExtraInfo::HandleMediaInfo(IN const IElement* piElementDialog)
 {
+    if (piElementDialog == IMS_NULL)
+    {
+        return;
+    }
     IMS_TRACE_D("HandleMediaInfo", 0, 0, 0);
     INode* piNode = piElementDialog->GetFirstChild();
 
