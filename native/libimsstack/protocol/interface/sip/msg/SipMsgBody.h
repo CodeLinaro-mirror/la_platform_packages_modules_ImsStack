@@ -99,6 +99,11 @@ private:
 class SipMsgBody : public SipRefBase
 {
 public:
+    // RFC 5621 multipart bodies in IMS practice nest at most 2-3 levels
+    // (e.g. multipart/mixed { application/sdp, application/pidf+xml }).
+    // Anything deeper is hostile; cap well above legitimate use.
+    static constexpr SIP_UINT32 MIME_DECODE_MAX_DEPTH = 16;
+
     enum
     {
         SINGLE_BODY,

@@ -21,6 +21,8 @@
 #include "platform/SipMemory.h"
 #include "platform/SipString.h"
 
+static thread_local SIP_UINT32 g_nMimeDecodeDepth = 0;
+
 SipMIMEHdrs::SipMIMEHdrs() :
         m_pContentType(SIP_NULL),
         m_pContentEncoding(SIP_NULL),
@@ -525,6 +527,18 @@ SIP_BOOL SipMsgBody::DecodeSingleMsgBody(const SIP_CHAR* pStartPt, const SIP_CHA
 
 SIP_BOOL SipMsgBody::DecodeMIMEMsgBody(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt)
 {
+    if (g_nMimeDecodeDepth >= MIME_DECODE_MAX_DEPTH)
+    {
+        SIP_DEBUG_WARNING(
+                ESIPTRACE_MODDECODER, "MIME nesting too deep", g_nMimeDecodeDepth, SIP_ZERO);
+        return SIP_FALSE;
+    }
+    g_nMimeDecodeDepth++;
+    struct DepthGuard
+    {
+        ~DepthGuard() { g_nMimeDecodeDepth--; }
+    } _dg;
+
     if (pStartPt == SIP_NULL)
     {
         SIP_DEBUG_WARNING(ESIPTRACE_MODDECODER, "Illegal argument", SIP_ZERO, SIP_ZERO);
