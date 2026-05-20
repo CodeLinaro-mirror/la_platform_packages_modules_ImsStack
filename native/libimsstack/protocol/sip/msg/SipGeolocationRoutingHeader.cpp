@@ -53,7 +53,7 @@ SIP_BOOL SipGeolocationRoutingHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL 
     return m_pGeoLocationRoutingList->Encode(objBuffer);
 }
 
-SIP_BOOL SipGeolocationRoutingHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TRUE*/)
+SIP_BOOL SipGeolocationRoutingHeader::Encode(SipBuffer& objBuffer, SIP_BOOL /*bParams = SIP_TRUE*/)
 {
     if (IsValidHeader() == SIP_FALSE)
     {
@@ -61,7 +61,7 @@ SIP_BOOL SipGeolocationRoutingHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bP
         return SIP_FALSE;
     }
 
-    return m_pGeoLocationRoutingList->Encode(ppCurrPos);
+    return m_pGeoLocationRoutingList->Encode(objBuffer);
 }
 
 SIP_BOOL SipGeolocationRoutingHeader::Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen)

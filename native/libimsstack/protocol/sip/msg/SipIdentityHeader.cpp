@@ -77,7 +77,7 @@ SIP_BOOL SipIdentityHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) c
     return (bParams == SIP_TRUE) ? EncodeParameters(objBuffer) : SIP_TRUE;
 }
 
-SIP_BOOL SipIdentityHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams)
+SIP_BOOL SipIdentityHeader::Encode(SipBuffer& objBuffer, SIP_BOOL bParams)
 {
     if (IsValidHeader() == SIP_FALSE)
     {
@@ -85,15 +85,15 @@ SIP_BOOL SipIdentityHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams)
         return SIP_FALSE;
     }
 
-    SipAbnfUtil::Append(*ppCurrPos, m_pSignedIdentityDigest);
-    SipMsgUtil::Encode(*ppCurrPos, SIP_SEMI);
-    SipAbnfUtil::Append(*ppCurrPos, "info");
-    SipMsgUtil::Encode(*ppCurrPos, EQUAL);
-    SipMsgUtil::Encode(*ppCurrPos, LEFT_ANGLE);
-    SipAbnfUtil::Append(*ppCurrPos, m_pInfo);
-    SipMsgUtil::Encode(*ppCurrPos, RIGHT_ANGLE);
+    objBuffer.Append(m_pSignedIdentityDigest);
+    objBuffer.Append(SIP_SEMI);
+    objBuffer.Append("info", SIP_FOUR);
+    objBuffer.Append(EQUAL);
+    objBuffer.Append(LEFT_ANGLE);
+    objBuffer.Append(m_pInfo);
+    objBuffer.Append(RIGHT_ANGLE);
 
-    return EncodeHeaderParameters(ppCurrPos, bParams);
+    return EncodeHeaderParameters(objBuffer, bParams);
 }
 
 SIP_BOOL SipIdentityHeader::Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen)

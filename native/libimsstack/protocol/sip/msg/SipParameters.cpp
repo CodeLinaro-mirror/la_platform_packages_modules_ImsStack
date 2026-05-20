@@ -130,19 +130,18 @@ SIP_BOOL SipNameValue::Encode(
 }
 
 SIP_BOOL SipNameValue::Encode(
-        SIP_CHAR** ppCurrPos, IParameterComponent* pParameterComponent /*= SIP_NULL*/) const
+        SipBuffer& objBuffer, IParameterComponent* pParameterComponent /*= SIP_NULL*/) const
 {
     if (m_pszName == SIP_NULL)
     {
         return SIP_FALSE;
     }
 
-    SipAbnfUtil::Append(*ppCurrPos, m_pszName);
+    objBuffer.Append(m_pszName);
 
     if (m_objValueList.IsEmpty() != SIP_TRUE)
     {
-        **ppCurrPos = EQUAL;
-        (*ppCurrPos)++;
+        objBuffer.Append(EQUAL);
 
         if ((pParameterComponent != SIP_NULL) &&
                 ((pParameterComponent->GetComponentType() == IParameterComponent::HEADER) ||
@@ -152,15 +151,14 @@ SIP_BOOL SipNameValue::Encode(
             SIP_CHAR* pszValue = m_objValueList.GetAt(SIP_ZERO);
             SIP_CHAR* pszTempValue =
                     SipPercentEncoding::DoPercentEncoding_Param(m_pszName, pszValue);
-            SipAbnfUtil::Append(*ppCurrPos, pszTempValue);
+            objBuffer.Append(pszTempValue);
             delete[] pszTempValue;
         }
         else
         {
             if (m_eParamType == SipParameters::FEATURE)
             {
-                **ppCurrPos = DQUOTE;
-                (*ppCurrPos)++;
+                objBuffer.Append(DQUOTE);
             }
 
             SIP_UINT32 nCount = m_objValueList.GetSize();
@@ -176,21 +174,19 @@ SIP_BOOL SipNameValue::Encode(
                     return SIP_FALSE;
                 }
 
-                SipAbnfUtil::Append(*ppCurrPos, pszVal);
+                objBuffer.Append(pszVal);
 
                 /*Condition to prevent last put of separator*/
                 if (sLocalCount < (nCount - SIP_ONE))
                 {
-                    **ppCurrPos = m_Separator;
-                    (*ppCurrPos)++;
+                    objBuffer.Append(m_Separator);
                 }
                 sLocalCount++;
             }
 
             if (m_eParamType == SipParameters::FEATURE)
             {
-                **ppCurrPos = DQUOTE;
-                (*ppCurrPos)++;
+                objBuffer.Append(DQUOTE);
             }
         }
     }
@@ -354,7 +350,7 @@ SIP_BOOL SipParameters::Encode(AStringBuffer& objBuffer, SIP_CHAR cDelimiter,
 }
 
 SIP_BOOL SipParameters::Encode(
-        SIP_CHAR** ppCurrPos, SIP_CHAR cDelimiter, IParameterComponent* pParameterComponent) const
+        SipBuffer& objBuffer, SIP_CHAR cDelimiter, IParameterComponent* pParameterComponent) const
 {
     SIP_UINT32 nCount = m_objNameValueList.GetSize();
     SIP_UINT32 nIndex = SIP_ZERO;
@@ -363,10 +359,9 @@ SIP_BOOL SipParameters::Encode(
     {
         const SipNameValue* pNameValue = m_objNameValueList.GetAt(nIndex);
 
-        *(*ppCurrPos) = cDelimiter;
-        (*ppCurrPos)++;
+        objBuffer.Append(cDelimiter);
 
-        if (pNameValue->Encode(ppCurrPos, pParameterComponent) == SIP_FALSE)
+        if (pNameValue->Encode(objBuffer, pParameterComponent) == SIP_FALSE)
         {
             SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "EncodeList: Encoding parameter is failed",
                     SIP_ZERO, SIP_ZERO);

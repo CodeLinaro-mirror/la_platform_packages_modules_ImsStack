@@ -56,7 +56,7 @@ SIP_BOOL SipCSeqHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL /*bParams*/) c
     return SIP_TRUE;
 }
 
-SIP_BOOL SipCSeqHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TRUE*/)
+SIP_BOOL SipCSeqHeader::Encode(SipBuffer& objBuffer, SIP_BOOL /*bParams = SIP_TRUE*/)
 {
     if (IsValidHeader() == SIP_FALSE)
     {
@@ -64,10 +64,9 @@ SIP_BOOL SipCSeqHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TR
         return SIP_FALSE;
     }
 
-    SipPf_Sprintf(*ppCurrPos, "%u", m_nSeq);
-    SipAbnfUtil::UpdateCurrentPosition(*ppCurrPos);
-    SipMsgUtil::Encode(*ppCurrPos, SPACE);
-    SipAbnfUtil::Append(*ppCurrPos, m_pszMethod);
+    objBuffer.Append(m_nSeq);
+    objBuffer.Append(SPACE);
+    objBuffer.Append(m_pszMethod);
 
     return SIP_TRUE;
 }

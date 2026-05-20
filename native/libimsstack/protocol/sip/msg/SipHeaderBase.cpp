@@ -276,7 +276,7 @@ const SIP_CHAR* SipHeaderBase::GetValue() const
 }
 
 SIP_BOOL SipHeaderBase::EncodeHeaderParameters(
-        SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*Default = SIP_TRUE*/)
+        SipBuffer& objBuffer, SIP_BOOL bParams /*Default = SIP_TRUE*/)
 {
     if (m_pParameters == SIP_NULL)
     {
@@ -285,7 +285,7 @@ SIP_BOOL SipHeaderBase::EncodeHeaderParameters(
 
     if (bParams == SIP_TRUE)
     {
-        return m_pParameters->Encode(ppCurrPos, SIP_SEMI);
+        return m_pParameters->Encode(objBuffer, SIP_SEMI);
     }
 
     return SIP_TRUE;
@@ -314,7 +314,7 @@ SIP_BOOL SipHeaderBase::Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) const
     return (bParams == SIP_TRUE) ? EncodeParameters(objBuffer) : SIP_TRUE;
 }
 
-SIP_BOOL SipHeaderBase::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*= SIP_TRUE*/)
+SIP_BOOL SipHeaderBase::Encode(SipBuffer& objBuffer, SIP_BOOL bParams /*= SIP_TRUE*/)
 {
     if (m_pszValue == SIP_NULL)
     {
@@ -322,9 +322,9 @@ SIP_BOOL SipHeaderBase::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*= SIP_TR
         return IsEmptyHeaderBodyAllowed();
     }
 
-    SipAbnfUtil::Append(*ppCurrPos, m_pszValue);
+    objBuffer.Append(m_pszValue);
 
-    return EncodeHeaderParameters(ppCurrPos, bParams);
+    return EncodeHeaderParameters(objBuffer, bParams);
 }
 
 SIP_BOOL SipHeaderBase::DecodeHeaderParameters(
@@ -492,7 +492,7 @@ SIP_BOOL SipNameAddrHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) c
     return (bParams == SIP_TRUE) ? EncodeParameters(objBuffer) : SIP_TRUE;
 }
 
-SIP_BOOL SipNameAddrHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*= SIP_TRUE*/)
+SIP_BOOL SipNameAddrHeader::Encode(SipBuffer& objBuffer, SIP_BOOL bParams /*= SIP_TRUE*/)
 {
     if (m_pNameAddr == SIP_NULL)
     {
@@ -500,13 +500,13 @@ SIP_BOOL SipNameAddrHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*= SI
         return SIP_FALSE;
     }
 
-    if (m_pNameAddr->Encode(ppCurrPos) == SIP_FALSE)
+    if (m_pNameAddr->Encode(objBuffer) == SIP_FALSE)
     {
         SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Encoding name-addr failed", SIP_ZERO, SIP_ZERO);
         return SIP_FALSE;
     }
 
-    return EncodeHeaderParameters(ppCurrPos, bParams);
+    return EncodeHeaderParameters(objBuffer, bParams);
 }
 
 SIP_BOOL SipNameAddrHeader::Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen)

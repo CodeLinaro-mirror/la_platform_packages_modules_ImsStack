@@ -68,7 +68,7 @@ SIP_BOOL SipUnknownHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) co
     return SIP_TRUE;
 }
 
-SIP_BOOL SipUnknownHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TRUE*/)
+SIP_BOOL SipUnknownHeader::Encode(SipBuffer& objBuffer, SIP_BOOL /*bParams = SIP_TRUE*/)
 {
     if (m_pszHdrName == SIP_NULL)
     {
@@ -76,10 +76,10 @@ SIP_BOOL SipUnknownHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP
         return SIP_FALSE;
     }
 
-    SipAbnfUtil::Append(*ppCurrPos, m_pszHdrName);
-    SipMsgUtil::Encode(*ppCurrPos, COLON);
-    SipMsgUtil::Encode(*ppCurrPos, SPACE);
-    SipAbnfUtil::Append(*ppCurrPos, m_pszHdrValue);
+    objBuffer.Append(m_pszHdrName);
+    objBuffer.Append(COLON);
+    objBuffer.Append(SPACE);
+    objBuffer.Append(m_pszHdrValue);
 
     return SIP_TRUE;
 }

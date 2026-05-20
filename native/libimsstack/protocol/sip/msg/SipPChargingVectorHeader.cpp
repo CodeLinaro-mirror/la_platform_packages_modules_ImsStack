@@ -59,7 +59,7 @@ SIP_BOOL SipPChargingVectorHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL bPa
 }
 
 SIP_BOOL SipPChargingVectorHeader::Encode(
-        SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*Default = SIP_TRUE*/)
+        SipBuffer& objBuffer, SIP_BOOL bParams /*Default = SIP_TRUE*/)
 {
     if (m_pChargingVectorList == SIP_NULL)
     {
@@ -67,12 +67,12 @@ SIP_BOOL SipPChargingVectorHeader::Encode(
         return SIP_FALSE;
     }
 
-    if (m_pChargingVectorList->Encode(ppCurrPos) == SIP_FALSE)
+    if (m_pChargingVectorList->Encode(objBuffer) == SIP_FALSE)
     {
         return SIP_FALSE;
     }
 
-    return EncodeHeaderParameters(ppCurrPos, bParams);
+    return EncodeHeaderParameters(objBuffer, bParams);
 }
 
 SIP_BOOL SipPChargingVectorHeader::Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen)

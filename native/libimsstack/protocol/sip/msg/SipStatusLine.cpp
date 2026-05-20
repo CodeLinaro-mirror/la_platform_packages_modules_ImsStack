@@ -58,7 +58,7 @@ SipStatusLine::~SipStatusLine()
     }
 }
 
-SIP_BOOL SipStatusLine::Encode(SIP_CHAR** ppCurrPos)
+SIP_BOOL SipStatusLine::Encode(SipBuffer& objBuffer)
 {
     /*check for existence of version, status code and reason phrase*/
     if (m_pszStatusCode == SIP_NULL)
@@ -77,11 +77,11 @@ SIP_BOOL SipStatusLine::Encode(SIP_CHAR** ppCurrPos)
         return SIP_FALSE;
     }
 
-    SipAbnfUtil::Append(*ppCurrPos, m_pszSipVersion);
-    SipMsgUtil::Encode(*ppCurrPos, SPACE);
-    SipAbnfUtil::Append(*ppCurrPos, m_pszStatusCode);
-    SipMsgUtil::Encode(*ppCurrPos, SPACE);
-    SipAbnfUtil::Append(*ppCurrPos, m_pszReasonPhrase);
+    objBuffer.Append(m_pszSipVersion);
+    objBuffer.Append(SPACE);
+    objBuffer.Append(m_pszStatusCode);
+    objBuffer.Append(SPACE);
+    objBuffer.Append(m_pszReasonPhrase);
 
     return SIP_TRUE;
 }

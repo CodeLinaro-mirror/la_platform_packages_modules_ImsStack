@@ -66,7 +66,7 @@ SIP_BOOL SipTimeStampHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL /*bParams
     return SIP_TRUE;
 }
 
-SIP_BOOL SipTimeStampHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TRUE*/)
+SIP_BOOL SipTimeStampHeader::Encode(SipBuffer& objBuffer, SIP_BOOL /*bParams = SIP_TRUE*/)
 {
     /*Encoding of header Value  i.e.
       "Timestamp" HCOLON 1*(DIGIT) [ "." *(DIGIT) ] [ LWS delay ]   */
@@ -77,12 +77,12 @@ SIP_BOOL SipTimeStampHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = S
         return SIP_FALSE;
     }
 
-    SipAbnfUtil::Append(*ppCurrPos, m_pszTimeVal);
+    objBuffer.Append(m_pszTimeVal);
 
     if (m_pszDelay != SIP_NULL)
     {
-        SipMsgUtil::Encode(*ppCurrPos, SPACE);
-        SipAbnfUtil::Append(*ppCurrPos, m_pszDelay);
+        objBuffer.Append(SPACE);
+        objBuffer.Append(m_pszDelay);
     }
 
     return SIP_TRUE;

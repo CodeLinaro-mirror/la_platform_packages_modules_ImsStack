@@ -36,7 +36,7 @@ public:
     static void Destruct();
 
     SIP_BOOL SendMsg(SipMessage* pSipMsg, IN_OUT SipTransportParameter* pTranspParam,
-            IN ISipUserData* pUserData, IN const SIP_CHAR* pSipBuffer, IN SIP_UINT32 nSipBufferLen,
+            IN ISipUserData* pUserData, IN const SIP_BYTE* pSipBuffer, IN SIP_UINT32 nSipBufferLen,
             IN SipTxnKey** ppTxnKey, OUT SIP_UINT16* pnError);
     SIP_BOOL OnRecvMessage(SipMessage* pSipMsg, IN_OUT SipTransportParameter* pTranspParam,
             IN ISipUserData* pUserData, IN SIP_INT32* peTxnStatus, OUT SipTxnKey** ppTxnKey,

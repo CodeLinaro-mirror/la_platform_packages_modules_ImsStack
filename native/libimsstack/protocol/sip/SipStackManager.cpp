@@ -15,6 +15,7 @@
  */
 #include "ISipNetworkUtil.h"
 #include "SipDebug.h"
+#include "SipBuffer.h"
 #include "SipMessageBuffer.h"
 #include "SipStackManager.h"
 #include "SipUtil.h"
@@ -53,7 +54,7 @@ void SipStackManager::Destruct()
 }
 
 SIP_BOOL SipStackManager::SendMsg(SipMessage* pSipMsg, IN_OUT SipTransportParameter* pTranspParam,
-        IN ISipUserData* pUserData, IN const SIP_CHAR* pSipBuffer, IN SIP_UINT32 nSipBufferLen,
+        IN ISipUserData* pUserData, IN const SIP_BYTE* pSipBuffer, IN SIP_UINT32 nSipBufferLen,
         IN SipTxnKey** ppTxnKey, OUT SIP_UINT16* pnError)
 {
     /* Input parameter validation */
@@ -350,13 +351,13 @@ send to network
     {
         SipTransportInfo* pTranspInfo = SIP_NULL;
         SipMessageBuffer* pMessageBuffer = SipMessageBuffer::GetInstance();
-        SIP_UINT32 nSipBufferLen = pMessageBuffer->GetLength();
-        SIP_CHAR* pSipBuffer = reinterpret_cast<SIP_CHAR*>(pMessageBuffer->GetBuffer());
+        SIP_BYTE* pSipBuffer = pMessageBuffer->GetBuffer();
 
-        SipPf_Memset(pSipBuffer, 0x00, nSipBufferLen);
+        SipPf_Memset(pSipBuffer, 0x00, pMessageBuffer->GetLength());
 
-        if (objTxnInfo.m_pSendSipMsg->Encode(
-                    &pSipBuffer, &nSipBufferLen, pUserData->GetMsgOptions()) == SIP_FALSE)
+        SipBuffer objBuffer(pSipBuffer, pMessageBuffer->GetLength());
+
+        if (objTxnInfo.m_pSendSipMsg->Encode(objBuffer, pUserData->GetMsgOptions()) == SIP_FALSE)
         {
             SIP_DEBUG_WARNING(ESIPTRACE_MODTXN, "OnRecvMessage:Encode Fail", SIP_ZERO, SIP_ZERO);
             objTxnHandler.OnSendTranspError(pTxnKey);
@@ -366,8 +367,9 @@ send to network
 
         SIP_DEBUG_WARNING(ESIPTRACE_MODTXN, "OnRecvMessage: Invoking OnSendTransp... ", 0, 0);
 
-        if (objTranspHandler.OnSendTransp(objTxnInfo.m_pSendSipMsg, pTranspParam, pSipBuffer,
-                    nSipBufferLen, &pTranspInfo, pnError) == SIP_FALSE)
+        if (objTranspHandler.OnSendTransp(objTxnInfo.m_pSendSipMsg, pTranspParam,
+                    objBuffer.GetBuffer(), objBuffer.GetLength(), &pTranspInfo,
+                    pnError) == SIP_FALSE)
         {
             SIP_DEBUG_WARNING(ESIPTRACE_MODTXN, "OnRecvMessage: OnSendTransp fail", 0, 0);
 

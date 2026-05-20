@@ -206,7 +206,7 @@ SIP_BOOL SipUri::Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) const
     return SIP_TRUE;
 }
 
-SIP_BOOL SipUri::Encode(SIP_CHAR** ppCurrPos)
+SIP_BOOL SipUri::Encode(SipBuffer& objBuffer)
 {
     /* encoding of user info
        userinfo = ( user / telephone-subscriber ) [ ":" password ] "@"  */
@@ -214,21 +214,21 @@ SIP_BOOL SipUri::Encode(SIP_CHAR** ppCurrPos)
     {
         SIP_CHAR* pszTempUser =
                 SipPercentEncoding::DoPercentEncoding_UserAndHeader(m_pszUser, SIP_USER);
-        SipAbnfUtil::Append(*ppCurrPos, pszTempUser);
+        objBuffer.Append(pszTempUser);
         delete[] pszTempUser;
 
         if (m_pszPassword != SIP_NULL)
         {
             /*encode the password*/
-            SipMsgUtil::Encode(*ppCurrPos, COLON);
+            objBuffer.Append(COLON);
 
             SIP_CHAR* pszTempPassword =
                     SipPercentEncoding::DoPercentEncoding_Password(m_pszPassword);
-            SipAbnfUtil::Append(*ppCurrPos, pszTempPassword);
+            objBuffer.Append(pszTempPassword);
             delete[] pszTempPassword;
         }
 
-        SipMsgUtil::Encode(*ppCurrPos, ATRATE);
+        objBuffer.Append(ATRATE);
     }
 
     /* encoding of host port
@@ -238,28 +238,23 @@ SIP_BOOL SipUri::Encode(SIP_CHAR** ppCurrPos)
         /*Check for the IPV6 and IPV4 */
         if (m_eHostType == SipAddrSpec::HOST_IPV6)
         {
-            **ppCurrPos = LEFT_SQUARE;
-            (*ppCurrPos)++;
-
-            SipAbnfUtil::Append(*ppCurrPos, m_pszHost);
-
-            **ppCurrPos = RIGHT_SQUARE;
-            (*ppCurrPos)++;
+            objBuffer.Append(LEFT_SQUARE);
+            objBuffer.Append(m_pszHost);
+            objBuffer.Append(RIGHT_SQUARE);
         }
         /*Do Percent Encoding if Required*/
         else
         {
             SIP_CHAR* pszTempHost = SipPercentEncoding::DoPercentEncoding_Host(m_pszHost);
-            SipAbnfUtil::Append(*ppCurrPos, pszTempHost);
+            objBuffer.Append(pszTempHost);
             delete[] pszTempHost;
         }
 
         /*Encoding of Port*/
         if ((m_nPort != SIP_ZERO) && (m_nPort != SIP_UNSPECIFIED_PORT))
         {
-            SipMsgUtil::Encode(*ppCurrPos, COLON);
-            SipPf_Sprintf(*ppCurrPos, "%u", m_nPort);
-            SipAbnfUtil::UpdateCurrentPosition(*ppCurrPos);
+            objBuffer.Append(COLON);
+            objBuffer.Append(m_nPort);
         }
     }
     else
@@ -272,7 +267,7 @@ SIP_BOOL SipUri::Encode(SIP_CHAR** ppCurrPos)
     if (m_pUriParams != SIP_NULL)
     {
         SetComponentType(IParameterComponent::URI);
-        m_pUriParams->Encode(ppCurrPos, SIP_SEMI, static_cast<IParameterComponent*>(this));
+        m_pUriParams->Encode(objBuffer, SIP_SEMI, static_cast<IParameterComponent*>(this));
     }
 
     /*encoding of Hdr params*/
@@ -282,7 +277,7 @@ SIP_BOOL SipUri::Encode(SIP_CHAR** ppCurrPos)
         SetComponentType(IParameterComponent::HEADER);
 
         /*Put a QUESTION MARK*/
-        SipMsgUtil::Encode(*ppCurrPos, QMARK);
+        objBuffer.Append(QMARK);
 
         SIP_UINT32 nSize = m_pUriHdrParams->GetParamCount();
 
@@ -294,9 +289,9 @@ SIP_BOOL SipUri::Encode(SIP_CHAR** ppCurrPos)
             {
                 if (nIndex != SIP_ZERO)
                 {
-                    SipMsgUtil::Encode(*ppCurrPos, AMPERSAND);
+                    objBuffer.Append(AMPERSAND);
                 }
-                pNameValue->Encode(ppCurrPos,
+                pNameValue->Encode(objBuffer,
                         const_cast<IParameterComponent*>(
                                 static_cast<const IParameterComponent*>(this)));
             }
@@ -608,7 +603,7 @@ SIP_BOOL SipAddrSpec::Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) const
     return SIP_TRUE;
 }
 
-SIP_BOOL SipAddrSpec::Encode(SIP_CHAR** ppCurrPos) const
+SIP_BOOL SipAddrSpec::Encode(SipBuffer& objBuffer) const
 {
     if (m_pSipUri != SIP_NULL)
     {
@@ -617,13 +612,11 @@ SIP_BOOL SipAddrSpec::Encode(SIP_CHAR** ppCurrPos) const
 
         if (pStrUri != SIP_NULL)
         {
-            SipAbnfUtil::Append(*ppCurrPos, pStrUri);
-            SipMsgUtil::Encode(*ppCurrPos, COLON);
+            objBuffer.Append(pStrUri);
+            objBuffer.Append(COLON);
         }
 
-        SipAbnfUtil::UpdateCurrentPosition(*ppCurrPos);
-
-        if (m_pSipUri->Encode(ppCurrPos) == SIP_FALSE)
+        if (m_pSipUri->Encode(objBuffer) == SIP_FALSE)
         {
             SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "SipUri: Encoding error", SIP_ZERO, SIP_ZERO);
             return SIP_FALSE;
@@ -631,7 +624,7 @@ SIP_BOOL SipAddrSpec::Encode(SIP_CHAR** ppCurrPos) const
     }
     else if (m_pszAbsUri != SIP_NULL)
     {
-        SipAbnfUtil::Append(*ppCurrPos, m_pszAbsUri);
+        objBuffer.Append(m_pszAbsUri);
     }
     else
     {
@@ -785,7 +778,7 @@ SIP_BOOL SipNameAddr::Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) const
     return SIP_TRUE;
 }
 
-SIP_BOOL SipNameAddr::Encode(SIP_CHAR** ppCurrPos)
+SIP_BOOL SipNameAddr::Encode(SipBuffer& objBuffer)
 {
     if (m_pAddrSpec == SIP_NULL)
     {
@@ -795,25 +788,25 @@ SIP_BOOL SipNameAddr::Encode(SIP_CHAR** ppCurrPos)
 
     if (m_pszDispName != SIP_NULL)
     {
-        SipAbnfUtil::Append(*ppCurrPos, m_pszDispName);
+        objBuffer.Append(m_pszDispName);
 
         // FIX_MESSAGE_ENCODING_OPERATION
         //  Add LWS between the display name and left angle quote ('<').
         //  First, check the display name if it has a double quotation.
         //  If present, just do normal procedure. Else, add the display name and space.
         //  But, we will always add the space after the display name.
-        SipMsgUtil::Encode(*ppCurrPos, SPACE);
+        objBuffer.Append(SPACE);
     }
 
-    SipMsgUtil::Encode(*ppCurrPos, LEFT_ANGLE);
+    objBuffer.Append(LEFT_ANGLE);
 
-    if (m_pAddrSpec->Encode(ppCurrPos) == SIP_FALSE)
+    if (m_pAddrSpec->Encode(objBuffer) == SIP_FALSE)
     {
         SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Encoding Addr Spec failed", SIP_ZERO, SIP_ZERO);
         return SIP_FALSE;
     }
 
-    SipMsgUtil::Encode(*ppCurrPos, RIGHT_ANGLE);
+    objBuffer.Append(RIGHT_ANGLE);
 
     return SIP_TRUE;
 }

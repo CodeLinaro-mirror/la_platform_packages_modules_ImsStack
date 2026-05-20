@@ -60,7 +60,7 @@ SIP_BOOL SipTriggerConsentHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL bPar
 }
 
 SIP_BOOL SipTriggerConsentHeader::Encode(
-        SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*Default = SIP_TRUE*/)
+        SipBuffer& objBuffer, SIP_BOOL bParams /*Default = SIP_TRUE*/)
 {
     if (m_pSipUri == SIP_NULL)
     {
@@ -68,12 +68,12 @@ SIP_BOOL SipTriggerConsentHeader::Encode(
         return SIP_FALSE;
     }
 
-    if (m_pSipUri->Encode(ppCurrPos) == SIP_FALSE)
+    if (m_pSipUri->Encode(objBuffer) == SIP_FALSE)
     {
         SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Encoding SipUri failed", SIP_ZERO, SIP_ZERO);
         return SIP_FALSE;
     }
-    return EncodeHeaderParameters(ppCurrPos, bParams);
+    return EncodeHeaderParameters(objBuffer, bParams);
 }
 
 SipUri* SipTriggerConsentHeader::GetSipUri()

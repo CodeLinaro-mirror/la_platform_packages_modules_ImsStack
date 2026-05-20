@@ -107,7 +107,8 @@ public:
     }
 
     SIP_BOOL Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) const;
-    SIP_BOOL Encode(SIP_CHAR** ppCurrPos);
+    SIP_BOOL Encode(SipBuffer& objBuffer);
+
     SIP_BOOL Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen);
 
     static const SIP_CHAR* GetSchemeString(UriType eUriType);
@@ -138,7 +139,7 @@ public:
     SipAddrSpec(const SipAddrSpec& objAddressSpec);
 
     SIP_BOOL Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) const;
-    SIP_BOOL Encode(SIP_CHAR** ppCurrPos) const;
+    SIP_BOOL Encode(SipBuffer& objBuffer) const;
 
     SIP_BOOL Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen);
     /*function for getting the header type*/
@@ -172,7 +173,7 @@ public:
     SIP_BOOL SetAddrSpec(SipAddrSpec* pSipAddrSpec);
 
     SIP_BOOL Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) const;
-    SIP_BOOL Encode(SIP_CHAR** ppCurrPos);
+    SIP_BOOL Encode(SipBuffer& objBuffer);
 
     SIP_BOOL Decode(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt);
 
