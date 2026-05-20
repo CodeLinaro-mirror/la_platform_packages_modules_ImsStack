@@ -184,7 +184,11 @@ void SessionInterfaceHolder::ReleaseISession(IN ISession* piSession, IN IMS_BOOL
                 auto objListenersForNotify = m_objListeners;
                 for (IMS_UINT32 i = 0; i < objListenersForNotify.GetSize(); ++i)
                 {
-                    objListenersForNotify.GetAt(i)->OnSessionInterfaceReleased(nKey, *piSession);
+                    IInterfaceHolderListener* pListener = objListenersForNotify.GetAt(i);
+                    if (m_objListeners.Contains(pListener))
+                    {
+                        pListener->OnSessionInterfaceReleased(nKey, *piSession);
+                    }
                 }
                 objListenersForNotify.Clear();
             }
