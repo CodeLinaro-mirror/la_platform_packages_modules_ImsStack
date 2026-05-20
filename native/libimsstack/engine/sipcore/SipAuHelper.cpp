@@ -265,7 +265,6 @@ public:
 private:
     static const IMS_CHAR STR_ALGORITHM[];
     static const IMS_CHAR STR_AUTS[];
-    static const IMS_CHAR STR_BASIC[];
     static const IMS_CHAR STR_CNONCE[];
     static const IMS_CHAR STR_DIGEST[];
     static const IMS_CHAR STR_DOMAIN[];
@@ -289,7 +288,6 @@ private:
 
 PRIVATE GLOBAL const IMS_CHAR SipAuHelperPrivate::STR_ALGORITHM[] = "algorithm";
 PRIVATE GLOBAL const IMS_CHAR SipAuHelperPrivate::STR_AUTS[] = "auts";
-PRIVATE GLOBAL const IMS_CHAR SipAuHelperPrivate::STR_BASIC[] = "Basic";
 PRIVATE GLOBAL const IMS_CHAR SipAuHelperPrivate::STR_CNONCE[] = "cnonce";
 PRIVATE GLOBAL const IMS_CHAR SipAuHelperPrivate::STR_DIGEST[] = "Digest";
 PRIVATE GLOBAL const IMS_CHAR SipAuHelperPrivate::STR_DOMAIN[] = "domain";
@@ -357,6 +355,15 @@ IMS_BOOL SipAuHelperPrivate::AddChallenge(IN IMS_SINT32 nType, IN SipHeaderBase*
     }
 
     pChallenge->SetScheme(SipStack::GetChallengeScheme(pSipHdr));
+
+    // 3GPP TS 33.203 only permits Digest / Digest-AKA for IMS access security.
+    // Never accept HTTP Basic: it would disclose the long-term shared secret.
+    if (!pChallenge->GetScheme().EqualsIgnoreCase(STR_DIGEST))
+    {
+        delete pChallenge;
+        return IMS_FALSE;
+    }
+
     pChallenge->SetRealm(SipStack::GetParameter(pSipHdr, STR_REALM));
 
     const AString& strRealm = pChallenge->GetRealm();
@@ -512,8 +519,7 @@ IMS_BOOL SipAuHelperPrivate::CalculateResponse()
             return IMS_FALSE;
         }
 
-        if (pChallenge->GetScheme().EqualsIgnoreCase(STR_BASIC) ||
-                pChallenge->GetScheme().EqualsIgnoreCase(STR_DIGEST))
+        if (pChallenge->GetScheme().EqualsIgnoreCase(STR_DIGEST))
         {
             const Credential* pCredential = LookupCredential(pChallenge->GetRealm());
 
@@ -644,30 +650,8 @@ IMS_BOOL SipAuHelperPrivate::FormCredentials(IN const SipMethod& objMethod,
         return IMS_FALSE;
     }
 
-    // Basic
-    if (objResponse.m_strScheme.EqualsIgnoreCase(STR_BASIC))
-    {
-        // Server has requested Basic Authentication Scheme.
-        AString strBasicRes;
-
-        if ((objResponse.m_strUserName.GetLength() != 0) &&
-                (objResponse.m_strPassword.GetLength() != 0))
-        {
-            strBasicRes += objResponse.m_strUserName;
-            strBasicRes += TextParser::CHAR_COLON;
-            strBasicRes += objResponse.m_strPassword;
-        }
-
-        // Encode the "username:password" string using the base64 algorithm
-        strBasicRes = strBasicRes.ToBase64();
-
-        if (!SipStack::SetParameter(pSipHdr, strBasicRes, AString::ConstNull()))
-        {
-            return IMS_FALSE;
-        }
-    }
     // Digest
-    else if (objResponse.m_strScheme.EqualsIgnoreCase(STR_DIGEST))
+    if (objResponse.m_strScheme.EqualsIgnoreCase(STR_DIGEST))
     {
         // Add DQUOTE in here
         AString strDigestRes;
