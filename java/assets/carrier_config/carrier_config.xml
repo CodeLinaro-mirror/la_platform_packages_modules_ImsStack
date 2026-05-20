@@ -257,7 +257,8 @@
     <string name="imsvoice.call_reject_reason_phrase_access_class_blocked_string"></string>
     <string name="imsvoice.call_reject_reason_phrase_vops_off_string"></string>
     <string name="imsemergency.call_terminate_reason_header_user_ends_and_sip_response_timeout_string"></string>
-
+    <string-array name="imsemergency.number_and_service_urn_set_per_plmn_string_array" num="0">
+    </string-array>
     <string-array name="imsemergency.reject_code_and_reason_code_set_string_array" num="0">
     </string-array>
     <string-array name="imsemergency.reason_code_override_set_string_array" num="0">

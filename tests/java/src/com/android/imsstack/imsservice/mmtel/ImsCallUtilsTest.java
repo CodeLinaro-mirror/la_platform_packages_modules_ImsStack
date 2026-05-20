@@ -38,6 +38,8 @@ import android.telephony.ims.ImsStreamMediaProfile;
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ConfigInterface;
 import com.android.imsstack.core.agents.TelephonyInterface;
+import com.android.imsstack.core.agents.dcm.DcFactory;
+import com.android.imsstack.core.agents.dcmif.IDcUtils;
 import com.android.imsstack.core.config.CarrierConfig;
 import com.android.imsstack.enabler.mtc.CallInfo;
 import com.android.imsstack.enabler.mtc.CallReasonInfo;
@@ -82,6 +84,13 @@ public class ImsCallUtilsTest {
     private static final String TEST_NUMBER = "119";
     private static final String TEST_COUNTRY_ISO = "tw";
     private static final String TEST_MNC = "01";
+    private static final String TEST_MCC = "450";
+    private static final String TEST_PLMN = TEST_MCC + TEST_MNC;
+    private static final String TEST_EMC_URN = "urn:service:sos.country-specific.custom.119";
+    private static final String TEST_MISMATCH_MNC = "02";
+    private static final String TEST_MISMATCH_MCC = "440";
+    private static final String TEST_MISMATCH_NUMBER = "112";
+    private static final String TEST_INVALID_PLMN = "45";
 
     //Mocked classes
     @Mock CarrierConfig mMockCarrierConfig;
@@ -90,6 +99,7 @@ public class ImsCallUtilsTest {
     @Mock Context mMockContext;
     @Mock private IServiceStateTracker mMockServiceStateTracker;
     @Mock private TelephonyInterface mMockTelephonyInterface;
+    @Mock private IDcUtils mMockDcUtils;
 
     @Before
     public void setUp() {
@@ -98,12 +108,15 @@ public class ImsCallUtilsTest {
         AgentFactory.getInstance().setAgent(ConfigInterface.class, mMockConfigInterface, SLOT_ID);
         AgentFactory.getInstance().setAgent(TelephonyInterface.class,
                 mMockTelephonyInterface, SLOT_ID);
+        DcFactory.setDcAgent(IDcUtils.class, mMockDcUtils, SLOT_ID);
         when(mContext.getServiceStateTracker()).thenReturn(mMockServiceStateTracker);
     }
 
     @After
     public void tearDown() throws Exception {
         AgentFactory.getInstance().setAgent(ConfigInterface.class, null, SLOT_ID);
+        AgentFactory.getInstance().setAgent(TelephonyInterface.class, null, SLOT_ID);
+        DcFactory.clear(SLOT_ID);
     }
 
     @Test
@@ -1227,6 +1240,102 @@ public class ImsCallUtilsTest {
                 suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
     }
 
+    @Test
+    public void testResolveUrnFromPlmnConfig_matching() {
+        when(mMockDcUtils.getAccessNetworkPlmn()).thenReturn(TEST_PLMN);
+        ImsCallProfile profile = createEmergencyProfileWithCategory(
+                EmergencyNumber.EMERGENCY_SERVICE_CATEGORY_UNSPECIFIED);
+
+        // Wildcard MNC match
+        setupPlmnUrnConfig(new String[]{
+                TEST_MCC + ",," + TEST_NUMBER + "," + TEST_EMC_URN
+        });
+        SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
+        assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
+        assertEquals(TEST_EMC_URN, suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
+
+        // Specific MNC match
+        setupPlmnUrnConfig(new String[]{
+                TEST_MCC + "," + TEST_MNC + "," + TEST_NUMBER + "," + TEST_EMC_URN,
+                TEST_MCC + "," + TEST_MISMATCH_MNC + "," + TEST_NUMBER + ","
+                        + TEST_EMC_URN + ".other"
+        });
+        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
+        assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
+        assertEquals(TEST_EMC_URN, suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
+    }
+
+    @Test
+    public void testResolveUrnFromPlmnConfig_fallbackOnMismatchOrInvalid() {
+        ImsCallProfile profile = createEmergencyProfileWithCategory(
+                EmergencyNumber.EMERGENCY_SERVICE_CATEGORY_POLICE);
+        setupPlmnUrnConfig(new String[]{
+                TEST_MCC + "," + TEST_MNC + "," + TEST_NUMBER + "," + TEST_EMC_URN
+        });
+
+        // MNC mismatch
+        when(mMockDcUtils.getAccessNetworkPlmn()).thenReturn(TEST_MCC + TEST_MISMATCH_MNC);
+        SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
+        assertEquals(SOS_SERVICE_URN_POLICE,
+                suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
+
+        // MCC mismatch
+        when(mMockDcUtils.getAccessNetworkPlmn()).thenReturn(TEST_MISMATCH_MCC + TEST_MNC);
+        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
+        assertEquals(SOS_SERVICE_URN_POLICE,
+                suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
+
+        // Number mismatch
+        when(mMockDcUtils.getAccessNetworkPlmn()).thenReturn(TEST_PLMN);
+        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
+                mContext, profile, TEST_MISMATCH_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
+        assertEquals(SOS_SERVICE_URN_POLICE,
+                suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
+
+        // Invalid PLMN
+        when(mMockDcUtils.getAccessNetworkPlmn()).thenReturn(TEST_INVALID_PLMN);
+        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
+        assertEquals(SOS_SERVICE_URN_POLICE,
+                suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
+
+        // Null IDcUtils
+        DcFactory.setDcAgent(IDcUtils.class, null, SLOT_ID);
+        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
+        assertEquals(SOS_SERVICE_URN_POLICE,
+                suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
+
+        // Empty config
+        DcFactory.setDcAgent(IDcUtils.class, mMockDcUtils, SLOT_ID);
+        when(mMockDcUtils.getAccessNetworkPlmn()).thenReturn(TEST_PLMN);
+        setupPlmnUrnConfig(new String[0]);
+        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
+        assertEquals(SOS_SERVICE_URN_POLICE,
+                suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
+
+        // Null config
+        setupPlmnUrnConfig(null);
+        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
+        assertEquals(SOS_SERVICE_URN_POLICE,
+                suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
+    }
+
     private ImsCallProfile createEmergencyProfileWithCategory(int category) {
         ImsCallProfile profile = new ImsCallProfile(ImsCallProfile.SERVICE_TYPE_EMERGENCY,
                 ImsCallProfile.CALL_TYPE_VOICE);
@@ -1245,6 +1354,12 @@ public class ImsCallUtilsTest {
     private void setupEmergencyServiceCategoryConfig(String[] config) {
         when(mMockCarrierConfig.getStringArray(
                 CarrierConfig.ImsEmergency.KEY_EMERGENCY_SERVICE_CATEGORY_PER_PLMN_STRING_ARRAY))
+                .thenReturn(config);
+    }
+
+    private void setupPlmnUrnConfig(String[] config) {
+        when(mMockCarrierConfig.getStringArray(
+                CarrierConfig.ImsEmergency.KEY_NUMBER_AND_SERVICE_URN_SET_PER_PLMN_STRING_ARRAY))
                 .thenReturn(config);
     }
 }
