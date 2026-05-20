@@ -42,6 +42,7 @@ import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.NativeStateInterface;
 import com.android.imsstack.core.agents.Sim;
 import com.android.imsstack.core.agents.SimInterface;
+import com.android.imsstack.core.agents.WifiInterface;
 import com.android.imsstack.enabler.aos.service.AosService;
 
 import org.junit.After;
@@ -64,6 +65,7 @@ public class AosSettingServiceTest {
 
     @Mock SimInterface mMockSimInterface;
     @Mock NativeStateInterface mMockNativeStateInterface;
+    @Mock WifiInterface mMockWifiInterface;
 
     @Before
     public void setup() throws Exception {
@@ -81,6 +83,8 @@ public class AosSettingServiceTest {
                 SimInterface.class, mMockSimInterface, SLOT0);
         AgentFactory.getInstance().setAgent(
                 NativeStateInterface.class, mMockNativeStateInterface, SLOT0);
+        AgentFactory.getInstance().setAgent(
+                WifiInterface.class, mMockWifiInterface);
         when(mMockSimInterface.getSubId()).thenReturn(SUB_ID_1);
 
         mAosSettingService = new AosSettingService(SLOT0);
@@ -92,6 +96,7 @@ public class AosSettingServiceTest {
         mAosSettingService.cleanup();
         AgentFactory.getInstance().setAgent(NativeStateInterface.class, null, SLOT0);
         AgentFactory.getInstance().setAgent(SimInterface.class, null, SLOT0);
+        AgentFactory.getInstance().setAgent(WifiInterface.class, null);
         AosFactory.getInstance().replaceService(SLOT0, null);
         mTestAppContext.tearDown();
         mTestAppContext = null;
@@ -107,6 +112,7 @@ public class AosSettingServiceTest {
         verify(mMockSimInterface).addListener(any(Sim.Listener.class));
         verify(mTelephonyManagerProxy).registerTelephonyCallback(
                 any(Executor.class), eq(mAosSettingService.getUserMobileDataStateListener()));
+        verify(mMockWifiInterface).addListener(any(WifiInterface.Listener.class));
     }
 
     @Test
@@ -120,6 +126,7 @@ public class AosSettingServiceTest {
         verify(mMockSimInterface).removeListener(any(Sim.Listener.class));
         verify(mTestAppContext.getBroadcastReceiverProxy()).unregisterReceiver(receiver);
         verify(mMockNativeStateInterface).removeListener(any(NativeStateInterface.Listener.class));
+        verify(mMockWifiInterface).removeListener(any(WifiInterface.Listener.class));
     }
 
     @Test
@@ -134,6 +141,7 @@ public class AosSettingServiceTest {
         listener.onNativeServiceReady();
 
         verify(mockAosService).notifyMobileDataSetting(false);
+        verify(mockAosService).notifyWifiSetting(false);
     }
 
     @Test
@@ -157,6 +165,29 @@ public class AosSettingServiceTest {
         mAosSettingService.getHandler().handleMessage(msg);
 
         verify(mockAosService).notifyMobileDataSetting(true);
+    }
+
+    @Test
+    public void settingServiceHandler_wifiStateNotChanged() {
+        AosService mockAosService = Mockito.mock(AosService.class);
+        AosFactory.getInstance().replaceService(TestAppContext.SLOT0, mockAosService);
+
+        Message msg = Message.obtain(mAosSettingService.getHandler(),
+                AosSettingService.EVENT_WIFI_STATE_CHANGED, false);
+        mAosSettingService.getHandler().handleMessage(msg);
+
+        verify(mockAosService, never()).notifyWifiSetting(false);
+    }
+
+    @Test
+    public void settingServiceHandler_wifiStateChanged() {
+        AosService mockAosService = Mockito.mock(AosService.class);
+        AosFactory.getInstance().replaceService(TestAppContext.SLOT0, mockAosService);
+        Message msg = Message.obtain(mAosSettingService.getHandler(),
+                AosSettingService.EVENT_WIFI_STATE_CHANGED, true);
+        mAosSettingService.getHandler().handleMessage(msg);
+
+        verify(mockAosService).notifyWifiSetting(true);
     }
 
     @Test
@@ -259,5 +290,19 @@ public class AosSettingServiceTest {
                 null);
 
         assertFalse(mAosSettingService.getHandler().hasMessagesOrCallbacks());
+    }
+
+    @Test
+    public void wifiListener_onWifiStateChanged() {
+        ArgumentCaptor<WifiInterface.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(WifiInterface.Listener.class);
+        verify(mMockWifiInterface).addListener(listenerCaptor.capture());
+        WifiInterface.Listener wifiListener = listenerCaptor.getValue();
+
+        when(mMockWifiInterface.isWifiEnabled()).thenReturn(true);
+        wifiListener.onWifiStateChanged();
+
+        assertTrue(mAosSettingService.getHandler()
+                .hasMessages(AosSettingService.EVENT_WIFI_STATE_CHANGED));
     }
 }

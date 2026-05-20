@@ -112,6 +112,14 @@ public interface IAosInfo {
      */
     void notifyWfcSetting(boolean isOn);
 
+    /**
+     * Called to notify the change of Wi-Fi setting.
+     * Native Listener : IAosServiceSettingListener.
+     *
+     * @param isOn {@code isOn} is {@code true} if on, {@code false} if off.
+     */
+    void notifyWifiSetting(boolean isOn);
+
 
     /**
      * Called to notify the start of AoS Service.

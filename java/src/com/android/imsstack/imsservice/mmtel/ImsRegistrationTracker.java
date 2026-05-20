@@ -42,6 +42,7 @@ import com.android.imsstack.base.SystemServiceProxy.ImsMmTelManagerProxy;
 import com.android.imsstack.base.TelephonyManagerProxy;
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ConfigInterface;
+import com.android.imsstack.core.agents.NativeStateInterface;
 import com.android.imsstack.core.agents.SimInterface;
 import com.android.imsstack.core.agents.Usat;
 import com.android.imsstack.core.agents.UsatInterface;
@@ -331,7 +332,7 @@ public class ImsRegistrationTracker {
         }
 
         if (mRegTracker != null) {
-            mRegTracker.updateTtySettingOnCapabilityChanged();
+            mRegTracker.updateTtySettingOnCapabilityChanged(false);
         }
     }
 
@@ -788,13 +789,19 @@ public class ImsRegistrationTracker {
     }
 
     private class RegTracker implements IAosRegistrationListener,
-            ImsStackRegistry.ImsServiceListener {
+            ImsStackRegistry.ImsServiceListener,
+            NativeStateInterface.Listener {
         private SparseArray<String> mFeatureTags;
         private NetworkType mNetworkType;
         private CapabilityUpdateListener mListener = null;
         private IAosRegistration mAosReg = null;
         private boolean mTtySettingSent = false;
 
+        @Override
+        public void onNativeServiceReady() {
+            logi("onNativeServiceReady :: sync TTY setting");
+            updateTtySettingOnCapabilityChanged(true);
+        }
 
         public RegTracker() {
             init();
@@ -807,6 +814,12 @@ public class ImsRegistrationTracker {
                 mAosReg.removeListener(this);
             }
             ImsStackRegistry.removeImsServiceListener(this);
+
+            NativeStateInterface nsi = AgentFactory.getInstance().getAgent(
+                    NativeStateInterface.class, mContext.getSlotId());
+            if (nsi != null) {
+                nsi.removeListener(this);
+            }
             mTtySettingSent = false;
         }
 
@@ -814,6 +827,12 @@ public class ImsRegistrationTracker {
             mNetworkType = NetworkType.LTE;
             mAosReg = getIAosRegistration(mContext.getSlotId());
             ImsStackRegistry.addImsServiceListener(this);
+
+            NativeStateInterface nsi = AgentFactory.getInstance().getAgent(
+                    NativeStateInterface.class, mContext.getSlotId());
+            if (nsi != null) {
+                nsi.addListener(this);
+            }
 
             initFeatureTags();
 
@@ -855,7 +874,7 @@ public class ImsRegistrationTracker {
             return false;
         }
 
-        void updateTtySettingOnCapabilityChanged() {
+        void updateTtySettingOnCapabilityChanged(boolean isForced) {
             mContext.getDefaultHandler().post(() -> {
                 MmTelFeatureRegistry mtfr = getMmTelFeatureRegistry(mContext.getSlotId());
                 if (mtfr == null) {
@@ -874,7 +893,7 @@ public class ImsRegistrationTracker {
                     targetTtySetting = isVoiceCapabilityDisabledForLteAndNr(mCapabilities);
                 }
 
-                if (mTtySettingSent == targetTtySetting) {
+                if (!isForced && (mTtySettingSent == targetTtySetting)) {
                     return;
                 }
 
@@ -887,8 +906,8 @@ public class ImsRegistrationTracker {
                     logMsg = "updateTtySettingOnCapabilityChanged: Voice "
                             + (targetTtySetting ? "disabled" : "enabled") + " while TTY is on";
                 }
-                logi(logMsg);
-                mLocalLog.log(logMsg);
+                logi(logMsg + " (forced=" + isForced + ")");
+                mLocalLog.log(logMsg + " (forced=" + isForced + ")");
                 aosInfo.notifyTtySetting(targetTtySetting);
             });
         }
