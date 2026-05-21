@@ -526,6 +526,85 @@ public class SscXmlParserTest {
     }
 
     @Test
+    public void getSscServiceFromDoc_cfWithUnknownRule() {
+        String xml = "<ss:communication-diversion active=\"true\">"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"call-diversion-unconditional\">"
+                + "<cp:conditions>"
+                + "<ss:unknown-condition/>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:forward-to>"
+                + "<ss:target>tel:+1234567890</ss:target>"
+                + "</ss:forward-to>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:communication-diversion>";
+
+        processEntireDocumentQuery();
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CF, SscConstant.CONDITION_CFU,
+                SscServiceClassUtil.SERVICE_CLASS_NONE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+        CfServiceData data = (CfServiceData) mSscXmlParser.getSscServiceFromDoc(queryData,
+                getDocumentFromString(xml), null);
+
+        assertNotNull(data);
+        assertEquals(SscConstant.CONDITION_CFU, data.getCondition());
+        assertEquals(mTransactionId, data.getTransactionId());
+        assertEquals(ESsType.CF, data.getSsType());
+        assertNotNull(data.getRuleSet());
+        assertEquals(1, data.getRuleSet().size());
+
+        SscRuleData ruleData = data.getRuleSet().get(0);
+        assertEquals(SscConstant.CONDITION_CFU, ruleData.getSsCondition());
+        assertEquals("call-diversion-unconditional", ruleData.getRuleId());
+        assertEquals(SscConstant.STATUS_ENABLE, ruleData.getState());
+        assertEquals("+1234567890", ruleData.getForwardToNumber());
+    }
+
+    @Test
+    public void getSscServiceFromDoc_cfWithBusyAndIdentity() {
+        String xml = "<ss:communication-diversion active=\"true\">"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"call-diversion-busy\">"
+                + "<cp:conditions>"
+                + "<ss:busy/>"
+                + "<ss:rule-deactivated/>"
+                + "<cp:identity/>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:forward-to>"
+                + "<ss:target>tel:+1234567890</ss:target>"
+                + "</ss:forward-to>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:communication-diversion>";
+
+        processEntireDocumentQuery();
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CF, SscConstant.CONDITION_CFB,
+                SscServiceClassUtil.SERVICE_CLASS_NONE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+        CfServiceData data = (CfServiceData) mSscXmlParser.getSscServiceFromDoc(queryData,
+                getDocumentFromString(xml), null);
+
+        assertNotNull(data);
+        assertEquals(SscConstant.CONDITION_CFB, data.getCondition());
+        assertEquals(mTransactionId, data.getTransactionId());
+        assertEquals(ESsType.CF, data.getSsType());
+        assertNotNull(data.getRuleSet());
+        assertEquals(1, data.getRuleSet().size());
+        SscRuleData ruleData = data.getRuleSet().get(0);
+        assertEquals(SscConstant.CONDITION_CFB, ruleData.getSsCondition());
+        assertEquals("call-diversion-busy", ruleData.getRuleId());
+        assertEquals(SscConstant.STATUS_DISABLE, ruleData.getState());
+        assertEquals("+1234567890", ruleData.getForwardToNumber());
+    }
+
+    @Test
     public void getSscServiceFromDoc_cfWhenQueriedByRuleId() {
         String xml = "<cp:rule id=\"call-diversion-unconditional\" "
                 + "xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\" "
@@ -1383,6 +1462,85 @@ public class SscXmlParserTest {
         assertEquals(SscConstant.CONDITION_BOIC, ruleData.getSsCondition());
         assertEquals(SscServiceClassUtil.SERVICE_CLASS_NONE, ruleData.getServiceClass());
         assertEquals(SscConstant.STATUS_DISABLE, ruleData.getState());
+    }
+
+    @Test
+    public void getSscServiceFromDoc_ocbWithRoamRule() {
+        String xml = "<ss:outgoing-communication-barring active=\"true\">"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"call-barring-all-outgoing\">"
+                + "<cp:conditions>"
+                + "<ss:rule-deactivated/>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:allow>false</ss:allow>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "<cp:rule id=\"ocb-roam\">"
+                + "<cp:conditions>"
+                + "<ss:roaming/>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:allow>false</ss:allow>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:outgoing-communication-barring>";
+
+        processEntireDocumentQuery();
+
+        SscServiceQueryData queryData = getQueryData(ESsType.OCB, SscConstant.CONDITION_BAOC,
+                SscServiceClassUtil.SERVICE_CLASS_NONE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+        CbServiceData data = (CbServiceData) mSscXmlParser.getSscServiceFromDoc(queryData,
+                getDocumentFromString(xml), null);
+
+        assertNotNull(data);
+        assertEquals(SscConstant.CONDITION_BAOC, data.getCondition());
+        assertEquals(mTransactionId, data.getTransactionId());
+        assertEquals(ESsType.OCB, data.getSsType());
+        assertNotNull(data.getRuleSet());
+        assertEquals(1, data.getRuleSet().size());
+        SscRuleData ruleData = data.getRuleSet().get(0);
+        assertEquals(SscConstant.CONDITION_BAOC, ruleData.getSsCondition());
+        assertEquals("call-barring-all-outgoing", ruleData.getRuleId());
+        assertEquals(SscConstant.STATUS_DISABLE, ruleData.getState());
+    }
+
+    @Test
+    public void getSscServiceFromDoc_icbWithUnknownRule() {
+        String xml = "<ss:incoming-communication-barring active=\"true\">"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"call-barring-all-incoming\">"
+                + "<cp:conditions>"
+                + "<ss:unknown-condition/>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:allow>false</ss:allow>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:incoming-communication-barring>";
+
+        processEntireDocumentQuery();
+
+        SscServiceQueryData queryData = getQueryData(ESsType.ICB, SscConstant.CONDITION_BAIC,
+                SscServiceClassUtil.SERVICE_CLASS_NONE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+        CbServiceData data = (CbServiceData) mSscXmlParser.getSscServiceFromDoc(queryData,
+                getDocumentFromString(xml), null);
+
+        assertNotNull(data);
+        assertEquals(SscConstant.CONDITION_BAIC, data.getCondition());
+        assertEquals(mTransactionId, data.getTransactionId());
+        assertEquals(ESsType.ICB, data.getSsType());
+        assertNotNull(data.getRuleSet());
+        assertEquals(1, data.getRuleSet().size());
+
+        SscRuleData ruleData = data.getRuleSet().get(0);
+        assertEquals(SscConstant.CONDITION_BAIC, ruleData.getSsCondition());
+        assertEquals("call-barring-all-incoming", ruleData.getRuleId());
+        assertEquals(SscConstant.STATUS_ENABLE, ruleData.getState());
     }
 
     @Test
