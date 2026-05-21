@@ -137,6 +137,9 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
     protected ImsCallSessionImpl mTransferRequestedSession = null;
     protected ImsCallSessionImpl mTransferTargetSession = null;
     private Map<Integer, Boolean> mCallFeatureCache = new HashMap<Integer, Boolean>();
+
+    // A fixed index permanently maintained for Telephony status reporting.
+    private int mTelephonySessionId = -1;
     private ImsReasonInfo mCacheCallEndReason = null;
 
     public ImsCallSessionImpl(ICallContext callContext,
@@ -1205,6 +1208,14 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
 
             mLocalCallProfile.setCallExtraInt(Call.EXTRA_CALL_CONNECTION_ID, ccId);
         }
+    }
+
+    public int getTelephonySessionId() {
+        return mTelephonySessionId;
+    }
+
+    public void setTelephonySessionId(int id) {
+        mTelephonySessionId = id;
     }
 
     public MtcCall getMtcCall() {
@@ -5041,6 +5052,11 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
                                 transientConfSession.mCallProfile, mediaInfo);
 
                         transientConfSession.setCallConnectionId(getCallConnectionId());
+
+                        // Even if the gIMS Index (CallConnectionId) becomes 0,
+                        // the Telephony Index is seamlessly handed over to the new multiparty host.
+                        transientConfSession.setTelephonySessionId(getTelephonySessionId());
+
                         setCallConnectionId(0);
 
                         ConferenceInfoHelper.setListenerForConferenceUser(

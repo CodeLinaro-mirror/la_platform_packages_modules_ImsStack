@@ -28,7 +28,6 @@ import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.PhoneStateInterface;
 import com.android.imsstack.core.config.ServiceCaps;
 import com.android.imsstack.enabler.mtc.CallTracker;
-import com.android.imsstack.enabler.mtc.ConferenceInfoHelper;
 import com.android.imsstack.enabler.mtc.IUMtcCall;
 import com.android.imsstack.enabler.mtc.MtcApp;
 import com.android.imsstack.enabler.mtc.MtcCall;
@@ -44,10 +43,13 @@ import com.android.imsstack.util.ImsWakeLock;
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class ImsCallManager {
     private static final int MAX_CALL_ID = Integer.MAX_VALUE;
@@ -183,6 +185,7 @@ public class ImsCallManager {
         int ccId = ImsCallConnectionIds.getNewId(mCallContext.getSlotId());
         callSession.setCallConnectionId(ccId);
         ImsCallConnectionIds.add(mCallContext.getSlotId(), ccId);
+        callSession.setTelephonySessionId(getTelephonySessionId());
 
         if (!call.isEmergencyCall()) {
             call.open(IUMtcCall.SERVICETYPE_NORMAL, IUMtcCall.EMERGENCYTYPE_NONE, offline, ussi,
@@ -209,6 +212,7 @@ public class ImsCallManager {
             int ccId = ImsCallConnectionIds.getNewId(mCallContext.getSlotId());
             newSession.setCallConnectionId(ccId);
             ImsCallConnectionIds.add(mCallContext.getSlotId(), ccId);
+            newSession.setTelephonySessionId(getTelephonySessionId());
 
             newSession.takeCall();
         }
@@ -319,32 +323,22 @@ public class ImsCallManager {
 
     public List<SrvccCall> getSrvccCalls() {
         List<SrvccCall> srvccCalls =  new ArrayList<SrvccCall>();
-        Set<Map.Entry<String, ImsCallSessionImpl>> sessionsEntrySet = null;
-        Set<Map.Entry<String, ImsCallSessionImpl>> pendingEntrySet = null;
+        List<ImsCallSessionImpl> allSessions = new ArrayList<ImsCallSessionImpl>();
 
-        if (!mSessions.isEmpty()) {
-            sessionsEntrySet = mSessions.entrySet();
-        }
+        allSessions.addAll(mSessions.values());
+        allSessions.addAll(mPendingSessions.values());
 
-        if (!mPendingSessions.isEmpty()) {
-            pendingEntrySet =  mPendingSessions.entrySet();
-        }
+        // Sort by TelephonySessionId in ascending order (ex. 1, 2, 3...)
+        allSessions.sort(Comparator.comparingInt(ImsCallSessionImpl::getTelephonySessionId));
 
-        if (sessionsEntrySet != null) {
-            addSrvccCall(sessionsEntrySet, srvccCalls);
-        }
-
-        if (pendingEntrySet != null) {
-            addSrvccCall(pendingEntrySet, srvccCalls);
-        }
+        addSrvccCall(allSessions, srvccCalls);
 
         return srvccCalls;
     }
 
-    private void addSrvccCall(Set<Map.Entry<String, ImsCallSessionImpl>> entries,
+    private void addSrvccCall(List<ImsCallSessionImpl> sessions,
             List<SrvccCall> srvccCalls) {
-        for (Map.Entry<String, ImsCallSessionImpl> entry : entries) {
-            ImsCallSessionImpl callSession = entry.getValue();
+        for (ImsCallSessionImpl callSession : sessions) {
 
             String callId = callSession.getCallId();
             int preciseState = callSession.getPreciseState();
@@ -354,6 +348,39 @@ public class ImsCallManager {
 
             srvccCalls.add(new SrvccCall(callId, preciseState,
                     callSession.getCallProfile()));
+        }
+    }
+
+    /**
+     * Finds the smallest available Telephony Session Index.
+     * To successfully migrate call states during a Single Radio Voice Call
+     * Continuity (SRVCC) handover in multi-call scenarios, the reported Call
+     * IDs must precisely follow the indexing order maintained by the Telephony
+     * layer.
+     *
+     * Concrete Example of Index Reuse
+     * The following sequence illustrates the "hole-filling" behavior:
+     * Initial State: Call 1 and Call 2 are established. They are assigned indices
+     * 1 and 2 respectively.
+     * Call Termination: Call 1 ends. This leaves index 1 vacant, creating a "hole."
+     * New Call Arrival: When a new call (Call 3) starts, the tracker does not
+     * assign it index 3. Instead, it fills the vacancy at index 1.
+     * Final Topology: The system now maintains a call list where Call 3 has ID 1 and
+     * Call 2 has ID 2.
+     */
+    private int getTelephonySessionId() {
+        Set<Integer> usedIds = Stream.concat(
+                        mSessions.values().stream(),
+                        mPendingSessions.values().stream())
+                .map(ImsCallSessionImpl::getTelephonySessionId)
+                .filter(id -> id > 0)
+                .collect(Collectors.toSet());
+
+        // Find and assign the smallest available number
+        for (int i = 1; ; i++) {
+            if (!usedIds.contains(i)) {
+                return i;
+            }
         }
     }
 

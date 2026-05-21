@@ -2271,6 +2271,44 @@ public class ImsCallSessionImplTest extends ImsStackTest {
     }
 
     @Test
+    public void testOnCallMergedAsFirstCallMergeInitiator_TransfersTelephonySessionId() {
+        MtcConference mockConference = Mockito.mock(MtcConference.class);
+        CallInfo mockCallInfo = Mockito.mock(CallInfo.class);
+        MediaInfo mockMediaInfo = Mockito.mock(MediaInfo.class);
+        SuppInfo mockSuppInfo = Mockito.mock(SuppInfo.class);
+        UsersInfo mockUsersInfo = Mockito.mock(UsersInfo.class);
+        ConferenceProxy mockConferenceProxy = Mockito.mock(ConferenceProxy.class);
+        ArgumentCaptor<MtcConference.Listener> captor =
+                ArgumentCaptor.forClass(MtcConference.Listener.class);
+        mImsCallSession.setConferenceProxy(mockConferenceProxy);
+        verify(mockConferenceProxy).addListener(any(), captor.capture());
+        MtcConference.Listener listener = captor.getValue();
+
+        TestImsCallSessionImpl mockConfSession = createImsCallSession("conf_id", true);
+        ImsConferenceHelper ich = ImsConferenceHelper.getInstance();
+
+        when(mMockMtcCall.isConference()).thenReturn(false);
+        ich.setTransientConferenceSession(mockConfSession);
+        when(mockConferenceProxy.isInitialConferenceExtension()).thenReturn(true);
+        when(mockConferenceProxy.isConferenceExtensionRequestor(mMockMtcCall)).thenReturn(true);
+        when(mockConference.isSameCall(MtcCall.getConference(mMockMtcCall))).thenReturn(true);
+
+        // Assign an arbitrary TelephonySessionId to the existing session
+        int expectedTelephonySessionId = 5;
+        mImsCallSession.setTelephonySessionId(expectedTelephonySessionId);
+
+        ((ImsCallSessionImpl.MtcConferenceListenerProxy) listener).onCallMerged(
+                mockConference, mockCallInfo, mockMediaInfo, mockSuppInfo, mockUsersInfo);
+        processAllMessages();
+
+        // Verify that the TelephonySessionId is copied to the transientConfSession correctly
+        assertEquals(expectedTelephonySessionId, mockConfSession.getTelephonySessionId());
+
+        // clean up
+        ich.setTransientConferenceSession(null);
+    }
+
+    @Test
     public void testOnCallMergedAsNonConferenceParticipant() {
         MtcConference mockConference = Mockito.mock(MtcConference.class);
         CallInfo mockCallInfo = Mockito.mock(CallInfo.class);
