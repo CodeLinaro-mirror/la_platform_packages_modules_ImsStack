@@ -146,19 +146,8 @@ PROTECTED VIRTUAL IMS_BOOL MergeController::IsStartFinalSipfragWaitTimer() const
 {
     IMS_TRACE_I("IsStartFinalSipfragWaitTimer : [%d]", m_nConditionFinalSipfragTimer, 0, 0);
 
-#if 0  // to cover the case there is not even R-NOTIFY [100 Trying]
-    if (IsConditionMet(CONDITION_SIPFRAG_100_RECEIVED) == IMS_FALSE)
-    {
-        return IMS_FALSE;
-    }
-#endif
-
-    if (IsConditionMet(CONDITION_1TO1_TERMINATED) == IMS_FALSE)
-    {
-        return IMS_FALSE;
-    }
-
-    return IMS_TRUE;
+    return IsConditionMet(CONDITION_SIPFRAG_100_RECEIVED) ||
+            IsConditionMet(CONDITION_1TO1_TERMINATED);
 }
 
 PROTECTED VIRTUAL void MergeController::Recover()

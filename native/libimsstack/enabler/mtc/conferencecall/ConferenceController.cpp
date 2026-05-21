@@ -56,7 +56,7 @@ ConferenceController::ConferenceController(IN CallKey nConfCallKey, IMtcContext&
         m_pOperationQueue(objFactory.CreateOperationQueue()),
         m_pSubscription(IMS_NULL),
         m_objIConfReferences(ImsList<IConferenceReference*>()),
-        m_pTimer(nullptr),
+        m_pWaitFinalSipfragTimer(nullptr),
         m_nConditionFinalSipfragTimer(CONDITION_NONE),
         m_nState(STATE_CREATED)
 {
@@ -912,12 +912,12 @@ void ConferenceController::CheckNStartFinalSipfragWaitTimer(IN IMS_UINT32 nNewCo
 
     StopFinalSipfragWaitTimer();
 
-    if (m_pTimer == nullptr)
+    if (m_pWaitFinalSipfragTimer == nullptr)
     {
-        m_pTimer = m_objContext.CreateTimer();
-        m_pTimer->SetListener(this);
+        m_pWaitFinalSipfragTimer = m_objContext.CreateTimer();
+        m_pWaitFinalSipfragTimer->SetListener(this);
     }
-    m_pTimer->Start(TIMER_FINAL_SIPFRAG_WAIT, TIME_FINAL_SIPFRAG_WAIT);
+    m_pWaitFinalSipfragTimer->Start(TIMER_FINAL_SIPFRAG_WAIT, TIME_FINAL_SIPFRAG_WAIT);
 }
 
 PROTECTED
@@ -927,9 +927,9 @@ void ConferenceController::StopFinalSipfragWaitTimer()
 
     m_nConditionFinalSipfragTimer = CONDITION_NONE;
 
-    if (m_pTimer)
+    if (m_pWaitFinalSipfragTimer)
     {
-        m_pTimer->Stop(TIMER_FINAL_SIPFRAG_WAIT);
+        m_pWaitFinalSipfragTimer->Stop(TIMER_FINAL_SIPFRAG_WAIT);
     }
 }
 
