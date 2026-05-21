@@ -197,6 +197,25 @@ TEST_F(ServiceTest, ValidateRequestUri_SkipValidation)
     EXPECT_TRUE(m_pCoreService->ValidateRequestUri(objRequestUri));
 }
 
+TEST_F(ServiceTest, ValidateRequestUri_LooseMatchingInMidDialog)
+{
+    ConfigurationManager::GetInstance()->Initialize();
+    ConfigurationManager::GetInstance()->InitConfigs(IMS_SLOT_0);
+    SetUpRegBinding();
+
+    SipAddress objAor(m_strImpu1);
+    m_pCoreService->MarkAsRegistrationActive(objAor);
+
+    // Mid-dialog request with same IP/port but unknown user info
+    // This should now succeed due to loose matching for mid-dialog requests.
+    AString strTemp;
+    strTemp.Sprintf("sip:user@%s:%d", m_objIpAddress.ToString().GetStr(), m_nPortS);
+    SipAddress objRequestUri(strTemp);
+
+    IMS_BOOL bResult = m_pCoreService->ValidateRequestUri(objRequestUri, IMS_NULL, IMS_TRUE);
+    EXPECT_TRUE(bResult);
+}
+
 TEST_F(ServiceTest, SetPPreferredIdentityHeader_CaseInsensitive)
 {
     const AString strSipUri("SIP:user@test.com");
