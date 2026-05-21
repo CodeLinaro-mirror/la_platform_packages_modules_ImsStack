@@ -43,6 +43,7 @@ class TestableVideoSdpParser : public VideoSdpParser
 {
 public:
     using MediaSdpParser::ParsePayloadTypeNumber;
+    using MediaSdpParser::ParseAcap;
     using VideoSdpParser::GetResolutionFromSdp;
     using VideoSdpParser::ParseCvo;
     using VideoSdpParser::ParsePayloads;
@@ -406,4 +407,23 @@ TEST_F(VideoSdpParserTest, ParsePayloadsSkipsNonRtpFormats)
     objParser.ParsePayloads(&m_objMockMediaDescriptor, &objProfile);
 
     EXPECT_EQ(objProfile.GetPayloadList().GetSize(), 2);
+}
+
+TEST_F(VideoSdpParserTest, ParseAcapPreservesSpaces)
+{
+    TestableVideoSdpParser objParser;
+    VideoProfile objProfile;
+    ImsList<AString> lstAcapAttr;
+    // Add an acap attribute with multiple tokens separated by spaces
+    lstAcapAttr.Append("1 crypto dummy_params with spaces");
+
+    ON_CALL(m_objMockMediaDescriptor, GetAttributes(SdpAttribute::ACAP, _))
+            .WillByDefault(Return(lstAcapAttr));
+
+    objParser.ParseAcap(&m_objMockMediaDescriptor, &(objProfile.GetCapaNego()));
+
+    // Verify that the map contains the key 1 and the value preserves spaces
+    EXPECT_EQ(objProfile.GetCapaNego().GetMapAcap().GetSize(), 1);
+    AString strAcap = objProfile.GetCapaNego().GetMapAcap().GetValue(1);
+    EXPECT_EQ(strAcap, "crypto dummy_params with spaces");
 }
