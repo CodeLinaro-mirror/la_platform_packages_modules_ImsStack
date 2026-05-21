@@ -2258,6 +2258,14 @@ MEDIA_DIRECTION AudioProfileNegotiator::UpdateDirectionToMine(
             return MEDIA_DIRECTION_INVALID;
         }
     }
+    else
+    {
+        if (eSrcDir == MEDIA_DIRECTION_RECEIVE && ePeerDir == MEDIA_DIRECTION_SEND)
+        {
+            IMS_TRACE_I("UpdateDirectionToMine(): recvonly/sendonly offer -> inactive", 0, 0, 0);
+            eNegotiatedDir = MEDIA_DIRECTION_INACTIVE;
+        }
+    }
 
     return eNegotiatedDir;
 }
