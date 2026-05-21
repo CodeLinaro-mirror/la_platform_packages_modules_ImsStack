@@ -1632,6 +1632,7 @@ public class LocationAgent implements LocationInterface {
         }
 
         if (newLp != null) {
+            newLp.clearPolicy(newLp.getPolicy());
             newLp.setPolicy(policy);
 
             ImsLog.d(this, mSlotId, newLp.toString());
