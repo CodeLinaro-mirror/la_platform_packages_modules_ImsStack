@@ -369,7 +369,7 @@ public class ImsCallUtils {
 
     public static SuppInfo createSuppInfoFromCallProfile(
             ICallContext context, final ImsCallProfile profile, @Nullable String callee,
-            String countryIso) {
+            String countryIso, int emergencyCallRouting) {
         SuppInfo si = new SuppInfo();
 
         // OIR (0 : default, 1 : presentation restricted, 2 : presentation not restricted)
@@ -411,14 +411,7 @@ public class ImsCallUtils {
                 List<String> urns = profile.getEmergencyUrns();
 
                 if (urns.isEmpty()) {
-                    @EmergencyCallRouting
-                    int emergencyRouting = getEmergencyRoutingFromCallProfile(profile);
-                    if (callee != null && !callee.isEmpty()) {
-                        emergencyRouting = maybeUpdateEmergencyRouting(
-                                context, emergencyRouting, callee, countryIso);
-                    }
-
-                    if (emergencyRouting != EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL) {
+                    if (emergencyCallRouting != EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL) {
                         ConfigInterface config = AgentFactory.getInstance().getAgent(
                                 ConfigInterface.class, context.getSlotId());
                         CarrierConfig cc = config != null ? config.getCarrierConfig() : null;

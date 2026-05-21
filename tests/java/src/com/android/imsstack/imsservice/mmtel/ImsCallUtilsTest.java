@@ -255,7 +255,7 @@ public class ImsCallUtilsTest {
         profile.setEmergencyUrns(urns);
         profile.setEmergencyServiceCategories(1);
         SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
-                mContext, profile, "999", "");
+                mContext, profile, "999", "", EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertEquals(1, suppInfo.getServicesSize());
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_POLICE,
@@ -263,7 +263,8 @@ public class ImsCallUtilsTest {
 
         //Case 2:- urns is empty and ESCV is UNSPECIFIED
         profile.setEmergencyServiceCategories(0);
-        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(mContext, profile, "999", "");
+        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
+                mContext, profile, "999", "", EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertEquals(1, suppInfo.getServicesSize());
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_GENERIC,
@@ -272,7 +273,8 @@ public class ImsCallUtilsTest {
         //Case 3:- urns is not empty
         urns.add(SOS_SERVICE_URN_AMBULANCE);
         profile.setEmergencyUrns(urns);
-        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(mContext, profile, "999", "");
+        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
+                mContext, profile, "999", "", EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertEquals(1, suppInfo.getServicesSize());
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_AMBULANCE,
@@ -281,8 +283,8 @@ public class ImsCallUtilsTest {
         //Case 4:- urns is empty and normal routing
         urns.clear();
         profile.setEmergencyUrns(urns);
-        profile.setEmergencyCallRouting(EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL);
-        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(mContext, profile, "110", "");
+        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
+                mContext, profile, "110", "", EmergencyNumber.EMERGENCY_CALL_ROUTING_NORMAL);
         assertEquals(0, suppInfo.getServicesSize());
         assertNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
 
@@ -294,7 +296,8 @@ public class ImsCallUtilsTest {
                 ImsCallProfile.OIR_PRESENTATION_NOT_RESTRICTED);
         profile.setCallExtra(ImsCallProfile.EXTRA_CNA, "UNKNOWN");
         profile.setCallExtraBoolean(ImsCallProfile.EXTRA_IS_CALL_PULL, true);
-        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(mContext, profile, "999", "");
+        suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
+                mContext, profile, "999", "", EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertEquals(3, suppInfo.getServicesSize());
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_CALLERID));
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_CNAP));
@@ -1030,7 +1033,8 @@ public class ImsCallUtilsTest {
         setupEmergencyServiceCategoryConfig(new String[]{"tw,,119,4"}); // FIRE
 
         SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
-                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO);
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_POLICE,
                 suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
@@ -1045,7 +1049,8 @@ public class ImsCallUtilsTest {
         setupEmergencyServiceCategoryConfig(new String[]{"tw,,119,4"}); // FIRE
 
         SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
-                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO);
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_AMBULANCE,
                 suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
@@ -1061,7 +1066,8 @@ public class ImsCallUtilsTest {
         setupEmergencyServiceCategoryConfig(new String[]{"tw,,119,4"}); // FIRE
 
         SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
-                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO);
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_FIRE,
                 suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
@@ -1077,7 +1083,8 @@ public class ImsCallUtilsTest {
         setupEmergencyServiceCategoryConfig(new String[]{"tw,01,119,1"}); // POLICE
 
         SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
-                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO);
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_POLICE,
                 suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
@@ -1093,7 +1100,8 @@ public class ImsCallUtilsTest {
         setupEmergencyServiceCategoryConfig(new String[]{"tw,01,119,1"}); // POLICE
 
         SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
-                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO);
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_GENERIC,
                 suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
@@ -1109,7 +1117,8 @@ public class ImsCallUtilsTest {
         setupEmergencyServiceCategoryConfig(new String[]{"us,,119,4"}); // Different country
 
         SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
-                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO);
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_GENERIC,
                 suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
@@ -1125,7 +1134,8 @@ public class ImsCallUtilsTest {
         setupEmergencyServiceCategoryConfig(new String[]{"tw,,911,4"}); // Different number
 
         SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
-                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO);
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_GENERIC,
                 suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
@@ -1141,7 +1151,8 @@ public class ImsCallUtilsTest {
         setupEmergencyServiceCategoryConfig(null);
 
         SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
-                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO);
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_AMBULANCE,
                 suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
@@ -1157,7 +1168,8 @@ public class ImsCallUtilsTest {
         setupEmergencyServiceCategoryConfig(new String[]{});
 
         SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
-                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO);
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_POLICE,
                 suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
@@ -1173,7 +1185,8 @@ public class ImsCallUtilsTest {
         setupEmergencyServiceCategoryConfig(new String[]{"tw,,119"}); // Missing category
 
         SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
-                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO);
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_GENERIC,
                 suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
@@ -1189,7 +1202,8 @@ public class ImsCallUtilsTest {
         setupEmergencyServiceCategoryConfig(new String[]{"tw,,119,abc"}); // NumberFormatException
 
         SuppInfo suppInfo = ImsCallUtils.createSuppInfoFromCallProfile(
-                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO);
+                mContext, profile, TEST_NUMBER, TEST_COUNTRY_ISO,
+                EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN);
         assertNotNull(suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI));
         assertEquals(SOS_SERVICE_URN_GENERIC,
                 suppInfo.getService(SuppInfo.SUPP_TYPE_TARGET_URI).strValue);
