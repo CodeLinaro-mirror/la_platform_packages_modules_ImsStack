@@ -306,6 +306,18 @@ IMS_SINT32 RegContact::UpdateParameter(
             }
         }
 
+        // If the full SIP address doesn't match, we verify that it's the same Contact
+        // based on the IP and port information in the host-info field.
+        if (!bSameContact)
+        {
+            bSameContact = pAddress->IsSameIpAndPort(m_objContactAddress);
+
+            if (bSameContact)
+            {
+                IMS_TRACE_D("Same contact for IP/port", 0, 0, 0);
+            }
+        }
+
         if (bSameContact)
         {
             UpdateRegisteredCapabilities(piHeader);
