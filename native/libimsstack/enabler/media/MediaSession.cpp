@@ -1306,6 +1306,11 @@ void MediaSession::UpdateMediaSessions(
     }
 
     // set Access Network
+    if (m_pNetworkConnectionWatcher != IMS_NULL)
+    {
+        m_pNetworkConnectionWatcher->RefreshParameters();
+    }
+
     IMS_UINT32 nAccessNetwork = m_nCurrentAccessNetwork;
     IMS_TRACE_D("UpdateMediaSessions() - NegoId[%" PFLS_x "], MediaType[%d], Network[%d]", nNegoId,
             eType, m_nCurrentAccessNetwork);

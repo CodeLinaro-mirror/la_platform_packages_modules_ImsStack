@@ -76,6 +76,9 @@ public:
     /** Get the mtu size */
     virtual IMS_SINT32 GetMtu() const { return m_nMtu; }
 
+    /** Refresh network parameters synchronously */
+    virtual void RefreshParameters();
+
 private:
     static IMS_SINT32 ConvertNetworkType(IN INetworkConnection* pNetConnection);
     static const IMS_CHAR* PrintNetworkType(IN IMS_SINT32 nMediaConnectionType);

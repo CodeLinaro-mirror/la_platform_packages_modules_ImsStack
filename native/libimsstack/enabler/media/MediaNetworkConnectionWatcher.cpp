@@ -197,3 +197,12 @@ PRIVATE void MediaNetworkConnectionWatcher::UpdateParameters(IN INetworkConnecti
         }
     }
 }
+
+PUBLIC void MediaNetworkConnectionWatcher::RefreshParameters()
+{
+    IMS_TRACE_D("RefreshParameters()", 0, 0, 0);
+    if (m_pNetConnection != IMS_NULL)
+    {
+        UpdateParameters(m_pNetConnection);
+    }
+}
