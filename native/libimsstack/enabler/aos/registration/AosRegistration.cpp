@@ -4164,7 +4164,12 @@ PROTECTED VIRTUAL IMS_BOOL AosRegistration::ProcessRegRequiredWithIpVersionChang
             GET_N_CONFIG(m_nSlotId)->GetRegActualWaitTimePolicy() !=
                     CarrierConfig::Ims::AWT_POLICY_RFC_RULE)
     {
-        A_IMS_TRACE_I(REGID, "Skipping retry after changing the IP version", 0, 0, 0);
+        AString strLog;
+        strLog.Sprintf("fallbackEnabled(%d), active(%d), hasNextPcscf(%d), awtPolicy(%d)",
+                GET_N_CONFIG(m_nSlotId)->IsRegRetryWithIpVerFallback(), m_bIsIpFallbackActive,
+                m_piContext->GetPcscf()->HasNextPcscf(),
+                GET_N_CONFIG(m_nSlotId)->GetRegActualWaitTimePolicy());
+        A_IMS_TRACE_I(REGID, "Skipping IP fallback: %s", strLog.GetStr(), 0, 0);
         return IMS_FALSE;
     }
 
@@ -4606,21 +4611,21 @@ PROTECTED VIRTUAL void AosRegistration::ProcessDefaultFlowRecovery_StartWithOnly
 PROTECTED VIRTUAL void AosRegistration::ProcessDefaultFlowRecovery_StartWithRfcRule(
         IN IMS_UINT32 nRetryAfter)
 {
+    IMS_UINT32 nAwt = (nRetryAfter > 0) ? nRetryAfter : GetActualWaitTime();
+    if (GET_N_CONFIG(m_nSlotId)->IsBlockPcscfOnRegFailure())
+    {
+        IMS_UINT32 nInvalidSec = (nRetryAfter > 0) ? nAwt : nAwt + 300;
+        m_piContext->GetPcscf()->SetCurrentPcscfInvalid(IMS_TRUE, nInvalidSec);
+    }
+
     if (ProcessRegRequiredWithIpVersionChange())
     {
         A_IMS_TRACE_I(REGID, "Retry registration by changing the IP version.", 0, 0, 0);
         return;
     }
 
-    IMS_BOOL bBlockPcscf = GET_N_CONFIG(m_nSlotId)->IsBlockPcscfOnRegFailure();
-
     if (nRetryAfter > 0)  // IR.92
     {
-        if (bBlockPcscf)
-        {
-            m_piContext->GetPcscf()->SetCurrentPcscfInvalid(IMS_TRUE, nRetryAfter);
-        }
-
         if (TryNextPcscf())
         {
             SetState(STATE_REGISTERING);
@@ -4633,13 +4638,6 @@ PROTECTED VIRTUAL void AosRegistration::ProcessDefaultFlowRecovery_StartWithRfcR
     }
     else  // 3GPP TS 24.229
     {
-        IMS_UINT32 nAwt = GetActualWaitTime();
-
-        if (bBlockPcscf)
-        {
-            m_piContext->GetPcscf()->SetCurrentPcscfInvalid(IMS_TRUE, nAwt + 300);
-        }
-
         if (SetNextPcscf())
         {
             StartTimer(TIMER_STOP_RETRY, nAwt * 1000);
@@ -5463,7 +5461,7 @@ PROTECTED VIRTUAL IMS_BOOL AosRegistration::ProcessIpVersionChange()
 
     IAosConnection* piConnection = m_piContext->GetConnection();
     IpAddress objIpa = piConnection->GetLocalAddress(nTargetIpVersion);
-    if (objIpa.GetVersion() != nTargetIpVersion)
+    if (objIpa.IsNoneAddress() || objIpa.GetVersion() != nTargetIpVersion)
     {
         return IMS_FALSE;
     }

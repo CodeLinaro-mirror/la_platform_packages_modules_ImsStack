@@ -5126,6 +5126,28 @@ TEST_F(AosRegistrationTest, ProcessIpVersionChangeReturnsTrueIfSucceedToUpdatePc
     EXPECT_TRUE(bResult);
 }
 
+TEST_F(AosRegistrationTest, ProcessIpVersionChangeReturnsFalseIfLocalAddressIsNone)
+{
+    m_pAosRegistration->SetPcscfString("192.168.0.1");
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV6))
+            .WillByDefault(ReturnRef(IpAddress::IPv6NONE));
+
+    IMS_BOOL bResult = m_pAosRegistration->ProcessIpVersionChange();
+
+    EXPECT_FALSE(bResult);
+}
+
+TEST_F(AosRegistrationTest, ProcessIpVersionChangeReturnsFalseIfLocalAddressIsNoneIpv4)
+{
+    m_pAosRegistration->SetPcscfString("fc01:cafe::1");
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(IpAddress::NONE));
+
+    IMS_BOOL bResult = m_pAosRegistration->ProcessIpVersionChange();
+
+    EXPECT_FALSE(bResult);
+}
+
 TEST_F(AosRegistrationTest, NotifyRegEventStateWhenRegEventChangeIfConfiguredAsConditional)
 {
     ON_CALL(m_objMockIAosNConfiguration, GetUsatRegEventDownloadPolicy())
