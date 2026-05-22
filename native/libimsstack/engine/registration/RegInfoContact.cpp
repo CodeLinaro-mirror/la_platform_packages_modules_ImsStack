@@ -549,6 +549,11 @@ void RegInfoContact::SetDisplayName(IN const INode* piNode)
 
     const INode* piContent = piNode->GetFirstChild();
 
+    if (piContent == IMS_NULL)
+    {
+        return;
+    }
+
     m_strDisplayName = piContent->GetNodeValue();
 }
 
