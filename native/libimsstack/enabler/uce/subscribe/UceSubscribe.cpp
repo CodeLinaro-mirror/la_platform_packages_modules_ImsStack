@@ -1531,16 +1531,30 @@ void UceSubscribe::HandleWaitingNotifyMessageTimer()
 {
     IMS_TRACE_I("HandleWaitingNotifyMessageTimer", 0, 0, 0);
     StopWaitingNotifyMessageTimer();
-    if (GetState() == SUBSCRIBING)
+    if (m_nThreadRunningCompleted == 0)
     {
-        SendSubscribeResponseInd(SipStatusCode::SC_200, "OK", 0, "");
-        SendSubscribeTerminatedInd();
-        SubscribeTerminated();
+        if (GetState() == SUBSCRIBING)
+        {
+            SendSubscribeResponseInd(SipStatusCode::SC_200, "OK", 0, "");
+            SendSubscribeTerminatedInd();
+            SubscribeTerminated();
+        }
+        else if (GetState() == SUBSCRIBED)
+        {
+            SendSubscribeTerminatedInd();
+            SubscribeTerminated();
+        }
     }
-    else if (GetState() == SUBSCRIBED)
+    else
     {
-        SendSubscribeTerminatedInd();
-        SubscribeTerminated();
+        IMS_TRACE_I("HandleWaitingNotifyMessageTimer: m_pUceXmlDocumentHelperThread is running, "
+                    "defer termination",
+                0, 0, 0);
+        m_bSubscriptionTerminated = IMS_TRUE;
+        if (GetState() == SUBSCRIBING)
+        {
+            SendSubscribeResponseInd(SipStatusCode::SC_200, "OK", 0, "");
+        }
     }
 }
 

@@ -53,11 +53,11 @@ public:
     virtual void XmlState_NotifyStateChanged() override;
 
 protected:
+    virtual void Uninitialize();
     IThread* GetThread() const;
 
 private:
     IMS_BOOL Initialize();
-    void Uninitialize();
     IMS_BOOL OnStart(IN const IMSMSG& objMSG);
     IMS_BOOL OnTerminate(IN const IMSMSG& objMSG);
     virtual IMS_BOOL Runnable_Run(IN IMSMSG& objMSG) override;

@@ -46,6 +46,9 @@ public:
     void setThread(IThread* piThread) { m_piThread = piThread; }
     IThread* getThread() { return GetThread(); }
     void push(IXmlTransaction* xmlTxn) { m_objTransactionQueue.Push(xmlTxn); }
+
+    MOCK_METHOD(void, Uninitialize, (), (override));
+    void RealUninitialize() { UceXmlDocumentHelperThread::Uninitialize(); }
 };
 
 class UceXmlDocumentHelperThreadTest : public ::testing::Test
@@ -136,6 +139,27 @@ TEST_F(UceXmlDocumentHelperThreadTest, Terminate)
     EXPECT_CALL(objMockIThread, Deactivate).Times(0);
     pUceXmlDocumentHelperThread->Terminate();
 
+    EXPECT_EQ(IMS_NULL, pUceXmlDocumentHelperThread->getThread());
+}
+
+TEST_F(UceXmlDocumentHelperThreadTest, TerminateOrdering)
+{
+    IMS_TRACE_D("TerminateOrdering", 0, 0, 0);
+
+    // Start the thread to make it non-null
+    EXPECT_CALL(objMockIThread, SetRunnable).Times(1);
+    EXPECT_CALL(objMockIThread, Activate).WillOnce(Return(IMS_TRUE));
+    ASSERT_TRUE(pUceXmlDocumentHelperThread->Start("Test"));
+
+    // Verify ordering: Deactivate must be called BEFORE Uninitialize
+    testing::InSequence s;
+    EXPECT_CALL(objMockIThread, Deactivate).Times(1);
+    EXPECT_CALL(*pUceXmlDocumentHelperThread, Uninitialize)
+            .Times(1)
+            .WillOnce(testing::Invoke(pUceXmlDocumentHelperThread,
+                    &TestUceXmlDocumentHelperThread::RealUninitialize));
+
+    pUceXmlDocumentHelperThread->Terminate();
     EXPECT_EQ(IMS_NULL, pUceXmlDocumentHelperThread->getThread());
 }
 
