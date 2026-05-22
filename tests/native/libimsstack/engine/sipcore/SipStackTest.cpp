@@ -22,6 +22,7 @@
 #include "txn/SipTxn.h"
 #include "txn/SipTxnTimerValues.h"
 
+#include "ISipHeader.h"
 #include "SipStack.h"
 
 namespace android
@@ -333,6 +334,84 @@ TEST_F(SipStackTest, RemoveHeader_WithIndex_SingleHeader_RemovesHeader)
     EXPECT_EQ(0, SipStack::GetHeaderCount(pMessage, SipHeaderBase::TO));
 
     SipStack::FreeMessage(pMessage);
+}
+
+TEST_F(SipStackTest, SipAddressRecursionLimit)
+{
+    // 1. A normal non-recursive URI header component should succeed.
+    AString strNormalHeaders("Route=sip:alice@example.com");
+    ImsList<ISipHeader*> objNormalHeaders;
+    EXPECT_EQ(SipStack::DecodeHeaderComponent(strNormalHeaders, objNormalHeaders), IMS_TRUE);
+    ASSERT_EQ(1, objNormalHeaders.GetSize());
+    ISipHeader* pNormalHdr = objNormalHeaders.GetAt(0);
+    ASSERT_NE(pNormalHdr, nullptr);
+    EXPECT_EQ(AString("Route"), pNormalHdr->GetName());
+
+    // Clean up normal headers
+    for (IMS_UINT32 i = 0; i < objNormalHeaders.GetSize(); ++i)
+    {
+        objNormalHeaders.GetAt(i)->Destroy();
+    }
+    objNormalHeaders.Clear();
+
+    // 2. A nested header with depth 2 should succeed.
+    AString strNestedHeaders("Route=sip:alice@example.com?Route=sip:bob@example.com");
+    ImsList<ISipHeader*> objNestedHeaders;
+    EXPECT_EQ(SipStack::DecodeHeaderComponent(strNestedHeaders, objNestedHeaders), IMS_TRUE);
+    ASSERT_EQ(1, objNestedHeaders.GetSize());
+    ISipHeader* pNestedHdr = objNestedHeaders.GetAt(0);
+    ASSERT_NE(pNestedHdr, nullptr);
+    EXPECT_EQ(AString("Route"), pNestedHdr->GetName());
+
+    // Clean up nested headers
+    for (IMS_UINT32 i = 0; i < objNestedHeaders.GetSize(); ++i)
+    {
+        objNestedHeaders.GetAt(i)->Destroy();
+    }
+    objNestedHeaders.Clear();
+
+    // 3. A recursively nested URI header with depth 6.
+    // Under depth limit 3, this recurses exactly up to depth 3 structurally.
+    // Beyond depth 3, it falls back to raw value decoding (using SetValueRaw) to halt recursion,
+    // allowing the entire parse to complete successfully with zero process crash!
+    AString strDeepHeaders1("Route=sip:b@x.com"
+                            "%3FRoute%3Dsip:c@x.com"
+                            "%253FRoute%253Dsip:d@x.com"
+                            "%25253FRoute%25253Dsip:e@x.com"
+                            "%2525253FRoute%2525253Dsip:f@x.com"
+                            "%252525253FRoute%252525253Dsip:g@x.com");
+    ImsList<ISipHeader*> objDeepHeaders1;
+    EXPECT_EQ(SipStack::DecodeHeaderComponent(strDeepHeaders1, objDeepHeaders1), IMS_TRUE);
+    ASSERT_EQ(1, objDeepHeaders1.GetSize());
+    ISipHeader* pDeepHdr1 = objDeepHeaders1.GetAt(0);
+    ASSERT_NE(pDeepHdr1, nullptr);
+
+    // Verify comparison safety under recursive bypass:
+    AString strDeepHeaders2("Route=sip:b@x.com"
+                            "%3FRoute%3Dsip:c@x.com"
+                            "%253FRoute%253Dsip:d@x.com"
+                            "%25253FRoute%25253Dsip:e@x.com"
+                            "%2525253FRoute%2525253Dsip:f@x.com"
+                            "%252525253FRoute%252525253Dsip:h@x.com");  // slightly different
+    ImsList<ISipHeader*> objDeepHeaders2;
+    EXPECT_EQ(SipStack::DecodeHeaderComponent(strDeepHeaders2, objDeepHeaders2), IMS_TRUE);
+    ASSERT_EQ(1, objDeepHeaders2.GetSize());
+    ISipHeader* pDeepHdr2 = objDeepHeaders2.GetAt(0);
+    ASSERT_NE(pDeepHdr2, nullptr);
+
+    // This comparison navigates nested values, falls back to raw string equals on the depth limit,
+    // and returns IMS_FALSE safely without process crash (SIGSEGV).
+    EXPECT_EQ(pDeepHdr1->Equals(pDeepHdr2), IMS_FALSE);
+
+    // Clean up deep headers
+    for (IMS_UINT32 i = 0; i < objDeepHeaders1.GetSize(); ++i)
+    {
+        objDeepHeaders1.GetAt(i)->Destroy();
+    }
+    for (IMS_UINT32 i = 0; i < objDeepHeaders2.GetSize(); ++i)
+    {
+        objDeepHeaders2.GetAt(i)->Destroy();
+    }
 }
 
 }  // namespace android
