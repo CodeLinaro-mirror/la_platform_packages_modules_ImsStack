@@ -1302,7 +1302,7 @@ IMS_BOOL SipAddress::CompareTelUris(IN const SipAddress& objAddress) const
 
             for (IMS_UINT32 j = 0; j < objAddress.m_objParams.GetSize(); ++j)
             {
-                const SipParameter* pOtherParam = objAddress.m_objParams.GetAt(i);
+                const SipParameter* pOtherParam = objAddress.m_objParams.GetAt(j);
 
                 if (pOtherParam->GetName().EqualsIgnoreCase(PARAM_PHONE_CONTEXT))
                 {
