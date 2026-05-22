@@ -46,6 +46,18 @@
 
 __IMS_TRACE_TAG_SIP_CORE__;
 
+namespace
+{
+thread_local IMS_UINT32 g_nHeaderDecodeDepth = 0;
+const IMS_UINT32 MAX_HEADER_DECODE_DEPTH = 3;
+
+struct DepthGuard
+{
+    DepthGuard() { g_nHeaderDecodeDepth++; }
+    ~DepthGuard() { g_nHeaderDecodeDepth--; }
+};
+}  // namespace
+
 class SipNetworkUtil : public ISipNetworkUtil
 {
 public:
@@ -4413,6 +4425,8 @@ GLOBAL const IMS_CHAR* GetLogString(IN const IMS_CHAR* pszInput, IN_OUT IMS_CHAR
 GLOBAL IMS_BOOL DecodeHeaderComponent(
         IN const SipAddrSpec* pAddrSpec, OUT ImsList<ISipHeader*>& objHeaders)
 {
+    DepthGuard guard;
+
     if (pAddrSpec == IMS_NULL)
     {
         return IMS_FALSE;
@@ -4452,7 +4466,14 @@ GLOBAL IMS_BOOL DecodeHeaderComponent(
 
             AString strHdrValue(pszHdrVal);
 
-            pHeader->SetHeaderValue(TextParser::DoPercentDecoding(strHdrValue));
+            if (g_nHeaderDecodeDepth < MAX_HEADER_DECODE_DEPTH)
+            {
+                pHeader->SetHeaderValue(TextParser::DoPercentDecoding(strHdrValue));
+            }
+            else
+            {
+                pHeader->SetValueRaw(TextParser::DoPercentDecoding(strHdrValue));
+            }
 
             if (!objHeaders.Append(pHeader))
             {
@@ -4471,6 +4492,8 @@ GLOBAL IMS_BOOL DecodeHeaderComponent(
 GLOBAL IMS_BOOL DecodeHeaderComponent(
         IN const AString& strHeaders, OUT ImsList<ISipHeader*>& objHeaders)
 {
+    DepthGuard guard;
+
     ImsList<AString> objTokens = strHeaders.Split(TextParser::CHAR_AMPERSAND);
 
     if (objTokens.IsEmpty())
@@ -4500,8 +4523,17 @@ GLOBAL IMS_BOOL DecodeHeaderComponent(
         if (pHeader != IMS_NULL)
         {
             pHeader->SetName(strHeader.GetSubStr(0, nPosOfEqual));
-            pHeader->SetHeaderValue(
-                    TextParser::DoPercentDecoding(strHeader.GetSubStr(nPosOfEqual + 1)));
+
+            if (g_nHeaderDecodeDepth < MAX_HEADER_DECODE_DEPTH)
+            {
+                pHeader->SetHeaderValue(
+                        TextParser::DoPercentDecoding(strHeader.GetSubStr(nPosOfEqual + 1)));
+            }
+            else
+            {
+                pHeader->SetValueRaw(
+                        TextParser::DoPercentDecoding(strHeader.GetSubStr(nPosOfEqual + 1)));
+            }
 
             if (!objHeaders.Append(pHeader))
             {

@@ -68,6 +68,7 @@ public:
     {
         return Decode(strHeaderValue) ? IMS_SUCCESS : IMS_FAILURE;
     }
+    inline void SetValueRaw(IN const AString& strValue) { m_strBody = strValue; }
     inline IMS_RESULT SetValue(IN const AString& strValue) override
     {
         return Decode(strValue, IMS_FALSE) ? IMS_SUCCESS : IMS_FAILURE;
