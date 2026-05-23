@@ -476,44 +476,57 @@ PROTECTED VIRTUAL void AosHandleMtc::ProcessCapabilitiesChanged(
 
     if (!IsSupportedNetworkType(m_nNetworkType))
     {
+        // 1. Clear WiFi holding blocks if WLAN is capable
+        if (GET_N_CONFIG(m_nSlotId)->IsWfcImsAvailable())
+        {
+            if (IsCapabilityExistedForNetworkType(NW_REPORT_RADIO_WLAN, AosCapability::VOICE) &&
+                    AosHandle::IsHandleBlocked(m_nHoldingBlocksForWifi, BLOCK_VOWIFI_CAPABILITY))
+            {
+                A_IMS_TRACE_D(APPPROFILE, "Remove block[%x] from m_nHoldingBlocksForWifi",
+                        BLOCK_VOWIFI_CAPABILITY, 0, 0);
+                RemoveBlock(BLOCK_VOWIFI_CAPABILITY, m_nHoldingBlocksForWifi);
+            }
+
+            if (IsCapabilityExistedForNetworkType(NW_REPORT_RADIO_WLAN, AosCapability::VIDEO) &&
+                    AosHandle::IsHandleBlocked(m_nHoldingBlocksForWifi, BLOCK_VIWIFI_CAPABILITY))
+            {
+                A_IMS_TRACE_D(APPPROFILE, "Remove block[%x] from m_nHoldingBlocksForWifi",
+                        BLOCK_VIWIFI_CAPABILITY, 0, 0);
+                RemoveBlock(BLOCK_VIWIFI_CAPABILITY, m_nHoldingBlocksForWifi);
+            }
+        }
+
+        // 2. Clear Mobile holding blocks if either LTE or NR is capable
+        IMS_BOOL bIsLteVoiceCapable =
+                IsCapabilityExistedForNetworkType(NW_REPORT_RADIO_LTE, AosCapability::VOICE);
+        IMS_BOOL bIsNrVoiceCapable =
+                IsCapabilityExistedForNetworkType(NW_REPORT_RADIO_NR, AosCapability::VOICE);
+        IMS_BOOL bIsLteVideoCapable =
+                IsCapabilityExistedForNetworkType(NW_REPORT_RADIO_LTE, AosCapability::VIDEO);
+        IMS_BOOL bIsNrVideoCapable =
+                IsCapabilityExistedForNetworkType(NW_REPORT_RADIO_NR, AosCapability::VIDEO);
+
+        if ((bIsLteVoiceCapable || bIsNrVoiceCapable) &&
+                AosHandle::IsHandleBlocked(m_nHoldingBlocksForMobile, BLOCK_VOLTE_CAPABILITY))
+        {
+            A_IMS_TRACE_D(APPPROFILE, "Remove block[%x] from m_nHoldingBlocksForMobile",
+                    BLOCK_VOLTE_CAPABILITY, 0, 0);
+            RemoveBlock(BLOCK_VOLTE_CAPABILITY, m_nHoldingBlocksForMobile);
+        }
+
+        if ((bIsLteVideoCapable || bIsNrVideoCapable) &&
+                AosHandle::IsHandleBlocked(m_nHoldingBlocksForMobile, BLOCK_VILTE_CAPABILITY))
+        {
+            A_IMS_TRACE_D(APPPROFILE, "Remove block[%x] from m_nHoldingBlocksForMobile",
+                    BLOCK_VILTE_CAPABILITY, 0, 0);
+            RemoveBlock(BLOCK_VILTE_CAPABILITY, m_nHoldingBlocksForMobile);
+        }
+
         return;
     }
 
-    // Manage current blocks
+    // Manage current blocks (for supported network)
     ReevaluateCapabilities();
-
-    // Remove holding blocks for capable features
-    if (IsEpdgEnabled())
-    {
-        IMS_UINT32 nMobileNetworkType = GetMobileNetworkType();
-        if (IsSupportedNetworkTypeForCellular(nMobileNetworkType))
-        {
-            if (IsCapabilityExistedForNetworkType(nMobileNetworkType, AosCapability::VOICE))
-            {
-                ProcessBlock(BLOCK_VOLTE_CAPABILITY, IMS_FALSE);
-            }
-
-            if (IsCapabilityExistedForNetworkType(nMobileNetworkType, AosCapability::VIDEO))
-            {
-                ProcessBlock(BLOCK_VILTE_CAPABILITY, IMS_FALSE);
-            }
-        }
-    }
-    else
-    {
-        if (GET_N_CONFIG(m_nSlotId)->IsWfcImsAvailable())
-        {
-            if (IsCapabilityExistedForNetworkType(NW_REPORT_RADIO_WLAN, AosCapability::VOICE))
-            {
-                ProcessBlock(BLOCK_VOWIFI_CAPABILITY, IMS_FALSE);
-            }
-
-            if (IsCapabilityExistedForNetworkType(NW_REPORT_RADIO_WLAN, AosCapability::VIDEO))
-            {
-                ProcessBlock(BLOCK_VIWIFI_CAPABILITY, IMS_FALSE);
-            }
-        }
-    }
 }
 
 PROTECTED VIRTUAL void AosHandleMtc::ProcessDataConnectionChanged()

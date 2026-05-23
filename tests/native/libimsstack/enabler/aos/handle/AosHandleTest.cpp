@@ -1827,6 +1827,50 @@ TEST_F(AosHandleTest, IsCapabilityExistedForNetworkType_Test)
             NW_REPORT_RADIO_GSM, AosCapability::VIDEO));
 }
 
+TEST_F(AosHandleTest, IsCapabilityExistedForNetworkType_MissingLteKey_Test)
+{
+    // GIVEN: Capabilities map is empty (missing LTE key)
+    ImsMap<IMS_UINT32, IMS_UINT32> objCapabilities;
+    m_pAosHandle->SetCapabilities(objCapabilities);
+
+    // THEN: Querying LTE should safely return IMS_FALSE and not crash
+    EXPECT_FALSE(m_pAosHandle->IsCapabilityExistedForNetworkType(
+            NW_REPORT_RADIO_LTE, AosCapability::VOICE));
+}
+
+TEST_F(AosHandleTest, IsCapabilityExistedForNetworkType_MissingNrKey_Test)
+{
+    // GIVEN: Capabilities map is empty (missing NR key)
+    ImsMap<IMS_UINT32, IMS_UINT32> objCapabilities;
+    m_pAosHandle->SetCapabilities(objCapabilities);
+
+    // THEN: Querying NR should safely return IMS_FALSE and not crash
+    EXPECT_FALSE(m_pAosHandle->IsCapabilityExistedForNetworkType(
+            NW_REPORT_RADIO_NR, AosCapability::VOICE));
+}
+
+TEST_F(AosHandleTest, IsCapabilityExistedForNetworkType_MissingWlanKey_Test)
+{
+    // GIVEN: Capabilities map is empty (missing IWLAN key)
+    ImsMap<IMS_UINT32, IMS_UINT32> objCapabilities;
+    m_pAosHandle->SetCapabilities(objCapabilities);
+
+    // THEN: Querying WLAN should safely return IMS_FALSE and not crash
+    EXPECT_FALSE(m_pAosHandle->IsCapabilityExistedForNetworkType(
+            NW_REPORT_RADIO_WLAN, AosCapability::VIDEO));
+}
+
+TEST_F(AosHandleTest, IsCapabilityExistedForNetworkType_MissingUtranKey_Test)
+{
+    // GIVEN: Capabilities map is empty (missing UTRAN key)
+    ImsMap<IMS_UINT32, IMS_UINT32> objCapabilities;
+    m_pAosHandle->SetCapabilities(objCapabilities);
+
+    // THEN: Querying WCDMA (3G) should safely return IMS_FALSE and not crash
+    EXPECT_FALSE(m_pAosHandle->IsCapabilityExistedForNetworkType(
+            NW_REPORT_RADIO_WCDMA, AosCapability::VOICE));
+}
+
 TEST_F(AosHandleTest, IsNetworkTypeMatchedToRat_Test)
 {
     EXPECT_TRUE(m_pAosHandle->IsNetworkTypeMatchedToRat(0, NW_REPORT_RADIO_LTE));

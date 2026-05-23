@@ -210,6 +210,7 @@ public:
     MockIAosHandle m_objMockIAosHandle;
     MockIAosNetTracker m_objMockIAosNetTracker;
     MockIAosRegistration m_objMockIAosRegistration;
+
     // cppcheck-suppress unusedStructMember
     MockIImsAosListener m_objMockIImsAosListener;
 
@@ -283,6 +284,8 @@ protected:
                 &m_objMockIAosAppContext, strAppId, strServiceId, nServiceType);
 
         ASSERT_TRUE(m_pAosHandleMtc != nullptr);
+
+        m_pAosHandleMtc->InitializeHoldingBlocksPolicy();
 
         m_pAosHandleMtc->SetDataConnected(IMS_TRUE);
         m_pAosHandleMtc->SetVopsIgnoredForVolteEnabled(IMS_FALSE);
@@ -2211,132 +2214,209 @@ TEST_F(AosHandleMtcTest, ShouldUnblockTextCapabilityIfItIsInTheListWhenCapabilit
     EXPECT_FALSE(m_pAosHandleMtc->IsHandleBlockedBase(AosHandle::BLOCK_TEXT_CAPABILITY));
 }
 
-TEST_F(AosHandleMtcTest, RemoveHoldingVoWifiBlockIfVoWifiChangedToCapableDuringOnLte)
+TEST_F(AosHandleMtcTest, RemoveHoldingVoWifiAndVolteBlocksIfChangedToCapableDuringOnInvalidNetwork)
 {
-    // GIVEN
+    // Expectation: ProcessCapabilitiesChanged successfully clears BLOCK_VOWIFI_CAPABILITY
+    // and BLOCK_VOLTE_CAPABILITY from holding blocks even when network is invalid.
+
     ImsMap<IMS_UINT32, IMS_UINT32> objNewCapabilities;
-
     objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::LTE),
-            static_cast<IMS_UINT32>(AosCapability::VOICE) |
-                    static_cast<IMS_UINT32>(AosCapability::VIDEO));
+            static_cast<IMS_UINT32>(AosCapability::VOICE));
     objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::IWLAN),
-            static_cast<IMS_UINT32>(AosCapability::VOICE) |
-                    static_cast<IMS_UINT32>(AosCapability::VIDEO));
-    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::NR),
-            static_cast<IMS_UINT32>(AosCapability::VOICE) |
-                    static_cast<IMS_UINT32>(AosCapability::VIDEO));
-    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::UTRAN),
-            static_cast<IMS_UINT32>(AosCapability::NONE));
+            static_cast<IMS_UINT32>(AosCapability::VOICE));
 
-    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_LTE);
-    m_pAosHandleMtc->SetDataConnected(IMS_TRUE);
+    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_INVALID);
+    m_pAosHandleMtc->SetDataConnected(IMS_FALSE);
     m_pAosHandleMtc->SetEpdgEnabled(IMS_FALSE);
+
     m_pAosHandleMtc->AddHoldingBlockForWifi(AosHandle::BLOCK_VOWIFI_CAPABILITY);
+    m_pAosHandleMtc->AddHoldingBlockForMobile(AosHandle::BLOCK_VOLTE_CAPABILITY);
 
     ON_CALL(m_objMockIAosNConfiguration, IsWfcImsAvailable()).WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_TRUE(m_pAosHandleMtc->IsHoldingBlockForWifi(AosHandle::BLOCK_VOWIFI_CAPABILITY));
+    EXPECT_TRUE(m_pAosHandleMtc->IsHoldingBlockForMobile(AosHandle::BLOCK_VOLTE_CAPABILITY));
 
     // WHEN
     m_pAosHandleMtc->ProcessCapabilitiesChanged(objNewCapabilities);
 
     // THEN
     EXPECT_FALSE(m_pAosHandleMtc->IsHoldingBlockForWifi(AosHandle::BLOCK_VOWIFI_CAPABILITY));
+    EXPECT_FALSE(m_pAosHandleMtc->IsHoldingBlockForMobile(AosHandle::BLOCK_VOLTE_CAPABILITY));
 }
 
-TEST_F(AosHandleMtcTest, RemoveHoldingViWifiBlockIfViWifiChangedToCapableDuringOnLte)
+TEST_F(AosHandleMtcTest, RemoveHoldingViWifiAndVilteBlocksIfChangedToCapableDuringOnInvalidNetwork)
 {
-    // GIVEN
+    // Expectation: ProcessCapabilitiesChanged successfully clears BLOCK_VIWIFI_CAPABILITY
+    // and BLOCK_VILTE_CAPABILITY from holding blocks even when network is invalid.
+
     ImsMap<IMS_UINT32, IMS_UINT32> objNewCapabilities;
-
     objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::LTE),
-            static_cast<IMS_UINT32>(AosCapability::VOICE) |
-                    static_cast<IMS_UINT32>(AosCapability::VIDEO));
+            static_cast<IMS_UINT32>(AosCapability::VIDEO));
     objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::IWLAN),
-            static_cast<IMS_UINT32>(AosCapability::VOICE) |
-                    static_cast<IMS_UINT32>(AosCapability::VIDEO));
-    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::NR),
-            static_cast<IMS_UINT32>(AosCapability::VOICE) |
-                    static_cast<IMS_UINT32>(AosCapability::VIDEO));
-    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::UTRAN),
-            static_cast<IMS_UINT32>(AosCapability::NONE));
+            static_cast<IMS_UINT32>(AosCapability::VIDEO));
 
-    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_LTE);
-    m_pAosHandleMtc->SetDataConnected(IMS_TRUE);
+    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_INVALID);
+    m_pAosHandleMtc->SetDataConnected(IMS_FALSE);
     m_pAosHandleMtc->SetEpdgEnabled(IMS_FALSE);
+
     m_pAosHandleMtc->AddHoldingBlockForWifi(AosHandle::BLOCK_VIWIFI_CAPABILITY);
+    m_pAosHandleMtc->AddHoldingBlockForMobile(AosHandle::BLOCK_VILTE_CAPABILITY);
 
     ON_CALL(m_objMockIAosNConfiguration, IsWfcImsAvailable()).WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_TRUE(m_pAosHandleMtc->IsHoldingBlockForWifi(AosHandle::BLOCK_VIWIFI_CAPABILITY));
+    EXPECT_TRUE(m_pAosHandleMtc->IsHoldingBlockForMobile(AosHandle::BLOCK_VILTE_CAPABILITY));
 
     // WHEN
     m_pAosHandleMtc->ProcessCapabilitiesChanged(objNewCapabilities);
 
     // THEN
     EXPECT_FALSE(m_pAosHandleMtc->IsHoldingBlockForWifi(AosHandle::BLOCK_VIWIFI_CAPABILITY));
+    EXPECT_FALSE(m_pAosHandleMtc->IsHoldingBlockForMobile(AosHandle::BLOCK_VILTE_CAPABILITY));
 }
 
-TEST_F(AosHandleMtcTest, RemoveHoldingVolteBlockIfVolteChangedToCapableDuringOnWifi)
+TEST_F(AosHandleMtcTest, RemoveHoldingVoWifiBlockIfVoWifiChangedToCapableDuringOnGsm)
 {
     // GIVEN
     ImsMap<IMS_UINT32, IMS_UINT32> objNewCapabilities;
-
-    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::LTE),
-            static_cast<IMS_UINT32>(AosCapability::VOICE) |
-                    static_cast<IMS_UINT32>(AosCapability::VIDEO));
     objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::IWLAN),
-            static_cast<IMS_UINT32>(AosCapability::VOICE) |
-                    static_cast<IMS_UINT32>(AosCapability::VIDEO));
-    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::NR),
-            static_cast<IMS_UINT32>(AosCapability::VOICE) |
-                    static_cast<IMS_UINT32>(AosCapability::VIDEO));
-    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::UTRAN),
-            static_cast<IMS_UINT32>(AosCapability::NONE));
+            static_cast<IMS_UINT32>(AosCapability::VOICE));
 
-    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_WLAN);
-    m_pAosHandleMtc->SetDataConnected(IMS_TRUE);
-    m_pAosHandleMtc->SetEpdgEnabled(IMS_TRUE);
-    m_pAosHandleMtc->AddHoldingBlockForMobile(AosHandle::BLOCK_VOLTE_CAPABILITY);
+    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_GSM);
+    m_pAosHandleMtc->SetDataConnected(IMS_FALSE);
+    m_pAosHandleMtc->SetEpdgEnabled(IMS_FALSE);
+    m_pAosHandleMtc->AddHoldingBlockForWifi(AosHandle::BLOCK_VOWIFI_CAPABILITY);
 
-    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
-            .WillByDefault(Return(NW_REPORT_RADIO_LTE));
     ON_CALL(m_objMockIAosNConfiguration, IsWfcImsAvailable()).WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_TRUE(m_pAosHandleMtc->IsHoldingBlockForWifi(AosHandle::BLOCK_VOWIFI_CAPABILITY));
 
     // WHEN
     m_pAosHandleMtc->ProcessCapabilitiesChanged(objNewCapabilities);
 
-    // THEN
+    // THEN WiFi holding block should be cleared because GSM is unsupported and WLAN is capable
+    EXPECT_FALSE(m_pAosHandleMtc->IsHoldingBlockForWifi(AosHandle::BLOCK_VOWIFI_CAPABILITY));
+}
+
+TEST_F(AosHandleMtcTest, RemoveHoldingVolteBlockIfVolteChangedToCapableDuringOnGsm)
+{
+    // GIVEN
+    ImsMap<IMS_UINT32, IMS_UINT32> objNewCapabilities;
+    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::LTE),
+            static_cast<IMS_UINT32>(AosCapability::VOICE));
+
+    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_GSM);
+    m_pAosHandleMtc->SetDataConnected(IMS_FALSE);
+    m_pAosHandleMtc->SetEpdgEnabled(IMS_FALSE);
+    m_pAosHandleMtc->AddHoldingBlockForMobile(AosHandle::BLOCK_VOLTE_CAPABILITY);
+
+    EXPECT_TRUE(m_pAosHandleMtc->IsHoldingBlockForMobile(AosHandle::BLOCK_VOLTE_CAPABILITY));
+
+    // WHEN
+    m_pAosHandleMtc->ProcessCapabilitiesChanged(objNewCapabilities);
+
+    // THEN Mobile holding block should be cleared because GSM is unsupported and LTE is capable
     EXPECT_FALSE(m_pAosHandleMtc->IsHoldingBlockForMobile(AosHandle::BLOCK_VOLTE_CAPABILITY));
 }
 
-TEST_F(AosHandleMtcTest, RemoveHoldingVilteBlockIfVilteChangedToCapableDuringOnWifi)
+TEST_F(AosHandleMtcTest, RemoveHoldingViWifiBlockIfViWifiChangedToCapableDuringOnGsm)
 {
     // GIVEN
     ImsMap<IMS_UINT32, IMS_UINT32> objNewCapabilities;
-
-    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::LTE),
-            static_cast<IMS_UINT32>(AosCapability::VOICE) |
-                    static_cast<IMS_UINT32>(AosCapability::VIDEO));
     objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::IWLAN),
-            static_cast<IMS_UINT32>(AosCapability::VOICE) |
-                    static_cast<IMS_UINT32>(AosCapability::VIDEO));
-    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::NR),
-            static_cast<IMS_UINT32>(AosCapability::VOICE) |
-                    static_cast<IMS_UINT32>(AosCapability::VIDEO));
-    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::UTRAN),
-            static_cast<IMS_UINT32>(AosCapability::NONE));
+            static_cast<IMS_UINT32>(AosCapability::VIDEO));
 
-    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_WLAN);
-    m_pAosHandleMtc->SetDataConnected(IMS_TRUE);
-    m_pAosHandleMtc->SetEpdgEnabled(IMS_TRUE);
-    m_pAosHandleMtc->AddHoldingBlockForMobile(AosHandle::BLOCK_VILTE_CAPABILITY);
+    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_GSM);
+    m_pAosHandleMtc->SetDataConnected(IMS_FALSE);
+    m_pAosHandleMtc->SetEpdgEnabled(IMS_FALSE);
+    m_pAosHandleMtc->AddHoldingBlockForWifi(AosHandle::BLOCK_VIWIFI_CAPABILITY);
 
-    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
-            .WillByDefault(Return(NW_REPORT_RADIO_LTE));
     ON_CALL(m_objMockIAosNConfiguration, IsWfcImsAvailable()).WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_TRUE(m_pAosHandleMtc->IsHoldingBlockForWifi(AosHandle::BLOCK_VIWIFI_CAPABILITY));
 
     // WHEN
     m_pAosHandleMtc->ProcessCapabilitiesChanged(objNewCapabilities);
 
-    // THEN
+    // THEN WiFi video holding block should be cleared because GSM is unsupported and WLAN is
+    // capable
+    EXPECT_FALSE(m_pAosHandleMtc->IsHoldingBlockForWifi(AosHandle::BLOCK_VIWIFI_CAPABILITY));
+}
+
+TEST_F(AosHandleMtcTest, RemoveHoldingVilteBlockIfVilteChangedToCapableDuringOnGsm)
+{
+    // GIVEN
+    ImsMap<IMS_UINT32, IMS_UINT32> objNewCapabilities;
+    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::LTE),
+            static_cast<IMS_UINT32>(AosCapability::VIDEO));
+
+    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_GSM);
+    m_pAosHandleMtc->SetDataConnected(IMS_FALSE);
+    m_pAosHandleMtc->SetEpdgEnabled(IMS_FALSE);
+    m_pAosHandleMtc->AddHoldingBlockForMobile(AosHandle::BLOCK_VILTE_CAPABILITY);
+
+    EXPECT_TRUE(m_pAosHandleMtc->IsHoldingBlockForMobile(AosHandle::BLOCK_VILTE_CAPABILITY));
+
+    // WHEN
+    m_pAosHandleMtc->ProcessCapabilitiesChanged(objNewCapabilities);
+
+    // THEN Mobile video holding block should be cleared because GSM is unsupported and LTE is
+    // capable
     EXPECT_FALSE(m_pAosHandleMtc->IsHoldingBlockForMobile(AosHandle::BLOCK_VILTE_CAPABILITY));
+}
+
+TEST_F(AosHandleMtcTest,
+        NoRemoveHoldingVoWifiBlockIfVoWifiChangedToCapableDuringOnGsmWhenWfcUnavailable)
+{
+    // GIVEN
+    ImsMap<IMS_UINT32, IMS_UINT32> objNewCapabilities;
+    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::IWLAN),
+            static_cast<IMS_UINT32>(AosCapability::VOICE));
+
+    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_GSM);
+    m_pAosHandleMtc->SetDataConnected(IMS_FALSE);
+    m_pAosHandleMtc->SetEpdgEnabled(IMS_FALSE);
+    m_pAosHandleMtc->AddHoldingBlockForWifi(AosHandle::BLOCK_VOWIFI_CAPABILITY);
+
+    // Wfc is UNAVAILABLE
+    ON_CALL(m_objMockIAosNConfiguration, IsWfcImsAvailable()).WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_TRUE(m_pAosHandleMtc->IsHoldingBlockForWifi(AosHandle::BLOCK_VOWIFI_CAPABILITY));
+
+    // WHEN
+    m_pAosHandleMtc->ProcessCapabilitiesChanged(objNewCapabilities);
+
+    // THEN WiFi holding block should NOT be cleared because WFC is unavailable
+    EXPECT_TRUE(m_pAosHandleMtc->IsHoldingBlockForWifi(AosHandle::BLOCK_VOWIFI_CAPABILITY));
+}
+
+TEST_F(AosHandleMtcTest, ProcessCapabilitiesChangedWhenNoHoldingBlocks)
+{
+    // GIVEN
+    ImsMap<IMS_UINT32, IMS_UINT32> objNewCapabilities;
+    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::IWLAN),
+            static_cast<IMS_UINT32>(AosCapability::VOICE));
+    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::LTE),
+            static_cast<IMS_UINT32>(AosCapability::VOICE));
+
+    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_GSM);
+    m_pAosHandleMtc->SetDataConnected(IMS_FALSE);
+    m_pAosHandleMtc->SetEpdgEnabled(IMS_FALSE);
+
+    // No holding blocks added
+
+    ON_CALL(m_objMockIAosNConfiguration, IsWfcImsAvailable()).WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_FALSE(m_pAosHandleMtc->IsHoldingBlockForWifi(AosHandle::BLOCK_VOWIFI_CAPABILITY));
+    EXPECT_FALSE(m_pAosHandleMtc->IsHoldingBlockForMobile(AosHandle::BLOCK_VOLTE_CAPABILITY));
+
+    // WHEN
+    m_pAosHandleMtc->ProcessCapabilitiesChanged(objNewCapabilities);
+
+    // THEN holding blocks should still be empty
+    EXPECT_FALSE(m_pAosHandleMtc->IsHoldingBlockForWifi(AosHandle::BLOCK_VOWIFI_CAPABILITY));
+    EXPECT_FALSE(m_pAosHandleMtc->IsHoldingBlockForMobile(AosHandle::BLOCK_VOLTE_CAPABILITY));
 }
 
 TEST_F(AosHandleMtcTest, ProcessCapabilitiesChanged_Test8)
