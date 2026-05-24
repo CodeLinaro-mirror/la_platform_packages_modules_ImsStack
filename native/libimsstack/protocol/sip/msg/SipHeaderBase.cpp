@@ -378,16 +378,6 @@ SIP_BOOL SipHeaderBase::Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen)
         return IsEmptyHeaderBodyAllowed();
     }
 
-    if ((m_eHdrType == SipHeaderBase::ACCEPT_CONTACT) ||
-            (m_eHdrType == SipHeaderBase::FEATURE_CAPS) ||
-            (m_eHdrType == SipHeaderBase::REJECT_CONTACT))
-    {
-        if (SipPf_Strcmp(pszValue, "*") != 0)
-        {
-            return SIP_FALSE;
-        }
-    }
-
     if (SetValue(pszValue) == SIP_FALSE)
     {
         delete[] pszValue;
