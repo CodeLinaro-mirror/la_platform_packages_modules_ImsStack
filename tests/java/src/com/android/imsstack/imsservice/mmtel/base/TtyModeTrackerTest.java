@@ -18,7 +18,7 @@ package com.android.imsstack.imsservice.mmtel;
 
 import static org.junit.Assert.assertEquals;
 
-import android.telecom.TelecomManager;
+import android.telephony.TelephonyManager;
 import android.util.Log;
 
 import com.android.imsstack.imsservice.mmtel.base.TtyModeTracker;
@@ -35,7 +35,7 @@ public class TtyModeTrackerTest {
 
     private TtyModeTracker mTtyModeTracker;
     private TtyModeTracker.Listener mListener;
-    private int mTtyModeChanged = TelecomManager.TTY_MODE_OFF;
+    private int mTtyModeChanged = TelephonyManager.TTY_MODE_OFF;
 
     @Before
     public void setUp() throws Exception {
@@ -52,30 +52,30 @@ public class TtyModeTrackerTest {
 
     @Test
     public void testAddListener() {
-        mTtyModeTracker.setTtyMode(TelecomManager.TTY_MODE_FULL);
+        mTtyModeTracker.setTtyMode(TelephonyManager.TTY_MODE_FULL);
         sleep(500);
-        assertEquals(TelecomManager.TTY_MODE_FULL, mTtyModeChanged);
-        mTtyModeTracker.setTtyMode(TelecomManager.TTY_MODE_OFF);
+        assertEquals(TelephonyManager.TTY_MODE_FULL, mTtyModeChanged);
+        mTtyModeTracker.setTtyMode(TelephonyManager.TTY_MODE_OFF);
         sleep(500);
-        assertEquals(TelecomManager.TTY_MODE_OFF, mTtyModeChanged);
+        assertEquals(TelephonyManager.TTY_MODE_OFF, mTtyModeChanged);
     }
 
     @Test
     public void testGetTtyMode() {
-        assertEquals(mTtyModeTracker.getTtyMode(), TelecomManager.TTY_MODE_OFF);
-        mTtyModeTracker.setTtyMode(TelecomManager.TTY_MODE_FULL);
-        assertEquals(mTtyModeTracker.getTtyMode(), TelecomManager.TTY_MODE_FULL);
+        assertEquals(mTtyModeTracker.getTtyMode(), TelephonyManager.TTY_MODE_OFF);
+        mTtyModeTracker.setTtyMode(TelephonyManager.TTY_MODE_FULL);
+        assertEquals(mTtyModeTracker.getTtyMode(), TelephonyManager.TTY_MODE_FULL);
     }
 
     @Test
     public void testRemoveListener() {
-        mTtyModeTracker.setTtyMode(TelecomManager.TTY_MODE_FULL);
+        mTtyModeTracker.setTtyMode(TelephonyManager.TTY_MODE_FULL);
         sleep(500);
-        assertEquals(TelecomManager.TTY_MODE_FULL, mTtyModeChanged);
+        assertEquals(TelephonyManager.TTY_MODE_FULL, mTtyModeChanged);
         mTtyModeTracker.removeListener(mListener);
-        mTtyModeTracker.setTtyMode(TelecomManager.TTY_MODE_OFF);
+        mTtyModeTracker.setTtyMode(TelephonyManager.TTY_MODE_OFF);
         sleep(500);
-        assertEquals(TelecomManager.TTY_MODE_FULL, mTtyModeChanged);
+        assertEquals(TelephonyManager.TTY_MODE_FULL, mTtyModeChanged);
     }
 
     private class TtyListener implements TtyModeTracker.Listener {

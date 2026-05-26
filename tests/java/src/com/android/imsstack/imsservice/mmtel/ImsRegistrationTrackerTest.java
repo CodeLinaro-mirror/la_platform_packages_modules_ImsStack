@@ -68,6 +68,7 @@ import com.android.imsstack.core.agents.dcmif.IDcNetWatcher;
 import com.android.imsstack.core.config.CarrierConfig;
 import com.android.imsstack.enabler.IBaseContext;
 import com.android.imsstack.enabler.aos.AosFactory;
+import com.android.imsstack.enabler.aos.IAosInfo;
 import com.android.imsstack.enabler.aos.IAosRegistration;
 import com.android.imsstack.enabler.aos.IAosRegistration.CapabilityPairs;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener;
@@ -846,7 +847,7 @@ public class ImsRegistrationTrackerTest {
         listener.onCarrierConfigChanged(SLOT0, SUB_ID_1);
 
         ArgumentCaptor<Runnable> initCaptor = ArgumentCaptor.forClass(Runnable.class);
-        verify(mMockHandler, times(2)).post(initCaptor.capture());
+        verify(mMockHandler, times(3)).post(initCaptor.capture());
         initCaptor.getValue().run();
 
         ArgumentCaptor<Runnable> callbackCaptor = ArgumentCaptor.forClass(Runnable.class);
@@ -1632,6 +1633,202 @@ public class ImsRegistrationTrackerTest {
         assertEquals(pw, captor.getValue());
     }
 
+    @Test
+    public void testChangeCapabilities_ttyActive_voiceDisabled_notifiesTtySettingTrue() {
+        when(mMockMmTelFeatureRegistry.getTtyMode()).thenReturn(1); // TTY FULL
+
+        List<CapabilityPair> disabledCaps = new ArrayList<>();
+        disabledCaps.add(new CapabilityPair(
+                MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImpl.REGISTRATION_TECH_LTE));
+
+        mRegTracker.changeCapabilities(new ArrayList<>(), disabledCaps);
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockHandler, atLeastOnce()).post(runnableCaptor.capture());
+
+        for (Runnable r : runnableCaptor.getAllValues()) {
+            r.run();
+        }
+
+        assertTrue(mAosReg.getTtySetting());
+    }
+
+    @Test
+    public void testChangeCapabilities_ttyActive_voiceEnabled_notifiesTtySettingFalse() {
+        when(mMockMmTelFeatureRegistry.getTtyMode()).thenReturn(1); // TTY FULL
+
+        List<CapabilityPair> enabledCaps = new ArrayList<>();
+        enabledCaps.add(new CapabilityPair(
+                MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImpl.REGISTRATION_TECH_LTE));
+
+        mRegTracker.changeCapabilities(enabledCaps, new ArrayList<>());
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockHandler, atLeastOnce()).post(runnableCaptor.capture());
+
+        for (Runnable r : runnableCaptor.getAllValues()) {
+            r.run();
+        }
+
+        assertFalse(mAosReg.getTtySetting());
+    }
+
+    @Test
+    public void testChangeCapabilities_ttyInactive_doesNotNotifyTtySetting() {
+        when(mMockMmTelFeatureRegistry.getTtyMode()).thenReturn(0); // TTY OFF
+
+        List<CapabilityPair> disabledCaps = new ArrayList<>();
+        disabledCaps.add(new CapabilityPair(
+                MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImpl.REGISTRATION_TECH_LTE));
+
+        mRegTracker.changeCapabilities(new ArrayList<>(), disabledCaps);
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockHandler, atLeastOnce()).post(runnableCaptor.capture());
+
+        for (Runnable r : runnableCaptor.getAllValues()) {
+            r.run();
+        }
+
+        // When TTY is off, early return prevents notifyTtySetting from being called,
+        // maintaining default false value.
+        assertFalse(mAosReg.getTtySetting());
+    }
+
+    @Test
+    public void testChangeCapabilities_ttyHcoVco_doesNotNotifyTtySetting() {
+        when(mMockMmTelFeatureRegistry.getTtyMode()).thenReturn(2); // TTY HCO
+
+        List<CapabilityPair> disabledCaps = new ArrayList<>();
+        disabledCaps.add(new CapabilityPair(
+                MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImpl.REGISTRATION_TECH_LTE));
+
+        mRegTracker.changeCapabilities(new ArrayList<>(), disabledCaps);
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockHandler, atLeastOnce()).post(runnableCaptor.capture());
+
+        for (Runnable r : runnableCaptor.getAllValues()) {
+            r.run();
+        }
+
+        // When TTY is in HCO/VCO mode, early return prevents notifyTtySetting from being called,
+        // maintaining default false value.
+        assertFalse(mAosReg.getTtySetting());
+    }
+
+    @Test
+    public void testChangeCapabilities_ttyActive_onlyLteDisabled_notifiesTtySettingFalse() {
+        when(mMockMmTelFeatureRegistry.getTtyMode()).thenReturn(1); // TTY FULL
+
+        // 1. Initial State: Populate cache with both LTE and NR Voice capabilities
+        List<CapabilityPair> initialCaps = new ArrayList<>();
+        initialCaps.add(new CapabilityPair(MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImpl.REGISTRATION_TECH_LTE));
+        initialCaps.add(new CapabilityPair(MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImpl.REGISTRATION_TECH_NR));
+        mRegTracker.changeCapabilities(initialCaps, new ArrayList<>());
+
+        // 2. Framework Delta: Remove only LTE Voice capability
+        List<CapabilityPair> disabledCaps = new ArrayList<>();
+        disabledCaps.add(new CapabilityPair(MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImpl.REGISTRATION_TECH_LTE));
+        mRegTracker.changeCapabilities(new ArrayList<>(), disabledCaps);
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockHandler, atLeastOnce()).post(runnableCaptor.capture());
+
+        for (Runnable r : runnableCaptor.getAllValues()) {
+            r.run();
+        }
+
+        // 3. Verification: Since NR Voice remains active in cache,
+        // isTtyVoiceDisabled evaluates to false (unblocked)
+        assertFalse(mAosReg.getTtySetting());
+    }
+
+    @Test
+    public void testChangeCapabilities_afterClear_resetsStateFilter() {
+        when(mMockMmTelFeatureRegistry.getTtyMode()).thenReturn(1); // TTY FULL
+
+        List<CapabilityPair> disabledCaps = new ArrayList<>();
+        disabledCaps.add(new CapabilityPair(MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImpl.REGISTRATION_TECH_LTE));
+
+        // 1. First transmission: notifyTtySetting(true) is called and mTtySettingSent becomes true
+        mRegTracker.changeCapabilities(new ArrayList<>(), disabledCaps);
+
+        ArgumentCaptor<Runnable> runnableCaptor1 = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockHandler, atLeastOnce()).post(runnableCaptor1.capture());
+        for (Runnable r : runnableCaptor1.getAllValues()) {
+            r.run();
+        }
+        assertTrue(mAosReg.getTtySetting());
+
+        // 2. Lifecycle Reset simulation (calls clear() internally)
+        mRegTracker.refreshCallRegistrationState();
+
+        // 3. Second transmission: Since clear() resets mTtySettingSent to false,
+        // it should not be filtered
+        mRegTracker.changeCapabilities(new ArrayList<>(), disabledCaps);
+
+        ArgumentCaptor<Runnable> runnableCaptor2 = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockHandler, atLeastOnce()).post(runnableCaptor2.capture());
+        for (Runnable r : runnableCaptor2.getAllValues()) {
+            r.run();
+        }
+
+        assertTrue(mAosReg.getTtySetting());
+    }
+
+    @Test
+    public void testChangeCapabilities_duplicateRequest_isFiltered() {
+        when(mMockMmTelFeatureRegistry.getTtyMode()).thenReturn(1); // TTY FULL
+
+        // 1. Create dedicated IAosInfo mock to verify method call counts
+        IAosInfo mockAosInfo = Mockito.mock(IAosInfo.class);
+
+        // Instantiate custom tracker that overrides getIAosInfo to return mockAosInfo
+        FakeImsRegistrationTracker customTracker = new FakeImsRegistrationTracker(
+                mMockBaseContext, new ImsRegistrationImpl()) {
+            @Override
+            protected IAosInfo getIAosInfo(int slotId) {
+                return mockAosInfo;
+            }
+        };
+
+        List<CapabilityPair> disabledCaps = new ArrayList<>();
+        disabledCaps.add(new CapabilityPair(MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImpl.REGISTRATION_TECH_LTE));
+
+        // 2. First transmission: should successfully trigger notifyTtySetting(true)
+        customTracker.changeCapabilities(new ArrayList<>(), disabledCaps);
+
+        ArgumentCaptor<Runnable> runnableCaptor1 = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockHandler, atLeastOnce()).post(runnableCaptor1.capture());
+        for (Runnable r : runnableCaptor1.getAllValues()) {
+            r.run();
+        }
+
+        // 3. Second transmission: Send identical request. Should be filtered by mTtySettingSent!
+        customTracker.changeCapabilities(new ArrayList<>(), disabledCaps);
+
+        ArgumentCaptor<Runnable> runnableCaptor2 = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockHandler, atLeastOnce()).post(runnableCaptor2.capture());
+        for (Runnable r : runnableCaptor2.getAllValues()) {
+            r.run();
+        }
+
+        // 4. Verification: Since second call was filtered, notifyTtySetting(true) must be called
+        // exactly once!
+        verify(mockAosInfo, times(1)).notifyTtySetting(true);
+        verify(mockAosInfo, never()).notifyTtySetting(false);
+    }
+
     private class FakeImsRegistrationTracker extends ImsRegistrationTracker {
         FakeImsRegistrationTracker(IBaseContext context, ImsRegistrationImpl regImpl) {
             super(context, regImpl);
@@ -1640,6 +1837,11 @@ public class ImsRegistrationTrackerTest {
         @Override
         protected IAosRegistration getIAosRegistration(int slotId) {
             return mAosReg;
+        }
+
+        @Override
+        protected IAosInfo getIAosInfo(int slotId) {
+            return (IAosInfo) mAosReg;
         }
 
         @Override

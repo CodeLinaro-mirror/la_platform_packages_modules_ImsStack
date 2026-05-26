@@ -1302,12 +1302,8 @@ TEST_F(AosConditionTest, ShouldRequestRegStopAndSetBlockIfTtyIsTurnedOnWhenDereg
     // GIVEN
     MockIAosConditionListener objMockIAosConditionListener;
     m_pAosCondition->SetListener(&objMockIAosConditionListener);
-    m_pAosCondition->SetCombinedAttached(IMS_TRUE);
-    ON_CALL(m_objMockIAosAppContext, GetNetTracker())
-            .WillByDefault(Return(&m_objMockIAosNetTracker));
-    ON_CALL(m_objMockIAosNetTracker, GetNetworkType()).WillByDefault(Return(NW_REPORT_RADIO_LTE));
-    ON_CALL(m_objMockIAosNConfiguration, IsVolteTtySupported()).WillByDefault(Return(IMS_FALSE));
-    ON_CALL(m_objMockIAosNConfiguration, IsRttSupported()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockIAosNConfiguration, IsDeregRequiredWhenTtyEnabled())
+            .WillByDefault(Return(IMS_TRUE));
 
     EXPECT_CALL(objMockIAosConditionListener,
             Condition_RequestCommand(AosCondition::REQUEST_STOP, AosReason::TTYMODEON));
@@ -1324,12 +1320,8 @@ TEST_F(AosConditionTest, ShouldNotRequestRegStopAndNotSetBlockIfTtyIsTurnedOnWhe
     // GIVEN
     MockIAosConditionListener objMockIAosConditionListener;
     m_pAosCondition->SetListener(&objMockIAosConditionListener);
-    m_pAosCondition->SetCombinedAttached(IMS_TRUE);
-    ON_CALL(m_objMockIAosNConfiguration, IsVolteTtySupported()).WillByDefault(Return(IMS_FALSE));
-    ON_CALL(m_objMockIAosNConfiguration, IsRttSupported()).WillByDefault(Return(IMS_TRUE));
-    ON_CALL(m_objMockIAosAppContext, GetNetTracker())
-            .WillByDefault(Return(&m_objMockIAosNetTracker));
-    ON_CALL(m_objMockIAosNetTracker, GetNetworkType()).WillByDefault(Return(NW_REPORT_RADIO_NR));
+    ON_CALL(m_objMockIAosNConfiguration, IsDeregRequiredWhenTtyEnabled())
+            .WillByDefault(Return(IMS_FALSE));
 
     EXPECT_CALL(objMockIAosConditionListener,
             Condition_RequestCommand(AosCondition::REQUEST_STOP, AosReason::TTYMODEON))
@@ -1745,90 +1737,4 @@ TEST_F(AosConditionTest, ShouldReturnFalseIfCombinedAttachedButNetworkIsNotLte)
 
     // WHEN & THEN
     EXPECT_FALSE(m_pAosCondition->IsCombinedAttached());
-}
-
-TEST_F(AosConditionTest,
-        DeregIsRequiredForTtyIfRttIsNotSupportedAndVolteTtyNotSupportedAndCombinedAttached)
-{
-    // GIVEN
-    m_pAosCondition->SetCombinedAttached(IMS_TRUE);
-    ON_CALL(m_objMockIAosAppContext, GetNetTracker())
-            .WillByDefault(Return(&m_objMockIAosNetTracker));
-    ON_CALL(m_objMockIAosNetTracker, GetNetworkType()).WillByDefault(Return(NW_REPORT_RADIO_LTE));
-    ON_CALL(m_objMockIAosNConfiguration, IsRttSupported()).WillByDefault(Return(IMS_FALSE));
-    ON_CALL(m_objMockIAosNConfiguration, IsVolteTtySupported()).WillByDefault(Return(IMS_FALSE));
-
-    // WHEN & THEN
-    EXPECT_TRUE(m_pAosCondition->IsDeregRequiredForTty());
-}
-
-TEST_F(AosConditionTest, DeregIsNotRequiredForTtyIfRttIsSupported)
-{
-    // GIVEN
-    ON_CALL(m_objMockIAosNConfiguration, IsRttSupported()).WillByDefault(Return(IMS_TRUE));
-
-    // WHEN & THEN
-    EXPECT_FALSE(m_pAosCondition->IsDeregRequiredForTty());
-}
-
-TEST_F(AosConditionTest, DeregIsNotRequiredForTtyIfVolteTtyIsSupported)
-{
-    // GIVEN
-    ON_CALL(m_objMockIAosNConfiguration, IsRttSupported()).WillByDefault(Return(IMS_FALSE));
-    ON_CALL(m_objMockIAosNConfiguration, IsVolteTtySupported()).WillByDefault(Return(IMS_TRUE));
-
-    // WHEN & THEN
-    EXPECT_FALSE(m_pAosCondition->IsDeregRequiredForTty());
-}
-
-TEST_F(AosConditionTest, DeregIsNotRequiredForTtyIfNotCombinedAttched)
-{
-    // GIVEN
-    ON_CALL(m_objMockIAosNConfiguration, IsRttSupported()).WillByDefault(Return(IMS_FALSE));
-    ON_CALL(m_objMockIAosNConfiguration, IsVolteTtySupported()).WillByDefault(Return(IMS_FALSE));
-    ON_CALL(m_objMockIAosAppContext, GetNetTracker())
-            .WillByDefault(Return(&m_objMockIAosNetTracker));
-    ON_CALL(m_objMockIAosNetTracker, GetNetworkType()).WillByDefault(Return(NW_REPORT_RADIO_LTE));
-    m_pAosCondition->SetCombinedAttached(IMS_FALSE);
-
-    // WHEN & THEN
-    EXPECT_FALSE(m_pAosCondition->IsDeregRequiredForTty());
-}
-
-TEST_F(AosConditionTest, ShouldUnblockTtyModeOnIfUeMovesToNr)
-{
-    // GIVEN
-    m_pAosCondition->SetCombinedAttached(IMS_TRUE);
-    m_pAosCondition->SetTtyOn(IMS_TRUE);
-    ON_CALL(m_objMockIAosAppContext, GetNetTracker())
-            .WillByDefault(Return(&m_objMockIAosNetTracker));
-    ON_CALL(m_objMockIAosNetTracker, GetNetworkType()).WillByDefault(Return(NW_REPORT_RADIO_NR));
-    ON_CALL(m_objMockIAosNConfiguration, IsRttSupported()).WillByDefault(Return(IMS_FALSE));
-    ON_CALL(m_objMockIAosNConfiguration, IsVolteTtySupported()).WillByDefault(Return(IMS_FALSE));
-
-    EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(BLOCK_TTY_MODE_ON, _));
-
-    // WHEN
-    m_pAosCondition->NetTracker_StatusChanged();
-
-    // THEN: The GIVEN condition should be met.
-}
-
-TEST_F(AosConditionTest, ShouldReblockTtyModeOnIfUeMovesToLteWithCombinedAttach)
-{
-    // GIVEN
-    m_pAosCondition->SetCombinedAttached(IMS_TRUE);
-    m_pAosCondition->SetTtyOn(IMS_TRUE);
-    ON_CALL(m_objMockIAosAppContext, GetNetTracker())
-            .WillByDefault(Return(&m_objMockIAosNetTracker));
-    ON_CALL(m_objMockIAosNetTracker, GetNetworkType()).WillByDefault(Return(NW_REPORT_RADIO_LTE));
-    ON_CALL(m_objMockIAosNConfiguration, IsRttSupported()).WillByDefault(Return(IMS_FALSE));
-    ON_CALL(m_objMockIAosNConfiguration, IsVolteTtySupported()).WillByDefault(Return(IMS_FALSE));
-
-    EXPECT_CALL(m_objMockIAosBlock, SetBlockReason(BLOCK_TTY_MODE_ON, _));
-
-    // WHEN
-    m_pAosCondition->NetTracker_StatusChanged();
-
-    // THEN: The GIVEN condition should be met.
 }

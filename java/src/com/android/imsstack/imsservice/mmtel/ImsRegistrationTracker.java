@@ -50,6 +50,7 @@ import com.android.imsstack.core.agents.dcmif.IDcNetWatcher;
 import com.android.imsstack.core.config.CarrierConfig;
 import com.android.imsstack.enabler.IContext;
 import com.android.imsstack.enabler.aos.AosFactory;
+import com.android.imsstack.enabler.aos.IAosInfo;
 import com.android.imsstack.enabler.aos.IAosRegistration;
 import com.android.imsstack.enabler.aos.IAosRegistration.CapabilityPairs;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener;
@@ -58,6 +59,7 @@ import com.android.imsstack.enabler.aos.IAosRegistrationListener.FeatureTagMask;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener.NetworkType;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener.ReasonCode;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener.RegistrationType;
+import com.android.imsstack.imsservice.mmtel.base.TtyModeTracker;
 import com.android.imsstack.imsservice.mmtel.config.base.ConfigUtils;
 import com.android.imsstack.imsservice.mmtel.config.base.ConfigurationListener;
 import com.android.imsstack.internal.ImsStackRegistry;
@@ -327,6 +329,10 @@ public class ImsRegistrationTracker {
         if (dcnw != null) {
             dcnw.notifyImsCapabilities(mCapabilities);
         }
+
+        if (mRegTracker != null) {
+            mRegTracker.updateTtySettingOnCapabilityChanged();
+        }
     }
 
     /**
@@ -349,6 +355,11 @@ public class ImsRegistrationTracker {
     @VisibleForTesting
     protected IAosRegistration getIAosRegistration(int slotId) {
         return AosFactory.getInstance().getAosRegistration(slotId);
+    }
+
+    @VisibleForTesting
+    protected IAosInfo getIAosInfo(int slotId) {
+        return AosFactory.getInstance().getAosInfo(slotId);
     }
 
     @VisibleForTesting
@@ -782,6 +793,8 @@ public class ImsRegistrationTracker {
         private NetworkType mNetworkType;
         private CapabilityUpdateListener mListener = null;
         private IAosRegistration mAosReg = null;
+        private boolean mTtySettingSent = false;
+
 
         public RegTracker() {
             init();
@@ -794,6 +807,7 @@ public class ImsRegistrationTracker {
                 mAosReg.removeListener(this);
             }
             ImsStackRegistry.removeImsServiceListener(this);
+            mTtySettingSent = false;
         }
 
         public void init() {
@@ -839,6 +853,65 @@ public class ImsRegistrationTracker {
                 return true;
             }
             return false;
+        }
+
+        void updateTtySettingOnCapabilityChanged() {
+            mContext.getDefaultHandler().post(() -> {
+                MmTelFeatureRegistry mtfr = getMmTelFeatureRegistry(mContext.getSlotId());
+                if (mtfr == null) {
+                    return;
+                }
+
+                IAosInfo aosInfo = getIAosInfo(mContext.getSlotId());
+                if (aosInfo == null) {
+                    return;
+                }
+
+                boolean targetTtySetting;
+                if (mtfr.getTtyMode() != TtyModeTracker.getTtyModeFull()) {
+                    targetTtySetting = false;
+                } else {
+                    targetTtySetting = isVoiceCapabilityDisabledForLteAndNr(mCapabilities);
+                }
+
+                if (mTtySettingSent == targetTtySetting) {
+                    return;
+                }
+
+                mTtySettingSent = targetTtySetting;
+
+                String logMsg;
+                if (!targetTtySetting && mtfr.getTtyMode() != TtyModeTracker.getTtyModeFull()) {
+                    logMsg = "updateTtySettingOnCapabilityChanged: TTY is not FULL mode";
+                } else {
+                    logMsg = "updateTtySettingOnCapabilityChanged: Voice "
+                            + (targetTtySetting ? "disabled" : "enabled") + " while TTY is on";
+                }
+                logi(logMsg);
+                mLocalLog.log(logMsg);
+                aosInfo.notifyTtySetting(targetTtySetting);
+            });
+        }
+
+        private boolean isVoiceCapabilityDisabledForLteAndNr(List<Pair<Integer, Integer>> caps) {
+            if (caps == null || caps.isEmpty()) {
+                return true;
+            }
+
+            boolean hasLteVoice = false;
+            boolean hasNrVoice = false;
+
+            for (Pair<Integer, Integer> cap : caps) {
+                if (cap.second == MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE) {
+                    if (cap.first == ImsRegistrationImpl.REGISTRATION_TECH_LTE) {
+                        hasLteVoice = true;
+                    } else if (cap.first == ImsRegistrationImpl.REGISTRATION_TECH_NR) {
+                        hasNrVoice = true;
+                    }
+                }
+            }
+
+            return !hasLteVoice && !hasNrVoice;
         }
 
         public void updateSipDelegateRegistration() {

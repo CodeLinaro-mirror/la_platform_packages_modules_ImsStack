@@ -15,7 +15,7 @@
  */
 package com.android.imsstack.imsservice.mmtel.base;
 
-import android.telecom.TelecomManager;
+import android.telephony.TelephonyManager;
 
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.util.ImsLog;
@@ -32,7 +32,7 @@ public class TtyModeTracker {
     }
 
     private final Set<Listener> mListeners = new CopyOnWriteArraySet<Listener>();
-    private int mTtyMode = TelecomManager.TTY_MODE_OFF;
+    private int mTtyMode = TelephonyManager.TTY_MODE_OFF;
 
     public TtyModeTracker() {
     }
@@ -64,11 +64,15 @@ public class TtyModeTracker {
     }
 
     public static int getTtyModeOff() {
-        return TelecomManager.TTY_MODE_OFF;
+        return TelephonyManager.TTY_MODE_OFF;
+    }
+
+    public static int getTtyModeFull() {
+        return TelephonyManager.TTY_MODE_FULL;
     }
 
     public static boolean isTtyModeOff(int ttyMode) {
-        return (ttyMode == TelecomManager.TTY_MODE_OFF);
+        return (ttyMode == TelephonyManager.TTY_MODE_OFF);
     }
 
     private void onTtyModeChanged() {

@@ -411,11 +411,6 @@ PROTECTED VIRTUAL void AosCondition::CallTracker_StateChanged(
 
 PROTECTED VIRTUAL void AosCondition::NetTracker_StatusChanged()
 {
-    if (m_bIsTtyOn)
-    {
-        ProcessTtyEvent(IMS_TRUE);
-    }
-
     SendConditionEvent(AosServiceAvailable::EVENT_NETWORK, 0, SERVICE_CELLULAR);
 }
 
@@ -1031,6 +1026,5 @@ IMS_BOOL AosCondition::IsCombinedAttached() const
 PROTECTED
 IMS_BOOL AosCondition::IsDeregRequiredForTty() const
 {
-    return !IsRttSupported() && !GET_N_CONFIG(m_nSlotId)->IsVolteTtySupported() &&
-            IsCombinedAttached();
+    return GET_N_CONFIG(m_nSlotId)->IsDeregRequiredWhenTtyEnabled();
 }

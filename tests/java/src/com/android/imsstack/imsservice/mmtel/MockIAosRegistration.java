@@ -20,6 +20,8 @@ import static org.junit.Assert.assertEquals;
 
 import androidx.annotation.NonNull;
 
+import com.android.imsstack.core.agents.EmergencyStateInterface;
+import com.android.imsstack.enabler.aos.IAosInfo;
 import com.android.imsstack.enabler.aos.IAosRegistration;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener.NetworkType;
@@ -27,9 +29,14 @@ import com.android.imsstack.enabler.aos.IAosRegistrationListener.RegistrationSta
 
 import java.util.concurrent.CountDownLatch;
 
-class MockIAosRegistration implements IAosRegistration {
+class MockIAosRegistration implements IAosRegistration, IAosInfo {
     private IAosRegistrationListener mAosRegListener;
     private CountDownLatch mLatch;
+    private boolean mTtySetting = false;
+
+    public boolean getTtySetting() {
+        return mTtySetting;
+    }
 
     public IAosRegistrationListener getListener() {
         return mAosRegListener;
@@ -84,4 +91,70 @@ class MockIAosRegistration implements IAosRegistration {
     public void setCountDownLatch(CountDownLatch cl) {
         mLatch = cl;
     }
+
+    @Override
+    public void notifyTtySetting(boolean isOn) {
+        mTtySetting = isOn;
+    }
+
+    @Override
+    public void addListener(com.android.imsstack.enabler.aos.IAosInfoListener listener) {}
+
+    @Override
+    public void removeListener(com.android.imsstack.enabler.aos.IAosInfoListener listener) {}
+
+    @Override
+    public void notifyDataRoamingSetting(boolean isAllowed) {}
+
+    @Override
+    public void notifyMobileDataSetting(boolean isOn) {}
+
+    @Override
+    public void notifyRoamingPreferredVoiceNetwork(RoamingPreferredVoiceNetwork state) {}
+
+    @Override
+    public void notifyServiceSetting(ServiceSetting state, int serviceBits) {}
+
+    @Override
+    public void notifyVideoSetting(boolean isOn) {}
+
+    @Override
+    public void notifyVolteSetting(boolean isOn) {}
+
+    @Override
+    public void notifyWfcSetting(boolean isOn) {}
+
+    @Override
+    public void notifyAosStart() {}
+
+    @Override
+    public void notifyIsimState(int state) {}
+
+    @Override
+    public void notifyMobileDataLimit(boolean isLimited) {}
+
+    @Override
+    public void notifyNetworkVideoCapability(boolean isOn) {}
+
+    @Override
+    public void notifyPhoneNumberState(boolean isRefresh, PhoneNumberState state) {}
+
+    @Override
+    public void notifyPowerOff() {}
+
+    @Override
+    public void notifyCarrierSignalPcoValueChanged(android.content.Intent intent) {}
+
+    @Override
+    public void notifyEmergencyCallbackModeChanged(EmergencyCallbackModeType type,
+            EmergencyStateInterface.EmergencyCallbackModeState state, long duration) {}
+
+    @Override
+    public void notifyNasSecurityAlgorithmChanged(boolean isNullAlgo) {}
+
+    @Override
+    public void notifyAllowedNetworkTypesChanged(long networkTypesBitMask) {}
+
+    @Override
+    public void notifyEmergencyModeChanged(int type, boolean entered) {}
 }
