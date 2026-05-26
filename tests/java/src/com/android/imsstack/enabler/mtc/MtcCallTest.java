@@ -73,6 +73,7 @@ public class MtcCallTest extends ImsStackTest {
     @Mock private CallTracker mCT;
     @Mock private MtcConference mMtcConference;
     @Mock private MtcMediaSession mMtcMediaSession;
+    @Mock private MtcMediaSession mAnotherMtcMediaSession;
     @Mock private MtcCall.Listener mListener;
     @Mock private MtcCall.IEmergencyCallFailureListener mEmergencyCallFailureListener;
     @Mock private CallInfo mCallInfo;
@@ -1383,17 +1384,70 @@ public class MtcCallTest extends ImsStackTest {
 
     @Test
     public void testTextSessionListener() {
+        // Verifies that RTT-related callbacks from TextSessionListener are correctly
+        // propagated to the MtcCall.Listener.
         mTestMtcCall.setListener(mListener);
+        final String rttMessage = "hello";
 
-        mTestMtcCall.getTextListener().onRttMessageReceived(mMtcMediaSession, "");
+        // Verifies RTT message is received and propagated to the listener.
+        mTestMtcCall.getTextListener().onRttMessageReceived(mMtcMediaSession, rttMessage);
         processAllMessages();
 
-        verify(mListener, times(1)).onCallRttMessageReceived(eq(mTestMtcCall), any());
+        // Assert that the listener's onCallRttMessageReceived method is called with the correct
+        // message.
+        verify(mListener).onCallRttMessageReceived(eq(mTestMtcCall), eq(rttMessage));
 
+        // Verifies RTT audio indication (true) is received and propagated to the listener.
         mTestMtcCall.getTextListener().onRttAudioIndication(mMtcMediaSession, true);
         processAllMessages();
 
-        verify(mListener, times(1)).onCallRttAudioIndication(eq(mTestMtcCall), eq(true));
+        // Assert that the listener's onCallRttAudioIndication method is called with true.
+        verify(mListener).onCallRttAudioIndication(eq(mTestMtcCall), eq(true));
+
+        // Verifies RTT audio indication (false) is received and propagated to the listener.
+        mTestMtcCall.getTextListener().onRttAudioIndication(mMtcMediaSession, false);
+        processAllMessages();
+
+        // Assert that the listener's onCallRttAudioIndication method is called with false.
+        verify(mListener).onCallRttAudioIndication(eq(mTestMtcCall), eq(false));
+
+        // Verifies that TextSessionListener callbacks are ignored if they come from an
+        // unexpected MtcMediaSession instance.
+        // Trigger RTT message from a different media session.
+        mTestMtcCall.getTextListener().onRttMessageReceived(mAnotherMtcMediaSession, "test");
+        processAllMessages();
+
+        // Trigger RTT audio indication from a different media session.
+        mTestMtcCall.getTextListener().onRttAudioIndication(mAnotherMtcMediaSession, true);
+        processAllMessages();
+
+        // Verify that no listener methods were called because the session was
+        // incorrect.
+        // The TextSessionListener should have returned early without sending a message
+        // to the
+        // handler.
+        verifyNoMoreInteractions(mListener);
+
+        // Verifies that no crash occurs when TextSessionListener callbacks are
+        // triggered
+        // but the MtcCall listener is null.
+        mTestMtcCall.setListener(null);
+
+        // Ensure listener is not set (it's null by default after setup)
+        assertFalse(mTestMtcCall.hasListener());
+
+        // Trigger RTT message received. The handler should receive the message but do
+        // nothing
+        // because the listener is null.
+        mTestMtcCall.getTextListener().onRttMessageReceived(mMtcMediaSession, "test");
+        processAllMessages();
+
+        // Trigger RTT audio indication.
+        mTestMtcCall.getTextListener().onRttAudioIndication(mMtcMediaSession, true);
+        processAllMessages();
+
+        // Verify that no listener methods were called, and no crash occurred.
+        verifyNoMoreInteractions(mListener);
     }
 
     @Test
