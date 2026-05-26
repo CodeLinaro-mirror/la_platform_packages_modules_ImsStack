@@ -374,12 +374,16 @@ public class SscUtils {
             case ICB:
                 if (condition == SscConstant.CONDITION_CBA) {
                     return SscConfig.SERVICE_TYPE_CBA;
+                } else if (condition == SscConstant.CONDITION_OBS) {
+                    return SscConfig.SERVICE_TYPE_OBS;
                 } else if (condition == SscConstant.CONDITION_BAOC) {
                     return SscConfig.SERVICE_TYPE_BAOC;
                 } else if (condition == SscConstant.CONDITION_BOIC) {
                     return SscConfig.SERVICE_TYPE_BOIC;
                 } else if (condition == SscConstant.CONDITION_BOIC_EXHC) {
                     return SscConfig.SERVICE_TYPE_BOIC_EXHC;
+                } else if (condition == SscConstant.CONDITION_IBS) {
+                    return SscConfig.SERVICE_TYPE_IBS;
                 } else if (condition == SscConstant.CONDITION_BAIC) {
                     return SscConfig.SERVICE_TYPE_BAIC;
                 } else if (condition == SscConstant.CONDITION_BIC_WR) {

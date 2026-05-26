@@ -62,6 +62,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.CopyOnWriteArraySet;
@@ -94,6 +95,12 @@ public class SscServiceImpl implements IUtInterface {
     private static final List<Integer> SERVICE_CLASS_LIST = List.of(
             SscServiceClassUtil.SERVICE_CLASS_VOICE,
             SscServiceClassUtil.SERVICE_CLASS_VIDEO
+    );
+
+    private static final Map<Integer, List<Integer>> CB_GROUP_MAPPINGS = Map.of(
+            SscConstant.CONDITION_CBA, SscConstant.CB_CONDITIONS_ALL,
+            SscConstant.CONDITION_OBS, SscConstant.CB_CONDITIONS_OCB,
+            SscConstant.CONDITION_IBS, SscConstant.CB_CONDITIONS_ICB
     );
 
     private final int mSlotId;
@@ -305,10 +312,12 @@ public class SscServiceImpl implements IUtInterface {
             ssType = ESsType.CB;
         } else if (condition == SscConstant.CONDITION_BAOC
                 || condition == SscConstant.CONDITION_BOIC
-                || condition == SscConstant.CONDITION_BOIC_EXHC) {
+                || condition == SscConstant.CONDITION_BOIC_EXHC
+                || condition == SscConstant.CONDITION_OBS) {
             ssType = ESsType.OCB;
         } else {
-            // SscConstant.CONDITION_BAIC, SscConstant.CONDITION_BIC_WR, SscConstant.CONDITION_ACR
+            // SscConstant.CONDITION_BAIC, SscConstant.CONDITION_BIC_WR,
+            // SscConstant.CONDITION_ACR, SscConstant.CONDITION_IBS
             ssType = ESsType.ICB;
         }
 
@@ -526,10 +535,12 @@ public class SscServiceImpl implements IUtInterface {
             ssType = ESsType.CB;
         } else if (condition == SscConstant.CONDITION_BAOC
                 || condition == SscConstant.CONDITION_BOIC
-                || condition == SscConstant.CONDITION_BOIC_EXHC) {
+                || condition == SscConstant.CONDITION_BOIC_EXHC
+                || condition == SscConstant.CONDITION_OBS) {
             ssType = ESsType.OCB;
         } else {
-            // SscConstant.CONDITION_BAIC, SscConstant.CONDITION_BIC_WR, SscConstant.CONDITION_ACR
+            // SscConstant.CONDITION_BAIC, SscConstant.CONDITION_BIC_WR,
+            // SscConstant.CONDITION_ACR, SscConstant.CONDITION_IBS
             ssType = ESsType.ICB;
         }
 
@@ -561,18 +572,13 @@ public class SscServiceImpl implements IUtInterface {
                     SscConstant.EVENT_SSC_QUERY_DOCUMENT, tId, 0));
         }
 
-        if (condition == SscConstant.CONDITION_CBA) {
-            for (int cond : SscConstant.CB_CONDITIONS_ICB) {
-                if (isServerBasedService(ESsType.ICB, cond)) {
-                    requestData.offerSscData(new CbServiceUpdateData(mSlotId, ESsType.ICB,
-                            SscConstant.EVENT_SSC_UPDATE_CB, tId, action, cond, barringList,
-                            serviceClass, password));
-                }
-            }
-
-            for (int cond : SscConstant.CB_CONDITIONS_OCB) {
-                if (isServerBasedService(ESsType.OCB, cond)) {
-                    requestData.offerSscData(new CbServiceUpdateData(mSlotId, ESsType.OCB,
+        List<Integer> targetConditions = CB_GROUP_MAPPINGS.get(condition);
+        if (targetConditions != null) {
+            for (int cond : targetConditions) {
+                ESsType condSsType = SscConstant.CB_CONDITIONS_OCB.contains(cond)
+                        ? ESsType.OCB : ESsType.ICB;
+                if (isServerBasedService(condSsType, cond)) {
+                    requestData.offerSscData(new CbServiceUpdateData(mSlotId, condSsType,
                             SscConstant.EVENT_SSC_UPDATE_CB, tId, action, cond, barringList,
                             serviceClass, password));
                 }
@@ -1004,7 +1010,7 @@ public class SscServiceImpl implements IUtInterface {
                     states.put(cond, status);
                 }
             }
-            cbInfo = createCallBarringInfoArray(states);
+            cbInfo = createCombinedCallBarringInfo(states, SscConstant.CB_CONDITIONS_ALL);
         } else {
             int status = mSscPreferenceHelper.queryCb(condition, serviceClass);
             if (status == SscConstant.STATUS_NOT_REGISTERED) {
@@ -1281,14 +1287,12 @@ public class SscServiceImpl implements IUtInterface {
                 || (regState == android.telephony.NetworkRegistrationInfo.REGISTRATION_STATE_HOME);
     }
 
-    private ImsSsInfo[] createCallBarringInfoArray(SparseIntArray states) {
-        int size = SscConstant.CB_CONDITIONS_ALL.size();
-        ImsSsInfo[] cbInfo = new ImsSsInfo[size + 1];
+    private ImsSsInfo[] createCombinedCallBarringInfo(
+            SparseIntArray states, List<Integer> targetConditions) {
+        ImsSsInfo[] cbInfo = new ImsSsInfo[1];
         int combinedState = SscConstant.STATUS_ENABLE;
-        for (int i = 0; i < size; i++) {
-            int condition = SscConstant.CB_CONDITIONS_ALL.get(i);
+        for (int condition : targetConditions) {
             int state = states.get(condition, SscConstant.STATUS_DISABLE);
-            cbInfo[condition] = new ImsSsInfo.Builder(state).build();
             combinedState &= state;
         }
         cbInfo[0] = new ImsSsInfo.Builder(combinedState).build();
@@ -1660,16 +1664,17 @@ public class SscServiceImpl implements IUtInterface {
                 return cbInfo;
             }
 
-            if (data.getSsType() == ESsType.CB) {
+            List<Integer> targetConditions = CB_GROUP_MAPPINGS.get(data.getCondition());
+            if (targetConditions != null) {
                 SparseIntArray states = new SparseIntArray();
                 for (SscRuleData ruleData : cbData.getRuleSet()) {
                     int condition = ruleData.getSsCondition();
-                    if (SscConstant.CB_CONDITIONS_ALL.contains(condition)) {
+                    if (targetConditions.contains(condition)) {
                         states.put(condition, ruleData.getState());
                     }
                 }
-                ImsSsInfo[] cbInfo = createCallBarringInfoArray(states);
-                ImsLog.d(mSlotId, "CB_ALL index 0: " + cbInfo[0].toString());
+                ImsSsInfo[] cbInfo = createCombinedCallBarringInfo(states, targetConditions);
+                ImsLog.d(mSlotId, "CB index 0: " + cbInfo[0].toString());
                 return cbInfo;
             }
 
