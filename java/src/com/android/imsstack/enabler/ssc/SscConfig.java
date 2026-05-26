@@ -396,6 +396,11 @@ public final class SscConfig {
                 CarrierConfig.ImsSs.KEY_UT_OMIT_UNRECOGNIZED_ELEMENTS_IN_CB_ACTION_BOOL);
     }
 
+    static boolean shouldRemoveNamespaceDeclarationsInXml(int slotId) {
+        return getBoolean(slotId,
+                CarrierConfig.ImsSs.KEY_UT_REMOVE_NAMESPACE_DECLARATIONS_IN_XML_BOOL);
+    }
+
     // Specific APIs
     static boolean isGbaSupported(int slotId) {
         int gbaType = SscConfig.getGbaMode(slotId);

@@ -1029,6 +1029,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "ut_use_root_element_when_doc_query_bool";
         public static final String KEY_UT_OMIT_UNRECOGNIZED_ELEMENTS_IN_CB_ACTION_BOOL =
                 KEY_PREFIX + "ut_omit_unrecognized_elements_in_cb_action_bool";
+        public static final String KEY_UT_REMOVE_NAMESPACE_DECLARATIONS_IN_XML_BOOL =
+                KEY_PREFIX + "ut_remove_namespace_declarations_in_xml_bool";
 
         private ImsSs() {}
     }
