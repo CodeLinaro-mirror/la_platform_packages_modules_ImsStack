@@ -175,3 +175,29 @@ TEST_F(MediaNetworkConnectionWatcherTest, NoListenerChangeOnSameValues)
 
     objWatcher.NetworkConnection_OnIpChanged(m_pMockNetworkConnection);
 }
+
+TEST_F(MediaNetworkConnectionWatcherTest, RefreshParameters_UpdatesValues)
+{
+    IpAddress testIp("192.168.1.1");
+    AString ratLte("LTE");
+    AString ratWifi("WiFi");
+
+    EXPECT_CALL(*m_pMockNetworkService, FindConnection(testIp))
+            .WillOnce(Return(m_pMockNetworkConnection));
+    EXPECT_CALL(*m_pMockNetworkConnection, GetExtraInfo(_, _))
+            .WillOnce(DoAll(SetArgReferee<1>(ratLte), Return(IMS_TRUE)))
+            .WillOnce(DoAll(SetArgReferee<1>(ratWifi), Return(IMS_TRUE)));
+    EXPECT_CALL(*m_pMockNetworkConnection, IsePDGEnabled()).WillRepeatedly(Return(IMS_FALSE));
+
+    MediaNetworkConnectionWatcher objWatcher(testIp);
+    objWatcher.SetListener(m_pMockListener);
+
+    EXPECT_EQ(objWatcher.GetNetworkType(), MediaNetworkConnectionWatcher::EUTRAN);
+
+    EXPECT_CALL(*m_pMockListener, OnNetworkConnectionChanged(MediaNetworkConnectionWatcher::IWLAN))
+            .Times(1);
+
+    objWatcher.RefreshParameters();
+
+    EXPECT_EQ(objWatcher.GetNetworkType(), MediaNetworkConnectionWatcher::IWLAN);
+}
