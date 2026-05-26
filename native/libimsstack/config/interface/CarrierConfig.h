@@ -344,6 +344,16 @@ public:
         static const IMS_CHAR KEY_CALL_END_AND_PDN_REACTIVATION_BY_REG_TERMINATED_BOOL[];
 
         /**
+         * Specifies whether TTY mode triggers IMS deregistration on carriers that do not support
+         * VoLTE TTY.
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_DEREG_REQUIRED_WHEN_TTY_ENABLED_BOOL[];
+
+        /**
          * Specifies whether or not to destroy unsecure TCP socket when the registration is
          * accomplished.
          *
