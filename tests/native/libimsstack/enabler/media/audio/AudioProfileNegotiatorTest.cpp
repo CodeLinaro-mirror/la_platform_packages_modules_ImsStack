@@ -824,6 +824,26 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateDirectionOfferPeerSendReturnsReceive
     EXPECT_GT(m_pNegotiatedProfile->GetDataPort(), 0);
 }
 
+TEST_F(AudioProfileNegotiatorTest, NegotiateDirectionOfferPeerSendLocalReceiveReturnsInactive)
+{
+    // Arrange
+    m_pLocalProfile->AddPayload(CreateAmrWbPayload(kLocalPayload, 0xFF));
+    m_pPeerProfile->AddPayload(CreateAmrWbPayload(kPeerPayload, 0xFF));
+    m_pLocalProfile->SetDirection(MEDIA_DIRECTION_RECEIVE); // Local is recvonly
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND);  // Peer offers to send only
+    m_pPeerProfile->SetDataPort(6030);
+
+    // Act: Negotiate with offer received
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_TRUE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    // Assert
+    EXPECT_TRUE(bResult);
+    ASSERT_EQ(m_pNegotiatedProfile->GetPayloadListSize(), 1);
+    // If peer offers SEND and local is RECEIVE, we should negotiate to INACTIVE
+    EXPECT_EQ(m_pNegotiatedProfile->GetDirection(), MEDIA_DIRECTION_INACTIVE);
+}
+
 TEST_F(AudioProfileNegotiatorTest, NegotiateDirectionOfferPeerReceiveReturnsSend)
 {
     // Arrange
