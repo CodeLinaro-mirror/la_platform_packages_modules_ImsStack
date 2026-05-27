@@ -225,6 +225,8 @@ const IMS_CHAR CarrierConfig::Ims::KEY_ALLOW_NO_POSITION_IN_GEOLOCATION_PIDF_BOO
         KEY_IMS_PREFIX "allow_no_position_in_geolocation_pidf_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_SET_SDP_DIRECTION_ATTRIBUTE_FOR_REMOVED_MEDIA_BOOL[] =
         KEY_IMS_PREFIX "set_sdp_direction_attribute_for_removed_media_bool";
+const IMS_CHAR CarrierConfig::Ims::KEY_SKIP_SDP_DIRECTION_VALIDATION_BOOL[] =
+        KEY_IMS_PREFIX "skip_sdp_direction_validation_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_SUPPORT_SDP_PRECONDITION_BOOL[] =
         KEY_IMS_PREFIX "support_sdp_precondition_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_HIDE_MAC_ADDRESS_IN_PANI_HEADER_INT[] =

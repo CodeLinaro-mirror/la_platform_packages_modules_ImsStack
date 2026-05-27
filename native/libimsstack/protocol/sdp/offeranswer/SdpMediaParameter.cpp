@@ -36,8 +36,8 @@
 __IMS_TRACE_TAG_SDP__;
 
 PUBLIC
-SdpMediaParameter::SdpMediaParameter(IN IMS_SINT32 nMid) :
-        SdpParameter(),
+SdpMediaParameter::SdpMediaParameter(IN IMS_SINT32 nMid, IN const ISdpConfig* piSdpConfig) :
+        SdpParameter(piSdpConfig),
         m_nMid(nMid),
         m_strAttrMid(AString::ConstNull()),
         m_pCurrentStatus(IMS_NULL),

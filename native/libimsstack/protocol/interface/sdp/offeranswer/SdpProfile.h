@@ -37,6 +37,7 @@ public:
     IMS_BOOL IsAttributeDirectionRequiredForRemovedMedia() const;
     IMS_BOOL IsAttributeDirectionRequiredForRemovedMedia(IN IMS_SINT32 nSlotId) const;
     IMS_BOOL IsAttributePreconditionSupported(IN IMS_SINT32 nSlotId) const;
+    IMS_BOOL ShouldSkipDirectionValidation(IN IMS_SINT32 nSlotId) const;
 
     static SdpProfile* GetInstance();
 
@@ -47,7 +48,9 @@ public:
         // Indicates that the attribute direction is required for removed media.
         FEATURE_A_DIRECTION_REQUIRED_FOR_REMOVED_MEDIA = 1,
         // Indicates that the "qos" precondition is supported or not.
-        FEATURE_A_PRECONDITION_SUPPORTED = 1 << 1
+        FEATURE_A_PRECONDITION_SUPPORTED = 1 << 1,
+        // Indicates that the direction validation should be skipped or not.
+        FEATURE_A_SKIP_DIRECTION_VALIDATION = 1 << 2
     };
 
 private:

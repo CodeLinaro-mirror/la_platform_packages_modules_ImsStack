@@ -22,6 +22,7 @@
 #include "SdpVersion.h"
 #include "offeranswer/SdpParameter.h"
 
+class ISdpConfig;
 class SdpConnection;
 class SdpSessionDescription;
 class SdpTimezone;
@@ -30,7 +31,7 @@ class SdpUri;
 class SdpSessionParameter : public SdpParameter
 {
 public:
-    SdpSessionParameter();
+    explicit SdpSessionParameter(IN const ISdpConfig* piSdpConfig);
     SdpSessionParameter(IN const SdpSessionParameter& other);
     ~SdpSessionParameter() override;
 

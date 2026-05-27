@@ -235,6 +235,15 @@ public:
         static const IMS_CHAR KEY_ALLOW_UNKNOWN_COUNTRY_ELEMENT_IN_GEOLOCATION_PIDF_BOOL[];
         static const IMS_CHAR KEY_ALLOW_NO_POSITION_IN_GEOLOCATION_PIDF_BOOL[];
         static const IMS_CHAR KEY_SET_SDP_DIRECTION_ATTRIBUTE_FOR_REMOVED_MEDIA_BOOL[];
+
+        /**
+         * Specifies whether to validate the SDP direction attributes
+         * during SDP offer/answer exchange.
+         *
+         * This config is set to {@code false} by default.
+         * When this config is enabled, it skips the validation of SDP direction.
+         */
+        static const IMS_CHAR KEY_SKIP_SDP_DIRECTION_VALIDATION_BOOL[];
         static const IMS_CHAR KEY_SUPPORT_SDP_PRECONDITION_BOOL[];
         static const IMS_CHAR KEY_HIDE_MAC_ADDRESS_IN_PANI_HEADER_INT[];
         static const IMS_CHAR KEY_SUPPORT_COUNTRY_PARAM_IN_PANI_HEADER_BOOL[];

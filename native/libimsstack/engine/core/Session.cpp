@@ -2427,7 +2427,8 @@ PROTECTED VIRTUAL IMS_BOOL Session::InitInstance()
         }
     }
 
-    m_pOaState = new SdpOaState(bSdpVersionCheck, IMS_TRUE);
+    m_pOaState = new SdpOaState(bSdpVersionCheck, IMS_TRUE,
+            SdpProfile::GetInstance()->ShouldSkipDirectionValidation(GetSlotId()));
 
     if (m_pOaState == IMS_NULL)
     {

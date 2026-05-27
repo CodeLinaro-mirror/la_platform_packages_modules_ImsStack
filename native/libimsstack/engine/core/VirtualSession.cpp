@@ -894,7 +894,8 @@ void VirtualSession::Init(IN const SipAddress* pUserAor)
         bSdpVersionCheck = pSipConfigV->IsSessionSdpVersionCheckSupported();
     }
 
-    m_pOaState = new SdpOaState(bSdpVersionCheck, IMS_TRUE);
+    m_pOaState = new SdpOaState(bSdpVersionCheck, IMS_TRUE,
+            SdpProfile::GetInstance()->ShouldSkipDirectionValidation(GetSlotId()));
 
     SetState(STATE_NEGOTIATING);
 }

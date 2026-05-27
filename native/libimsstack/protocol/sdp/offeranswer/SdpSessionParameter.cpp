@@ -27,8 +27,8 @@
 #include "offeranswer/SdpSessionParameter.h"
 
 PUBLIC
-SdpSessionParameter::SdpSessionParameter() :
-        SdpParameter(),
+SdpSessionParameter::SdpSessionParameter(IN const ISdpConfig* piSdpConfig) :
+        SdpParameter(piSdpConfig),
         m_pUri(IMS_NULL),
         m_pConnection(IMS_NULL),
         m_pPreviousConnection(IMS_NULL),

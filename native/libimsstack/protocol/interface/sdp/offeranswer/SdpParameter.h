@@ -20,6 +20,7 @@
 #include "SdpAttribute.h"
 #include "SdpBandwidth.h"
 
+class ISdpConfig;
 class SdpDescription;
 class SdpEncryptionKey;
 class SdpInformation;
@@ -27,7 +28,7 @@ class SdpInformation;
 class SdpParameter
 {
 public:
-    SdpParameter();
+    explicit SdpParameter(IN const ISdpConfig* piSdpConfig);
     SdpParameter(IN const SdpParameter& other);
     virtual ~SdpParameter();
 
@@ -275,6 +276,7 @@ protected:
             IN IMS_SINT32 nCurrentDirection, IN IMS_SINT32 nOfferDirection);
 
 protected:
+    const ISdpConfig* m_piSdpConfig;
     IMS_BOOL m_abLineContains[Sdp::TYPE_MAX];
 
     IMS_BOOL m_bDirectionPresent;
