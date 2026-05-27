@@ -513,36 +513,44 @@ TEST_F(MtcCallControllerTest, OnByeTransactionCompletedRemovesListenerAndDeletes
 
     pCallController->HandleByeTransaction(nCallKey, objOperation);
 
-    // Pass a dummy handler to trigger ClearByeTransactionHandlers.
-    // The handler itself is not managed by the controller, so it must be deleted manually.
+    // Pass a dummy handler to trigger OnByeTransactionCompleted.
+    // Use release() because OnByeTransactionCompleted takes ownership and deletes it.
     std::unique_ptr<ByeTransactionHandler> pHandler =
             std::make_unique<ByeTransactionHandler>(nCallKey, *pCallController,
                     [](ISession&)
                     {
                     });
-    pCallController->OnByeTransactionCompleted(pHandler.get());
+    pCallController->OnByeTransactionCompleted(pHandler.release());
 }
 
-TEST_F(MtcCallControllerTest, OnByeTransactionCompletedRemovesListenerAndDeletesAllHandlers)
+TEST_F(MtcCallControllerTest,
+       OnByeTransactionCompletedRemovesListenerAndDeletesOnlyCompletedHandler)
 {
-    CallKey nCallKey = 1;
+    CallKey nCallKey1 = 1;
+    CallKey nCallKey2 = 2;
     std::function<void(ISession&)> objOperation = [](ISession&)
     {
     };
 
-    EXPECT_CALL(*pSessionInterfaceHolder, AddListener(_)).Times(2);
+    IInterfaceHolderListener* pListener1 = nullptr;
+    IInterfaceHolderListener* pListener2 = nullptr;
 
-    pCallController->HandleByeTransaction(nCallKey, objOperation);
-    pCallController->HandleByeTransaction(nCallKey, objOperation);
+    EXPECT_CALL(*pSessionInterfaceHolder, AddListener(_))
+            .Times(2)
+            .WillOnce(Invoke([&pListener1](IInterfaceHolderListener* p) { pListener1 = p; }))
+            .WillOnce(Invoke([&pListener2](IInterfaceHolderListener* p) { pListener2 = p; }));
 
-    EXPECT_CALL(*pSessionInterfaceHolder, RemoveListener(_)).Times(2);
+    pCallController->HandleByeTransaction(nCallKey1, objOperation);
+    pCallController->HandleByeTransaction(nCallKey2, objOperation);
 
-    std::unique_ptr<ByeTransactionHandler> pHandler =
-            std::make_unique<ByeTransactionHandler>(nCallKey, *pCallController,
-                    [](ISession&)
-                    {
-                    });
-    pCallController->OnByeTransactionCompleted(pHandler.get());
+    ASSERT_NE(pListener1, nullptr);
+    ASSERT_NE(pListener2, nullptr);
+
+    EXPECT_CALL(*pSessionInterfaceHolder, RemoveListener(pListener1)).Times(1);
+    EXPECT_CALL(*pSessionInterfaceHolder, RemoveListener(pListener2)).Times(0);
+
+    auto* pHandler1 = static_cast<ByeTransactionHandler*>(pListener1);
+    pCallController->OnByeTransactionCompleted(pHandler1);
 }
 
 TEST_F(MtcCallControllerTest, GetRedialHelperCreatesSilentRedialHelper)

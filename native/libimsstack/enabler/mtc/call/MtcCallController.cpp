@@ -258,8 +258,15 @@ void MtcCallController::OnByeTransactionCompleted(IN ByeTransactionHandler* pHan
         return;
     }
 
-    // Clears all ByeTransactionHandler.
-    ClearByeTransactionHandlers(IMS_TRUE);
+    m_objContext.GetSipInterfaceFactory().GetISessionHolder().RemoveListener(pHandler);
+    // Only delete the handler if it was successfully removed from the active list.
+    // This provides defense-in-depth against double-free or use-after-free (UAF)
+    // conditions if the callback is triggered multiple times due to re-entrant
+    // or concurrent call termination events.
+    if (m_lstByeHandlers.Remove(pHandler))
+    {
+        delete pHandler;
+    }
 }
 
 PUBLIC
