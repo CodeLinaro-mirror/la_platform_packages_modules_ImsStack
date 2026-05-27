@@ -148,6 +148,17 @@ IMS_BOOL SipMessageFraming::IgnoreCrlf()
 PUBLIC
 void SipMessageFraming::UpdateState()
 {
+    if (m_nOffset <= 0)
+    {
+        // No forward progress - drop the buffer rather than spin forever.
+        m_objMessageBuffer.Resize(0);
+        m_nState = STATE_IDLE;
+        m_nContentLength = 0;
+        m_nOffset = 0;
+        m_bGotBodyStart = IMS_FALSE;
+        return;
+    }
+
     // Check if the received packet has more message or not
     if (m_objMessageBuffer.GetLength() > m_nOffset)
     {
@@ -376,6 +387,11 @@ void SipMessageFraming::ParseContentLength()
                 AString strContentLength(pHeaderBodyStart, pHeaderBodyEnd - pHeaderBodyStart + 1);
 
                 m_nContentLength = strContentLength.ToInt32();
+                if (m_nContentLength < 0)
+                {
+                    // RFC 3261 Section 20.14: Content-Length is a non-negative decimal
+                    m_nContentLength = 0;
+                }
 
                 IMS_TRACE_I("MessageFraming: Content-Length: %s >> %d", strContentLength.GetStr(),
                         m_nContentLength, 0);

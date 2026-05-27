@@ -15,6 +15,7 @@
  */
 #include <gtest/gtest.h>
 
+#include "AString.h"
 #include "msg/SipContentTypeHeader.h"
 #include "msg/SipMsgBody.h"
 #include "msg/SipUnknownHeader.h"
@@ -25,11 +26,31 @@ namespace android
 
 class SipMsgBodyTest : public ::testing::Test
 {
-public:
 protected:
     virtual void SetUp() override {}
 
     virtual void TearDown() override {}
+
+    AString GenerateNestedMime(SIP_UINT32 nDepth)
+    {
+        AString strMime;
+        for (SIP_UINT32 i = 1; i < nDepth; ++i)
+        {
+            AString strPart;
+            strPart.Sprintf(
+                    "Content-Type: multipart/mixed;boundary=b%02u\r\n\r\n--b%02u\r\n", i, i);
+            strMime.Append(strPart);
+        }
+        // Leaf
+        strMime.Append("Content-Type: text/plain\r\n\r\nLeaf\r\n");
+        for (SIP_UINT32 i = nDepth - 1; i >= 1; --i)
+        {
+            AString strPart;
+            strPart.Sprintf("--b%02u--\r\n", i);
+            strMime.Append(strPart);
+        }
+        return strMime;
+    }
 };
 
 TEST_F(SipMsgBodyTest, EncodeSingleMsgBody)
@@ -480,6 +501,26 @@ level1 - message body 2\r\n\
     EXPECT_EQ(SIP_FALSE, pMessageBody->DecodeMIMEMsgBody(pMessage, pMessage + nLen));
 
     pMessageBody->SipDelete();
+}
+
+TEST_F(SipMsgBodyTest, DecodeMIMEMsgBodyWithDeepNesting)
+{
+    for (SIP_UINT32 nDepth = 2; nDepth <= SipMsgBody::MIME_DECODE_MAX_DEPTH + 4; ++nDepth)
+    {
+        AString strMime = GenerateNestedMime(nDepth);
+        SipMsgBody* pMessageBody = new SipMsgBody();
+        ASSERT_TRUE(pMessageBody != nullptr);
+        SIP_INT32 nLen = strMime.GetLength();
+        SIP_BOOL bExpected = (nDepth <= SipMsgBody::MIME_DECODE_MAX_DEPTH) ? SIP_TRUE : SIP_FALSE;
+
+        SIP_BOOL bResult =
+                pMessageBody->DecodeMIMEMsgBody(strMime.GetStr(), strMime.GetStr() + nLen);
+
+        EXPECT_EQ(bExpected, bResult) << "Failed at depth " << nDepth << ", bResult=" << bResult
+                                      << ", bExpected=" << bExpected;
+
+        pMessageBody->SipDelete();
+    }
 }
 
 }  // namespace android
