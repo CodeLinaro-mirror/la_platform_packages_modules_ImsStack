@@ -42,6 +42,7 @@ import com.android.imsstack.base.SystemServiceProxy;
 import com.android.imsstack.base.SystemServiceProxy.LocationManagerProxy;
 import com.android.imsstack.base.TestAppContext;
 import com.android.imsstack.core.config.CarrierConfig;
+import com.android.imsstack.core.config.ServiceCaps;
 
 import org.junit.After;
 import org.junit.Before;
@@ -82,6 +83,7 @@ public class LocationAgentTest {
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
+        ServiceCaps.clear();
 
         mTestAppContext = new TestAppContext();
         mTestAppContext.setUp();
@@ -107,6 +109,7 @@ public class LocationAgentTest {
         when(mLocation.getVerticalAccuracyMeters()).thenReturn(TEST_VERTICAL_ACCURACY);
         when(mLocation.isMock()).thenReturn(false);
         when(mLocation.hasAltitude()).thenReturn(true);
+        when(mLocation.getElapsedRealtimeNanos()).thenReturn(1000000000L);
     }
 
     @After
@@ -119,6 +122,7 @@ public class LocationAgentTest {
 
         AgentFactory.getInstance().setAgent(SubsInfoInterface.class, null, SLOT0);
         AgentFactory.getInstance().setAgent(ConfigInterface.class, null, SLOT0);
+        ServiceCaps.clear();
 
         mTestAppContext.tearDown();
         mTestAppContext = null;
