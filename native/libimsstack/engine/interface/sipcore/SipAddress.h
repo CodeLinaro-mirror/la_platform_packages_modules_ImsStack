@@ -280,6 +280,15 @@ public:
     inline IMS_BOOL IsPortUnspecified() const { return (m_nPort == Sip::PORT_UNSPECIFIED); }
 
     /**
+     * @brief Checks if the IP address and port number of `hostport` field is the same or not.
+     *
+     * @param objOther The SipAddress object to be compared.
+     * @return If the IP address and port number is the same, returns IMS_TRUE.
+     *         Otherwise, returns IMS_FALSE.
+     */
+    IMS_BOOL IsSameIpAndPort(IN const SipAddress& objOther) const;
+
+    /**
      * @brief Checks if the scheme is SIP URI scheme or not.
      *
      * @return If the scheme is SIP URI scheme, returns IMS_TRUE.

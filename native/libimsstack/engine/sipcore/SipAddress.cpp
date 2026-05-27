@@ -614,6 +614,31 @@ const AString& SipAddress::GetUserPart() const
 }
 
 PUBLIC
+IMS_BOOL SipAddress::IsSameIpAndPort(IN const SipAddress& objOther) const
+{
+    if (GetPort() != objOther.GetPort())
+    {
+        return IMS_FALSE;
+    }
+
+    IpAddress objIp(GetHost());
+
+    if (!objIp.IsIPv4Address() && !objIp.IsIPv6Address())
+    {
+        return IMS_FALSE;
+    }
+
+    IpAddress objOtherIp(objOther.GetHost());
+
+    if (!objOtherIp.IsIPv4Address() && !objOtherIp.IsIPv6Address())
+    {
+        return IMS_FALSE;
+    }
+
+    return objIp.Equals(objOtherIp);
+}
+
+PUBLIC
 IMS_BOOL SipAddress::IsServiceUrn() const
 {
     if (m_bIsWildcard)
