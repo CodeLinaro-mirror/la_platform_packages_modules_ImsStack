@@ -1084,3 +1084,32 @@ TEST_F(MediaNegoTest, testNegotiateSdpWhenPreviewModeAndNegotiated)
     EXPECT_EQ(m_objMediaNego.GetNegoState(), STATE_NEGOTIATED);
     EXPECT_TRUE(m_objMediaNego.IsPreviewMode());
 }
+
+TEST_F(MediaNegoTest, testCreateIMediaListFromSessionRemovesDeletedMedia)
+{
+    // Arrange
+    SetupProfileExpectation();
+    EXPECT_TRUE(m_objMediaNego.CreateProfile(m_pMediaEnvironment));
+
+    MockIMedia objMediaToDelete;
+    MockIMedia objMediaToKeep;
+    ImsList<IMedia*> mediaList;
+    mediaList.Append(&objMediaToDelete);
+    mediaList.Append(&objMediaToKeep);
+
+    ON_CALL(objMediaToDelete, GetState()).WillByDefault(Return(IMedia::STATE_DELETED));
+    ON_CALL(objMediaToKeep, GetState()).WillByDefault(Return(IMedia::STATE_ACTIVE));
+
+    // Configure the mock session
+    EXPECT_CALL(m_objIsession, GetMedia())
+            .WillOnce(Return(mediaList))                  // For the removal loop
+            .WillRepeatedly(Return(ImsList<IMedia*>()));  // For subsequent calls after removal
+
+    // Expect that RemoveMedia is called for the media object marked as STATE_DELETED.
+    EXPECT_CALL(m_objIsession, RemoveMedia(&objMediaToDelete)).Times(1);
+    EXPECT_CALL(m_objIsession, RemoveMedia(&objMediaToKeep)).Times(0);
+
+    // Act: Trigger through FormSdp which calls CreateIMediaListFromSession
+    m_objMediaNego.FormSdp(&m_objIsession, MEDIA_TYPE_AUDIO, MEDIA_DIRECTION_SEND,
+            MEDIA_DIRECTION_INVALID, MEDIA_DIRECTION_INVALID, IMS_FALSE);
+}

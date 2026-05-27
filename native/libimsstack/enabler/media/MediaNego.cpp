@@ -777,6 +777,18 @@ ImsList<IMedia*> MediaNego::CreateIMediaListFromSession(
         return ImsList<IMedia*>();
     }
 
+    // Remove the DELETED media
+    ImsList<IMedia*> objCurrentMediaList = pSession->GetMedia();
+    for (IMS_UINT32 i = 0; i < objCurrentMediaList.GetSize(); i++)
+    {
+        IMedia* pMedia = objCurrentMediaList.GetAt(i);
+        if (pMedia != IMS_NULL && pMedia->GetState() == IMedia::STATE_DELETED)
+        {
+            IMS_TRACE_D("CreateIMediaListFromSession(): removing DELETED media", 0, 0, 0);
+            pSession->RemoveMedia(pMedia);
+        }
+    }
+
     IMS_UINT32 nCountMediaRequired = 0;
     ImsList<IMedia*> objIMediaList = pSession->GetMedia();
 
