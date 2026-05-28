@@ -28,7 +28,6 @@ import android.telephony.CallQuality;
 import android.telephony.PreciseCallState;
 import android.telephony.TelephonyManager;
 import android.telephony.emergency.EmergencyNumber;
-import android.telephony.emergency.EmergencyNumber.EmergencyCallRouting;
 import android.telephony.ims.ImsCallProfile;
 import android.telephony.ims.ImsCallSessionListener;
 import android.telephony.ims.ImsConferenceState;
@@ -137,6 +136,7 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
     protected ImsCallSessionImpl mTransferRequestedSession = null;
     protected ImsCallSessionImpl mTransferTargetSession = null;
     private Map<Integer, Boolean> mCallFeatureCache = new HashMap<Integer, Boolean>();
+    private int mEmergencyCallRouting = EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN;
 
     // A fixed index permanently maintained for Telephony status reporting.
     private int mTelephonySessionId = -1;
@@ -387,12 +387,10 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
         mCallDetails.set(CallDetails.TELEPHONY_LISTENING);
 
         if (mCall.isEmergencyCall()) {
-
-            @EmergencyCallRouting
-            int emergencyRouting = ImsCallUtils.maybeUpdateEmergencyRouting(
+            mEmergencyCallRouting = ImsCallUtils.maybeUpdateEmergencyRouting(
                     mCallContext, ImsCallUtils.getEmergencyRoutingFromCallProfile(profile), callee,
                     mtcApp.getMtcEmergencyServiceManager().getNetworkCountryIso());
-            mtcApp.openEmergencyService(mCall, emergencyRouting);
+            mtcApp.openEmergencyService(mCall, mEmergencyCallRouting);
         }
 
         // Handles an emergency call as a normal call
@@ -448,7 +446,8 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
                 profile.getCallType(), profile.getMediaProfile().isRttCall()),
                 MtcCallUtils.createUsersInfo(participants),
                 ImsCallMediaUtils.createMediaInfoFromMediaProfile(profile.getMediaProfile()),
-                ImsCallUtils.createSuppInfoFromCallProfile(mCallContext, profile, null, ""));
+                ImsCallUtils.createSuppInfoFromCallProfile(mCallContext, profile, null, "",
+                        EmergencyNumber.EMERGENCY_CALL_ROUTING_UNKNOWN));
 
         setState(ImsCallSessionImplBase.State.NEGOTIATING);
 
@@ -2082,7 +2081,7 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
                     callee, actualCallee, mi,
                     ImsCallUtils.createSuppInfoFromCallProfile(mCallContext, profile, callee,
                             callApp.getCallManager().getMtcApp().getMtcEmergencyServiceManager()
-                            .getNetworkCountryIso()));
+                            .getNetworkCountryIso(), mEmergencyCallRouting));
 
             notifyCallEventForVideoCallSession(IVideoCallSession.EVENT_CALL_INITIATING);
         } else if (state == ImsCallSessionImplBase.State.TERMINATED) {
