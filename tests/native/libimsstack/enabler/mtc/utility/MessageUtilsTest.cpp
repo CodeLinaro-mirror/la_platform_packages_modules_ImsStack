@@ -402,6 +402,36 @@ TEST_F(MessageUtilsTest, GetHeaderValueIntReturnsNegativeIfNoInformation)
     EXPECT_LT(objMessageUtils.GetHeaderValueInt(piMessage, ISipHeader::EXPIRES_SEC), 0);
 }
 
+TEST_F(MessageUtilsTest, GetHeaderValueIntRetryAfterClamped)
+{
+    ImsList<AString> objHeaders;
+    objHeaders.Append("100000");
+    ON_CALL(*piSipMessage, GetHeaders(ISipHeader::RETRY_AFTER_ANY, _))
+            .WillByDefault(Return(objHeaders));
+
+    EXPECT_EQ(objMessageUtils.GetHeaderValueInt(piMessage, ISipHeader::RETRY_AFTER_ANY), 86400);
+}
+
+TEST_F(MessageUtilsTest, GetHeaderValueIntRetryAfterNegativeParsedAsPositive)
+{
+    ImsList<AString> objHeaders;
+    objHeaders.Append("-100");
+    ON_CALL(*piSipMessage, GetHeaders(ISipHeader::RETRY_AFTER_ANY, _))
+            .WillByDefault(Return(objHeaders));
+
+    EXPECT_EQ(objMessageUtils.GetHeaderValueInt(piMessage, ISipHeader::RETRY_AFTER_ANY), 100);
+}
+
+TEST_F(MessageUtilsTest, GetHeaderValueIntRetryAfterNormal)
+{
+    ImsList<AString> objHeaders;
+    objHeaders.Append("3600");
+    ON_CALL(*piSipMessage, GetHeaders(ISipHeader::RETRY_AFTER_ANY, _))
+            .WillByDefault(Return(objHeaders));
+
+    EXPECT_EQ(objMessageUtils.GetHeaderValueInt(piMessage, ISipHeader::RETRY_AFTER_ANY), 3600);
+}
+
 TEST_F(MessageUtilsTest, GetParameterValue)
 {
     AString strParameterValue;

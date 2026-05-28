@@ -46,6 +46,7 @@
 #include "media/IMediaDescriptor.h"
 #include "utility/MessageUtil.h"
 #include "utility/MessageUtils.h"
+#include <algorithm>
 #include <tuple>
 
 __IMS_TRACE_TAG_COM_MTC__;
@@ -268,6 +269,10 @@ PUBLIC IMS_SINT32 MessageUtils::GetHeaderValueInt(IN const IMessage* piMessage,
         }
 
         IMS_SINT32 nValue = piSipHeader->GetValueInt();
+        if (eHeaderType == ISipHeader::RETRY_AFTER_ANY)  // Converted as uint
+        {
+            nValue = std::clamp(nValue, 0, 86400);
+        }
         piSipHeader->Destroy();
         return nValue;
     }

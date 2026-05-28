@@ -25,6 +25,7 @@
 #include "ISipHeader.h"
 #include "ISipMessage.h"
 #include "ISubscription.h"
+#include "ImsLib.h"
 #include "ImsTypeDef.h"
 #include "MtcDef.h"
 #include "ServiceMemory.h"
@@ -47,6 +48,7 @@
 #include "helper/sipinterfaceholder/IMtcSipInterfaceFactory.h"
 #include "helper/sipinterfaceholder/SubscriptionInterfaceHolder.h"
 #include "utility/IMessageUtils.h"
+#include <algorithm>
 
 __IMS_TRACE_TAG_COM_MTC__;
 
@@ -408,7 +410,10 @@ IMS_BOOL ConferenceSubscription::OnReceiving423(IN const ISubscription* piSubscr
 
     ReleaseISubscription();
 
-    m_nExpires = (nExpires + nExpires / 2);  // where is this from?
+    IMS_SINT64 nCalculatedExpires =
+            static_cast<IMS_SINT64>(nExpires) + (nExpires / 2);  // where is this from?
+    m_nExpires =
+            static_cast<IMS_SINT32>(std::clamp<IMS_SINT64>(nCalculatedExpires, -1, IMS_INT_MAX));
     CreateSubscription();
     Subscribe();
 
