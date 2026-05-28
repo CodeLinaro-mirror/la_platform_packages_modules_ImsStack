@@ -74,6 +74,15 @@ public:
     virtual IIpSecPolicy* GetPolicy(IN IMS_SINT32 nId) const = 0;
 
     /**
+     * @brief Gets the UE's protected client port (port-uc) from the latest
+     *        active security association.
+     *
+     * @param objRemote The remote socket address (IP & Port)
+     * @return The port number, or 0 if no active security association is configured.
+     */
+    virtual IMS_SINT32 GetLatestPortUc(IN const SocketAddress& objRemote) const = 0;
+
+    /**
      * @brief Applies an IPSec SA to the specified socket information.
      *
      * @param piSocket The socket object to be applied

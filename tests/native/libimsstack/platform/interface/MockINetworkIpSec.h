@@ -33,6 +33,8 @@ public:
     MOCK_METHOD(void, DeletePolicy, (IN IIpSecPolicy * piPolicy), (override));
     MOCK_METHOD(void, DumpPolicy, (IN IIpSecPolicy * piPolicy), (override));
     MOCK_METHOD(IIpSecPolicy*, GetPolicy, (IN IMS_SINT32 nId), (const, override));
+    MOCK_METHOD(
+            IMS_SINT32, GetLatestPortUc, (IN const SocketAddress& objRemote), (const, override));
     MOCK_METHOD(IMS_BOOL, ApplyIpSecTransform,
             (IN ISocket * piSocket, IN const SocketAddress& objLocal,
                     IN const SocketAddress* pRemote),

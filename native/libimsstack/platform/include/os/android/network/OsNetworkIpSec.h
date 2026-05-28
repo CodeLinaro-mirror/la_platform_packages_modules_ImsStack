@@ -41,6 +41,7 @@ public:
     void DeletePolicy(IN IIpSecPolicy* piPolicy) override;
     void DumpPolicy(IN IIpSecPolicy* piPolicy) override;
     IIpSecPolicy* GetPolicy(IN IMS_SINT32 nId) const override;
+    IMS_SINT32 GetLatestPortUc(IN const SocketAddress& objRemote) const override;
     IMS_BOOL ApplyIpSecTransform(IN ISocket* piSocket, IN const SocketAddress& objLocal,
             IN const SocketAddress* pRemote = IMS_NULL) override;
     IMS_BOOL ApplyIpSecTransform(IN ISocket* piSocket, IN ISocket* piServerSocket,

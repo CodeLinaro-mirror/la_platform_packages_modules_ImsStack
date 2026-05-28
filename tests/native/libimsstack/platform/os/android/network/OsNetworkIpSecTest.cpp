@@ -399,4 +399,54 @@ TEST_F(OsNetworkIpSecTest, RemoveIpSecTransforms)
     objOsNetworkIpSec.RemoveIpSecTransforms(objMockSocket.GetSocketId());
 }
 
+TEST_F(OsNetworkIpSecTest, GetLatestPortUc)
+{
+    OsNetworkIpSec objNetworkIpSec(IMS_SLOT_0);
+
+    // Verify initially returns 0 when no policies are present
+    EXPECT_EQ(0, objNetworkIpSec.GetLatestPortUc(m_objRemoteAddress));
+
+    // Create first policy with port 5060
+    IIpSecPolicy* piPolicy1 = objNetworkIpSec.CreatePolicy();
+    ASSERT_TRUE(piPolicy1 != nullptr);
+
+    IIpSecSp* piIpSecSp1 = piPolicy1->CreateSp();
+    ASSERT_TRUE(piIpSecSp1 != nullptr);
+    SetIpsecSpTransport(piIpSecSp1);
+
+    IIpSecSa* piIpSecSa1 = piPolicy1->CreateSa();
+    ASSERT_TRUE(piIpSecSa1 != nullptr);
+    SetIpsecSa(piIpSecSa1);
+
+    EXPECT_CALL(m_objSystem, AddIpSecSaParameter(_, _)).Times(1).WillRepeatedly(Return(1));
+    ASSERT_TRUE(objNetworkIpSec.AddPolicy(piPolicy1));
+
+    // Verify latest protected client port is 5060
+    EXPECT_EQ(5060, objNetworkIpSec.GetLatestPortUc(m_objRemoteAddress));
+
+    // Create second policy with port 5070
+    m_objLocalAddress.SetPort(5070);
+
+    IIpSecPolicy* piPolicy2 = objNetworkIpSec.CreatePolicy();
+    ASSERT_TRUE(piPolicy2 != nullptr);
+
+    IIpSecSp* piIpSecSp2 = piPolicy2->CreateSp();
+    ASSERT_TRUE(piIpSecSp2 != nullptr);
+    SetIpsecSpTransport(piIpSecSp2);
+
+    IIpSecSa* piIpSecSa2 = piPolicy2->CreateSa();
+    ASSERT_TRUE(piIpSecSa2 != nullptr);
+    SetIpsecSa(piIpSecSa2);
+
+    EXPECT_CALL(m_objSystem, AddIpSecSaParameter(_, _)).Times(1).WillRepeatedly(Return(2));
+    ASSERT_TRUE(objNetworkIpSec.AddPolicy(piPolicy2));
+
+    // Verify latest protected client port is updated to 5070
+    EXPECT_EQ(5070, objNetworkIpSec.GetLatestPortUc(m_objRemoteAddress));
+
+    // Clean up
+    EXPECT_CALL(m_objSystem, RemoveIpSecSaParameter(_, _)).Times(2);
+    objNetworkIpSec.DestroyAllPolicies();
+}
+
 }  // namespace android
