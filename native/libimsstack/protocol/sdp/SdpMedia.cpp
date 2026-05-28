@@ -130,10 +130,10 @@ PUBLIC VIRTUAL IMS_BOOL SdpMedia::Decode(IN const AString& strValue)
         IMS_BOOL bOk = IMS_FALSE;
 
         m_nPort = strPortInfo.ToInt32(&bOk);
-
-        if (!bOk)
+        if (!bOk || m_nPort < 0 || m_nPort > 65535)
         {
             // Invalid Port info.
+            m_nPort = 0;
             return IMS_FALSE;
         }
     }
@@ -144,10 +144,10 @@ PUBLIC VIRTUAL IMS_BOOL SdpMedia::Decode(IN const AString& strValue)
         IMS_BOOL bOk = IMS_FALSE;
 
         m_nPort = strPort.ToInt32(&bOk);
-
-        if (!bOk)
+        if (!bOk || m_nPort < 0 || m_nPort > 65535)
         {
             // Invalid Port info.
+            m_nPort = 0;
             return IMS_FALSE;
         }
 
