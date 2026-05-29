@@ -228,6 +228,29 @@ public class SscServiceImplTest {
     }
 
     @Test
+    public void testStart_idempotent() {
+        // Already started in setup()
+        reset(mMockConfigInterface);
+        when(mMockConfigInterface.getCarrierConfig()).thenReturn(mMockCarrierConfig);
+
+        mSscServiceImpl.start(mContext);
+
+        // Should not add listener again
+        verify(mMockConfigInterface, never()).addListener(any(ConfigInterface.Listener.class));
+    }
+
+    @Test
+    public void testClose_idempotent() {
+        mSscServiceImpl.close();
+        reset(mMockConfigInterface);
+
+        mSscServiceImpl.close();
+
+        // Should not remove listener again
+        verify(mMockConfigInterface, never()).removeListener(any(ConfigInterface.Listener.class));
+    }
+
+    @Test
     public void testOnCarrierConfigChanged() {
         int subId = 1;
         ArgumentCaptor<ConfigInterface.Listener> listenerCaptor =
@@ -256,6 +279,7 @@ public class SscServiceImplTest {
 
     @Test
     public void testInitConnection_wifiTestOn() {
+        mSscServiceImpl.close();
         when(mMockSharedPreferences.getString(eq(KEY_WIFI_TEST), anyString()))
                 .thenReturn(String.valueOf(1));
 

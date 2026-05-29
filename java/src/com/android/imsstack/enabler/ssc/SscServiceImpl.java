@@ -108,6 +108,7 @@ public class SscServiceImpl implements IUtInterface {
     private HandlerThread mSscServiceThread = null;
     private SscRequestHandler mSscRequestHandler = null;
     private SscCallbackHandler mSscCallbackHandler = null;
+    private boolean mStarted = false;
 
     @VisibleForTesting
     final Set<TerminalBasedSupplementaryServiceConfigurationChangeListener>
@@ -140,7 +141,11 @@ public class SscServiceImpl implements IUtInterface {
     }
 
     @Override
-    public void start(Context context) {
+    public synchronized void start(Context context) {
+        if (mStarted) {
+            ImsLog.d(mSlotId, "Already started, ignoring start request.");
+            return;
+        }
         ImsLog.d(mSlotId, "");
 
         mContext = context;
@@ -165,6 +170,7 @@ public class SscServiceImpl implements IUtInterface {
         mSscRequestHandler = new SscRequestHandler(mSscServiceThread.getLooper());
         mSscCallbackHandler = new SscCallbackHandler(mSscServiceThread.getLooper());
         SscServiceStateAgent.getInstance().init(mSlotId, mSscServiceThread.getLooper());
+        mStarted = true;
     }
 
     @Override
@@ -185,7 +191,11 @@ public class SscServiceImpl implements IUtInterface {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
+        if (!mStarted) {
+            ImsLog.d(mSlotId, "Already closed, ignoring close request.");
+            return;
+        }
         ImsLog.d(mSlotId, "");
 
         ConfigInterface config = getConfigInterface();
@@ -209,6 +219,7 @@ public class SscServiceImpl implements IUtInterface {
         }
 
         mSscRequestQueue.clear();
+        mStarted = false;
     }
 
     private ConfigInterface getConfigInterface() {
