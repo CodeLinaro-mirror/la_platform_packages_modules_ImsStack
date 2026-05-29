@@ -32,10 +32,34 @@
 #include "TestNetworkService.h"
 
 using ::testing::_;
+using ::testing::Eq;
 using ::testing::Return;
 
 namespace android
 {
+
+class TestSipSocketForLoop : public SipSocket
+{
+public:
+    inline TestSipSocketForLoop() :
+            SipSocket(IMS_SLOT_0, SipSocketAddress::SOCKET_UDP)
+    {
+        SetState(STATE_CONNECTED);
+    }
+    ~TestSipSocketForLoop() override = default;
+
+    inline IMS_SINT32 Send(IN const IMS_BYTE* pBuffer, IN IMS_SINT32 nBuffLen,
+            IN IMS_UINT32 nPort = 0, IN const IpAddress& objIp = IpAddress::NONE) override
+    {
+        (void)pBuffer;
+        (void)nBuffLen;
+        (void)nPort;
+        (void)objIp;
+        return 0;  // EWOULDBLOCK / zero bytes sent
+    }
+
+    inline IMS_BOOL Connect() override { return IMS_TRUE; }
+};
 
 class TestSipStreamSocket : public SipStreamSocket
 {
@@ -65,6 +89,8 @@ public:
     {
         Socket_NotifyError(pSocket, nErrorCode);
     }
+
+    inline void NotifySocketSendEnabledForTest(SipSocket* pSocket) { Socket_SendEnabled(pSocket); }
 };
 
 class SipTransportTest : public ::testing::Test
@@ -149,6 +175,60 @@ TEST_F(SipTransportTest, SocketNotifyError_ReportWhenNotForciblyClosed)
     EXPECT_CALL(objTransportListener, Transport_NotifyError(_, _)).Times(1);
 
     objTransport.NotifySocketErrorForTest(pSocket, SipSocket::ERROR_CLOSED);
+}
+
+TEST_F(SipTransportTest, SocketSendEnabled_ConsecutiveZeroByteSent_ReleasesSocket)
+{
+    TestSipTransport objTransport(IMS_SLOT_0, SipTransport::TYPE_CLIENT);
+    objTransport.SetTransportTuple(
+            IpAddress("192.168.0.3"), 5060, 5070, Sip::PORT_UNSPECIFIED, Sip::TRANSPORT_EXT_UDP);
+
+    TestSipSocketForLoop* pSocket = new TestSipSocketForLoop();
+    ON_CALL(m_objSipTransportHelper, Create(_)).WillByDefault(Return(pSocket));
+
+    objTransport.SetIpAddress(IpAddress("192.168.0.1"), SipTransport::TA_NEAR);
+    objTransport.SetProtocol(SipTransportAddress::PROTOCOL_UDP, SipTransport::TA_NEAR);
+    objTransport.SetProtocol(SipTransportAddress::PROTOCOL_UDP, SipTransport::TA_FAR);
+
+    ASSERT_TRUE(objTransport.ReserveResource());
+
+    // Send a test message
+    const IMS_BYTE TEST_MSG[] = "MESSAGE sip:1234@test.ims.com SIP/2.0\r\n\r\n";
+    ASSERT_TRUE(objTransport.SendToNetwork(TEST_MSG, sizeof(TEST_MSG), IMS_NULL, IMS_FALSE));
+
+    // Expect: Socket should be destroyed after consecutive zero-progress writable event threshold
+    // is exceeded.
+    EXPECT_CALL(m_objSipTransportHelper, Destroy(Eq(pSocket), &objTransport)).Times(1);
+
+    // Trigger Socket_SendEnabled (Threshold + 1) times to exceed the pre-defined threshold
+    for (IMS_SINT32 i = 0; i < (SipTransport::ZERO_BYTE_SENT_THRESHOLD + 1); ++i)
+    {
+        objTransport.NotifySocketSendEnabledForTest(pSocket);
+    }
+}
+
+TEST_F(SipTransportTest, UpdateClientPortIfChanged_NewActiveSa_SynchronizesClientPort)
+{
+    TestSipTransport objTransport(IMS_SLOT_0, SipTransport::TYPE_CLIENT);
+
+    // Configure initially with a wrong/old client port (12345)
+    objTransport.SetTransportTuple(
+            IpAddress("192.168.0.3"), 5060, 12345, Sip::PORT_UNSPECIFIED, Sip::TRANSPORT_EXT_IPSEC);
+
+    // Ensure initial port-c is 12345
+    ASSERT_EQ(objTransport.GetPortC(), 12345);
+
+    // Return the new protected client port 54321
+    EXPECT_CALL(m_objNetworkService.GetMockIpSec(), GetLatestPortUc(_)).WillOnce(Return(54321));
+
+    objTransport.SetIpAddress(IpAddress("192.168.0.1"), SipTransport::TA_NEAR);
+    objTransport.SetProtocol(SipTransportAddress::PROTOCOL_UDP, SipTransport::TA_NEAR);
+    objTransport.SetProtocol(SipTransportAddress::PROTOCOL_UDP, SipTransport::TA_FAR);
+
+    objTransport.UpdateClientPortIfChanged();
+
+    // Verify the local client port was successfully updated to 54321
+    EXPECT_EQ(objTransport.GetPortC(), 54321);
 }
 
 }  // namespace android
