@@ -50,4 +50,13 @@ TEST_F(SdpMediaTest, Decode_Malformed)
     AString strSpaces("   ");
     EXPECT_FALSE(objMedia.Decode(strSpaces));
 }
+
+TEST_F(SdpMediaTest, Decode_InvalidPort)
+{
+    SdpMedia objMedia;
+    // Port too large for uint16_t
+    EXPECT_FALSE(objMedia.Decode(AString("audio 70000 RTP/AVP 126")));
+    // Negative port
+    EXPECT_FALSE(objMedia.Decode(AString("audio -1 RTP/AVP 126")));
+}
 }  // namespace android
