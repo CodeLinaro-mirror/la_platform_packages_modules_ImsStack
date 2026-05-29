@@ -1031,6 +1031,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "ut_omit_unrecognized_elements_in_cb_action_bool";
         public static final String KEY_UT_REMOVE_NAMESPACE_DECLARATIONS_IN_XML_BOOL =
                 KEY_PREFIX + "ut_remove_namespace_declarations_in_xml_bool";
+        public static final String KEY_UT_OMIT_NAMESPACE_OF_SIMSERVS_IN_URI_BOOL =
+                KEY_PREFIX + "ut_omit_namespace_of_simservs_in_uri_bool";
 
         private ImsSs() {}
     }

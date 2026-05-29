@@ -401,6 +401,11 @@ public final class SscConfig {
                 CarrierConfig.ImsSs.KEY_UT_REMOVE_NAMESPACE_DECLARATIONS_IN_XML_BOOL);
     }
 
+    static boolean shouldOmitNamespaceOfSimservsInUri(int slotId) {
+        return getBoolean(slotId,
+                CarrierConfig.ImsSs.KEY_UT_OMIT_NAMESPACE_OF_SIMSERVS_IN_URI_BOOL);
+    }
+
     // Specific APIs
     static boolean isGbaSupported(int slotId) {
         int gbaType = SscConfig.getGbaMode(slotId);

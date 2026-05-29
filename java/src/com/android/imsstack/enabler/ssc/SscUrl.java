@@ -71,7 +71,7 @@ public class SscUrl {
             }
         } else {
             queryUri += URI_NODE_SELECTOR_SEPARATOR
-                    + "/" + SscXmlFormat.getSsElement(slotId, SscXmlFormat.SIMSERVS)
+                    + "/" + getSimservsElement(slotId)
                     + "/" + SscXmlFormat.getSsElement(slotId, data.getSsType().getSsName());
 
             if (SscUtils.isQueryByRuleId(data)) {
@@ -156,7 +156,7 @@ public class SscUrl {
     }
 
     private String getServiceUri(SscServiceData data) {
-        return "/" + SscXmlFormat.getSsElement(data.getSlotId(), SscXmlFormat.SIMSERVS)
+        return "/" + getSimservsElement(data.getSlotId())
                 + "/" + SscXmlFormat.getSsElement(data.getSlotId(), data.getSsType().getSsName());
     }
 
@@ -253,6 +253,13 @@ public class SscUrl {
         }
 
         return uri;
+    }
+
+    private String getSimservsElement(int slotId) {
+        if (SscConfig.shouldOmitNamespaceOfSimservsInUri(slotId)) {
+            return SscXmlFormat.SIMSERVS;
+        }
+        return SscXmlFormat.getSsElement(slotId, SscXmlFormat.SIMSERVS);
     }
 
     @VisibleForTesting
