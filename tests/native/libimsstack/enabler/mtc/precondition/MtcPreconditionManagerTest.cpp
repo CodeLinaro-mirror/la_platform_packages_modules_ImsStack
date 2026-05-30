@@ -433,8 +433,10 @@ TEST_F(MtcPreconditionManagerTest,
 }
 
 TEST_F(MtcPreconditionManagerTest,
-        IsCheckingResourcesRequiredToAlertUserReturnsFalseIfSupportsAudioDefaultBearer)
+        IsCheckingResourcesRequiredToAlertUserReturnsFalseIfSupportsAudioDefaultBearerAndPreconditionIsNotSupported)
 {
+    SetUpMockQosInfo();
+    ON_CALL(*pInfo, IsPreconditionSupported()).WillByDefault(Return(IMS_FALSE));
     SetUpSupportingPreconditionInLocal(CallType::VOIP, IMS_TRUE);
     ON_CALL(*pConfigurationProxy,
             GetBoolean(ConfigVoice::KEY_WAIT_QOS_WHEN_LOCAL_PRECONDITION_NOT_SUPPORTED_BOOL))
@@ -446,7 +448,20 @@ TEST_F(MtcPreconditionManagerTest,
 }
 
 TEST_F(MtcPreconditionManagerTest,
-        IsCheckingResourcesRequiredToAlertUserReturnsFalseIfRemotePreconditionIsNotSupported)
+        IsCheckingResourcesRequiredToAlertUserReturnsTrueIfSupportsAudioDefaultBearerAndPreconditionIsSupported)
+{
+    SetUpMockQosInfo();
+    ON_CALL(*pInfo, IsPreconditionSupported()).WillByDefault(Return(IMS_TRUE));
+    SetUpSupportingPreconditionInLocal(CallType::VOIP, IMS_TRUE);
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_VOICE_ON_DEFAULT_BEARER_SUPPORTED_BOOL))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(objService, IsRoaming()).WillByDefault(Return(IMS_FALSE));
+    EXPECT_TRUE(pPreconditionManager->IsCheckingResourcesRequiredToAlertUser(&objISession));
+}
+
+TEST_F(MtcPreconditionManagerTest,
+        IsCheckingResourcesRequiredToAlertUserReturnsFalseIfNotSupportsAudioDefaultBearerAndRemotePreconditionIsNotSupported)
 {
     SetUpMockQosInfo();
     ON_CALL(*pInfo, IsPreconditionSupported()).WillByDefault(Return(IMS_FALSE));

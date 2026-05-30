@@ -176,23 +176,24 @@ PUBLIC VIRTUAL IMS_BOOL MtcPreconditionManager::IsDedicatedBearerAllocated(
 PUBLIC VIRTUAL IMS_BOOL MtcPreconditionManager::IsCheckingResourcesRequiredToAlertUser(
         IN ISession* piSession) const
 {
+    if (IsPreconditionSupported(piSession))
+    {
+        return IMS_TRUE;
+    }
+
     if (IsDefaultBearerAllowed(MEDIATYPE_AUDIO))
     {
         return IMS_FALSE;
     }
 
-    const IMS_BOOL bPreconditionSupportedInLocal = IsPreconditionSupportedInLocal();
-    if ((bPreconditionSupportedInLocal && !IsPreconditionSupported(piSession)) &&
-            !m_objContext.GetConfigurationProxy().GetBoolean(
-                    ConfigVoice::KEY_WAIT_QOS_FOR_INCOMING_INVITE_WITHOUT_PRECONDITION_BOOL))
+    if (IsPreconditionSupportedInLocal())
     {
-        return IMS_FALSE;
+        return m_objContext.GetConfigurationProxy().GetBoolean(
+                ConfigVoice::KEY_WAIT_QOS_FOR_INCOMING_INVITE_WITHOUT_PRECONDITION_BOOL);
     }
 
-    return bPreconditionSupportedInLocal
-            ? IMS_TRUE
-            : m_objContext.GetConfigurationProxy().GetBoolean(
-                      ConfigVoice::KEY_WAIT_QOS_WHEN_LOCAL_PRECONDITION_NOT_SUPPORTED_BOOL);
+    return m_objContext.GetConfigurationProxy().GetBoolean(
+            ConfigVoice::KEY_WAIT_QOS_WHEN_LOCAL_PRECONDITION_NOT_SUPPORTED_BOOL);
 }
 
 PUBLIC VIRTUAL IMS_BOOL MtcPreconditionManager::IsAvailableToAlertUser(IN ISession* piSession) const
