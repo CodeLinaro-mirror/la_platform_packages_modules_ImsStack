@@ -108,6 +108,7 @@ protected:
 
     void ResetBlock(IN BLOCK_REASON nReason);
     void NotifyDeregistered(IN AosReasonCode eReason);
+    void NotifyDeregisteredForWlan(IN AosReasonCode eReason);
     void NotifyDeregistering();
     void AddRatBlock();
     void ClearRatBlocks();
@@ -118,7 +119,7 @@ protected:
     IMS_BOOL IsEmergency() const;
     IMS_BOOL IsStateMessage(IN IMS_UINT32 nMsg) const;
     IMS_BOOL IsNotReady();
-    IMS_BOOL IsEqualOrLessState(IN IMS_UINT32 nState);
+    IMS_BOOL IsEqualOrLessState(IN IMS_UINT32 nState) const;
     IMS_BOOL IsRegRecoveryHeld() const;
     IMS_BOOL IsImsCall() const;
     IMS_BOOL IsPublished() const;
@@ -132,10 +133,13 @@ protected:
     IMS_BOOL IsBlockRat(IN IMS_UINT32 nRat) const;
     IMS_BOOL IsReasonBlockedForImsEstablishmentTimer() const;
     IMS_BOOL IsImsEstablishmentTimerStopRequired() const;
+    IMS_BOOL IsImsEstablishmentTimerStopRequiredForWlan() const;
     IMS_BOOL IsPdnDeactivationRequired() const;
     IMS_BOOL IsRegStopRequiredInWifi() const;
+    IMS_BOOL IsPlmnBlockForWlanRequired() const;
 
     IMS_SINT32 GetImsEstablishmentTime() const;
+    IMS_SINT32 GetImsEstablishmentTimeForWlan() const;
 
     // Create
     virtual void CreateAosCondition();
@@ -253,6 +257,8 @@ protected:
     virtual void ProcessPdnBlockWithTime();
 
     virtual void ProcessImsEstablishmentStart();
+    virtual void ProcessImsEstablishmentStartForWlan();
+
     virtual void ProcessPlmnBlock(IN AosReasonCode eReason);
 
     // Report to Handle
@@ -471,6 +477,7 @@ protected:
     IMS_BOOL m_bDataRoaming;
     IMS_BOOL m_bPdnDeactivationRequired;
     IMS_BOOL m_bClearIpsecBlockOnPdnDisconnect;
+    IMS_BOOL m_bPdnConnectingForWlan;
 
     AString m_strTag;
 };

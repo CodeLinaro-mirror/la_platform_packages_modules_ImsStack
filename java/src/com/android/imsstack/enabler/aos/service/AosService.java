@@ -711,8 +711,14 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
         ImsLog.d(mSlotId, "AosService: onPreciseDataConnectionStateChanged");
         switch (state) {
             case TelephonyManager.DATA_CONNECTING -> {
-                controlRegistration(RequestType.START_IMS_EST_TIMER,
-                        Pcscf.CURRENT, Cause.DATA_CONNECTING);
+                if (isImsEstablishmentTimerForWlanRequired()
+                        && networkType == TelephonyManager.NETWORK_TYPE_IWLAN) {
+                    controlRegistration(RequestType.START_WLAN_IMS_EST_TIMER,
+                            Pcscf.CURRENT, Cause.DATA_CONNECTING);
+                } else {
+                    controlRegistration(RequestType.START_IMS_EST_TIMER,
+                            Pcscf.CURRENT, Cause.DATA_CONNECTING);
+                }
             }
             case TelephonyManager.DATA_DISCONNECTING -> {
                 if (getRegisteredNetworkType() != NetworkType.NONE) {
@@ -1156,6 +1162,15 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
                 (configInterface == null) ? null : configInterface.getCarrierConfig();
         return (carrierConfig == null) ? false : carrierConfig.getBoolean(
                 CarrierConfig.ImsWfc.KEY_NOTIFY_IKE_AUTH_FAILURE_FOR_WFC_ACTIVATION_BOOL);
+    }
+
+    private boolean isImsEstablishmentTimerForWlanRequired() {
+        ConfigInterface configInterface =
+                AgentFactory.getInstance().getAgent(ConfigInterface.class, mSlotId);
+        CarrierConfig carrierConfig =
+                (configInterface == null) ? null : configInterface.getCarrierConfig();
+        return (carrierConfig == null) ? false : carrierConfig.getInt(
+                CarrierConfig.Ims.KEY_IMS_ESTABLISHMENT_TIME_FOR_WLAN_SEC_INT) > 0;
     }
 
     private static NetworkType getRegistrationNetworkType(int telephonyNetworkType) {

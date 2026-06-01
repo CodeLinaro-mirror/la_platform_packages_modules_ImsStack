@@ -141,7 +141,8 @@ AosApplication::AosApplication(IN IAosAppContext* piAppContext, IN AString& strA
         m_bEpdgEnabled(IMS_FALSE),
         m_bDataRoaming(IMS_FALSE),
         m_bPdnDeactivationRequired(IMS_FALSE),
-        m_bClearIpsecBlockOnPdnDisconnect(IMS_FALSE)
+        m_bClearIpsecBlockOnPdnDisconnect(IMS_FALSE),
+        m_bPdnConnectingForWlan(IMS_FALSE)
 {
     m_strTag.Sprintf("%d:%s", m_nSlotId, strAppId.GetStr());
 
@@ -458,6 +459,23 @@ void AosApplication::NotifyDeregistered(IN AosReasonCode eReason)
 }
 
 PROTECTED
+void AosApplication::NotifyDeregisteredForWlan(IN AosReasonCode eReason)
+{
+    if (!IsRegTypeNormal())
+    {
+        return;
+    }
+
+    IAosService* piService = AosProvider::GetInstance()->GetService(m_nSlotId);
+    if (piService != IMS_NULL)
+    {
+        A_IMS_TRACE_D(APPID, "NotifyDeregistered :: Reason(%d)", eReason, 0, 0);
+        piService->NotifyDeregistered(
+                IAosRegistration::IMS_REG_TYPE_NORMAL, AosNetworkType::IWLAN, eReason, 0);
+    }
+}
+
+PROTECTED
 void AosApplication::NotifyDeregistering()
 {
     if (!IsRegTypeNormal())
@@ -531,7 +549,7 @@ IMS_BOOL AosApplication::IsNotReady()
 }
 
 PROTECTED
-IMS_BOOL AosApplication::IsEqualOrLessState(IN IMS_UINT32 nState)
+IMS_BOOL AosApplication::IsEqualOrLessState(IN IMS_UINT32 nState) const
 {
     return (GetState() <= nState);
 }
@@ -766,6 +784,30 @@ IMS_BOOL AosApplication::IsImsEstablishmentTimerStopRequired() const
 }
 
 PROTECTED
+IMS_BOOL AosApplication::IsImsEstablishmentTimerStopRequiredForWlan() const
+{
+    if (m_piRegistration->IsRegistered())
+    {
+        A_IMS_TRACE_D(APPID, "Stop ImsEstablishmentTimer - Registered", 0, 0, 0);
+        return IMS_TRUE;
+    }
+
+    if (IsImsCall())
+    {
+        A_IMS_TRACE_D(APPID, "Stop ImsEstablishmentTimer - Ims call is active", 0, 0, 0);
+        return IMS_TRUE;
+    }
+
+    if (IsReasonBlockedForImsEstablishmentTimer())
+    {
+        A_IMS_TRACE_D(APPID, "Stop ImsEstablishmentTimer - Block reasons exist", 0, 0, 0);
+        return IMS_TRUE;
+    }
+
+    return IMS_FALSE;
+}
+
+PROTECTED
 IMS_BOOL AosApplication::IsPdnDeactivationRequired() const
 {
     if (m_pCondition != IMS_NULL && m_pCondition->IsReasonBlocked(BLOCK_TTY_MODE_ON))
@@ -788,11 +830,28 @@ IMS_BOOL AosApplication::IsRegStopRequiredInWifi() const
 }
 
 PROTECTED
+IMS_BOOL AosApplication::IsPlmnBlockForWlanRequired() const
+{
+    if (GetImsEstablishmentTimeForWlan() <= 0)
+    {
+        return IMS_FALSE;
+    }
+
+    return (IsEqualOrLessState(STATE_READY)) ? m_bPdnConnectingForWlan : m_bEpdgEnabled;
+}
+
+PROTECTED
 IMS_SINT32 AosApplication::GetImsEstablishmentTime() const
 {
     return (m_piNetTracker->GetMobileNetworkType() == NW_REPORT_RADIO_NR)
             ? GET_N_CONFIG(m_nSlotId)->GetImsEstablishmentTimeForNr()
             : GET_N_CONFIG(m_nSlotId)->GetImsEstablishmentTimeForLte();
+}
+
+PROTECTED
+IMS_SINT32 AosApplication::GetImsEstablishmentTimeForWlan() const
+{
+    return GET_N_CONFIG(m_nSlotId)->GetImsEstablishmentTimeForWlan();
 }
 
 PROTECTED VIRTUAL void AosApplication::CreateAosCondition()
@@ -1399,14 +1458,23 @@ PROTECTED VIRTUAL void AosApplication::ProcessDestroy(IN IMSMSG& /* objMsg */)
     }
 }
 
-PROTECTED VIRTUAL void AosApplication::ProcessImsEstablishmentControl(IN IMSMSG& /* objMsg */)
+PROTECTED VIRTUAL void AosApplication::ProcessImsEstablishmentControl(IN IMSMSG& objMsg)
 {
     if (!IsRegTypeNormal())
     {
         return;
     }
 
-    IMS_SINT32 nEstTime = GetImsEstablishmentTime() - 1;
+    IMS_BOOL bPdnConnectingForWlan =
+            (LONG_TO_INT(objMsg.nWparam) == IIpcan::CATEGORY_WLAN) ? IMS_TRUE : IMS_FALSE;
+    IMS_SINT32 nEstTime = (bPdnConnectingForWlan) ? GetImsEstablishmentTimeForWlan() - 1
+                                                  : GetImsEstablishmentTime() - 1;
+
+    if (bPdnConnectingForWlan != m_bPdnConnectingForWlan)
+    {
+        m_bPdnConnectingForWlan = bPdnConnectingForWlan;
+        StopTimer(TIMER_IMS_ESTABLISHMENT);
+    }
 
     if (nEstTime <= 0)
     {
@@ -1418,7 +1486,8 @@ PROTECTED VIRTUAL void AosApplication::ProcessImsEstablishmentControl(IN IMSMSG&
         return;
     }
 
-    if (!IsPlmnBlockRequired() || !m_piNetTracker->IsImsVoiceCallSupported())
+    if (!bPdnConnectingForWlan &&
+            (!IsPlmnBlockRequired() || !m_piNetTracker->IsImsVoiceCallSupported()))
     {
         return;
     }
@@ -1428,7 +1497,8 @@ PROTECTED VIRTUAL void AosApplication::ProcessImsEstablishmentControl(IN IMSMSG&
         return;
     }
 
-    A_IMS_TRACE_D(APPID, "ProcessImsEstablishmentControl :: ims est time (%d sec)", nEstTime, 0, 0);
+    A_IMS_TRACE_D(APPID, "ProcessImsEstablishmentControl :: ims est time (%d sec), wlan(%d)",
+            nEstTime, bPdnConnectingForWlan, 0);
 
     StartTimer(TIMER_IMS_ESTABLISHMENT, nEstTime * 1000);
 }
@@ -1577,11 +1647,18 @@ PROTECTED VIRTUAL IMS_BOOL AosApplication::PreprocessStateMessage_Connection(IN 
     {
         IMS_BOOL bCurrEpdgEnabled = m_piContext->GetConnection()->IsEpdgEnabled();
 
+        m_bPdnConnectingForWlan = bCurrEpdgEnabled;
+
         if (m_bEpdgEnabled != bCurrEpdgEnabled)
         {
             m_bEpdgEnabled = bCurrEpdgEnabled;
             UpdateMonitorNotify(IImsAosMonitor::TYPE_IPCAN,
                     (m_bEpdgEnabled) ? IIpcan::CATEGORY_WLAN : IIpcan::CATEGORY_MOBILE);
+
+            if (GetImsEstablishmentTimeForWlan() > 0)
+            {
+                StopTimer(TIMER_IMS_ESTABLISHMENT);
+            }
         }
 
         m_piRegistration->RequestCmd(IAosRegistration::CMD_UPDATE_IPCAN);
@@ -2562,7 +2639,10 @@ PROTECTED VIRTUAL void AosApplication::ProcessRoamingState(IN IMS_BOOL bRoaming)
 
         if (IsTimerRunning(TIMER_IMS_ESTABLISHMENT))
         {
-            IMS_SINT32 nEstTime = GET_N_CONFIG(m_nSlotId)->GetImsEstablishmentTimeForLte();
+            IMS_SINT32 nEstTime = (GetImsEstablishmentTimeForWlan() > 0 &&
+                                          (m_bEpdgEnabled || m_bPdnConnectingForWlan))
+                    ? GetImsEstablishmentTimeForWlan()
+                    : GetImsEstablishmentTime();
 
             if (nEstTime <= 0)
             {
@@ -2708,7 +2788,12 @@ PROTECTED VIRTUAL void AosApplication::ProcessImsEstablishmentTimerExpired()
 {
     StopTimer(TIMER_IMS_ESTABLISHMENT);
 
-    if (IsImsCall() || !IsPlmnBlockRequired())
+    if (IsImsCall())
+    {
+        return;
+    }
+
+    if (!IsPlmnBlockForWlanRequired() && !IsPlmnBlockRequired())
     {
         return;
     }
@@ -2726,6 +2811,13 @@ PROTECTED VIRTUAL void AosApplication::ProcessImsEstablishmentTimerExpired()
     if (nTrafficPriorityBlock == AosProperty::AOS_TRUE)
     {
         A_IMS_TRACE_I(APPID, "ProcessImsEstablishmentTimerExpired :: traffic is blocked", 0, 0, 0);
+        return;
+    }
+
+    if (IsPlmnBlockForWlanRequired())
+    {
+        A_IMS_TRACE_I(APPID, "ProcessImsEstablishmentTimerExpired :: WLAN is blocked", 0, 0, 0);
+        NotifyDeregisteredForWlan(AosReasonCode::RAT_BLOCK);
         return;
     }
 
@@ -2796,6 +2888,13 @@ PROTECTED VIRTUAL void AosApplication::ProcessImsEstablishmentStart()
         return;
     }
 
+    if (GetImsEstablishmentTimeForWlan() > 0 &&
+            (m_piContext->GetConnection()->IsEpdgEnabled() || m_bPdnConnectingForWlan))
+    {
+        ProcessImsEstablishmentStartForWlan();
+        return;
+    }
+
     IMS_SINT32 nEstTime = GetImsEstablishmentTime();
 
     if (nEstTime <= 0 || IsImsEstablishmentTimerStopRequired())
@@ -2814,6 +2913,27 @@ PROTECTED VIRTUAL void AosApplication::ProcessImsEstablishmentStart()
     }
 
     A_IMS_TRACE_D(APPID, "ProcessImsEstablishmentStart :: ims est time (%d sec)", nEstTime, 0, 0);
+
+    StartTimer(TIMER_IMS_ESTABLISHMENT, nEstTime * 1000);
+}
+
+PROTECTED VIRTUAL void AosApplication::ProcessImsEstablishmentStartForWlan()
+{
+    if (IsImsEstablishmentTimerStopRequiredForWlan())
+    {
+        StopTimer(TIMER_IMS_ESTABLISHMENT);
+        return;
+    }
+
+    if (IsTimerRunning(TIMER_IMS_ESTABLISHMENT))
+    {
+        A_IMS_TRACE_D(APPID, "ProcessImsEstablishmentStartForWlan :: timer is running", 0, 0, 0);
+        return;
+    }
+
+    IMS_SINT32 nEstTime = GetImsEstablishmentTimeForWlan();
+    A_IMS_TRACE_D(
+            APPID, "ProcessImsEstablishmentStartForWlan :: ims est time (%d sec)", nEstTime, 0, 0);
 
     StartTimer(TIMER_IMS_ESTABLISHMENT, nEstTime * 1000);
 }
@@ -3786,7 +3906,13 @@ PROTECTED VIRTUAL void AosApplication::RegistrationControl_ControlRegistration(
 
     if (eType == AosRegRequestType::START_IMS_EST_TIMER)
     {
-        PostMessage(MSG_IMS_EST_TIMER_CONTROL, 0, 0);
+        PostMessage(MSG_IMS_EST_TIMER_CONTROL, IIpcan::CATEGORY_MOBILE, 0);
+        return;
+    }
+
+    if (eType == AosRegRequestType::START_WLAN_IMS_EST_TIMER)
+    {
+        PostMessage(MSG_IMS_EST_TIMER_CONTROL, IIpcan::CATEGORY_WLAN, 0);
         return;
     }
 }
