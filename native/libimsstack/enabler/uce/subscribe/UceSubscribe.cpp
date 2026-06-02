@@ -1498,6 +1498,7 @@ IMS_BOOL UceSubscribe::HandleNotifyInd(IN const ISipMessage* piSIPMessage)
     else
     {
         IMS_TRACE_D("HandleNotifyInd:Can not handle Content-Type", 0, 0, 0);
+        delete pUceNotifyMessageBody;
         return IMS_FALSE;
     }
     IMS_TRACE_I("HandleNotifyInd:m_nThreadRunningCompleted [%d]", m_nThreadRunningCompleted, 0, 0);

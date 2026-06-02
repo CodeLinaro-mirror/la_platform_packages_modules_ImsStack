@@ -909,6 +909,30 @@ TEST_F(UceSubscribeTest, StateSUBSCRIBED_NotifyReceivedWithNotifyBody)
     pUceSubscribe->subscribedNotifyReceived(objMsg);
 }
 
+TEST_F(UceSubscribeTest, StateSUBSCRIBED_NotifyReceived_UnsupportedContentType)
+{
+    IMS_TRACE_D("StateSUBSCRIBED_NotifyReceived_UnsupportedContentType", 0, 0, 0);
+    IMS_UINT32 key = 10;
+    pUceSubscribe->SetKey(key);
+    pUceSubscribe->SetThreadRunningCompleted(0);
+
+    MockIMessage objMockIMessage;
+    MockISipMessage objMockISipMessage;
+    MockISipMessageBodyPart objISipMessageBodyPart;
+    ImsList<ISipMessageBodyPart*> objBodyParts;
+    objBodyParts.Append(&objISipMessageBodyPart);
+    ByteArray objContent("test");
+
+    ON_CALL(objMockIMessage, GetMessage).WillByDefault(Return(&objMockISipMessage));
+    ON_CALL(objMockISipMessage, GetBodyParts).WillByDefault(Return(objBodyParts));
+    ON_CALL(objMockISipMessage, GetHeader).WillByDefault(Return("application/unsupported"));
+    ON_CALL(objISipMessageBodyPart, GetContent).WillByDefault(ReturnRef(objContent));
+
+    IMSMSG objMsg(
+            TestUceSubscribe::RECEIVE_NOTIFIED, reinterpret_cast<IMS_UINTP>(&objMockIMessage), 0);
+    EXPECT_TRUE(pUceSubscribe->subscribedNotifyReceived(objMsg));
+}
+
 TEST_F(UceSubscribeTest, UpdateState)
 {
     IMS_TRACE_D("UpdateState", 0, 0, 0);
