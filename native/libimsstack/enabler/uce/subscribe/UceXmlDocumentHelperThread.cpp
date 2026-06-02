@@ -44,6 +44,8 @@ UceXmlDocumentHelperThread::UceXmlDocumentHelperThread(
         m_nIndex(10),
         m_strQueryName(strQueryName),
         m_strThreadName(AString::ConstNull()),
+        m_pPidfXmls(IMS_NULL),
+        m_pNonCapabilities(IMS_NULL),
         m_pUceNotifyMessageBody(IMS_NULL)
 {
     m_pXMLTransactionProvider = XmlFactory::GetInstance()->CreateTransactionProvider();
@@ -247,8 +249,8 @@ PRIVATE IMS_BOOL UceXmlDocumentHelperThread::Initialize()
                     &UceXmlDocumentHelperThread::ReceivedRlmiNotifyMessageHandler));
     m_objMessageMap.Add(MSG_THREAD_PARSERED_XML_RLMI,
             reinterpret_cast<msgHandler>(&UceXmlDocumentHelperThread::ParsedRlmiXmlMessageHandler));
-    m_pNonCapabilities = new UceNonCapabilityUsers();
-    m_pPidfXmls = new UcePidfXmls();
+    m_pNonCapabilities = IMS_NULL;
+    m_pPidfXmls = IMS_NULL;
     return IMS_FALSE;
 }
 
@@ -276,10 +278,12 @@ VIRTUAL void UceXmlDocumentHelperThread::Uninitialize()
     if (m_pNonCapabilities != IMS_NULL)
     {
         delete m_pNonCapabilities;
+        m_pNonCapabilities = IMS_NULL;
     }
     if (m_pPidfXmls != IMS_NULL)
     {
         delete m_pPidfXmls;
+        m_pPidfXmls = IMS_NULL;
     }
     m_objBodyParts.Clear();
     m_objMessageMap.Clear();
@@ -325,6 +329,26 @@ IMS_BOOL UceXmlDocumentHelperThread::TerminateMessageHandler(const IMSMSG& objMs
 
 IMS_BOOL UceXmlDocumentHelperThread::ReceivedRlmiNotifyMessageHandler(const IMSMSG& objMsg)
 {
+    // Per-NOTIFY reset: m_pNonCapabilities/m_pPidfXmls are long-lived members posted by pointer to
+    // UceSubscribe. They MUST be cleared before re-populating or the consumer will iterate stale
+    // (already-freed) elements on the next NOTIFY.
+    if (m_pNonCapabilities == IMS_NULL)
+    {
+        m_pNonCapabilities = new UceNonCapabilityUsers();
+    }
+    else
+    {
+        m_pNonCapabilities->Clear();
+    }
+    if (m_pPidfXmls == IMS_NULL)
+    {
+        m_pPidfXmls = new UcePidfXmls();
+    }
+    else
+    {
+        m_pPidfXmls->Clear();
+    }
+
     m_pUceNotifyMessageBody = reinterpret_cast<UceNotifyMessageBody*>(objMsg.nLparam);
     if (m_pUceNotifyMessageBody == IMS_NULL)
     {
@@ -333,20 +357,10 @@ IMS_BOOL UceXmlDocumentHelperThread::ReceivedRlmiNotifyMessageHandler(const IMSM
                 IUUceService::UCE_XML_PARSE_COMPLETED_IND,
                 reinterpret_cast<IMS_UINTP>(m_pNonCapabilities),
                 reinterpret_cast<IMS_UINTP>(m_pPidfXmls));
+        m_pNonCapabilities = IMS_NULL;
+        m_pPidfXmls = IMS_NULL;
         return IMS_TRUE;
     }
-    /*
-    if (!m_objNonCapabilities.IsEmpty()) {
-        for (IMS_UINT32 i = 0; i < m_objNonCapabilities.GetSize(); i++) {
-            UceNonCapabilityUser* pData = m_objNonCapabilities.GetValueAt(i);
-            if (pData != IMS_NULL) {
-                delete pData;
-            }
-        }
-    }
-    m_objPidfXmls.Clear();
-    m_objNonCapabilities.Clear();
-    */
 
     IMS_BOOL bMatchingTheResult = IMS_FALSE;
     IMS_BOOL bFoundStartParameter = IMS_FALSE;
@@ -420,6 +434,8 @@ IMS_BOOL UceXmlDocumentHelperThread::ReceivedRlmiNotifyMessageHandler(const IMSM
                 IUUceService::UCE_XML_PARSE_COMPLETED_IND,
                 reinterpret_cast<IMS_UINTP>(m_pNonCapabilities),
                 reinterpret_cast<IMS_UINTP>(m_pPidfXmls));
+        m_pNonCapabilities = IMS_NULL;
+        m_pPidfXmls = IMS_NULL;
     }
     return IMS_TRUE;
 }
@@ -459,6 +475,8 @@ IMS_BOOL UceXmlDocumentHelperThread::ParsedRlmiXmlMessageHandler(const IMSMSG& o
             IUUceService::UCE_XML_PARSE_COMPLETED_IND,
             reinterpret_cast<IMS_UINTP>(m_pNonCapabilities),
             reinterpret_cast<IMS_UINTP>(m_pPidfXmls));
+    m_pNonCapabilities = IMS_NULL;
+    m_pPidfXmls = IMS_NULL;
     return IMS_TRUE;
 }
 
