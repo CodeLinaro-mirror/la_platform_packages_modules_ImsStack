@@ -34,7 +34,7 @@ public class SscNetConnectionGov implements ISscNetConnectionGov {
     }
 
     @Override
-    public void init(int slotId, EApnType apnType) {
+    public synchronized void init(int slotId, EApnType apnType) {
         SscNetConnection sscNetConnection = null;
 
         // this is used for testing purpose for now.
@@ -48,7 +48,7 @@ public class SscNetConnectionGov implements ISscNetConnectionGov {
     }
 
     @Override
-    public void cleanup(int slotId) {
+    public synchronized void cleanup(int slotId) {
         ISscNetConnection netConnection = mSscNetConnection.get(slotId);
         if (netConnection != null) {
             netConnection.cleanup();
@@ -57,13 +57,13 @@ public class SscNetConnectionGov implements ISscNetConnectionGov {
     }
 
     @Override
-    public boolean isConnected(int slotId) {
+    public synchronized boolean isConnected(int slotId) {
         ISscNetConnection netConnection = mSscNetConnection.get(slotId);
         return (netConnection != null) ? netConnection.isConnected() : false;
     }
 
     @Override
-    public boolean connect(int slotId, long timeoutMs) {
+    public synchronized boolean connect(int slotId, long timeoutMs) {
         ISscNetConnection netConnection = mSscNetConnection.get(slotId);
         if (netConnection == null) {
             return false;
@@ -73,7 +73,7 @@ public class SscNetConnectionGov implements ISscNetConnectionGov {
     }
 
     @Override
-    public void disconnect(int slotId) {
+    public synchronized void disconnect(int slotId) {
         ISscNetConnection netConnection = mSscNetConnection.get(slotId);
         if (netConnection != null) {
             netConnection.disconnect();
@@ -81,7 +81,7 @@ public class SscNetConnectionGov implements ISscNetConnectionGov {
     }
 
     @Override
-    public int getNetworkType(int slotId) {
+    public synchronized int getNetworkType(int slotId) {
         ISscNetConnection netConnection = mSscNetConnection.get(slotId);
         if (netConnection != null) {
             return netConnection.getNetworkType();
@@ -91,7 +91,7 @@ public class SscNetConnectionGov implements ISscNetConnectionGov {
     }
 
     @Override
-    public void setCallbackHandler(int slotId, Handler handler) {
+    public synchronized void setCallbackHandler(int slotId, Handler handler) {
         ISscNetConnection netConnection = mSscNetConnection.get(slotId);
         if (netConnection != null) {
             netConnection.setCallbackHandler(handler);
@@ -99,7 +99,7 @@ public class SscNetConnectionGov implements ISscNetConnectionGov {
     }
 
     @Override
-    public void refreshConnectionTimer(int slotId) {
+    public synchronized void refreshConnectionTimer(int slotId) {
         ISscNetConnection netConnection = mSscNetConnection.get(slotId);
         if (netConnection != null) {
             netConnection.refreshConnectionTimer();
@@ -107,12 +107,12 @@ public class SscNetConnectionGov implements ISscNetConnectionGov {
     }
 
     @VisibleForTesting
-    protected ISscNetConnection getSscNetConnection(int slotId) {
+    protected synchronized ISscNetConnection getSscNetConnection(int slotId) {
         return mSscNetConnection.get(slotId);
     }
 
     @VisibleForTesting
-    protected void setSscNetConnection(int slotId, SscNetConnection sscNetConnection) {
+    protected synchronized void setSscNetConnection(int slotId, SscNetConnection sscNetConnection) {
         cleanup(slotId);
         mSscNetConnection.put(slotId, sscNetConnection);
     }

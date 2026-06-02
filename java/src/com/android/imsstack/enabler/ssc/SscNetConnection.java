@@ -128,9 +128,10 @@ public class SscNetConnection implements ISscNetConnection {
             mNetWatcherListener = null;
         }
 
-        if (mSscNetConnectionHandler != null) {
-            mSscNetConnectionHandler.removeCallbacksAndMessages(null);
-            mSscNetConnectionHandler.getLooper().quit();
+        Handler handler = mSscNetConnectionHandler;
+        if (handler != null) {
+            handler.removeCallbacksAndMessages(null);
+            handler.getLooper().quit();
             mSscNetConnectionHandler = null;
         }
     }

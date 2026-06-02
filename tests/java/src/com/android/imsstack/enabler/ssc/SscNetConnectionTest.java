@@ -18,6 +18,7 @@ package com.android.imsstack.enabler.ssc;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -118,6 +119,7 @@ public class SscNetConnectionTest {
         verify(mMockDcApn).disconnect(eq(APN_TYPE.getType()));
         verify(mMockApn).removeListener(any());
         verify(mMockDcNetWatcher).removeListener(any(IDcNetWatcher.Listener.class));
+        assertNull(mSscNetConnection.mSscNetConnectionHandler);
     }
 
     @Test
