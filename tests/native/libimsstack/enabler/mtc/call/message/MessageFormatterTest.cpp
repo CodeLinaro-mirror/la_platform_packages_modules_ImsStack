@@ -819,7 +819,7 @@ TEST_F(MessageFormatterTest, FormStartMessageSetsReplaceHeaderIfCallPull)
     objDialogInfo.strLocalTag = "anyLocalTag";
     objDialogInfo.strRemoteTag = "anyRemoteTag";
     ON_CALL(objMepManager, GetDialogInfo(_)).WillByDefault(Return(objDialogInfo));
-    AString strReplaces("anyCallId;from-tag=anyLocalTag;to-tag=anyRemoteTag");
+    AString strReplaces("anyCallId;to-tag=anyRemoteTag;from-tag=anyLocalTag");
 
     pSupplementaryService->Add(SuppType::CALL_PULL, IMS_FALSE);
 
