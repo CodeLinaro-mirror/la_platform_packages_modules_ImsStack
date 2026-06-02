@@ -24,6 +24,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -61,6 +62,7 @@ import com.android.imsstack.base.TelephonyManagerProxy;
 import com.android.imsstack.base.TestAppContext;
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ConfigInterface;
+import com.android.imsstack.core.agents.NativeStateInterface;
 import com.android.imsstack.core.agents.SimInterface;
 import com.android.imsstack.core.agents.Usat;
 import com.android.imsstack.core.agents.UsatInterface;
@@ -131,6 +133,8 @@ public class ImsRegistrationTrackerTest {
     @Mock SimInterface mMockSimInterface;
     @Mock UsatInterface mMockUsatInterface;
     @Mock MmTelFeatureRegistry mMockMmTelFeatureRegistry;
+    @Mock NativeStateInterface mMockNativeStateInterface;
+    @Mock IAosInfo mAosInfo;
 
     @Before
     public void setUp() {
@@ -140,6 +144,8 @@ public class ImsRegistrationTrackerTest {
         mTestAppContext.setUp();
 
         AgentFactory.getInstance().setAgent(SimInterface.class, mMockSimInterface, SLOT0);
+        AgentFactory.getInstance().setAgent(
+                NativeStateInterface.class, mMockNativeStateInterface, SLOT0);
         when(mMockSimInterface.getUsatInterface()).thenReturn(mMockUsatInterface);
 
         when(mTestAppContext.getContentProviderProxy().getGlobalSettings())
@@ -193,6 +199,7 @@ public class ImsRegistrationTrackerTest {
         mRegTracker.dispose();
         mSettingsProxy = null;
         mContextFixture = null;
+        AgentFactory.getInstance().setAgent(NativeStateInterface.class, null, SLOT0);
         AgentFactory.getInstance().setAgent(SimInterface.class, null, SLOT0);
         mTestAppContext.tearDown();
         mTestAppContext = null;
@@ -1651,7 +1658,7 @@ public class ImsRegistrationTrackerTest {
             r.run();
         }
 
-        assertTrue(mAosReg.getTtySetting());
+        verify(mAosInfo).notifyTtySetting(true);
     }
 
     @Test
@@ -1672,7 +1679,7 @@ public class ImsRegistrationTrackerTest {
             r.run();
         }
 
-        assertFalse(mAosReg.getTtySetting());
+        verify(mAosInfo, never()).notifyTtySetting(anyBoolean());
     }
 
     @Test
@@ -1695,7 +1702,7 @@ public class ImsRegistrationTrackerTest {
 
         // When TTY is off, early return prevents notifyTtySetting from being called,
         // maintaining default false value.
-        assertFalse(mAosReg.getTtySetting());
+        verify(mAosInfo, never()).notifyTtySetting(anyBoolean());
     }
 
     @Test
@@ -1718,7 +1725,7 @@ public class ImsRegistrationTrackerTest {
 
         // When TTY is in HCO/VCO mode, early return prevents notifyTtySetting from being called,
         // maintaining default false value.
-        assertFalse(mAosReg.getTtySetting());
+        verify(mAosInfo, never()).notifyTtySetting(anyBoolean());
     }
 
     @Test
@@ -1748,7 +1755,7 @@ public class ImsRegistrationTrackerTest {
 
         // 3. Verification: Since NR Voice remains active in cache,
         // isTtyVoiceDisabled evaluates to false (unblocked)
-        assertFalse(mAosReg.getTtySetting());
+        verify(mAosInfo, never()).notifyTtySetting(anyBoolean());
     }
 
     @Test
@@ -1767,7 +1774,7 @@ public class ImsRegistrationTrackerTest {
         for (Runnable r : runnableCaptor1.getAllValues()) {
             r.run();
         }
-        assertTrue(mAosReg.getTtySetting());
+        verify(mAosInfo, times(1)).notifyTtySetting(true);
 
         // 2. Lifecycle Reset simulation (calls clear() internally)
         mRegTracker.refreshCallRegistrationState();
@@ -1782,31 +1789,19 @@ public class ImsRegistrationTrackerTest {
             r.run();
         }
 
-        assertTrue(mAosReg.getTtySetting());
+        verify(mAosInfo, times(2)).notifyTtySetting(true);
     }
 
     @Test
     public void testChangeCapabilities_duplicateRequest_isFiltered() {
-        when(mMockMmTelFeatureRegistry.getTtyMode()).thenReturn(1); // TTY FULL
-
-        // 1. Create dedicated IAosInfo mock to verify method call counts
-        IAosInfo mockAosInfo = Mockito.mock(IAosInfo.class);
-
-        // Instantiate custom tracker that overrides getIAosInfo to return mockAosInfo
-        FakeImsRegistrationTracker customTracker = new FakeImsRegistrationTracker(
-                mMockBaseContext, new ImsRegistrationImpl()) {
-            @Override
-            protected IAosInfo getIAosInfo(int slotId) {
-                return mockAosInfo;
-            }
-        };
+        when(mMockMmTelFeatureRegistry.getTtyMode()).thenReturn(1);
 
         List<CapabilityPair> disabledCaps = new ArrayList<>();
         disabledCaps.add(new CapabilityPair(MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
                 ImsRegistrationImpl.REGISTRATION_TECH_LTE));
 
-        // 2. First transmission: should successfully trigger notifyTtySetting(true)
-        customTracker.changeCapabilities(new ArrayList<>(), disabledCaps);
+        // 1. First transmission: should successfully trigger notifyTtySetting(true)
+        mRegTracker.changeCapabilities(new ArrayList<>(), disabledCaps);
 
         ArgumentCaptor<Runnable> runnableCaptor1 = ArgumentCaptor.forClass(Runnable.class);
         verify(mMockHandler, atLeastOnce()).post(runnableCaptor1.capture());
@@ -1814,8 +1809,8 @@ public class ImsRegistrationTrackerTest {
             r.run();
         }
 
-        // 3. Second transmission: Send identical request. Should be filtered by mTtySettingSent!
-        customTracker.changeCapabilities(new ArrayList<>(), disabledCaps);
+        // 2. Second transmission: Send identical request. Should be filtered by mTtySettingSent!
+        mRegTracker.changeCapabilities(new ArrayList<>(), disabledCaps);
 
         ArgumentCaptor<Runnable> runnableCaptor2 = ArgumentCaptor.forClass(Runnable.class);
         verify(mMockHandler, atLeastOnce()).post(runnableCaptor2.capture());
@@ -1823,10 +1818,61 @@ public class ImsRegistrationTrackerTest {
             r.run();
         }
 
-        // 4. Verification: Since second call was filtered, notifyTtySetting(true) must be called
+        // 3. Verification: Since second call was filtered, notifyTtySetting(true) must be called
         // exactly once!
-        verify(mockAosInfo, times(1)).notifyTtySetting(true);
-        verify(mockAosInfo, never()).notifyTtySetting(false);
+        verify(mAosInfo, times(1)).notifyTtySetting(true);
+        verify(mAosInfo, never()).notifyTtySetting(false);
+    }
+
+    @Test
+    public void testOnNativeServiceReady_syncsTtySettingTrue() {
+        when(mMockMmTelFeatureRegistry.getTtyMode()).thenReturn(1);
+
+        List<CapabilityPair> disabledCaps = new ArrayList<>();
+        disabledCaps.add(new CapabilityPair(
+                MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImpl.REGISTRATION_TECH_LTE));
+        mRegTracker.changeCapabilities(new ArrayList<>(), disabledCaps);
+
+        ArgumentCaptor<Runnable> runnableCaptor1 = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockHandler, atLeastOnce()).post(runnableCaptor1.capture());
+        for (Runnable r : runnableCaptor1.getAllValues()) {
+            r.run();
+        }
+        verify(mAosInfo, times(1)).notifyTtySetting(true);
+
+        ArgumentCaptor<NativeStateInterface.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(NativeStateInterface.Listener.class);
+        verify(mMockNativeStateInterface, atLeastOnce()).addListener(listenerCaptor.capture());
+        NativeStateInterface.Listener listener = listenerCaptor.getValue();
+
+        listener.onNativeServiceReady();
+
+        ArgumentCaptor<Runnable> runnableCaptor2 = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockHandler, atLeastOnce()).post(runnableCaptor2.capture());
+        for (Runnable r : runnableCaptor2.getAllValues()) {
+            r.run();
+        }
+
+        verify(mAosInfo, times(2)).notifyTtySetting(true);
+    }
+
+    @Test
+    public void testOnNativeServiceReady_syncsTtySettingFalse() {
+        ArgumentCaptor<NativeStateInterface.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(NativeStateInterface.Listener.class);
+        verify(mMockNativeStateInterface, atLeastOnce()).addListener(listenerCaptor.capture());
+        NativeStateInterface.Listener listener = listenerCaptor.getValue();
+
+        listener.onNativeServiceReady();
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockHandler, atLeastOnce()).post(runnableCaptor.capture());
+        for (Runnable r : runnableCaptor.getAllValues()) {
+            r.run();
+        }
+
+        verify(mAosInfo, times(1)).notifyTtySetting(false);
     }
 
     private class FakeImsRegistrationTracker extends ImsRegistrationTracker {
@@ -1841,7 +1887,7 @@ public class ImsRegistrationTrackerTest {
 
         @Override
         protected IAosInfo getIAosInfo(int slotId) {
-            return (IAosInfo) mAosReg;
+            return mAosInfo;
         }
 
         @Override

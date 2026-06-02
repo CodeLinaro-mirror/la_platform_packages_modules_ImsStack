@@ -779,6 +779,9 @@ IMS_BOOL AosApplication::IsPdnDeactivationRequired() const
 PROTECTED
 IMS_BOOL AosApplication::IsRegStopRequiredInWifi() const
 {
+    A_IMS_TRACE_D(APPID, "EpdgEnabled(%d), Airplanemode(%d), WifiSettingON(%d)", m_bEpdgEnabled,
+            m_pCondition->IsAirplaneModeOn(), m_pCondition->IsWifiSettingOn());
+
     return m_bEpdgEnabled && m_pCondition->IsAirplaneModeOn() &&
             (!m_pCondition->IsWifiSettingOn() ||
                     GET_N_CONFIG(m_nSlotId)->IsRequiredWfcBlockByAirplaneMode());

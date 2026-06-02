@@ -32,11 +32,6 @@ import java.util.concurrent.CountDownLatch;
 class MockIAosRegistration implements IAosRegistration, IAosInfo {
     private IAosRegistrationListener mAosRegListener;
     private CountDownLatch mLatch;
-    private boolean mTtySetting = false;
-
-    public boolean getTtySetting() {
-        return mTtySetting;
-    }
 
     public IAosRegistrationListener getListener() {
         return mAosRegListener;
@@ -94,7 +89,6 @@ class MockIAosRegistration implements IAosRegistration, IAosInfo {
 
     @Override
     public void notifyTtySetting(boolean isOn) {
-        mTtySetting = isOn;
     }
 
     @Override
@@ -123,6 +117,9 @@ class MockIAosRegistration implements IAosRegistration, IAosInfo {
 
     @Override
     public void notifyWfcSetting(boolean isOn) {}
+
+    @Override
+    public void notifyWifiSetting(boolean isOn) {}
 
     @Override
     public void notifyAosStart() {}

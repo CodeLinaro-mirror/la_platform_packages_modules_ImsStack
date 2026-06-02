@@ -31,6 +31,7 @@ import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.NativeStateInterface;
 import com.android.imsstack.core.agents.Sim;
 import com.android.imsstack.core.agents.SimInterface;
+import com.android.imsstack.core.agents.WifiInterface;
 import com.android.imsstack.util.ImsLog;
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -43,17 +44,31 @@ public class AosSettingService {
     static final int EVENT_MOBILE_DATA_STATE_CHANGED = 1001;
     static final int EVENT_REBOOT = 1002;
     static final int EVENT_SHUTDOWN = 1003;
+    static final int EVENT_WIFI_STATE_CHANGED = 1004;
 
     /** private members */
     private final Object mLock = new Object();
     private final int mSlotId;
     private int mSubId = MSimUtils.INVALID_SUB_ID;
     private boolean mMobileDataEnabled;
+    private boolean mWifiEnabled;
     private Handler mHandler;
     private Sim.Listener mSimListener;
     private NativeStateListener mNativeStateListener;
     private UserMobileDataStateListener mUserMobileDataStateListener;
     private IntentReceiverListener mIntentReceiverListener;
+
+    /** Final listener */
+    private final WifiInterface.Listener mWifiListener = new WifiInterface.Listener() {
+        @Override
+        public void onWifiStateChanged() {
+            WifiInterface wifi = AgentFactory.getInstance().getAgent(WifiInterface.class);
+            boolean isEnabled = wifi != null && wifi.isWifiEnabled();
+            if (mHandler != null) {
+                Message.obtain(mHandler, EVENT_WIFI_STATE_CHANGED, isEnabled).sendToTarget();
+            }
+        }
+    };
 
     public AosSettingService(int slotId) {
         ImsLog.d(slotId, "");
@@ -95,10 +110,21 @@ public class AosSettingService {
             mUserMobileDataStateListener = new UserMobileDataStateListener(mSubId);
             setListener(mUserMobileDataStateListener);
         }
+
+        WifiInterface wifi = AgentFactory.getInstance().getAgent(WifiInterface.class);
+        if (wifi != null) {
+            wifi.addListener(mWifiListener);
+            mWifiEnabled = wifi.isWifiEnabled();
+        }
     }
 
     public void cleanup() {
         ImsLog.d(mSlotId, "");
+
+        WifiInterface wifi = AgentFactory.getInstance().getAgent(WifiInterface.class);
+        if (wifi != null) {
+            wifi.removeListener(mWifiListener);
+        }
 
         if (mUserMobileDataStateListener != null) {
             removeListener(mUserMobileDataStateListener);
@@ -184,6 +210,22 @@ public class AosSettingService {
         }
     }
 
+    private void handleWifiStateChanged(Message msg) {
+        boolean enabled = (boolean) msg.obj;
+
+        if (mWifiEnabled == enabled) {
+            return;
+        }
+
+        ImsLog.d(mSlotId, "enabled : " + enabled);
+        mWifiEnabled = enabled;
+
+        IAosInfo aosInfo = AosFactory.getInstance().getAosInfo(mSlotId);
+        if (aosInfo != null) {
+            aosInfo.notifyWifiSetting(enabled);
+        }
+    }
+
     private void notifyPowerOff() {
         ImsLog.d(mSlotId, "");
         IAosInfo aosInfo = AosFactory.getInstance().getAosInfo(mSlotId);
@@ -209,6 +251,7 @@ public class AosSettingService {
 
                 switch (msg.what) {
                     case EVENT_MOBILE_DATA_STATE_CHANGED -> handleMobileDataStateChanged(msg);
+                    case EVENT_WIFI_STATE_CHANGED -> handleWifiStateChanged(msg);
                     case EVENT_REBOOT, EVENT_SHUTDOWN -> notifyPowerOff();
                 }
             }
@@ -300,6 +343,7 @@ public class AosSettingService {
             IAosInfo aosInfo = AosFactory.getInstance().getAosInfo(mSlotId);
             if (aosInfo != null) {
                 aosInfo.notifyMobileDataSetting(mMobileDataEnabled);
+                aosInfo.notifyWifiSetting(mWifiEnabled);
             }
         }
     }
