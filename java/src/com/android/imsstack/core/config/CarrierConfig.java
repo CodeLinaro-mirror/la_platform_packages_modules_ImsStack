@@ -854,6 +854,10 @@ public class CarrierConfig {
                 KEY_PREFIX + "number_need_oir_string_array";
         public static final String KEY_PLMN_ALLOWING_GEOLOCATION_PIDF_IN_SIP_INVITE_NO_UICC_STRING_ARRAY =
                 KEY_PREFIX + "plmn_allowing_geolocation_pidf_in_sip_invite_no_uicc_string_array";
+        public static final String
+                KEY_PLMN_ALLOWING_PIDF_IN_SIP_INVITE_SERVING_NETWORK_OVERRIDE_STRING_ARRAY =
+                KEY_PREFIX
+                + "plmn_allowing_pidf_in_sip_invite_serving_network_override_string_array";
         public static final String KEY_DYNAMIC_ROUTING_NUMBER_PER_PLMN_STRING_ARRAY =
                 KEY_PREFIX + "dynamic_routing_number_per_plmn_string_array";
         public static final String KEY_EMERGENCY_SERVICE_CATEGORY_PER_PLMN_STRING_ARRAY =

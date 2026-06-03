@@ -2477,6 +2477,16 @@ public:
                 KEY_PLMN_ALLOWING_GEOLOCATION_PIDF_IN_SIP_INVITE_NO_UICC_STRING_ARRAY[];
 
         /**
+         * Specifies the list of Serving PLMNs where Geolocation PIDF-LO is required in the SIP
+         * INVITE for emergency calls.
+         *
+         * Possible Values:
+         *   String array of PLMNs (MCC:) or (MCC:MNC1,MNC2).
+         */
+        static const IMS_CHAR
+                KEY_PLMN_ALLOWING_PIDF_IN_SIP_INVITE_SERVING_NETWORK_OVERRIDE_STRING_ARRAY[];
+
+        /**
          * Specifies the dynamic routing numbers associated with specific PLMNs.
          *
          * Format: "Country,MNC,Number1,Number2..."

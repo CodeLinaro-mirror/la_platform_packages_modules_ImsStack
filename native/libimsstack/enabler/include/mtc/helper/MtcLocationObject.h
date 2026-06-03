@@ -69,7 +69,8 @@ private:
 
     static IMS_BOOL IsNoUicc(IN const IMtcCallContext& objContext);
     static IMS_BOOL IsGeolocationBlockedByConfig(IN IMtcCallContext& objContext);
-    static IMS_BOOL IsGeolocationBlockedByPlmn(IN IMtcCallContext& objContext);
+    static IMS_BOOL IsGeolocationBlockedByPlmn(
+            IN IMtcCallContext& objContext, IN const IMS_CHAR* szConfigKey);
     static IMS_BOOL IsGeolocationBlockedBySuppService(IN IMtcCallContext& objContext);
 
     static IMS_SINT32 GetGeolocationPidfAllowedType(
