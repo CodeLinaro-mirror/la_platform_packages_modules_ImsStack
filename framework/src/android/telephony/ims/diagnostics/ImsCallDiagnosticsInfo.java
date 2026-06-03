@@ -16,6 +16,7 @@
 
 package android.telephony.ims.diagnostics;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.telephony.Annotation.NetworkType;
@@ -23,9 +24,7 @@ import android.telephony.Annotation.PreciseCallStates;
 
 import androidx.annotation.NonNull;
 
-/**
- * @hide
- */
+@Hide
 public final class ImsCallDiagnosticsInfo implements Parcelable {
     public final String callId;
     public final @PreciseCallStates int preciseState;

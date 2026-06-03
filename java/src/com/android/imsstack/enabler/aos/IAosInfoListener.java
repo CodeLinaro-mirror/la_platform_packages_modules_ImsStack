@@ -15,6 +15,7 @@
  */
 package com.android.imsstack.enabler.aos;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -39,7 +40,7 @@ public interface IAosInfoListener {
         public static final int REFRESH_STARTED = 2;
         public static final int REFRESH_COMPLETE = 3;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef({
                 IsimState.INVALID,

@@ -16,6 +16,7 @@
 
 package android.telephony.ims.diagnostics;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -26,11 +27,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 
-/**
- * @hide
- */
+@Hide
 public final class ImsSipDiagnosticsInfo implements Parcelable {
-    /** @hide */
+
+    @Hide
     @StringDef({
             METHOD_INVITE,
             METHOD_ACK,

@@ -16,6 +16,7 @@
 
 package android.telephony.ims.diagnostics;
 
+import android.annotation.Hide;
 import android.annotation.RequiresNoPermission;
 import android.app.Service;
 import android.content.Intent;
@@ -30,8 +31,8 @@ import androidx.annotation.Nullable;
 /**
  * Abstract base class for IMS diagnostic services.
  * This class handles common AIDL and service binding logic.
- * @hide
  */
+@Hide
 public abstract class ImsDiagnosticServiceBase extends Service {
     private static final String TAG = "ImsDiagnosticServiceBase";
 

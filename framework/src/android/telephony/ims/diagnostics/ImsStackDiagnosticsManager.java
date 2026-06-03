@@ -16,6 +16,7 @@
 
 package android.telephony.ims.diagnostics;
 
+import android.annotation.Hide;
 import android.annotation.RequiresNoPermission;
 import android.content.ComponentName;
 import android.content.Context;
@@ -43,9 +44,8 @@ import java.util.function.Consumer;
  * information provided by this manager.
  *
  * Note: This is a hidden API and is subject to change in the future based on AOSP API policy.
- *
- * @hide
  */
+@Hide
 public class ImsStackDiagnosticsManager {
     private static final String TAG = "ImsStackDiagnosticsManager";
     private static final String SERVICE_PACKAGE = "com.android.imsstack";

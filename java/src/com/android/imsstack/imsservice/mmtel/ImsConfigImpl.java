@@ -15,6 +15,7 @@
  */
 package com.android.imsstack.imsservice.mmtel;
 
+import android.annotation.Hide;
 import android.os.PersistableBundle;
 import android.telephony.ims.RcsClientConfiguration;
 import android.telephony.ims.stub.ImsConfigImplBase;
@@ -108,9 +109,7 @@ public final class ImsConfigImpl extends ImsConfigImplBase {
         return CONFIG_RESULT_FAILED;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void updateImsCarrierConfigs(PersistableBundle bundle) {
         mConfigProxy.updateCarrierConfigData(bundle);
     }

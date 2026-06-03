@@ -16,6 +16,7 @@
 
 package android.telephony.ims.diagnostics;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.telephony.Annotation.NetworkType;
@@ -24,9 +25,7 @@ import android.telephony.ims.RegistrationManager;
 
 import androidx.annotation.NonNull;
 
-/**
- * @hide
- */
+@Hide
 public final class ImsRegistrationDiagnosticsInfo implements Parcelable {
     public final @RegistrationManager.ImsRegistrationState int registrationState;
     public final int slotId;

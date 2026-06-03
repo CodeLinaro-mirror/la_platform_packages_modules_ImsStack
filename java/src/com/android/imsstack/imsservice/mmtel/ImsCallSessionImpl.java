@@ -16,6 +16,7 @@
 
 package com.android.imsstack.imsservice.mmtel;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.location.Location;
 import android.os.Handler;
@@ -1115,8 +1116,8 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
      * @param bitsPerSecond This value is the bitrate received from the NW through the Recommended
      *        bitrate MAC Control Element message and ImsStack converts this value from MAC bitrate
      *        to audio/video codec bitrate (defined in TS26.114).
-     * @hide
      */
+    @Hide
     @Override
     public void callSessionNotifyAnbr(int mediaType, int direction, int bitsPerSecond) {
         if (mCall == null) {

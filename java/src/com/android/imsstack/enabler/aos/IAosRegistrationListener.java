@@ -15,6 +15,7 @@
  */
 package com.android.imsstack.enabler.aos;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.net.Uri;
@@ -194,7 +195,7 @@ public interface IAosRegistrationListener {
         public static final int EMERGENCY = 1;
         public static final int FAKE = 2;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef({
                 RegistrationType.NORMAL,
@@ -295,7 +296,7 @@ public interface IAosRegistrationListener {
         // Internal capability
         public static final int TEXT = 1 << 11;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = true, value = {
                 Capability.NONE,
@@ -377,7 +378,7 @@ public interface IAosRegistrationListener {
         /// ALL
         public static final int ALL = 0xFFFFFFFF;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = true, value = {
                 FeatureTagMask.NONE,
@@ -754,7 +755,7 @@ public interface IAosRegistrationListener {
          */
         public static final int SUCCESS = 0;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef({
                 CapabilityReason.ERROR_GENERIC,
@@ -800,7 +801,7 @@ public interface IAosRegistrationListener {
          */
         public static final int WFC_MISSING_911_ADDRESS = 1626;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef({
                 ExtraReason.CODE_NORMAL_DEREGISTRATION,

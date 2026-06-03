@@ -16,14 +16,13 @@
 
 package android.telephony.ims.diagnostics;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 import androidx.annotation.NonNull;
 
-/**
- * @hide
- */
+@Hide
 public final class ImsSipHeader implements Parcelable {
     public final String name;
     public final String redactedValue;
