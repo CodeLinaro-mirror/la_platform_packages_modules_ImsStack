@@ -253,6 +253,48 @@ public class SscUrlTest {
     }
 
     @Test
+    public void getQueryUri_omitNamespaceOfSimservsInUri_enabled() {
+        String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
+                + "/~~/simservs/ss:communication-diversion"
+                + "?xmlns(ss=http://uri.etsi.org/ngn/params/xml/simservs/xcap)"
+                + "xmlns(cp=urn:ietf:params:xml:ns:common-policy)";
+
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.SIMSERVS, "ss");
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.RULESET, "cp");
+
+        // Enable config
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_OMIT_NAMESPACE_OF_SIMSERVS_IN_URI_BOOL))
+                .thenReturn(true);
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CF);
+        String queryUri = mSscUrl.getQueryUri(queryData, mXui);
+
+        assertEquals(expectedUri, queryUri);
+    }
+
+    @Test
+    public void getQueryUri_omitNamespaceOfSimservsInUri_disabled() {
+        String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
+                + "/~~/ss:simservs/ss:communication-diversion"
+                + "?xmlns(ss=http://uri.etsi.org/ngn/params/xml/simservs/xcap)"
+                + "xmlns(cp=urn:ietf:params:xml:ns:common-policy)";
+
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.SIMSERVS, "ss");
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.RULESET, "cp");
+
+        // Disable config
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_OMIT_NAMESPACE_OF_SIMSERVS_IN_URI_BOOL))
+                .thenReturn(false);
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CF);
+        String queryUri = mSscUrl.getQueryUri(queryData, mXui);
+
+        assertEquals(expectedUri, queryUri);
+    }
+
+    @Test
     public void getQueryUri_cfWithRuleId() {
         when(mMockCarrierConfig.getBoolean(
                 CarrierConfig.ImsSs.KEY_UT_QUERY_BY_RULE_ID_BOOL))
