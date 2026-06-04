@@ -42,7 +42,11 @@
 
 #include "../../../config/interface/ImsServiceConfig.h"
 #include "../../../config/interface/common/MockIConfigurable.h"
+#include "../../../config/interface/common/MockISipConfig.h"
 #include "../../../config/interface/common/MockISipConfigV.h"
+#include "../../../config/interface/private/ConfigurationManager.h"
+#include "../../../config/interface/private/SipConfigV.h"
+#include "../../../engine/interface/TestEngine.h"
 #include "../../../engine/interface/sipcore/MockISipMessage.h"
 #include "../../../engine/interface/sipcore/MockISipMessageBodyPart.h"
 #include "../../../engine/interface/registration/MockIRegistration.h"
@@ -50,6 +54,7 @@
 #include "../../../engine/interface/registration/MockIRegContact.h"
 #include "../../../engine/interface/registration/MockIRegParameter.h"
 #include "../../../engine/interface/registration/MockIRegSubscription.h"
+#include "../../../platform/interface/TestConfigService.h"
 
 #include "../../../enabler/interface/aos/AosAppRequestType.h"
 #include "../../../enabler/interface/aos/ImsAosParameter.h"
@@ -503,6 +508,8 @@ public:
                 PlatformContext::SERVICE_TIMER, &m_objTimerService);
         PlatformContext::GetInstance()->SetService(
                 PlatformContext::SERVICE_UTIL, &m_objUtilService);
+        PlatformContext::GetInstance()->SetService(
+                PlatformContext::SERVICE_CONFIG, &m_objConfigService);
 
         m_piAosCallTracker = AosProvider::GetInstance()->GetCallTracker(SLOT_ID);
         AosProvider::GetInstance()->SetCallTracker(&m_objMockIAosCallTracker, SLOT_ID);
@@ -538,6 +545,7 @@ public:
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_TIMER, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_THREAD, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_PHONE_INFO, IMS_NULL);
+        PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_CONFIG, IMS_NULL);
 
         if (m_pAosStaticProfile)
         {
@@ -546,6 +554,8 @@ public:
     }
 
     TestAosRegistration* m_pAosRegistration;
+    TestConfigService m_objConfigService;
+    TestEngine m_objTestEngine;
     TestPhoneInfoService m_objPhoneInfoService;
     TestThreadService m_objThreadService;
     TestTimerService m_objTimerService;
@@ -560,6 +570,7 @@ public:
 
     MockAosIpsecHelper m_objMockAosIpsecHelper;
     MockAosSubscription m_objMockAosSubscription;
+    MockISipConfig m_objMockISipConfig;
     MockISipConfigV m_objMockISipConfigV;
     MockIConfigurable m_objMockIConfigurable;
     MockISipMessage m_objMockISipMessage;
@@ -784,6 +795,11 @@ protected:
         // IRegParameter and ISipMessage
         ON_CALL(m_objMockIRegParameter, AddPreloadedRoute(_, _, _)).WillByDefault(Return(IMS_TRUE));
         ON_CALL(m_objMockISipMessage, GetHeader(_, _, _)).WillByDefault(Return(AString("regtest")));
+
+        // ISipConfig
+        ON_CALL(m_objTestEngine.GetMockConfiguration(), GetSipConfig(_))
+                .WillByDefault(Return(&m_objMockISipConfig));
+        ON_CALL(m_objMockISipConfig, GetSipConfigV()).WillByDefault(Return(&m_objMockISipConfigV));
 
         // ISipConfigV and IConfigurable
         ON_CALL(m_objMockISipConfigV, GetConfigurable())
@@ -5300,6 +5316,39 @@ TEST_F(AosRegistrationTest, TriggerFlowRecoveryIfNoRetryAfterWhenStartFailedWith
     m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_503);
 
     EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessDefaultFlowRecovery_Start"), 1);
+}
+
+TEST_F(AosRegistrationTest,
+        TriggerPcscfInvalidationWhenStartFailedWith503AndRetryAfterGreaterThanTimerF)
+{
+    // This is required to prevent crash during DYNAMIC_CAST in GetTimerValueF().
+    SipConfigV objSipConfigV(SLOT_ID);
+    ON_CALL(m_objMockISipConfig, GetSipConfigV()).WillByDefault(Return(&objSipConfigV));
+    ON_CALL(m_objMockIAosNConfiguration, GetRegRetrySip503CodePolicy())
+            .WillByDefault(Return(CarrierConfig::Ims::SIP_503_CODE_POLICY_3GPP));
+    ON_CALL(m_objMockISipMessage, GetHeader(ISipHeader::RETRY_AFTER_SEC, _, _))
+            .WillByDefault(Return(AString("180")));
+
+    EXPECT_CALL(m_objMockIAosPcscf, SetCurrentPcscfInvalid(IMS_TRUE, 180)).Times(1);
+
+    m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_503);
+}
+
+TEST_F(AosRegistrationTest,
+        NotTriggerPcscfInvalidationWhenStartFailedWith503AndRetryAfterLessThanTimerF)
+{
+    // This is required to prevent crash during DYNAMIC_CAST in GetTimerValueF().
+    SipConfigV objSipConfigV(SLOT_ID);
+    ON_CALL(m_objMockISipConfig, GetSipConfigV()).WillByDefault(Return(&objSipConfigV));
+    ON_CALL(m_objMockIAosNConfiguration, GetRegRetrySip503CodePolicy())
+            .WillByDefault(Return(CarrierConfig::Ims::SIP_503_CODE_POLICY_3GPP));
+    ON_CALL(m_objMockISipMessage, GetHeader(ISipHeader::RETRY_AFTER_SEC, _, _))
+            .WillByDefault(Return(AString("10")));
+
+    EXPECT_CALL(m_objMockIAosPcscf, SetCurrentPcscfInvalid(_, _)).Times(0);
+    EXPECT_CALL(m_objMockITimer, SetTimer(10 * 1000, _)).Times(1);
+
+    m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_503);
 }
 
 TEST_F(AosRegistrationTest, TriggerPdnReactivationWhenStartFailedWithFinalResponse)

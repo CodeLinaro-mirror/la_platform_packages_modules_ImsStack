@@ -4910,7 +4910,7 @@ PROTECTED VIRTUAL void AosRegistration::ProcessStartFailed_503()
         {
             IncreaseConsecutiveFailCount();
 
-            if (nRetryAfter > static_cast<IMS_UINT32>(nTimerF))
+            if (nRetryAfter * 1000 > static_cast<IMS_UINT32>(nTimerF))
             {
                 m_piContext->GetPcscf()->SetCurrentPcscfInvalid(IMS_TRUE, nRetryAfter);
                 ProcessStandardPcscfSelection(nRetryAfter);
