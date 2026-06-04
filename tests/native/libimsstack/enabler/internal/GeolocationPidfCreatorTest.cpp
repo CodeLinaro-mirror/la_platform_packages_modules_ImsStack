@@ -17,8 +17,11 @@
 #include "AString.h"
 #include "ByteArray.h"
 #include "GeolocationPidfCreator.h"
+#include "ImsTypeDef.h"
 #include "MockIPhoneInfoLocation.h"
+#include "MockISubscriberConfig.h"
 #include "PlatformContext.h"
+#include "TestEngine.h"
 #include "TestPhoneInfoService.h"
 #include "device/OsLocationInfo.h"
 #include <gtest/gtest.h>
@@ -47,9 +50,12 @@ public:
     const AString strVerticalAccuracy = "v_accuracy";
     const AString strDeviceId = "device_id";
     const AString strRetransmissionAllowed = "allowed";
+    const AString strPrivateUserId = "prid";
 
     TestPhoneInfoService objPhoneInfoService;
     MockILocationProperties objLocationProperties;
+    MockISubscriberConfig objSubscriberConfig;
+    TestEngine m_objEngine;
     GeolocationPidfCreator* pCreator;
 
     void SetUp() override
@@ -61,7 +67,11 @@ public:
         ON_CALL(objPhoneInfoService.GetMockLocationInfo(), GetLocationProperties(_))
                 .WillByDefault(Return(&objLocationProperties));
 
-        pCreator = new GeolocationPidfCreator(0);
+        ON_CALL(objSubscriberConfig, GetPrivateUserId).WillByDefault(ReturnRef(strPrivateUserId));
+        ON_CALL(m_objEngine.GetMockConfiguration(), GetSubscriberConfig(IMS_SLOT_0, _))
+                .WillByDefault(Return(&objSubscriberConfig));
+
+        pCreator = new GeolocationPidfCreator(IMS_SLOT_0);
         pCreator->SetDeviceId(strDeviceId);
         pCreator->SetRetransmissionAllowed(strRetransmissionAllowed);
     }
@@ -1093,4 +1103,26 @@ TEST_F(GeolocationPidfCreatorTest, CreateFailsWhenLocationPropertiesIsNull)
     EXPECT_FALSE(pCreator->CreateWithPosition("entity_uri", objContent));
     EXPECT_FALSE(pCreator->CreateWithPositionAndCountry("entity_uri", objContent));
     EXPECT_FALSE(pCreator->CreateWithoutCivic("entity_uri", objContent));
+}
+
+
+TEST_F(GeolocationPidfCreatorTest, CreateWithPositionUsesPrivateIdForEntityWhenInputNull)
+{
+    ByteArray objContent;
+    ASSERT_TRUE(pCreator->CreateWithPosition(AString::ConstNull(), objContent));
+    EXPECT_TRUE(objContent.ToString().Contains("entity=\"pres:prid\""));
+}
+
+TEST_F(GeolocationPidfCreatorTest, CreateWithPositionAndCountryUsesPrivateIdForEntityWhenInputNull)
+{
+    ByteArray objContent;
+    ASSERT_TRUE(pCreator->CreateWithPositionAndCountry(AString::ConstNull(), objContent));
+    EXPECT_TRUE(objContent.ToString().Contains("entity=\"pres:prid\""));
+}
+
+TEST_F(GeolocationPidfCreatorTest, CreateWithoutCivicUsesPrivateIdForEntityWhenInputNull)
+{
+    ByteArray objContent;
+    ASSERT_TRUE(pCreator->CreateWithoutCivic(AString::ConstNull(), objContent));
+    EXPECT_TRUE(objContent.ToString().Contains("entity=\"pres:prid\""));
 }
