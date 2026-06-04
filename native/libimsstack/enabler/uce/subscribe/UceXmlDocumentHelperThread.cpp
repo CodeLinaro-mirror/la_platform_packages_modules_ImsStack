@@ -105,9 +105,10 @@ void UceXmlDocumentHelperThread::Terminate()
     {
         return;
     }
-    Uninitialize();
-
+    /* Join worker first; Uninitialize() deletes heap members the worker
+     * dereferences (m_pPidfXmls / m_pNonCapabilities / m_objMessageMap). */
     m_piThread->Deactivate();
+    Uninitialize();
     ThreadService::GetThreadService()->DestroyThread(m_piThread);
     m_piThread = IMS_NULL;
 }
