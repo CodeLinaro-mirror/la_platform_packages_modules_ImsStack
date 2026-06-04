@@ -1478,8 +1478,7 @@ IMS_BOOL Service::ValidateRequestUri(IN const SipAddress& objRequestUri,
                     }
                 }
 
-                IMS_TRACE_D("Request-URI contains a 'gr' parameter & GRUU ids are not matched", 0,
-                        0, 0);
+                IMS_TRACE_D("R-URI contains a 'gr' parameter & GRUU ids are not matched", 0, 0, 0);
 
                 return IMS_FALSE;
             }
@@ -1533,7 +1532,7 @@ IMS_BOOL Service::ValidateRequestUri(IN const SipAddress& objRequestUri,
 
         if ((pContact != IMS_NULL) && pContact->Equals(objRequestUri))
         {
-            IMS_TRACE_D("Request-URI matches the contact address for outgoing message", 0, 0, 0);
+            IMS_TRACE_D("R-URI matches the contact address for outgoing message", 0, 0, 0);
             return IMS_TRUE;
         }
     }
@@ -1577,8 +1576,7 @@ IMS_BOOL Service::ValidateRequestUri(IN const SipAddress& objRequestUri,
                     }
                 }
 
-                IMS_TRACE_D("Request-URI contains a 'gr' parameter & GRUU ids are not matched", 0,
-                        0, 0);
+                IMS_TRACE_D("R-URI contains a 'gr' parameter & GRUU ids are not matched", 0, 0, 0);
 
                 return IMS_FALSE;
             }
@@ -1597,13 +1595,21 @@ IMS_BOOL Service::ValidateRequestUri(IN const SipAddress& objRequestUri,
 
         if ((pContact != IMS_NULL) && pContact->Equals(objRequestUri))
         {
-            IMS_TRACE_D("Request-URI matches the contact address for outgoing message", 0, 0, 0);
+            IMS_TRACE_D("R-URI matches the contact address for outgoing message", 0, 0, 0);
             return IMS_TRUE;
         }
     }
 
     IMS_BOOL bIsSameIpAndPort =
             ValidateRequestUriForIpAndPort(objRequestUri, piDialog, bIsMidDialogRequest);
+
+    if (bIsMidDialogRequest && bIsSameIpAndPort)
+    {
+        // Some carriers or TE script case:
+        // - Validate the hostport field only for the mid-dialog requests.
+        // R-URI is verified loosely because extra validation is handled via SIP dialog matching.
+        return IMS_TRUE;
+    }
 
     // Checks if the public user identity matches or not
     for (IMS_UINT32 i = 0; i < m_objAuthorizedUserIds.GetSize(); ++i)
@@ -1632,7 +1638,7 @@ IMS_BOOL Service::ValidateRequestUri(IN const SipAddress& objRequestUri,
         {
             // TE script case:
             // The user-info field is set to the user-info of public user identity, and
-            // the host-info field is set to the IP/port of this UA.
+            // the hostport field is set to the IP/port of this UA.
             return IMS_TRUE;
         }
     }
@@ -1640,7 +1646,7 @@ IMS_BOOL Service::ValidateRequestUri(IN const SipAddress& objRequestUri,
     if (objRequestUri.GetUser().GetLength() == 0)
     {
         // Some carriers or TE script case:
-        // If the user-info field is empty, then validate the host-info (IP/Port) only.
+        // If the user-info field is empty, then validate the hostport field only.
         return bIsSameIpAndPort;
     }
 
