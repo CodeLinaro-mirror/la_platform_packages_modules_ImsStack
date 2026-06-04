@@ -169,7 +169,11 @@ public class SscXmlGov {
         mSimservDocForUpdate.appendChild(rootElement);
 
         Element resultXml = mSscXmlCreator.createXml(mSimservDocForUpdate, data);
-        return getStringFromDoc(resultXml);
+        String xmlStream = getStringFromDoc(resultXml);
+        if (xmlStream != null && SscConfig.shouldRemoveNamespaceDeclarationsInXml(mSlotId)) {
+            xmlStream = xmlStream.replaceAll("\\s*xmlns:[a-zA-Z0-9]+=\"[^\"]*\"", "");
+        }
+        return xmlStream;
     }
 
     private void cacheXmlData(Document doc) {

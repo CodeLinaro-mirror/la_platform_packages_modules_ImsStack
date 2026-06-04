@@ -390,6 +390,50 @@ public class SscXmlGovTest {
         verify(mMockXmlCreator).createXml(any(), eq(updateData));
     }
 
+    @Test
+    public void createXmlStream_withRemoveNamespaceDeclarationsInXml_removesNamespaces()
+            throws Exception {
+        SscServiceData updateData = createUpdateData(ESsType.CF, 0, SscConstant.ACTION_ACTIVATION,
+                SscConstant.CONDITION_CFNR, null, SscServiceClassUtil.SERVICE_CLASS_NONE, 0);
+
+        // Mock XML creator to return an element with namespace declarations.
+        String elementXml = "<ss:communication-waiting "
+                + "xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\" "
+                + "xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\" active=\"false\"/>";
+        Document elementDoc = createDocumentFromString(elementXml);
+        assertNotNull(elementDoc);
+
+        replaceInstance(SscXmlGov.class, "mSscXmlCreator", mSscXmlGov, mMockXmlCreator);
+        when(mMockXmlCreator.createXml(any(), any())).thenReturn(elementDoc.getDocumentElement());
+
+        mSscXmlGov.mSimservDoc = createEntireXmlDoc();
+
+        // When config is enabled.
+        when(mMockCarrierConfig.getBoolean(
+                        CarrierConfig.ImsSs.KEY_UT_REMOVE_NAMESPACE_DECLARATIONS_IN_XML_BOOL))
+                .thenReturn(true);
+
+        String xml = mSscXmlGov.createXmlStream(updateData);
+
+        assertNotNull(xml);
+        // Verify that the namespace declarations are removed!
+        assertFalse(xml.contains("xmlns:ss="));
+        assertFalse(xml.contains("xmlns:cp="));
+        assertTrue(xml.contains("<ss:communication-waiting active=\"false\"/>"));
+
+        // When config is disabled.
+        when(mMockCarrierConfig.getBoolean(
+                        CarrierConfig.ImsSs.KEY_UT_REMOVE_NAMESPACE_DECLARATIONS_IN_XML_BOOL))
+                .thenReturn(false);
+
+        String xmlWithNs = mSscXmlGov.createXmlStream(updateData);
+
+        assertNotNull(xmlWithNs);
+        // Verify that the namespace declarations are remained.
+        assertTrue(xmlWithNs.contains("xmlns:ss="));
+        assertTrue(xmlWithNs.contains("xmlns:cp="));
+    }
+
     protected static SscServiceQueryData createDocumentQueryData() {
         return new SscServiceQueryData(SLOT_0, ESsType.NONE, SscConstant.EVENT_SSC_QUERY_DOCUMENT,
                 0, 0);
