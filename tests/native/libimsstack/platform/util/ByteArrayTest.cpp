@@ -283,6 +283,50 @@ TEST_F(ByteArrayTest, AttachAndAssignment)
     EXPECT_EQ(objNewBa, objExpectedBa);
 }
 
+TEST_F(ByteArrayTest, AttachBuffer)
+{
+    const IMS_SINT32 nBufferLength = 10;
+    IMS_BYTE baBuffer[nBufferLength];
+    ByteArray objBa;
+
+    objBa.AttachBuffer(baBuffer, nBufferLength);
+
+    const ByteArray& objConstBa = objBa;
+    EXPECT_EQ(objConstBa.GetLength(), 0);
+    EXPECT_EQ(objConstBa.GetData(), baBuffer);
+
+    const IMS_BYTE byte = 'A';
+    objBa.Append(byte);
+
+    EXPECT_EQ(objBa.GetLength(), 1);
+    EXPECT_EQ(baBuffer[0], byte);
+}
+
+TEST_F(ByteArrayTest, AttachBuffer_PreventOneByteOutOfBoundWrite)
+{
+    IMS_BYTE baBuffer[1];
+    ByteArray objBa;
+    objBa.AttachBuffer(baBuffer, 1);
+
+    const ByteArray& objConstBa = objBa;
+    EXPECT_EQ(objConstBa.GetLength(), 0);
+    // External buffer will not be used after appending because the internal memory is re-allocated
+    EXPECT_NE(objConstBa.GetData(), baBuffer);
+
+    IMS_BYTE baBuffer2[2];
+    objBa.AttachBuffer(baBuffer2, 2);
+
+    const IMS_BYTE byte = 'a';
+    objBa.Append(byte);
+    EXPECT_EQ(objConstBa.GetLength(), 1);
+    EXPECT_EQ(baBuffer2[0], byte);
+
+    // The array size will be 2, and the internal memory is re-allocated
+    objBa.Append(byte);
+    EXPECT_EQ(objConstBa.GetLength(), 2);
+    EXPECT_NE(objConstBa.GetData(), baBuffer2);
+}
+
 TEST_F(ByteArrayTest, GetSubData)
 {
     const IMS_BYTE baValue[] = {'H', 'e', 'l', 'l', 'o', ',', 'w', 'o', 'r', 'l', 'd', '~', '!'};

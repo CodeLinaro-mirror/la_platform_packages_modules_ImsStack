@@ -448,6 +448,36 @@ void ByteArray::Attach(IN const IMS_BYTE* pValue, IN IMS_SINT32 nSize)
 }
 
 PUBLIC
+void ByteArray::AttachBuffer(IN IMS_BYTE* pBuffer, IN IMS_SINT32 nAlloc)
+{
+    Data* pNewData = static_cast<Data*>(IMS_MEM_Malloc(sizeof(Data)));
+
+    if (pNewData == IMS_NULL)
+    {
+        Clear();
+        return;
+    }
+
+    if (pBuffer != IMS_NULL && nAlloc > 1)
+    {
+        pNewData->pValue = pBuffer;
+        pNewData->nAlloc = nAlloc - 1;
+    }
+    else
+    {
+        pNewData->pValue = pNewData->byValue;
+        pNewData->nAlloc = 0;
+    }
+
+    pNewData->nSize = 0;
+    pNewData->byValue[0] = '\0';
+
+    Clear();
+
+    m_pData = pNewData;
+}
+
+PUBLIC
 void ByteArray::Detach()
 {
     if (m_pData->pValue != m_pData->byValue)
