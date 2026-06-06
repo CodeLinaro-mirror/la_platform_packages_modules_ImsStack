@@ -1522,6 +1522,11 @@ const IMS_CHAR CarrierConfig::ImsSms::KEY_SMS_EVALUATE_RADIO_STATUS_FOR_ERROR_CO
 const IMS_CHAR
         CarrierConfig::ImsSms::KEY_SMS_EVALUATE_RADIO_STATUS_FOR_RP_ERROR_CAUSES_INT_ARRAY[] =
                 KEY_IMS_SMS_PREFIX "sms_evaluate_radio_status_for_rp_error_causes_int_array";
+const IMS_CHAR CarrierConfig::ImsSms::KEY_SMS_FALLBACK_IF_CS_AVAILABLE_NO_IMS_SERVICE_BOOL[] =
+        KEY_IMS_SMS_PREFIX "sms_fallback_if_cs_available_no_ims_service_bool";
+const IMS_CHAR
+        CarrierConfig::ImsSms::KEY_SEND_ERROR_NO_SERVICE_IN_TOTAL_OUT_OF_SERVICE_STATE_BOOL[] =
+                KEY_IMS_SMS_PREFIX "send_error_no_service_in_total_out_of_service_state_bool";
 
 PUBLIC GLOBAL IMS_BOOL CarrierConfig::IsVoLteEnabled(IN IMS_SINT32 nSlotId)
 {

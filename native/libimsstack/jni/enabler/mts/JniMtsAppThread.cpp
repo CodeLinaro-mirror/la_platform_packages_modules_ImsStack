@@ -55,6 +55,23 @@ void JniMtsAppThread::ReportMoStatus(IN IMS_SINT32 nReason, IN SmsFormatType eSm
 }
 
 PUBLIC
+void JniMtsAppThread::ReportMoStatusWithErrorCause(IN IMS_SINT32 nReason, IN IMS_SINT32 nErrorCause,
+        IN SmsFormatType eSmsFormat, IN IMS_SINT32 nSeqId, IN IMS_SINT32 nSlotId)
+{
+    IMS_TRACE_D("ReportMoStatusWithErrorCause", 0, 0, 0);
+
+    Parcel objParcel;
+    objParcel.writeInt32(IuMtsApp::REPORT_MTS_MO_STATUS_WITH_ERROR_CAUSE);
+    objParcel.writeInt32(nReason);
+    objParcel.writeInt32(nErrorCause);
+    objParcel.writeInt32(ConvertSmsFormatToInt(eSmsFormat));
+    objParcel.writeInt32(nSeqId);
+    objParcel.writeInt32(nSlotId);
+
+    SendData2Java(objParcel);
+}
+
+PUBLIC
 void JniMtsAppThread::ReportMtSms(
         IN SmsFormatType eSmsFormat, IN const ByteArray& objContent, IN IMS_SINT32 nSlotId)
 {

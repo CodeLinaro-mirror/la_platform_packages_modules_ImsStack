@@ -34,6 +34,7 @@ public:
     // Event : IMS to Java
     static const IMS_UINT32 REPORT_MTS_MO_STATUS = MTSENABLER2JAVA + 1;
     static const IMS_UINT32 REPORT_MTS_MT_SMS = MTSENABLER2JAVA + 2;
+    static const IMS_UINT32 REPORT_MTS_MO_STATUS_WITH_ERROR_CAUSE = MTSENABLER2JAVA + 3;
 };
 
 enum
@@ -44,6 +45,13 @@ enum
     MO_ERROR_RETRY = 3,
     MO_ERROR_FALLBACK = 4,
     MO_ERROR_BY_RETRY_AFTER = 5,  // Internal usage
+};
+
+enum
+{
+    MO_ERROR_CAUSE_NONE = 0,
+    MO_ERROR_CAUSE_NETWORK_ERROR = 1,
+    MO_ERROR_CAUSE_NO_SERVICE = 2,
 };
 
 enum

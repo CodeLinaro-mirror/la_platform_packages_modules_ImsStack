@@ -99,6 +99,7 @@ private:
     IMS_BOOL IsEmergencySmsReadyToSend() const;
     MtsTrafficStartResult StartMtTraffic();
     MtsTrafficStartResult StartMoTrafficIfNeeded();
+    IMS_BOOL IsCsNetworkAvailable() const;
     MoSmsBlockAction CheckMoSmsBlockPolicy(
             IN SmsFormatType eSmsFormat, IN const ByteArray& objContent) const;
 

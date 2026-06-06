@@ -93,6 +93,7 @@ public class MtsJni {
 
     public static final int REPORT_MTS_MO_STATUS = MTSENABLER2JAVA + 1;
     public static final int REPORT_MTS_MT_SMS = MTSENABLER2JAVA + 2;
+    public static final int REPORT_MTS_MO_STATUS_WITH_ERROR_CAUSE = MTSENABLER2JAVA + 3;
 
     private static MtsJni mMtsJni = null;
     private final HashMap<Integer, MtsJniImsListener> mMtsJniImsListenerMap =
@@ -179,6 +180,20 @@ public class MtsJni {
                 case REPORT_MTS_MO_STATUS: {
                     Bundle bundle = new Bundle();
                     bundle.putInt(MtsController.REPORTMOSTATUS_REASON, parcel.readInt());
+                    bundle.putInt(MtsController.REPORTMOSTATUS_SMSFORMAT, parcel.readInt());
+                    bundle.putInt(MtsController.REPORTMOSTATUS_SEQID, parcel.readInt());
+
+                    Message msg = Message.obtain();
+                    msg.what = MtsController.REQUEST_REPORT_MO_STATUS;
+                    msg.obj = bundle;
+                    mHandler.sendMessage(msg);
+                    break;
+                }
+
+                case REPORT_MTS_MO_STATUS_WITH_ERROR_CAUSE: {
+                    Bundle bundle = new Bundle();
+                    bundle.putInt(MtsController.REPORTMOSTATUS_REASON, parcel.readInt());
+                    bundle.putInt(MtsController.REPORTMOSTATUS_ERROR_CAUSE, parcel.readInt());
                     bundle.putInt(MtsController.REPORTMOSTATUS_SMSFORMAT, parcel.readInt());
                     bundle.putInt(MtsController.REPORTMOSTATUS_SEQID, parcel.readInt());
 

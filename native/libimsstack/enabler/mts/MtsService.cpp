@@ -15,6 +15,8 @@
  */
 
 #include "CarrierConfig.h"
+#include "ICarrierConfig.h"
+#include "INetworkWatcher.h"
 #include "Connector.h"
 #include "ServiceConfig.h"
 #include "ICoreService.h"
@@ -99,10 +101,28 @@ PUBLIC VIRTUAL void MtsService::SendMoSms(IN SmsFormatType eSmsFormat, IN ByteAr
         IJniMtsAppThread* piAppThread = m_objContext.GetJniAppThread();
         if (piAppThread != IMS_NULL)
         {
-            piAppThread->ReportMoStatus((eBlockAction == MoSmsBlockAction::FALLBACK)
-                            ? MO_ERROR_FALLBACK
-                            : MO_ERROR_GENERIC,
-                    eSmsFormat, nSeqId, m_objContext.GetSlotId());
+            IMS_UINT32 nMoStatus = MO_ERROR_GENERIC;
+            IMS_UINT32 nErrorCause = MO_ERROR_CAUSE_NONE;
+            switch (eBlockAction)
+            {
+                case MoSmsBlockAction::FALLBACK:
+                    nMoStatus = MO_ERROR_FALLBACK;
+                    nErrorCause = MO_ERROR_CAUSE_NETWORK_ERROR;
+                    break;
+                case MoSmsBlockAction::ERROR_NO_SERVICE:
+                    nMoStatus = MO_ERROR_GENERIC;
+                    nErrorCause = MO_ERROR_CAUSE_NO_SERVICE;
+                    break;
+                case MoSmsBlockAction::ERROR:
+                    nMoStatus = MO_ERROR_GENERIC;
+                    nErrorCause = MO_ERROR_CAUSE_NETWORK_ERROR;
+                    break;
+                default:
+                    // Should not be reached
+                    break;
+            }
+            piAppThread->ReportMoStatusWithErrorCause(
+                    nMoStatus, nErrorCause, eSmsFormat, nSeqId, m_objContext.GetSlotId());
         }
         return;
     }
@@ -735,6 +755,32 @@ MtsTrafficStartResult MtsService::StartMoTrafficIfNeeded()
 }
 
 PRIVATE
+IMS_BOOL MtsService::IsCsNetworkAvailable() const
+{
+    PhoneInfoService* piPhoneInfoService = PhoneInfoService::GetPhoneInfoService();
+    if (piPhoneInfoService == IMS_NULL)
+    {
+        IMS_TRACE_E(0, "IsCsNetworkAvailable: PhoneInfoService is NULL", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
+    INetworkWatcher* piNetWatcher = piPhoneInfoService->GetNetworkWatcher(m_objContext.GetSlotId());
+
+    if (piNetWatcher != IMS_NULL)
+    {
+        IMS_SINT32 nVoiceState = piNetWatcher->GetNetVoiceServiceType();
+
+        IMS_TRACE_I("IsCsNetworkAvailable: Voice State is %d", nVoiceState, 0, 0);
+
+        // NW_REPORT_SRV_SRV (0x04) indicates the domain is fully In-Service.
+        return (nVoiceState == NW_REPORT_SRV_SRV);
+    }
+
+    IMS_TRACE_E(0, "IsCsNetworkAvailable: piNetWatcher is NULL", 0, 0, 0);
+    return IMS_FALSE;
+}
+
+PRIVATE
 MoSmsBlockAction MtsService::CheckMoSmsBlockPolicy(
         IN SmsFormatType eSmsFormat, IN const ByteArray& objContent) const
 {
@@ -764,7 +810,45 @@ MoSmsBlockAction MtsService::CheckMoSmsBlockPolicy(
     {
         IMS_TRACE_I(
                 "MO SMS is blocked on %s", PS_ServiceState(m_piMtsServiceState->GetState()), 0, 0);
-        return MoSmsBlockAction::ERROR;
+
+        bool bCellularAvailable = IsCsNetworkAvailable();
+        const ICarrierConfig* piCc =
+                ConfigService::GetConfigService()->GetCarrierConfig(m_objContext.GetSlotId());
+        bool bFallbackIfCsAvailable = piCc &&
+                piCc->GetBoolean(
+                        CarrierConfig::ImsSms::KEY_SMS_FALLBACK_IF_CS_AVAILABLE_NO_IMS_SERVICE_BOOL,
+                        false);
+        bool bSendErrorNoServiceInTotalOos = piCc &&
+                piCc->GetBoolean(
+                        CarrierConfig::ImsSms::
+                                KEY_SEND_ERROR_NO_SERVICE_IN_TOTAL_OUT_OF_SERVICE_STATE_BOOL,
+                        false);
+        IMS_TRACE_I("bCellularAvailable: [%s]", _TRACE_B_(bCellularAvailable), 0, 0);
+        IMS_TRACE_I("bFallbackIfCsAvailable: [%s], bSendErrorNoServiceInTotalOos : [%s] ",
+                _TRACE_B_(bFallbackIfCsAvailable), _TRACE_B_(bSendErrorNoServiceInTotalOos), 0);
+
+        if (bCellularAvailable)
+        {
+            if (bFallbackIfCsAvailable)
+            {
+                return MoSmsBlockAction::FALLBACK;
+            }
+            else
+            {
+                return MoSmsBlockAction::ERROR;
+            }
+        }
+        else
+        {
+            if (bSendErrorNoServiceInTotalOos)
+            {
+                return MoSmsBlockAction::ERROR_NO_SERVICE;
+            }
+            else
+            {
+                return MoSmsBlockAction::ERROR;
+            }
+        }
     }
 
     return MoSmsBlockAction::NONE;
