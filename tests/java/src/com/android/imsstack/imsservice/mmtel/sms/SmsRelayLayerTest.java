@@ -391,7 +391,8 @@ public class SmsRelayLayerTest {
 
     @Test
     public void testNotifyStatusForOutgoingMessage_moSuccess() {
-        mProxyListener.notifyStatusForOutgoingMessage(MtsController.MO_SUCCESS, mSmsFormat, 123);
+        mProxyListener.notifyStatusForOutgoingMessage(
+                MtsController.MO_SUCCESS, MtsController.MO_ERROR_CAUSE_NONE, mSmsFormat, 123);
         // Verify no interactions with listener, as it should return early.
         verify(mListener, never()).notifyRLReportIndication(anyInt(), anyInt(), anyInt(),
                 anyInt(), anyInt());
@@ -401,7 +402,8 @@ public class SmsRelayLayerTest {
     public void testNotifyStatusForOutgoingMessage_listenerNull() {
         int messageReference = setupOutgoingMessage();
         mSmsRelayLayer.setListener(null);
-        mProxyListener.notifyStatusForOutgoingMessage(MtsController.MO_ERROR_GENERIC, mSmsFormat,
+        mProxyListener.notifyStatusForOutgoingMessage(
+                MtsController.MO_ERROR_GENERIC, MtsController.MO_ERROR_CAUSE_NONE, mSmsFormat,
                 messageReference);
         // No crash and a log message is expected. No easy way to verify log.
     }
@@ -409,7 +411,8 @@ public class SmsRelayLayerTest {
     @Test
     public void testNotifyStatusForOutgoingMessage_invalidMessageReference() {
         setupOutgoingMessage();
-        mProxyListener.notifyStatusForOutgoingMessage(MtsController.MO_ERROR_GENERIC, mSmsFormat,
+        mProxyListener.notifyStatusForOutgoingMessage(
+                MtsController.MO_ERROR_GENERIC, MtsController.MO_ERROR_CAUSE_NONE, mSmsFormat,
                 999); // invalid MR
         verify(mListener, never()).notifyRLReportIndication(anyInt(), anyInt(), anyInt(),
                 anyInt(), anyInt());
@@ -418,8 +421,33 @@ public class SmsRelayLayerTest {
     @Test
     public void testNotifyStatusForOutgoingMessage_errorGeneric() {
         int messageReference = setupOutgoingMessage();
-        mProxyListener.notifyStatusForOutgoingMessage(MtsController.MO_ERROR_GENERIC, mSmsFormat,
+        mProxyListener.notifyStatusForOutgoingMessage(
+                MtsController.MO_ERROR_GENERIC, MtsController.MO_ERROR_CAUSE_NONE, mSmsFormat,
                 messageReference);
+        int tpMR = mTpdu[1] & 0xff;
+        verify(mListener).notifyRLReportIndication(eq(mToken), eq(tpMR),
+                eq(ImsSmsImplBase.SEND_STATUS_ERROR),
+                eq(SmsManager.RESULT_NETWORK_ERROR), eq(0));
+    }
+
+    @Test
+    public void testNotifyStatusForOutgoingMessage_errorGeneric_noServiceCause() {
+        int messageReference = setupOutgoingMessage();
+        mProxyListener.notifyStatusForOutgoingMessage(
+                MtsController.MO_ERROR_GENERIC, MtsController.MO_ERROR_CAUSE_NO_SERVICE,
+                mSmsFormat, messageReference);
+        int tpMR = mTpdu[1] & 0xff;
+        verify(mListener).notifyRLReportIndication(eq(mToken), eq(tpMR),
+                eq(ImsSmsImplBase.SEND_STATUS_ERROR),
+                eq(SmsManager.RESULT_ERROR_NO_SERVICE), eq(0));
+    }
+
+    @Test
+    public void testNotifyStatusForOutgoingMessage_errorGeneric_networkErrorCause() {
+        int messageReference = setupOutgoingMessage();
+        mProxyListener.notifyStatusForOutgoingMessage(
+                MtsController.MO_ERROR_GENERIC, MtsController.MO_ERROR_CAUSE_NETWORK_ERROR,
+                mSmsFormat, messageReference);
         int tpMR = mTpdu[1] & 0xff;
         verify(mListener).notifyRLReportIndication(eq(mToken), eq(tpMR),
                 eq(ImsSmsImplBase.SEND_STATUS_ERROR),
@@ -429,7 +457,8 @@ public class SmsRelayLayerTest {
     @Test
     public void testNotifyStatusForOutgoingMessage_errorRetry() {
         int messageReference = setupOutgoingMessage();
-        mProxyListener.notifyStatusForOutgoingMessage(MtsController.MO_ERROR_RETRY, mSmsFormat,
+        mProxyListener.notifyStatusForOutgoingMessage(
+                MtsController.MO_ERROR_RETRY, MtsController.MO_ERROR_CAUSE_NONE, mSmsFormat,
                 messageReference);
         int tpMR = mTpdu[1] & 0xff;
         verify(mListener).notifyRLReportIndication(eq(mToken), eq(tpMR),
@@ -440,12 +469,25 @@ public class SmsRelayLayerTest {
     @Test
     public void testNotifyStatusForOutgoingMessage_errorFallback() {
         int messageReference = setupOutgoingMessage();
-        mProxyListener.notifyStatusForOutgoingMessage(MtsController.MO_ERROR_FALLBACK, mSmsFormat,
+        mProxyListener.notifyStatusForOutgoingMessage(
+                MtsController.MO_ERROR_FALLBACK, MtsController.MO_ERROR_CAUSE_NONE, mSmsFormat,
                 messageReference);
         int tpMR = mTpdu[1] & 0xff;
         verify(mListener).notifyRLReportIndication(eq(mToken), eq(tpMR),
                 eq(ImsSmsImplBase.SEND_STATUS_ERROR_FALLBACK),
                 eq(SmsManager.RESULT_NETWORK_ERROR), eq(0));
+    }
+
+    @Test
+    public void testNotifyStatusForOutgoingMessage_errorFallback_noServiceCause() {
+        int messageReference = setupOutgoingMessage();
+        mProxyListener.notifyStatusForOutgoingMessage(
+                MtsController.MO_ERROR_FALLBACK, MtsController.MO_ERROR_CAUSE_NO_SERVICE,
+                mSmsFormat, messageReference);
+        int tpMR = mTpdu[1] & 0xff;
+        verify(mListener).notifyRLReportIndication(eq(mToken), eq(tpMR),
+                eq(ImsSmsImplBase.SEND_STATUS_ERROR_FALLBACK),
+                eq(SmsManager.RESULT_ERROR_NO_SERVICE), eq(0));
     }
 
     @Test

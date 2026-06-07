@@ -142,6 +142,32 @@ public class MtsJniTest {
     }
 
     @Test
+    public void testOnMessageReportMoStatusWithErrorCause() {
+        if (Looper.myLooper() == null) {
+            Looper.prepare();
+        }
+        ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+
+        MtsJni.MtsJniImsListener listener = new MtsJni.MtsJniImsListener();
+        listener.setHandler(mMockHandler);
+
+        Parcel parcel = Parcel.obtain();
+        parcel.writeInt(MtsJni.REPORT_MTS_MO_STATUS_WITH_ERROR_CAUSE);
+        parcel.writeInt(MtsController.MO_ERROR_FALLBACK);
+        parcel.writeInt(MtsController.MO_ERROR_CAUSE_NETWORK_ERROR);
+        parcel.writeInt(MtsController.SMS_FORMAT_3GPP);
+        parcel.writeInt(1); // seqId
+        parcel.setDataPosition(0);
+
+        listener.onMessage(parcel);
+
+        verify(mMockHandler).sendMessage(messageCaptor.capture());
+        Message capturedMessage = messageCaptor.getValue();
+        assertEquals(MtsController.REQUEST_REPORT_MO_STATUS, capturedMessage.what);
+        assertNotNull(capturedMessage.obj);
+    }
+
+    @Test
     public void testInitTwice() {
         mMtsJni.init(mMockHandler, SLOT_ID);
         verify(mMockJniProxy, times(1)).getInterface(anyInt(), anyInt());

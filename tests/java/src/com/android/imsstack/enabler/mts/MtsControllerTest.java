@@ -157,9 +157,9 @@ public class MtsControllerTest {
 
         waitForHandlerActionDelayed(handler, 1000, 0);
 
-        // reason, smsFormat, seqid
         verify(mMockMtsControllerListener).notifyStatusForOutgoingMessage(
-                eq(MtsController.MO_SUCCESS), eq(mSmsFormat), eq(mSeqId));
+                eq(MtsController.MO_SUCCESS), eq(MtsController.MO_ERROR_CAUSE_NONE),
+                eq(mSmsFormat), eq(mSeqId));
         assertEquals(result, true);
     }
 
@@ -183,9 +183,9 @@ public class MtsControllerTest {
 
         waitForHandlerActionDelayed(handler, 1000, 0);
 
-        // reason, smsFormat, retryafter, seqid
         verify(mMockMtsControllerListener).notifyStatusForOutgoingMessage(
-                eq(MtsController.MO_SUCCESS), eq(mSmsFormat), eq(mSeqId));
+                eq(MtsController.MO_SUCCESS), eq(MtsController.MO_ERROR_CAUSE_NONE),
+                eq(mSmsFormat), eq(mSeqId));
         assertEquals(result, true);
     }
 
@@ -210,9 +210,9 @@ public class MtsControllerTest {
 
         waitForHandlerActionDelayed(handler, 1000, 0);
 
-        // reason, smsFormat, retryafter, seqid
         verify(mMockMtsControllerListener).notifyStatusForOutgoingMessage(
-                eq(MtsController.MO_ERROR_RETRY), eq(mSmsFormat), eq(mSeqId));
+                eq(MtsController.MO_ERROR_RETRY), eq(MtsController.MO_ERROR_CAUSE_NONE),
+                eq(mSmsFormat), eq(mSeqId));
         assertEquals(result, true);
     }
 
@@ -268,9 +268,9 @@ public class MtsControllerTest {
 
         waitForHandlerActionDelayed(mMtsController.getHandler(), 1000, 0);
 
-        // Verify that MO_ERROR_RETRY is sent back
         verify(mMockMtsControllerListener).notifyStatusForOutgoingMessage(
-                eq(MtsController.MO_ERROR_RETRY), eq(mSmsFormat), eq(mSeqId));
+                eq(MtsController.MO_ERROR_RETRY), eq(MtsController.MO_ERROR_CAUSE_NONE),
+                eq(mSmsFormat), eq(mSeqId));
     }
 
     @Test
@@ -282,9 +282,9 @@ public class MtsControllerTest {
 
         waitForHandlerActionDelayed(mMtsController.getHandler(), 1000, 0);
 
-        // Verify that MO_ERROR_RETRY is sent back
         verify(mMockMtsControllerListener).notifyStatusForOutgoingMessage(
-                eq(MtsController.MO_ERROR_RETRY), eq(mSmsFormat), eq(mSeqId));
+                eq(MtsController.MO_ERROR_RETRY), eq(MtsController.MO_ERROR_CAUSE_NONE),
+                eq(mSmsFormat), eq(mSeqId));
     }
 
     @Test
@@ -446,9 +446,9 @@ public class MtsControllerTest {
 
         waitForHandlerActionDelayed(mMtsController.getHandler(), 1000, 0);
 
-        // Verify that MO_ERROR_RETRY is sent back
         verify(mMockMtsControllerListener).notifyStatusForOutgoingMessage(
-                eq(MtsController.MO_ERROR_GENERIC), eq(mSmsFormat), eq(mSeqId));
+                eq(MtsController.MO_ERROR_GENERIC), eq(MtsController.MO_ERROR_CAUSE_NONE),
+                eq(mSmsFormat), eq(mSeqId));
     }
 
     @Test
@@ -491,7 +491,7 @@ public class MtsControllerTest {
 
         // No listener methods should be called.
         verify(mMockMtsControllerListener, never()).notifyStatusForOutgoingMessage(
-                anyInt(), anyInt(), anyInt());
+                anyInt(), anyInt(), anyInt(), anyInt());
         verify(mMockMtsControllerListener, never()).notifyIncomingMessage(
                 anyInt(), any(byte[].class));
     }
