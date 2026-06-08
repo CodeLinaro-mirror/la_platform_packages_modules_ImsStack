@@ -1,0 +1,11 @@
+package: "com.android.imsstack.flags"
+container: "system_ext"
+
+# sample flag
+# OWNER=yongjunpark TARGET=26Q3
+flag {
+    name: "example_mts_feature_flag"
+    namespace: "imsstack"
+    description: "Example flag for mts feature"
+    bug: "472395458"
+}

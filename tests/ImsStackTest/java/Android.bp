@@ -35,6 +35,7 @@ java_defaults {
         "androidx.test.rules",
         "frameworks-base-testutils",
         "imsstack",
+        "imsstack_flags_java_lib",
         "junit",
         "mockito-target",
         "platform-test-annotations",
