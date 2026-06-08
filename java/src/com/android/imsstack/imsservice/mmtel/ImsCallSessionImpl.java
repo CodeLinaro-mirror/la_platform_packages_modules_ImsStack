@@ -254,8 +254,8 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
                 mCall.terminate(CallReasonInfo.CODE_UNSPECIFIED);
             }
 
-            // CALL_CONNECTION_ID
-            if (isMultiparty()) {
+            // Clean up CALL_CONNECTION_ID (Host clears all, Participant clears own if not merged)
+            if (isMultiparty() && mConferenceListenerProxy.mIsConferenceHost) {
                 removeCallConnectionId();
             } else if (!mCallDetails.is(CallDetails.MERGED)) {
                 ImsCallConnectionIds.remove(mCallContext.getSlotId(), getCallConnectionId());
@@ -281,7 +281,8 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
             mCT.updateCallState(this, CallTracker.CALL_EVENT_DESTROY, null);
         }
 
-        log("close callId=" + getCallId() + " host=" + isMultiparty() +
+        log("close callId=" + getCallId() + " multiparty=" + isMultiparty() +
+                " host=" + mConferenceListenerProxy.mIsConferenceHost +
                 " participant=" + mCallDetails.is(CallDetails.MERGED));
 
         mCallback.setListener(null);
