@@ -128,6 +128,7 @@ PUBLIC GLOBAL MtcLocationProperties* MtcLocationObject::GetLocationFromMessage(
 
         pLocation->SetRadius(objShapeElement.GetFirstChild("radius").GetValue());
 
+        pDocument->DestroyDocument();
         return pLocation;
     }
 
