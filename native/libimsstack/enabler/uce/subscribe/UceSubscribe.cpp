@@ -452,19 +452,21 @@ IMS_BOOL UceSubscribe::OnMessage(IN IMSMSG& objMsg)
     }
 
     m_nThreadRunningCompleted--;
-    const UceNonCapabilityUsers* pNonCapabilities =
+    UceNonCapabilityUsers* pNonCapabilities =
             reinterpret_cast<UceNonCapabilityUsers*>(objMsg.nWparam);
 
-    const UcePidfXmls* pPidfXmls = reinterpret_cast<UcePidfXmls*>(objMsg.nLparam);
+    UcePidfXmls* pPidfXmls = reinterpret_cast<UcePidfXmls*>(objMsg.nLparam);
 
     if (pPidfXmls != IMS_NULL)
     {
         SendPresenceNotifyInd(pPidfXmls->GetPidfXmls());
+        delete pPidfXmls;
     }
 
     if (pNonCapabilities != IMS_NULL)
     {
         SendSubscribeResourceTerminatedInd(pNonCapabilities);
+        delete pNonCapabilities;
     }
 
     if (m_bSubscriptionTerminated == IMS_TRUE && m_nThreadRunningCompleted == 0)
@@ -1118,13 +1120,17 @@ void UceSubscribe::SendSubscribeResourceTerminatedInd(const UceNonCapabilityUser
             IUceTerminatedReason* reason = new IUceTerminatedReason();
             reason->m_strContact = user->GetId();
             reason->m_strReason = user->GetReason();
-            delete user;
             nCount++;
             terminateContacts.Append(reason);
         }
     }
     pList.Clear();
     piJniThread->SubscribeResourceTerminatedInd(m_nKey, nCount, terminateContacts);
+    for (IMS_UINT32 i = 0; i < terminateContacts.GetSize(); i++)
+    {
+        delete terminateContacts.GetAt(i);
+    }
+    terminateContacts.Clear();
 }
 
 void UceSubscribe::SendSubscribeTerminatedInd()
@@ -1492,6 +1498,7 @@ IMS_BOOL UceSubscribe::HandleNotifyInd(IN const ISipMessage* piSIPMessage)
     else
     {
         IMS_TRACE_D("HandleNotifyInd:Can not handle Content-Type", 0, 0, 0);
+        delete pUceNotifyMessageBody;
         return IMS_FALSE;
     }
     IMS_TRACE_I("HandleNotifyInd:m_nThreadRunningCompleted [%d]", m_nThreadRunningCompleted, 0, 0);

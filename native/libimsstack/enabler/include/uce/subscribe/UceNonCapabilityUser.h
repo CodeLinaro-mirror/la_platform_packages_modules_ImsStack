@@ -37,17 +37,20 @@ class UceNonCapabilityUsers
 {
 public:
     explicit UceNonCapabilityUsers(){};
-    virtual ~UceNonCapabilityUsers()
-    {
-        for (IMS_UINT32 i = 0; i < m_lstUceNonCapabilityUsers.GetSize(); i++)
-        {
-            if (m_lstUceNonCapabilityUsers.GetAt(i) != null)
-                delete m_lstUceNonCapabilityUsers.GetAt(i);
-        }
-    }
+    virtual ~UceNonCapabilityUsers() { Clear(); }
     void SetNonCapabilityUser(UceNonCapabilityUser* user)
     {
         m_lstUceNonCapabilityUsers.Append(user);
+    }
+
+    void Clear()
+    {
+        for (IMS_UINT32 i = 0; i < m_lstUceNonCapabilityUsers.GetSize(); i++)
+        {
+            if (m_lstUceNonCapabilityUsers.GetAt(i) != IMS_NULL)
+                delete m_lstUceNonCapabilityUsers.GetAt(i);
+        }
+        m_lstUceNonCapabilityUsers.Clear();
     }
 
     ImsList<UceNonCapabilityUser*> GetNonCapabilityUser() const
@@ -65,6 +68,8 @@ public:
     explicit UcePidfXmls(){};
     virtual ~UcePidfXmls() {}
     void SetPidfXml(const AString& pidfXml) { m_lstPidfXmls.Append(pidfXml); }
+
+    void Clear() { m_lstPidfXmls.Clear(); }
 
     ImsList<AString> GetPidfXmls() const { return m_lstPidfXmls; }
 
