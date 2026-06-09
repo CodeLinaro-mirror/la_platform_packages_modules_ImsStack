@@ -58,6 +58,7 @@ LOCAL const IMS_CHAR GEOLOCATION_ROUTING_YES[] = "yes";
 LOCAL const IMS_CHAR CONTENT_DISPOSITION_RENDER[] = "render";
 LOCAL const IMS_CHAR CONTENT_DISPOSITION_HANDLING_OPTIONAL[] = "handling=optional";
 LOCAL const IMS_CHAR ANONYMOUS_DOMAIN[] = "anonymous.invalid";
+LOCAL const IMS_CHAR ANONYMOUS_PRES_URI[] = "pres:anonymous@anonymous.invalid";
 
 PUBLIC
 MtcLocationObject::MtcLocationObject(IN IMtcCallContext& objContext) :
@@ -182,22 +183,28 @@ ByteArray MtcLocationObject::CreateLocationBody() const
         return objContent;
     }
 
+    AString strEntityUri;
+    if (IsNoUicc(m_objContext))
+    {
+        strEntityUri = ANONYMOUS_PRES_URI;
+    }
+
     IMS_SINT32 nInformationLevel = GetInformationLevel();
     if (nInformationLevel == ConfigIms::GEOLOCATION_PIDF_INFO_LAT_AND_LONG)
     {
-        pPidfCreator->CreateWithoutCivic(AString::ConstNull(), objContent);
+        pPidfCreator->CreateWithoutCivic(strEntityUri, objContent);
     }
     else if (nInformationLevel == ConfigIms::GEOLOCATION_PIDF_INFO_LAT_AND_LONG_AND_CIVIC)
     {
-        pPidfCreator->CreateWithPosition(AString::ConstNull(), objContent);
+        pPidfCreator->CreateWithPosition(strEntityUri, objContent);
     }
     else if (nInformationLevel == ConfigIms::GEOLOCATION_PIDF_INFO_COUNTRY_CODE_ONLY)
     {
-        pPidfCreator->CreateWithoutPosition(AString::ConstNull(), IMS_FALSE, IMS_FALSE, objContent);
+        pPidfCreator->CreateWithoutPosition(strEntityUri, IMS_FALSE, IMS_FALSE, objContent);
     }
     else  // GEOLOCATION_PIDF_INFO_COUNTRY_CODE_AND_STATE
     {
-        pPidfCreator->CreateWithoutPosition(AString::ConstNull(), IMS_FALSE, IMS_TRUE, objContent);
+        pPidfCreator->CreateWithoutPosition(strEntityUri, IMS_FALSE, IMS_TRUE, objContent);
     }
 
     return objContent;
