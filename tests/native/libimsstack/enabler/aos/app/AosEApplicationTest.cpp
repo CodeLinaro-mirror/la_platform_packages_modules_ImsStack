@@ -43,6 +43,7 @@
 #include "interface/MockIAosNetTracker.h"
 #include "interface/MockIAosPcscf.h"
 #include "interface/MockIAosRegistration.h"
+#include "interface/MockIAosRegStateManager.h"
 
 #include "AosAppRequestType.h"
 #include "AosReason.h"
@@ -55,6 +56,7 @@
 #include "interface/IAosAppContext.h"
 #include "interface/IAosHandle.h"
 #include "interface/IAosNConfiguration.h"
+#include "interface/IAosRegStateManager.h"
 #include "provider/AosProvider.h"
 #include "provider/AosStaticProfile.h"
 
@@ -90,6 +92,7 @@ using ::testing::ReturnRef;
     using Base::ProcessRegBlockedTimerExpired;             \
     using Base::ProcessRegStart;                           \
     using Base::Registration_StateChanged;                 \
+    using Base::RegStateManager_RegStateChanged;           \
     using Base::SetAppState;                               \
     using Base::SetAppType;                                \
     using Base::SetImsCall;                                \
@@ -211,6 +214,7 @@ public:
     TestPhoneInfoService m_objPhoneInfoService;
     AosStaticProfile* m_pAosStaticProfile;
     IAosNConfiguration* m_piAosNConfiguration;
+    IAosRegStateManager* m_piAosRegStateManager;
 
     MockAosCondition m_objMockAosCondition;
     MockAosConnector m_objMockAosConnector;
@@ -223,6 +227,7 @@ public:
     MockIAosNetTracker m_objMockIAosNetTracker;
     MockIAosPcscf m_objMockIAosPcscf;
     MockIAosRegistration m_objMockIAosRegistration;
+    MockIAosRegStateManager m_objMockIAosRegStateManager;
     MockIImsAosMonitor m_objMockIImsAosMonitor;
     MockIThread m_objMockThread;
     MockITimer m_objMockITimer;
@@ -322,6 +327,11 @@ protected:
         AosProvider::GetInstance()->SetNConfiguration(
                 static_cast<IAosNConfiguration*>(&m_objMockIAosNConfiguration), SLOT_ID);
 
+        m_piAosRegStateManager = AosProvider::GetInstance()->GetRegStateManager(SLOT_ID);
+        AosProvider::GetInstance()->SetRegStateManager(
+                static_cast<IAosRegStateManager*>(&m_objMockIAosRegStateManager), SLOT_ID);
+        ON_CALL(m_objMockIAosRegStateManager, GetImsRegState()).WillByDefault(Return(IMS_REG_OFF));
+
         ON_CALL(m_objMockIAosNConfiguration, IsVoLteAvailable()).WillByDefault(Return(IMS_TRUE));
         ON_CALL(m_objMockIAosNConfiguration, IsWfcImsAvailable()).WillByDefault(Return(IMS_TRUE));
         ON_CALL(m_objMockIAosNConfiguration, GetSipTimerT1()).WillByDefault(Return(2000));
@@ -359,6 +369,7 @@ protected:
     void TearDown() override
     {
         AosProvider::GetInstance()->SetNConfiguration(m_piAosNConfiguration, SLOT_ID);
+        AosProvider::GetInstance()->SetRegStateManager(m_piAosRegStateManager, SLOT_ID);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_THREAD, IMS_NULL);
 
         if (m_pTestAosEApplication)
@@ -1050,6 +1061,67 @@ TEST_F(AosEApplicationTest, ProcessRegBlockedTimerExpired)
     EXPECT_CALL(m_objMockAosConnector, IsReady()).WillOnce(Return(IMS_FALSE));
     m_pTestAosEApplication->ProcessRegBlockedTimerExpired();
     EXPECT_FALSE(m_pTestAosEApplication->IsTimerRunning(TIMER_REG_BLOCKED));
+}
+
+TEST_F(AosEApplicationTest, ProcessRegBlockedTimerExpired_RestartsAppConnectedTimer)
+{
+    // GIVEN
+    m_pTestAosEApplication->StartTimer(TIMER_REG_BLOCKED, 8000);
+    EXPECT_CALL(m_objMockAosConnector, IsReady()).WillOnce(Return(IMS_FALSE));
+    EXPECT_CALL(m_objMockIAosNConfiguration, GetEmergencyRegistrationTimerMillis())
+            .WillRepeatedly(Return(10000));
+    EXPECT_CALL(m_objMockAosConnector, Start());
+
+    // WHEN
+    m_pTestAosEApplication->ProcessRegBlockedTimerExpired();
+
+    // THEN
+    EXPECT_FALSE(m_pTestAosEApplication->IsTimerRunning(TIMER_REG_BLOCKED));
+    EXPECT_TRUE(m_pTestAosEApplication->IsTimerRunning(TIMER_APP_CONNECTED));
+}
+
+TEST_F(AosEApplicationTest, RegStateChangedToOn_RestartsAppConnectedTimer)
+{
+    // GIVEN
+    m_pTestAosEApplication->StartTimer(TIMER_REG_BLOCKED, 8000);
+    EXPECT_CALL(m_objMockIAosNConfiguration, GetEmergencyRegistrationTimerMillis())
+            .WillRepeatedly(Return(10000));
+    EXPECT_CALL(m_objMockAosConnector, Start());
+
+    // WHEN
+    m_pTestAosEApplication->RegStateManager_RegStateChanged(IMS_REG_ON);
+
+    // THEN
+    EXPECT_FALSE(m_pTestAosEApplication->IsTimerRunning(TIMER_REG_BLOCKED));
+    EXPECT_TRUE(m_pTestAosEApplication->IsTimerRunning(TIMER_APP_CONNECTED));
+}
+
+TEST_F(AosEApplicationTest, ProcessRegStart_StartsRegBlockedTimerAndStopsAppConnectedTimer)
+{
+    // GIVEN
+    m_pTestAosEApplication->SetAppState(IAosApplication::STATE_READY);
+    m_pTestAosEApplication->SetEpdgEnabled(IMS_FALSE);
+
+    // Enable emergency registration timer (so TIMER_APP_CONNECTED would start)
+    ON_CALL(m_objMockIAosNConfiguration, GetEmergencyRegistrationTimerMillis())
+            .WillByDefault(Return(10000));
+    // Enable reg waiting (so TIMER_REG_BLOCKED would start)
+    ON_CALL(m_objMockIAosNConfiguration, GetRegTimerForEmcCall()).WillByDefault(Return(6000));
+    ON_CALL(m_objMockIAosNConfiguration, IsRegTimerForECallWithRatCheckEnabled())
+            .WillByDefault(Return(IMS_FALSE));  // Simplify by disabling RAT check
+
+    // Connector is NOT ready (so we go to the branch that might wait)
+    EXPECT_CALL(m_objMockAosConnector, IsReady()).WillRepeatedly(Return(IMS_FALSE));
+
+    // WHEN
+    ImsMessage objMessage(MSG_REG_START, AosRegType::TYPE_IPCAN_MOBILE, 0);
+    m_pTestAosEApplication->ProcessRegStart(objMessage);
+
+    // THEN
+    // TIMER_REG_BLOCKED should be running
+    EXPECT_TRUE(m_pTestAosEApplication->IsTimerRunning(TIMER_REG_BLOCKED));
+    // TIMER_APP_CONNECTED should NOT be running (it was started but then stopped)
+    EXPECT_FALSE(m_pTestAosEApplication->IsTimerRunning(TIMER_APP_CONNECTED));
 }
 
 TEST_F(AosEApplicationTest, IsRegWaitingRequiredShouldReturnFalseWhenRegTimerIsNotSet)
