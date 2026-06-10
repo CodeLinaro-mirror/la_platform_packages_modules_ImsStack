@@ -28,6 +28,7 @@
 #include "device/OsUsim.h"
 
 using ::testing::_;
+using ::testing::AnyNumber;
 using ::testing::Invoke;
 using ::testing::Return;
 using ::testing::Unused;
@@ -93,6 +94,40 @@ protected:
             m_pOsUsim = IMS_NULL;
         }
     }
+
+protected:
+    void TriggerAuthResponseAndDispatch(const AString& strBase64Response, IMS_BOOL bExpectMacFailed,
+            IMS_BOOL bExpectAutsFailed = IMS_FALSE)
+    {
+        IMS_UINTP wParam = 0;
+        IMS_UINTP lParam = 0;
+        EXPECT_CALL(m_objMockThread, PostMessageI(_, _, _))
+                .WillOnce(Invoke(
+                        [&](Unused, IMS_UINTP nWparam, IN IMS_UINTP nLparam)
+                        {
+                            wParam = nWparam;
+                            lParam = nLparam;
+                            return IMS_TRUE;
+                        }));
+
+        android::Parcel in;
+        in.writeString16(String16(strBase64Response.GetStr()));
+        in.writeInt64(reinterpret_cast<IMS_SINTP>(m_pDigestAka));
+        in.setDataPosition(0);
+
+        m_piSystemListener->System_NotifyEvent(
+                OsUsim::NOTIFICATION_USIM_AUTH, 0, reinterpret_cast<IMS_UINTP>(&in));
+
+        if (bExpectMacFailed)
+        {
+            EXPECT_CALL(m_objMockDigestAkaListener, DigestAka_OnMacFailed()).Times(1);
+        }
+        else if (bExpectAutsFailed)
+        {
+            EXPECT_CALL(m_objMockDigestAkaListener, DigestAka_OnAutsFailed(_)).Times(1);
+        }
+        m_pIUsim->DispatchServiceMessage(wParam, lParam);
+    }
 };
 
 TEST_F(OsUsimTest, DigestAka)
@@ -157,83 +192,56 @@ TEST_F(OsUsimTest, DispatchServiceMessage_WithResponse)
     m_piSystemListener->System_NotifyEvent(OsUsim::NOTIFICATION_USIM_AUTH, 0, 0);
 }
 
-TEST_F(OsUsimTest, DispatchServiceMessage_WithFailure)
+TEST_F(OsUsimTest, DispatchServiceMessage_UsimAuth_InvalidFormat)
 {
-    android::Parcel in;
-
-    in.writeString16(String16("response"));
-    in.writeInt64(reinterpret_cast<IMS_SINTP>(m_pDigestAka));
-    in.setDataPosition(0);
-
-    IMS_UINTP wParam;
-    IMS_UINTP lParam;
-    EXPECT_CALL(m_objMockThread, PostMessageI(_, _, _))
-            .Times(1)
-            .WillOnce(Invoke(
-                    [&](Unused, IMS_UINTP nWparam, IN IMS_UINTP nLparam)
-                    {
-                        wParam = nWparam;
-                        lParam = nLparam;
-                        return IMS_TRUE;
-                    }));
-    m_piSystemListener->System_NotifyEvent(
-            OsUsim::NOTIFICATION_USIM_AUTH, 0, reinterpret_cast<IMS_UINTP>(&in));
-
-    EXPECT_CALL(m_objMockDigestAkaListener, DigestAka_OnMacFailed()).Times(1);
-    m_pIUsim->DispatchServiceMessage(wParam, lParam);
+    TriggerAuthResponseAndDispatch("response", IMS_TRUE);
 }
 
-TEST_F(OsUsimTest, DispatchServiceMessage_WithNullResponse)
+TEST_F(OsUsimTest, DispatchServiceMessage_UsimAuth_EmptyResponse)
 {
-    android::Parcel in;
-
-    in.writeString16(String16(""));
-    in.writeInt64(reinterpret_cast<IMS_SINTP>(m_pDigestAka));
-    in.setDataPosition(0);
-
-    IMS_UINTP wParam;
-    IMS_UINTP lParam;
-    EXPECT_CALL(m_objMockThread, PostMessageI(_, _, _))
-            .Times(1)
-            .WillOnce(Invoke(
-                    [&](Unused, IMS_UINTP nWparam, IN IMS_UINTP nLparam)
-                    {
-                        wParam = nWparam;
-                        lParam = nLparam;
-                        return IMS_TRUE;
-                    }));
-    m_piSystemListener->System_NotifyEvent(
-            OsUsim::NOTIFICATION_USIM_AUTH, 0, reinterpret_cast<IMS_UINTP>(&in));
-
-    EXPECT_CALL(m_objMockDigestAkaListener, DigestAka_OnMacFailed()).Times(1);
-    m_pIUsim->DispatchServiceMessage(wParam, lParam);
+    TriggerAuthResponseAndDispatch("", IMS_TRUE);
 }
 
-TEST_F(OsUsimTest, DispatchServiceMessage_WithAuthFailed)
+TEST_F(OsUsimTest, DispatchServiceMessage_UsimAuth_Auts_TooShortForValue)
 {
-    android::Parcel in;
+    // This malformed AUTS response has L_AUTS=0x34 (52) but only 47 bytes left in buffer.
+    TriggerAuthResponseAndDispatch(
+            "3DSh9+ShECcRx3jKBdoU3jzhkmmsI8IQEq5VXwAvk8/XCkpkiPQM6Ag8iTnRK3Jm8Q==", IMS_TRUE);
+}
 
-    in.writeString16(
-            String16("3DSh9+ShECcRx3jKBdoU3jzhkmmsI8IQEq5VXwAvk8/XCkpkiPQM6Ag8iTnRK3Jm8Q=="));
-    in.writeInt64(reinterpret_cast<IMS_SINTP>(m_pDigestAka));
-    in.setDataPosition(0);
+TEST_F(OsUsimTest, DispatchServiceMessage_UsimAuth_Auts_Valid)
+{
+    // Valid AUTS response (L_AUTS = 47)
+    TriggerAuthResponseAndDispatch(
+            "3C+h9+ShECcRx3jKBdoU3jzhkmmsI8IQEq5VXwAvk8/XCkpkiPQM6Ag8iTnRK3Jm8Q==", IMS_FALSE,
+            IMS_TRUE);
+}
 
-    IMS_UINTP wParam;
-    IMS_UINTP lParam;
-    EXPECT_CALL(m_objMockThread, PostMessageI(_, _, _))
-            .Times(1)
-            .WillOnce(Invoke(
-                    [&](Unused, IMS_UINTP nWparam, IN IMS_UINTP nLparam)
-                    {
-                        wParam = nWparam;
-                        lParam = nLparam;
-                        return IMS_TRUE;
-                    }));
-    m_piSystemListener->System_NotifyEvent(
-            OsUsim::NOTIFICATION_USIM_AUTH, 0, reinterpret_cast<IMS_UINTP>(&in));
+TEST_F(OsUsimTest, DispatchServiceMessage_UsimAuth_Res_TooShort)
+{
+    // This malformed DB response has only 4 bytes (too short for ResVal).
+    TriggerAuthResponseAndDispatch("2wURIg==", IMS_TRUE);
+}
 
-    EXPECT_CALL(m_objMockDigestAkaListener, DigestAka_OnAutsFailed(_)).Times(1);
-    m_pIUsim->DispatchServiceMessage(wParam, lParam);
+TEST_F(OsUsimTest, DispatchServiceMessage_UsimAuth_Ck_TooShort)
+{
+    // This malformed DB response has only 7 bytes (too short for CkVal).
+    TriggerAuthResponseAndDispatch("2wIRIgUzRA==", IMS_TRUE);
+}
+
+TEST_F(OsUsimTest, DispatchServiceMessage_UsimAuth_WithNullListener)
+{
+    m_pDigestAka->SetListener(IMS_NULL);
+
+    // Invalid format response should be ignored (no callback to listener, no crash)
+    TriggerAuthResponseAndDispatch("response", IMS_FALSE);
+
+    // Empty response should be ignored
+    TriggerAuthResponseAndDispatch("", IMS_FALSE);
+
+    // Malformed AUTS should be ignored
+    TriggerAuthResponseAndDispatch(
+            "3DSh9+ShECcRx3jKBdoU3jzhkmmsI8IQEq5VXwAvk8/XCkpkiPQM6Ag8iTnRK3Jm8Q==", IMS_FALSE);
 }
 
 }  // namespace android

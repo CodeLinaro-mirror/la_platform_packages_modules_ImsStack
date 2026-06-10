@@ -2420,6 +2420,22 @@ IMS_BOOL Registration::RespondToChallenge(IN ISipClientConnection* piScc)
                     ((nAlgorithm == Credential::TYPE_AKAv1_MD5) ||
                             (nAlgorithm == Credential::TYPE_AKAv2_MD5))))
         {
+            // Decoding base64 encoded nonce value and pass the decoded value to the ISIM
+            AString strNonce = AString::FromBase64(pChallenge->GetNonce());
+            if (strNonce.GetLength() < 32)
+            {
+                IMS_TRACE_E(0, "AKA challenge nonce too short:%d < 32", strNonce.GetLength(), 0, 0);
+                if (nPrevState == STATE_INIT)
+                {
+                    SetState(STATE_CREATED);
+                }
+
+                UpdateBindingState(BINDING_RESULT_NOK);
+
+                CallListener(nPrevState, nPrevSubState, REASON_STATUS_CODE);
+                return IMS_FALSE;
+            }
+
             // Update the 'realm' parameter from WWW-Authenticate header
             objCredential.SetRealm(pChallenge->GetRealm());
 
@@ -2444,8 +2460,6 @@ IMS_BOOL Registration::RespondToChallenge(IN ISipClientConnection* piScc)
 
             m_piDigestAka->SetListener(this);
 
-            // Decoding base64 encoded nonce value and pass the decoded value to the ISIM
-            AString strNonce = AString::FromBase64(pChallenge->GetNonce());
             const IMS_BYTE* pbyNonce = reinterpret_cast<const IMS_BYTE*>(strNonce.GetStr());
             ByteArray objChallenge;
 

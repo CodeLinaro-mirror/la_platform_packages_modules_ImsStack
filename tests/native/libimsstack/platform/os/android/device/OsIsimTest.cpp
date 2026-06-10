@@ -16,6 +16,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include "ByteArray.h"
 #include "ImsEventDef.h"
 #include "ImsTypeDef.h"
 #include "MockIDigestAkaListener.h"
@@ -106,6 +107,40 @@ protected:
             m_pOsIsim = IMS_NULL;
         }
     }
+
+protected:
+    void TriggerAuthResponseAndDispatch(const AString& strBase64Response, IMS_BOOL bExpectMacFailed,
+            IMS_BOOL bExpectAutsFailed = IMS_FALSE)
+    {
+        IMS_UINTP wParam = 0;
+        IMS_UINTP lParam = 0;
+        EXPECT_CALL(m_objMockThread, PostMessageI(_, _, _))
+                .WillOnce(Invoke(
+                        [&](Unused, IMS_UINTP nWparam, IN IMS_UINTP nLparam)
+                        {
+                            wParam = nWparam;
+                            lParam = nLparam;
+                            return IMS_TRUE;
+                        }));
+
+        android::Parcel in;
+        in.writeString16(String16(strBase64Response.GetStr()));
+        in.writeInt64(reinterpret_cast<IMS_SINTP>(m_pDigestAka));
+        in.setDataPosition(0);
+
+        m_piSystemListener->System_NotifyEvent(
+                OsIsim::NOTIFICATION_ISIM_AUTH, 0, reinterpret_cast<IMS_UINTP>(&in));
+
+        if (bExpectMacFailed)
+        {
+            EXPECT_CALL(m_objMockDigestAkaListener, DigestAka_OnMacFailed()).Times(1);
+        }
+        else if (bExpectAutsFailed)
+        {
+            EXPECT_CALL(m_objMockDigestAkaListener, DigestAka_OnAutsFailed(_)).Times(1);
+        }
+        m_pIsim->DispatchServiceMessage(wParam, lParam);
+    }
 };
 
 TEST_F(OsIsimTest, Init)
@@ -183,54 +218,41 @@ TEST_F(OsIsimTest, DispatchServiceMessage_IsimAuth)
     m_piSystemListener->System_NotifyEvent(7843, 0, 0);
 }
 
-TEST_F(OsIsimTest, DispatchServiceMessage_IsimAuthFailure)
+TEST_F(OsIsimTest, DispatchServiceMessage_IsimAuth_InvalidFormat)
 {
-    IMS_UINTP wParam;
-    IMS_UINTP lParam;
-    EXPECT_CALL(m_objMockThread, PostMessageI(_, _, _))
-            .Times(AnyNumber())
-            .WillRepeatedly(Invoke(
-                    [&](Unused, IMS_UINTP nWparam, IN IMS_UINTP nLparam)
-                    {
-                        wParam = nWparam;
-                        lParam = nLparam;
-                        return IMS_TRUE;
-                    }));
+    TriggerAuthResponseAndDispatch("response", IMS_TRUE);
+}
 
-    android::Parcel in;
+TEST_F(OsIsimTest, DispatchServiceMessage_IsimAuth_EmptyResponse)
+{
+    TriggerAuthResponseAndDispatch("", IMS_TRUE);
+}
 
-    in.writeString16(String16("response"));
-    in.writeInt64(reinterpret_cast<IMS_SINTP>(m_pDigestAka));
-    in.setDataPosition(0);
+TEST_F(OsIsimTest, DispatchServiceMessage_IsimAuth_Auts_TooShortForValue)
+{
+    // This malformed AUTS response has L_AUTS=0x34 (52) but only 47 bytes left in buffer.
+    TriggerAuthResponseAndDispatch(
+            "3DSh9+ShECcRx3jKBdoU3jzhkmmsI8IQEq5VXwAvk8/XCkpkiPQM6Ag8iTnRK3Jm8Q==", IMS_TRUE);
+}
 
-    m_piSystemListener->System_NotifyEvent(
-            OsIsim::NOTIFICATION_ISIM_AUTH, 0, reinterpret_cast<IMS_UINTP>(&in));
+TEST_F(OsIsimTest, DispatchServiceMessage_IsimAuth_Auts_Valid)
+{
+    // Valid AUTS response (L_AUTS = 47)
+    TriggerAuthResponseAndDispatch(
+            "3C+h9+ShECcRx3jKBdoU3jzhkmmsI8IQEq5VXwAvk8/XCkpkiPQM6Ag8iTnRK3Jm8Q==", IMS_FALSE,
+            IMS_TRUE);
+}
 
-    EXPECT_CALL(m_objMockDigestAkaListener, DigestAka_OnMacFailed()).Times(1);
-    m_pIsim->DispatchServiceMessage(wParam, lParam);
+TEST_F(OsIsimTest, DispatchServiceMessage_IsimAuth_Res_TooShort)
+{
+    // This malformed DB response has only 4 bytes (too short for ResVal).
+    TriggerAuthResponseAndDispatch("2wURIg==", IMS_TRUE);
+}
 
-    in.setDataPosition(0);
-    in.writeString16(String16(""));
-    in.writeInt64(reinterpret_cast<IMS_SINTP>(m_pDigestAka));
-    in.setDataPosition(0);
-
-    m_piSystemListener->System_NotifyEvent(
-            OsIsim::NOTIFICATION_ISIM_AUTH, 0, reinterpret_cast<IMS_UINTP>(&in));
-
-    EXPECT_CALL(m_objMockDigestAkaListener, DigestAka_OnMacFailed()).Times(1);
-    m_pIsim->DispatchServiceMessage(wParam, lParam);
-
-    in.setDataPosition(0);
-    in.writeString16(
-            String16("3DSh9+ShECcRx3jKBdoU3jzhkmmsI8IQEq5VXwAvk8/XCkpkiPQM6Ag8iTnRK3Jm8Q=="));
-    in.writeInt64(reinterpret_cast<IMS_SINTP>(m_pDigestAka));
-    in.setDataPosition(0);
-
-    m_piSystemListener->System_NotifyEvent(
-            OsIsim::NOTIFICATION_ISIM_AUTH, 0, reinterpret_cast<IMS_UINTP>(&in));
-
-    EXPECT_CALL(m_objMockDigestAkaListener, DigestAka_OnAutsFailed(_)).Times(1);
-    m_pIsim->DispatchServiceMessage(wParam, lParam);
+TEST_F(OsIsimTest, DispatchServiceMessage_IsimAuth_Ck_TooShort)
+{
+    // This malformed DB response has only 7 bytes (too short for CkVal).
+    TriggerAuthResponseAndDispatch("2wIRIgUzRA==", IMS_TRUE);
 }
 
 TEST_F(OsIsimTest, DispatchServiceMessage_IsimAuthWithNullListener)
