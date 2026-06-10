@@ -183,6 +183,37 @@ PUBLIC VIRTUAL IIpSecPolicy* OsNetworkIpSec::GetPolicy(IN IMS_SINT32 nId) const
     return IMS_NULL;
 }
 
+PUBLIC VIRTUAL IMS_SINT32 OsNetworkIpSec::GetLatestPortUc(IN const SocketAddress& objRemote) const
+{
+    if (m_objSaParams.IsEmpty() || m_objPolicies.IsEmpty())
+    {
+        return 0;
+    }
+
+    // Get the latest added SA parameter
+    OsIpSecPolicy* pPolicy = m_objPolicies.GetAt(m_objPolicies.GetSize() - 1);
+    IMS_SLONG nIndex = m_objSaParams.GetIndexOfKey(reinterpret_cast<IMS_UINTP>(pPolicy));
+
+    if (nIndex >= 0)
+    {
+        const IpSecSaParameter& objSaParam = m_objSaParams.GetValueAt(nIndex);
+        const ImsList<IpSecSaParameter::Policy>& objSaPolicies = objSaParam.GetPolicys();
+
+        for (IMS_UINT32 i = 0; i < objSaPolicies.GetSize(); ++i)
+        {
+            const IpSecSaParameter::Policy& objPolicy = objSaPolicies.GetAt(i);
+
+            if (objPolicy.GetDirection() == IpSecSaParameter::Policy::DIRECTION_OUT &&
+                    objPolicy.GetRemoteAddress().Equals(objRemote))
+            {
+                return objPolicy.GetLocalAddress().GetPort();
+            }
+        }
+    }
+
+    return 0;
+}
+
 PUBLIC VIRTUAL IMS_BOOL OsNetworkIpSec::ApplyIpSecTransform(IN ISocket* piSocket,
         IN const SocketAddress& objLocal, IN const SocketAddress* pRemote /*= IMS_NULL*/)
 {
