@@ -461,7 +461,8 @@ PUBLIC VIRTUAL void MtcPreconditionManager::OnRatChanged(IN IMS_SINT32 eRatType)
                     {
                         StartQosTimer(piSession, QosTimerType::WAIT_AVAILABLE_AFTER_W2L_HANDOVER);
                     }
-                    else if (!IsConfirmedDialog(piSession))
+                    else if (!IsConfirmedDialog(piSession) &&
+                            IsNeedToStartWaitAudioDedicatedBearerTimer(piSession, IMS_FALSE))
                     {
                         IMS_TRACE_I("Start QoS wait timer - W2L in Early state", 0, 0, 0);
                         StartQosTimer(piSession, QosTimerType::WAIT_AUDIO_DEDICATED_BEARER);
@@ -504,7 +505,10 @@ PUBLIC VIRTUAL void MtcPreconditionManager::OnRatChanged(IN IMS_SINT32 eRatType)
                         QosTimerType::WAIT_AUDIO_DEDICATED_BEARER))
             {
                 StopQosTimer(piSession, QosTimerType::WAIT_AUDIO_DEDICATED_BEARER);
-                StartQosTimer(piSession, QosTimerType::WAIT_AUDIO_DEDICATED_BEARER);
+                if (IsAudioDedicatedBearerWaitTimerRequiredByRatCondition())
+                {
+                    StartQosTimer(piSession, QosTimerType::WAIT_AUDIO_DEDICATED_BEARER);
+                }
             }
         }
     }
