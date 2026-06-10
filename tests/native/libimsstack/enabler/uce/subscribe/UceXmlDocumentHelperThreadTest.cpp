@@ -77,9 +77,17 @@ protected:
     {
         if (pUceXmlDocumentHelperThread)
         {
+            pUceXmlDocumentHelperThread->Terminate();
             delete pUceXmlDocumentHelperThread;
+            pUceXmlDocumentHelperThread = IMS_NULL;
         }
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_THREAD, IMS_NULL);
+
+        if (m_pThreadService)
+        {
+            delete m_pThreadService;
+            m_pThreadService = IMS_NULL;
+        }
     }
 };
 
