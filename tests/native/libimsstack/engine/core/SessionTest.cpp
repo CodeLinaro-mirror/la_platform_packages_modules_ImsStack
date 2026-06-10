@@ -27,6 +27,7 @@
 #include "MockISipDialog.h"
 #include "MockIReasonHeaderSetter.h"
 #include "MockISipClientConnection.h"
+#include "SdpOaState.h"
 #include "Session.h"
 #include "SessionRefreshHelper.h"
 #include "SipError.h"
@@ -116,6 +117,19 @@ public:
     {
         UpdateRequestOnSent(IMessage::SESSION_START, piScc);
         NotifySipForkedResponse(piScc, piForkedScc);
+    }
+
+    inline IMS_SINT32 GetOfferAnswerStateForTest() const
+    {
+        return GetOfferAnswerState();
+    }
+    inline void UpdateOfferAnswerStateOnMessageReceivedForTest(const ISipMessage* piSipMsg)
+    {
+        UpdateOfferAnswerStateOnMessageReceived(piSipMsg);
+    }
+    inline IMS_BOOL UpdateMediaForTest(IN IMS_SINT32 nTrigger)
+    {
+        return UpdateMedia(nTrigger);
     }
 
     inline void DispatchMessageForTest(IN const ImsMessage& objMsg)
@@ -397,6 +411,30 @@ TEST_F(SessionTest, CheckNSetSdpBodyPartWithoutContentLength)
     m_pSession->CreateMedia(ImsCore::MEDIA_STREAM, Media::DIRECTION_SEND_RECEIVE);
     ISipMessage* pSipMsg = &m_objSipMsg;
     m_pSession->CheckNSetSdpBodyPartForTest(pSipMsg);
+}
+
+TEST_F(SessionTest, UpdateMediaOnOfferReceived_InconsistentStateTest)
+{
+    m_pSession->SetStateForTest(Session::STATE_INITIATED);
+
+    // Simulate receiving an INVITE request with SDP
+    // We need to mock a request to make UpdateOfferAnswerState treat it as an Offer
+    SipMethod objInviteMethod(SipMethod::INVITE);
+    MockISipMessage objInviteReq;
+
+    ON_CALL(objInviteReq, GetType()).WillByDefault(Return(ISipMessage::TYPE_REQUEST));
+    ON_CALL(objInviteReq, GetMethod()).WillByDefault(ReturnRef(objInviteMethod));
+
+    // Simulate having an SDP BodyPart, which will cause the state machine to enter OFFER_RECEIVED
+    MockISipMessageBodyPart objSdpBody;
+    ON_CALL(objInviteReq, GetSdpBodyPart()).WillByDefault(Return(&objSdpBody));
+
+    m_pSession->UpdateOfferAnswerStateOnMessageReceivedForTest(&objInviteReq);
+    ASSERT_EQ(m_pSession->GetOfferAnswerStateForTest(), SdpOaState::STATE_OFFER_RECEIVED);
+
+    // Do not call HandleSdpOfferAnswer (this step is supposed to create the ProposalView)
+    // Expected no crash
+    EXPECT_FALSE(m_pSession->UpdateMediaForTest(0));
 }
 
 }  // namespace android

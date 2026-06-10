@@ -22,7 +22,17 @@ aconfig_declarations {
     name: "imsstack_flags",
     package: "com.android.imsstack.flags",
     container: "system_ext",
-    srcs: ["imsstack.aconfig"],
+    srcs: [
+        "aos.aconfig",
+        "engine.aconfig",
+        "imsstack.aconfig",
+        "media.aconfig",
+        "mtc.aconfig",
+        "mts.aconfig",
+        "protocol.aconfig",
+        "ssc.aconfig",
+        "uce.aconfig",
+    ],
 }
 
 java_aconfig_library {

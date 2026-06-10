@@ -47,6 +47,26 @@ using ::testing::ReturnRef;
 
 __IMS_TRACE_TAG_UCE__;
 
+class MockUceNonCapabilityUser : public UceNonCapabilityUser
+{
+public:
+    MockUceNonCapabilityUser(const AString& strId, const AString& strReason, IMS_BOOL* destroyed) :
+            UceNonCapabilityUser(strId, strReason),
+            m_destroyed(destroyed)
+    {
+    }
+    virtual ~MockUceNonCapabilityUser() override
+    {
+        if (m_destroyed != IMS_NULL)
+        {
+            *m_destroyed = IMS_TRUE;
+        }
+    }
+
+private:
+    IMS_BOOL* m_destroyed;
+};
+
 class TestUceSubscribe : public UceSubscribe
 {
 public:
@@ -889,6 +909,30 @@ TEST_F(UceSubscribeTest, StateSUBSCRIBED_NotifyReceivedWithNotifyBody)
     pUceSubscribe->subscribedNotifyReceived(objMsg);
 }
 
+TEST_F(UceSubscribeTest, StateSUBSCRIBED_NotifyReceived_UnsupportedContentType)
+{
+    IMS_TRACE_D("StateSUBSCRIBED_NotifyReceived_UnsupportedContentType", 0, 0, 0);
+    IMS_UINT32 key = 10;
+    pUceSubscribe->SetKey(key);
+    pUceSubscribe->SetThreadRunningCompleted(0);
+
+    MockIMessage objMockIMessage;
+    MockISipMessage objMockISipMessage;
+    MockISipMessageBodyPart objISipMessageBodyPart;
+    ImsList<ISipMessageBodyPart*> objBodyParts;
+    objBodyParts.Append(&objISipMessageBodyPart);
+    ByteArray objContent("test");
+
+    ON_CALL(objMockIMessage, GetMessage).WillByDefault(Return(&objMockISipMessage));
+    ON_CALL(objMockISipMessage, GetBodyParts).WillByDefault(Return(objBodyParts));
+    ON_CALL(objMockISipMessage, GetHeader).WillByDefault(Return("application/unsupported"));
+    ON_CALL(objISipMessageBodyPart, GetContent).WillByDefault(ReturnRef(objContent));
+
+    IMSMSG objMsg(
+            TestUceSubscribe::RECEIVE_NOTIFIED, reinterpret_cast<IMS_UINTP>(&objMockIMessage), 0);
+    EXPECT_TRUE(pUceSubscribe->subscribedNotifyReceived(objMsg));
+}
+
 TEST_F(UceSubscribeTest, UpdateState)
 {
     IMS_TRACE_D("UpdateState", 0, 0, 0);
@@ -990,4 +1034,34 @@ TEST_F(UceSubscribeTest, StateSUBSCRIBED_NotifyReceivedForListQueryDoesntStopWai
 
     // Reset timer pointer to null to avoid leak in TearDown
     pUceSubscribe->SetWaitNotifyMsgTimer(IMS_NULL);
+}
+
+TEST_F(UceSubscribeTest, SendSubscribeResourceTerminatedInd_DeletesPassedContainers)
+{
+    IMS_TRACE_D("SendSubscribeResourceTerminatedInd_DeletesPassedContainers", 0, 0, 0);
+
+    EXPECT_CALL(objMockIUceJniThread, SubscribeResourceTerminatedInd(_, _, _)).Times(1);
+
+    IMS_UINT32 key = 10;
+    pUceSubscribe->SetKey(key);
+    pUceSubscribe->SetThreadRunningCompleted(1);
+    pUceSubscribe->SetSubscriptionTerminated(IMS_TRUE);
+
+    IMS_BOOL userDestroyed = IMS_FALSE;
+    UceNonCapabilityUser* pUceNonCapabilityUser =
+            new MockUceNonCapabilityUser("id", "reason", &userDestroyed);
+    UceNonCapabilityUsers* pUceNonCapabilityUsers = new UceNonCapabilityUsers();
+    pUceNonCapabilityUsers->SetNonCapabilityUser(pUceNonCapabilityUser);
+
+    UcePidfXmls* pUcePidfXmls = new UcePidfXmls();
+
+    IMSMSG objSecondMsg(IUUceService::UCE_XML_PARSE_COMPLETED_IND,
+            reinterpret_cast<IMS_UINTP>(pUceNonCapabilityUsers),
+            reinterpret_cast<IMS_UINTP>(pUcePidfXmls));
+
+    EXPECT_TRUE(pUceSubscribe->sendMsg(objSecondMsg));
+
+    // Verify that the user WAS destroyed during OnMessage/SendSubscribeResourceTerminatedInd
+    // because ownership of UceNonCapabilityUsers was transferred and it was deleted.
+    EXPECT_TRUE(userDestroyed);
 }

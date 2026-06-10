@@ -7595,6 +7595,13 @@ PRIVATE
 IMS_BOOL Session::UpdateMediaOnOfferReceived(IN IMS_SINT32 nTrigger)
 {
     const SessionParameter* pSessionParam = m_pOaState->GetProposalView();
+
+    if (pSessionParam == IMS_NULL)
+    {
+        IMS_TRACE_E(0, "Getting proposal view failed", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
     IMS_SINT32 nMediaCount = pSessionParam->GetMediaCount();
 
     if (nMediaCount != 0)
