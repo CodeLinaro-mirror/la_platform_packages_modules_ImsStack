@@ -89,6 +89,7 @@ public:
             IN IMS_SINT32 nPortFc = Sip::PORT_UNSPECIFIED,
             IN IMS_SINT32 nTransportExt = Sip::TRANSPORT_EXT_ANY);
     void StoreResource();
+    void UpdateClientPortIfChanged();
 
     inline virtual IMS_BOOL FormViaHeader(
             IN_OUT ::SipMessage*& /*pSipMsg*/, IN const SipProfile* pProfile = IMS_NULL)
@@ -177,6 +178,8 @@ public:
     // 200 bytes is a buffer for collecting the Record-Route.
     // enum { MSG_THRESHOLD = 1300 };
 
+    static constexpr IMS_SINT32 ZERO_BYTE_SENT_THRESHOLD = 5;
+
 private:
     // Type of transport: client, server
     IMS_SINT32 m_nType;
@@ -203,6 +206,8 @@ private:
     // Socket for message transmission
     SipSocket* m_pSocket;
     ISipTransportListener* m_piListener;
+    // To track continuous writable events to avoid busy loop for some reasons.
+    IMS_SINT32 m_nZeroByteSentCount;
 };
 
 #endif
