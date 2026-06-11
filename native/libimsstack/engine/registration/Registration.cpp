@@ -169,6 +169,20 @@ PUBLIC VIRTUAL const RegInfo* Registration::GetRegInfo() const
     return ImsCoreContext::GetInstance()->GetRegInfoManager()->GetRegInfo(m_pRegFlow->GetRegKey());
 }
 
+PUBLIC VIRTUAL void Registration::RestoreSecurityHeaders()
+{
+    m_pRegParam->RemoveSecurityServers();
+
+    if (GetState() == STATE_INIT)
+    {
+        m_pRegParam->RemovePreferredSecurityHeaders();
+    }
+    else
+    {
+        m_pRegParam->RestoreSecurityHeaders();
+    }
+}
+
 PUBLIC
 IMS_BOOL Registration::Create(IN IMS_UINT32 nFlowId, IN const SipAddress& objAor,
         IN IMS_BOOL bEmergency, IN const AString& strSubsId /*= AString::ConstNull()*/,
@@ -554,6 +568,9 @@ PRIVATE VIRTUAL void Registration::Error_NotifyError(
 
     IMS_SINT32 nPrevState = GetState();
     IMS_SINT32 nPrevSubState = GetSubState();
+
+    // For future use, increase the sequence number even if the transaction timeout occurs.
+    (void)m_pRegFlow->IncreaseNGetCSeqValue(1);
 
     SetSubState(SUB_STATE_IDLE);
 
@@ -2878,21 +2895,6 @@ IMS_BOOL Registration::RespondToPendingChallenge(IN const Credential& objCredent
     IMS_TRACE_D("Terminate to respond to AKA authentication challenge", 0, 0, 0);
 
     return IMS_TRUE;
-}
-
-PRIVATE
-void Registration::RestoreSecurityHeaders()
-{
-    m_pRegParam->RemoveSecurityServers();
-
-    if (GetState() == STATE_INIT)
-    {
-        m_pRegParam->RemovePreferredSecurityHeaders();
-    }
-    else
-    {
-        m_pRegParam->RestoreSecurityHeaders();
-    }
 }
 
 // IMS_AUTH_NONCE_REUSE {

@@ -287,6 +287,11 @@ public:
     virtual void Restore() = 0;
 
     /**
+     * @brief Restores the security-related header information to its previous state.
+     */
+    virtual void RestoreSecurityHeaders() = 0;
+
+    /**
      * @brief Restores the active binding if the registration is not explicitly terminated
      *        after the IMS-REG is installed.
      *

@@ -693,6 +693,7 @@ void RegParameter::RestoreSecurityHeaders()
     ChoosePreferredSecurityServer();
     ChoosePreferredSecurityClient();
 
+    m_objNewSecurityClients.Clear();
     m_objOldSecurityClients.Clear();
     m_objOldSecurityServers.Clear();
     m_objOldSecurityVerifys.Clear();

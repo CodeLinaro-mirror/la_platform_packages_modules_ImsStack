@@ -15,27 +15,31 @@
  */
 
 #include <gtest/gtest.h>
-#include <gmock/gmock.h>
 
 #include "PlatformContext.h"
 
 #include "private/ConfigurationManager.h"
 #include "private/SubscriberConfig.h"
 
+#include "ISipErrorListener.h"
 #include "SipAddress.h"
 #include "SipUtils.h"
-
+#include "RegFlow.h"
+#include "RegParameter.h"
 #define private   public
 #define protected public
 #include "Registration.h"
 #undef private
 #undef protected
+#include "SipSecurityHeader.h"
 
 #include "MockIRegistrationListener.h"
 #include "MockISipClientConnection.h"
+#include "MockISipConnection.h"
 #include "MockISipGenericChallenge.h"
 #include "MockRegObserver.h"
 #include "TestConfigService.h"
+#include "TestImsCoreContext.h"
 #include "TestPhoneInfoService.h"
 #include "TestThreadService.h"
 #include "TestTimerService.h"
@@ -52,9 +56,17 @@ namespace android
 class RegistrationTest : public ::testing::Test
 {
 public:
+    inline RegistrationTest() :
+            m_pCoreContext(IMS_NULL),
+            m_pRegistration(IMS_NULL),
+            m_pConfigService(IMS_NULL)
+    {
+    }
+
 protected:
     void SetUp() override
     {
+        m_pCoreContext = new TestImsCoreContext();
         m_pConfigService = new TestConfigService();
         PlatformContext::GetInstance()->SetService(
                 PlatformContext::SERVICE_CONFIG, m_pConfigService);
@@ -96,28 +108,52 @@ protected:
         SubscriberConfig* pSubConfig = const_cast<SubscriberConfig*>(
                 pConfigMngr->GetSubscriberConfig(SubscriberConfig::GetDefaultId(), IMS_SLOT_0));
         ASSERT_NE(pSubConfig, nullptr);
-        pSubConfig->UpdateSubscriberInfo(AString("example.com"), AString("alice@example.com"),
-                AString("sip:alice@example.com"));
+
+        pSubConfig->UpdateSubscriberInfo(DOMAIN, IMPI, IMPU);
 
         // Initialize SipUtils after ConfigurationManager is initialized!
         SipUtils::Init(IMS_SLOT_0);
 
+        SipAddress objAor(IMPU);
         m_pRegistration = new Registration();
+        ASSERT_TRUE(m_pRegistration->Create(1, objAor, IMS_FALSE));
     }
 
     void TearDown() override
     {
-        delete m_pRegistration;
+        if (m_pRegistration != IMS_NULL)
+        {
+            delete m_pRegistration;
+            m_pRegistration = IMS_NULL;
+        }
+
+        if (m_pCoreContext != IMS_NULL)
+        {
+            delete m_pCoreContext;
+            m_pCoreContext = IMS_NULL;
+        }
+
         ConfigurationManager::GetInstance()->DestroyConfigs();
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_CONFIG, IMS_NULL);
-        delete m_pConfigService;
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_PHONE_INFO, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_THREAD, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_TIMER, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_UTIL, IMS_NULL);
+
+        if (m_pConfigService != IMS_NULL)
+        {
+            delete m_pConfigService;
+            m_pConfigService = IMS_NULL;
+        }
     }
 
 protected:
+    static constexpr const IMS_CHAR* DOMAIN = "test.ims.com";
+    static constexpr const IMS_CHAR* IMPI = "1234@test.ims.com";
+    static constexpr const IMS_CHAR* IMPU = "sip:1234@test.ims.com";
+
+protected:
+    TestImsCoreContext* m_pCoreContext;
     Registration* m_pRegistration;
     TestConfigService* m_pConfigService;
     TestPhoneInfoService m_objPhoneInfoService;
@@ -133,11 +169,6 @@ protected:
 
 TEST_F(RegistrationTest, RespondToChallenge_WithShortNonce_ReturnsFalseAndNotifiesFailure)
 {
-    // Initialize Registration
-    const SipAddress objAor("sip:alice@example.com");
-    IMS_BOOL bCreateResult = m_pRegistration->Create(1, objAor, IMS_FALSE);
-    ASSERT_TRUE(bCreateResult);
-
     m_pRegistration->SetListener(&m_objListener);
     m_pRegistration->AddObserver(&m_objObserver);
 
@@ -150,7 +181,7 @@ TEST_F(RegistrationTest, RespondToChallenge_WithShortNonce_ReturnsFalseAndNotifi
     // Base64 encoded nonce that is too short (< 32 bytes after decoding)
     // "YQ==" decodes to "a" (1 byte)
     const AString strShortNonceBase64("YQ==");
-    const AString strRealm("example.com");
+    const AString strRealm(DOMAIN);
 
     EXPECT_CALL(m_objScc, GetAuthenticationChallenge(_)).WillRepeatedly(Return(&m_objChallenge));
     EXPECT_CALL(m_objChallenge, GetAlgorithm()).WillRepeatedly(ReturnRef(strAlgorithm));
@@ -173,11 +204,52 @@ TEST_F(RegistrationTest, RespondToChallenge_WithShortNonce_ReturnsFalseAndNotifi
     IMS_BOOL bResult = m_pRegistration->RespondToChallenge(&m_objScc);
 
     // Should return IMS_FALSE (0)
-    EXPECT_EQ(IMS_FALSE, bResult);
+    EXPECT_FALSE(bResult);
 
     // Verify state transitioned back to STATE_CREATED
     EXPECT_EQ(Registration::STATE_CREATED, m_pRegistration->GetState());
     EXPECT_EQ(Registration::SUB_STATE_IDLE, m_pRegistration->GetSubState());
+}
+
+TEST_F(RegistrationTest, ErrorNotifyError_IncreasesCSeq)
+{
+    RegFlow* pRegFlow = m_pRegistration->GetRegFlow();
+    ASSERT_NE(pRegFlow, nullptr);
+
+    IMS_SINT32 nInitialCSeq = pRegFlow->IncreaseNGetCSeqValue(0);
+
+    MockISipConnection objScc;
+    EXPECT_CALL(objScc, Close()).Times(1);
+
+    ISipErrorListener* piErrorListener = static_cast<ISipErrorListener*>(m_pRegistration);
+    piErrorListener->Error_NotifyError(&objScc, 104, AString::ConstNull());
+
+    IMS_SINT32 nFinalCSeq = pRegFlow->IncreaseNGetCSeqValue(0);
+
+    // Verify that CSeq was incremented by 1
+    EXPECT_EQ(nFinalCSeq, nInitialCSeq + 1);
+}
+
+TEST_F(RegistrationTest, RestoreSecurityHeaders_CallsRegParamRestore)
+{
+    IRegistration* piRegistration = m_pRegistration;
+    RegParameter* pRegParam = static_cast<RegParameter*>(piRegistration->GetParameter());
+    ASSERT_NE(pRegParam, nullptr);
+
+    // Verify initially no security association is required
+    EXPECT_FALSE(pRegParam->IsSecurityAssociationRequired());
+
+    // Add a security client header to make it required
+    SipSecurityHeader objHeader;
+    IRegParameter* piRegParam = static_cast<IRegParameter*>(pRegParam);
+    EXPECT_TRUE(piRegParam->AddSecurityClient(objHeader));
+    EXPECT_TRUE(pRegParam->IsSecurityAssociationRequired());
+
+    // Call RestoreSecurityHeaders on Registration
+    m_pRegistration->RestoreSecurityHeaders();
+
+    // Verify that the security client lists were cleared
+    EXPECT_FALSE(pRegParam->IsSecurityAssociationRequired());
 }
 
 }  // namespace android

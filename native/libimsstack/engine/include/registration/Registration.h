@@ -68,6 +68,7 @@ public:
     // IRegistrationEx interface
     const RegInfo* GetRegInfo() const override;
     inline const RegStateTracker* GetStateTracker() const override { return m_pStateTracker.Get(); }
+    void RestoreSecurityHeaders() override;
 
     IMS_BOOL Create(IN IMS_UINT32 nFlowId, IN const SipAddress& objAor, IN IMS_BOOL bEmergency,
             IN const AString& strSubsId = AString::ConstNull(), IN SipProfile* pProfile = IMS_NULL);
@@ -75,6 +76,9 @@ public:
     inline const ImsList<RegContact*>& GetAllContactsEx() const { return m_objContacts; }
     IMS_BOOL HasActiveBindings() const;
     IMS_BOOL IsAllBindingsRemoved() const;
+
+    // For test purpose
+    inline RegFlow* GetRegFlow() const { return m_pRegFlow; }
 
 private:
     // EngineActivity class
@@ -229,7 +233,6 @@ private:
     IMS_BOOL RegisterOnImplicitRefresh();
     IMS_BOOL RespondToChallenge(IN ISipClientConnection* piScc);
     IMS_BOOL RespondToPendingChallenge(IN const Credential& objCredential);
-    void RestoreSecurityHeaders();
     // IMS_AUTH_NONCE_REUSE {
     void SetAuthenticationChallenge(IN const ISipGenericChallenge* piChallenge);
     // }
