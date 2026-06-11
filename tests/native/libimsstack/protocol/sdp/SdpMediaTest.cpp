@@ -58,5 +58,23 @@ TEST_F(SdpMediaTest, Decode_InvalidPort)
     EXPECT_FALSE(objMedia.Decode(AString("audio 70000 RTP/AVP 126")));
     // Negative port
     EXPECT_FALSE(objMedia.Decode(AString("audio -1 RTP/AVP 126")));
+    // Non-digit port
+    EXPECT_FALSE(objMedia.Decode(AString("audio 12a3 RTP/AVP 126")));
+    // Empty port
+    EXPECT_FALSE(objMedia.Decode(AString("audio  RTP/AVP 126")));
+}
+
+TEST_F(SdpMediaTest, Decode_MultiplePorts)
+{
+    SdpMedia objMedia;
+    AString strValue("audio 33000/2 RTP/AVP 126");
+    EXPECT_TRUE(objMedia.Decode(strValue));
+    EXPECT_EQ(objMedia.GetPort(), 33000);
+    EXPECT_EQ(objMedia.GetNumOfPort(), 2);
+
+    // Invalid number of ports
+    EXPECT_FALSE(objMedia.Decode(AString("audio 33000/2a RTP/AVP 126")));
+    EXPECT_FALSE(objMedia.Decode(AString("audio 33000/ RTP/AVP 126")));
+    EXPECT_FALSE(objMedia.Decode(AString("audio /2 RTP/AVP 126")));
 }
 }  // namespace android

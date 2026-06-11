@@ -47,13 +47,13 @@ void MediaSdpParser::Parse(IN const ISessionDescriptor* pSessionDescriptor,
     pProfile->SetIpAddress(pDescriptor->GetRemoteAddress());
 
     // data port
-    pProfile->SetDataPort(pDescriptor->GetRemotePort());
+    IMS_SINT32 nDataPort = pDescriptor->GetRemotePort();
+    pProfile->SetDataPort(nDataPort);
 
     // control port
     IMS_SINT32 nControlPortFromSdp = pDescriptor->GetAttributeInt(SdpAttribute::RTCP);
     IMS_BOOL bControlPortExistedinSdp = (nControlPortFromSdp != IMediaDescriptor::INVALID_VALUE);
-    IMS_SINT32 nControlPort =
-            (bControlPortExistedinSdp) ? nControlPortFromSdp : pProfile->GetDataPort() + 1;
+    IMS_SINT32 nControlPort = (bControlPortExistedinSdp) ? nControlPortFromSdp : nDataPort + 1;
 
     pProfile->SetControlPort(nControlPort);
 

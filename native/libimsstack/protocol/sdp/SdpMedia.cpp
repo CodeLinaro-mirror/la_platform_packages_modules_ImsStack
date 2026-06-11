@@ -127,6 +127,12 @@ PUBLIC VIRTUAL IMS_BOOL SdpMedia::Decode(IN const AString& strValue)
 
     if (nSlashIndex == AString::NPOS)
     {
+        if (!Sdp::IsDigitString(strPortInfo))
+        {
+            // Invalid Port info.
+            return IMS_FALSE;
+        }
+
         IMS_BOOL bOk = IMS_FALSE;
 
         m_nPort = strPortInfo.ToInt32(&bOk);
@@ -141,6 +147,13 @@ PUBLIC VIRTUAL IMS_BOOL SdpMedia::Decode(IN const AString& strValue)
     {
         AString strPort = strPortInfo.GetSubStr(0, nSlashIndex);
         AString strNumOfPort = strPortInfo.GetSubStr(nSlashIndex + 1);
+
+        if (!Sdp::IsDigitString(strPort))
+        {
+            // Invalid Port info.
+            return IMS_FALSE;
+        }
+
         IMS_BOOL bOk = IMS_FALSE;
 
         m_nPort = strPort.ToInt32(&bOk);
@@ -148,6 +161,12 @@ PUBLIC VIRTUAL IMS_BOOL SdpMedia::Decode(IN const AString& strValue)
         {
             // Invalid Port info.
             m_nPort = 0;
+            return IMS_FALSE;
+        }
+
+        if (!Sdp::IsDigitString(strNumOfPort))
+        {
+            // Invalid Port info.
             return IMS_FALSE;
         }
 
