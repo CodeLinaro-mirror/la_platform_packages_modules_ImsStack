@@ -136,7 +136,9 @@ IMS_BOOL GeolocationPidfCreator::CreateWithPosition(IN const AString& strEntityU
 
     // clang-format off
     objContent = PidfLoXml{
-        new Presence{Presence::Namespace::ALL, strEntityUri, {
+        new Presence{
+            Presence::Namespace::ALL,
+            strEntityUri.GetLength() > 0 ? strEntityUri : CreateEntityUri(), {
             CreateLocationElement(piLocation->GetCurrentTime(), {
                 new Geopriv{
                     new LocationInfo{
@@ -199,7 +201,9 @@ IMS_BOOL GeolocationPidfCreator::CreateWithPositionAndCountry(IN const AString& 
 
     // clang-format off
     objContent = PidfLoXml{
-        new Presence{Presence::Namespace::ALL, strEntityUri, {
+        new Presence{
+            Presence::Namespace::ALL,
+            strEntityUri.GetLength() > 0 ? strEntityUri : CreateEntityUri(), {
             CreateLocationElement(piLocation->GetCurrentTime(), {
                 new Geopriv{
                     new LocationInfo{
@@ -250,7 +254,8 @@ IMS_BOOL GeolocationPidfCreator::CreateWithoutCivic(IN const AString& strEntityU
 
     // clang-format off
     objContent = PidfLoXml{
-        new Presence{Presence::Namespace::ALL, strEntityUri, {
+        new Presence{Presence::Namespace::ALL,
+            strEntityUri.GetLength() > 0 ? strEntityUri : CreateEntityUri(), {
             CreateLocationElement(piLocation->GetCurrentTime(), {
                 new Geopriv{
                     new LocationInfo{
