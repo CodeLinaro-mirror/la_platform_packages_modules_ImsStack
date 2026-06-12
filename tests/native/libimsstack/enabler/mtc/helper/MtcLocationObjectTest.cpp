@@ -843,6 +843,41 @@ TEST_F(MtcLocationObjectTest, CreateLocationBodyReturnsLocationWithCountryAndSta
             MtcLocationObject(objContext).CreateLocationBody().ToString(), strExpected);
 }
 
+TEST_F(MtcLocationObjectTest, CreateLocationBodyWithAnonymousEntityUriIfNoUicc)
+{
+    GeolocationHelper::GetInstance()->CreatePidfCreator(SLOT_ID);
+    ON_CALL(objConfigurationProxy,
+            GetIntFromArray(ConfigIms::KEY_INFORMATION_LEVEL_OF_GEOLOCATION_PIDF_INT_ARRAY, _))
+            .WillByDefault(Return(ConfigIms::GEOLOCATION_PIDF_INFO_COUNTRY_CODE_ONLY));
+    SetupDeviceLocation();
+
+    ON_CALL(objAosConnector, GetRegistrationMode)
+            .WillByDefault(Return(IImsAosInfo::REG_MODE_NOUICC));
+
+    AString strExpected = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                          "<presence xmlns=\"urn:ietf:params:xml:ns:pidf\" "
+                          "xmlns:dm=\"urn:ietf:params:xml:ns:pidf:data-model\" "
+                          "xmlns:gp=\"urn:ietf:params:xml:ns:pidf:geopriv10\" "
+                          "xmlns:cl=\"urn:ietf:params:xml:ns:pidf:geopriv10:civicAddr\" "
+                          "xmlns:gbp=\"urn:ietf:params:xml:ns:pidf:geopriv10:basicPolicy\" "
+                          "entity=\"pres:anonymous@anonymous.invalid\">"
+                          "<dm:device id=\"Phone\">"
+                          "<gp:geopriv>"
+                          "<gp:location-info>"
+                          "<cl:civicAddress>"
+                          "<cl:country>country</cl:country>"
+                          "</cl:civicAddress>"
+                          "</gp:location-info>"
+                          "<gp:usage-rules>"
+                          "</gp:usage-rules>"
+                          "</gp:geopriv>"
+                          "<dm:timestamp>time</dm:timestamp>"
+                          "</dm:device>"
+                          "</presence>";
+    AssertPidfLoXmlExceptDeviceId(
+            MtcLocationObject(objContext).CreateLocationBody().ToString(), strExpected);
+}
+
 TEST_F(MtcLocationObjectTest, CreateCallComposerLocationBodyReturnsLocation)
 {
     MockISubscriberInfo* pSubscriberInfo = new MockISubscriberInfo();
