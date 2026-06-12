@@ -611,6 +611,11 @@ PROTECTED VIRTUAL void AosEApplication::ProcessRegBlockedTimerExpired()
         {
             A_IMS_TRACE_I(APPID, "E-Call is proceeded even though normal reg is failed", 0, 0, 0);
             m_pConnector->Start();
+            if (GET_N_CONFIG(m_nSlotId)->GetEmergencyRegistrationTimerMillis() > 0)
+            {
+                StartTimer(TIMER_APP_CONNECTED,
+                        GET_N_CONFIG(m_nSlotId)->GetEmergencyRegistrationTimerMillis());
+            }
         }
     }
 }
@@ -712,6 +717,7 @@ PROTECTED VIRTUAL void AosEApplication::ProcessRegStateCheck()
     }
     else
     {
+        StopTimer(TIMER_APP_CONNECTED);
         StartTimer(TIMER_REG_BLOCKED, GET_N_CONFIG(m_nSlotId)->GetRegTimerForEmcCall());
     }
 }
@@ -901,6 +907,11 @@ PROTECTED VIRTUAL void AosEApplication::RegStateManager_RegStateChanged(IN IMS_U
         {
             StopTimer(TIMER_REG_BLOCKED);
             m_pConnector->Start();
+            if (GET_N_CONFIG(m_nSlotId)->GetEmergencyRegistrationTimerMillis() > 0)
+            {
+                StartTimer(TIMER_APP_CONNECTED,
+                        GET_N_CONFIG(m_nSlotId)->GetEmergencyRegistrationTimerMillis());
+            }
         }
     }
 }
