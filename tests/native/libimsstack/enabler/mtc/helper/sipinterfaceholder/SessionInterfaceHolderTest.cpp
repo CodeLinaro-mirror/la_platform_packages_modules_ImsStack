@@ -92,7 +92,6 @@ TEST_F(SessionInterfaceHolderTest, HolderDoesNothingForUnexpectedSessionListener
     EXPECT_CALL(objMockISession, Destroy).Times(0);
 
     pHolder->SessionAlerting(&objMockISession);
-    pHolder->SessionReferenceReceived(&objMockISession, &objMockIReference);
     pHolder->SessionStartFailed(&objMockISession);
     pHolder->SessionUpdated(&objMockISession);
     pHolder->SessionUpdateFailed(&objMockISession);
@@ -113,6 +112,15 @@ TEST_F(SessionInterfaceHolderTest, HolderDoesNothingForUnexpectedSessionListener
 
     EXPECT_CALL(objMockITimer, SetTimer(_, _)).Times(0);
     EXPECT_CALL(objMockITimer, KillTimer()).Times(0);
+}
+
+TEST_F(SessionInterfaceHolderTest, SessionReferenceReceivedRejectsAndDestroys)
+{
+    MockIReference objMockIReference;
+    EXPECT_CALL(objMockIReference, RejectEx(SipStatusCode::SC_488)).WillOnce(Return(IMS_SUCCESS));
+    EXPECT_CALL(objMockIReference, Destroy()).Times(1);
+
+    pHolder->SessionReferenceReceived(&objMockISession, &objMockIReference);
 }
 
 TEST_F(SessionInterfaceHolderTest, SendsAckAndTerminatesIfSessionStarted)

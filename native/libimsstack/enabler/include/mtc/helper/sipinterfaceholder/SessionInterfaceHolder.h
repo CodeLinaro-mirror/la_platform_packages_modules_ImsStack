@@ -47,7 +47,7 @@ public:
 public:
     // ISessionListener interface implementation
     inline void SessionAlerting(IN ISession*) override {}
-    inline void SessionReferenceReceived(IN ISession*, IN IReference*) override {}
+    void SessionReferenceReceived(IN ISession* piSession, IN IReference* piReference) override;
 
     /**
      * @brief Handles the session started event.
