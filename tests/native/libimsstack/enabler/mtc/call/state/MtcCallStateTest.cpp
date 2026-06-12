@@ -222,14 +222,22 @@ TEST_F(MtcCallStateTest, UssiStartedDoesNothing)
     EXPECT_EQ(INITIAL_CALL_STATE, pState->UssiStarted(&objISession));
 }
 
-TEST_F(MtcCallStateTest, TerminateUssiDoesNothing)
+TEST_F(MtcCallStateTest, TerminateUssiReturnsStateName)
 {
     EXPECT_EQ(INITIAL_CALL_STATE, pState->TerminateUssi(*pReason));
 }
 
-TEST_F(MtcCallStateTest, UssiTerminatedDoesNothing)
+TEST_F(MtcCallStateTest, UssiTerminatedSendsTerminatedNotificationAndReturnsTerminating)
 {
-    EXPECT_EQ(INITIAL_CALL_STATE, pState->UssiTerminated(&objISession));
+    EXPECT_CALL(objUiNotifier, SendTerminated(_)).Times(1);
+    EXPECT_EQ(CallStateName::TERMINATING, pState->UssiTerminated(&objISession));
+}
+
+TEST_F(MtcCallStateTest,
+        UssiTerminatedWithNullSessionSendsTerminatedNotificationAndReturnsTerminating)
+{
+    EXPECT_CALL(objUiNotifier, SendTerminated(_)).Times(1);
+    EXPECT_EQ(CallStateName::TERMINATING, pState->UssiTerminated(IMS_NULL));
 }
 
 TEST_F(MtcCallStateTest, SendUssdDoesNothing)

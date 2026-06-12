@@ -39,6 +39,7 @@
 #include "call/UpdatingInfo.h"
 #include "call/extension/MtcExtensionSet.h"
 #include "call/state/MtcCallState.h"
+#include "call/termination/TerminationHandler.h"
 #include "configuration/ConfigDef.h"
 #include "configuration/MtcConfigurationProxy.h"
 #include "configuration/MtcConfigurationResolver.h"
@@ -183,14 +184,23 @@ PUBLIC VIRTUAL CallStateName MtcCallState::AcceptUssi(
     return GetStateName();
 }
 
-PUBLIC VIRTUAL CallStateName MtcCallState::TerminateUssi(IN const CallReasonInfo& /* objReason */)
+PUBLIC VIRTUAL CallStateName MtcCallState::TerminateUssi(IN const CallReasonInfo& objReason)
 {
-    return GetStateName();
+    return Terminate(objReason);
 }
 
-PUBLIC VIRTUAL CallStateName MtcCallState::UssiTerminated(IN ISession* /* piSession */)
+PUBLIC VIRTUAL CallStateName MtcCallState::UssiTerminated(IN ISession* piSession)
 {
-    return GetStateName();
+    if (piSession != IMS_NULL)
+    {
+        m_objContext.GetUiNotifier().SendTerminated(
+                TerminationHandler(m_objContext).Handle(*piSession));
+    }
+    else
+    {
+        m_objContext.GetUiNotifier().SendTerminated(CallReasonInfo(CODE_LOCAL_CALL_TERMINATED));
+    }
+    return CallStateName::TERMINATING;
 }
 
 PUBLIC VIRTUAL CallStateName MtcCallState::SendUssd(IN const AString& /* strUssd */)
