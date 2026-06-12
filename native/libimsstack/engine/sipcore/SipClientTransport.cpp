@@ -392,39 +392,40 @@ PUBLIC VIRTUAL IMS_BOOL SipClientTransport::UpdateDestinationInfo(IN ::SipMessag
     const AString PARAM_TRANSPORT(SipAddress::PARAM_TRANSPORT);
 
     SipAddrSpec* pAddrSpec;
-    IMS_BOOL bImplicitRoutingTransportRequired = IMS_FALSE;
-    AString strImplicitRoutingTransport(AString::ConstNull());
+    AString strOriginalTransportParameter(AString::ConstNull());
 
-    // When determining the destination (next hop), it has been set.
-    if (bRoutingLr)
+    // Use the implicit destination information regardless of the message context.
+    if (pImplicitRoute != IMS_NULL)
     {
-        pAddrSpec = SipStack::GetAddrSpec(pSipMsg, ISipHeader::ROUTE);
+        pAddrSpec = pImplicitRoute;
+        SipStack::AddReference(pAddrSpec);
+
+        // Store the transport parameter if present
+        SipAddrSpec* pTargetUri = bRoutingLr ? SipStack::GetAddrSpec(pSipMsg, ISipHeader::ROUTE)
+                                             : SipStack::GetRequestUri(pSipMsg);
+
+        // If the hostport field is identical, the `transport` parameter will be referenced.
+        if (pTargetUri != IMS_NULL && IsSameHostAndPort(pAddrSpec, pTargetUri))
+        {
+            strOriginalTransportParameter = SipStack::GetParameter(pTargetUri, PARAM_TRANSPORT);
+            IMS_TRACE_I("Implicit-Route: original transport parameter (%s)",
+                    strOriginalTransportParameter.GetStr(), 0, 0);
+        }
+
+        SipStack::FreeAddrSpec(pTargetUri);
     }
     else
     {
-        // In case of REGISTER request, it does not require the Route header.
-        if (pImplicitRoute != IMS_NULL)
+        pAddrSpec = IMS_NULL;
+    }
+
+    // Select the destination information based on the message context.
+    if (pAddrSpec == IMS_NULL)
+    {
+        // When determining the destination (next hop), it has been set.
+        if (bRoutingLr)
         {
-            pAddrSpec = pImplicitRoute;
-            SipStack::AddReference(pAddrSpec);
-
-            // Store the transport parameter if present
-            SipAddrSpec* pReqUri = SipStack::GetRequestUri(pSipMsg);
-
-            if (pReqUri != IMS_NULL)
-            {
-                // Consider "sips" URI scheme if needed.
-                if (IsSameHostAndPort(pAddrSpec, pReqUri))
-                {
-                    bImplicitRoutingTransportRequired = IMS_TRUE;
-                    strImplicitRoutingTransport = SipStack::GetParameter(pReqUri, PARAM_TRANSPORT);
-                    IMS_TRACE_I("Implicit-Route: transport=%s|%s",
-                            strImplicitRoutingTransport.GetStr(),
-                            _TRACE_B_(bImplicitRoutingTransportRequired), 0);
-                }
-
-                SipStack::FreeAddrSpec(pReqUri);
-            }
+            pAddrSpec = SipStack::GetAddrSpec(pSipMsg, ISipHeader::ROUTE);
         }
         else
         {
@@ -451,10 +452,10 @@ PUBLIC VIRTUAL IMS_BOOL SipClientTransport::UpdateDestinationInfo(IN ::SipMessag
         // If a transport parameter exists, check what the transport type is and update
         // both the destination info. as well as the topmost Via of the request being sent out.
         // IMPLICIT_ROUTING
-        if (!bRoutingLr && (pImplicitRoute != IMS_NULL) && bImplicitRoutingTransportRequired)
+        if (pImplicitRoute != IMS_NULL && strOriginalTransportParameter.GetLength() > 0)
         {
             // Sets the transport protocol from the original routing information
-            strTemp = strImplicitRoutingTransport;
+            strTemp = strOriginalTransportParameter;
         }
         else
         {
