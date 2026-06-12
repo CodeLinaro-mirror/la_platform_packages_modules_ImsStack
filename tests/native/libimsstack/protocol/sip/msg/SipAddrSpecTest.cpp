@@ -52,11 +52,12 @@ TEST_F(SipAddrSpecTest, EncodeAndDecode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objBuffer(256);
 
-    EXPECT_EQ(SIP_FALSE, pSipAddrSpec->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pSipAddrSpec->Encode(objSipBuffer1));
+
     EXPECT_EQ(SIP_FALSE, pSipAddrSpec->Encode(objBuffer, SIP_FALSE));
 
     EXPECT_EQ(SIP_FALSE, pSipAddrSpec->Decode(nullptr, 0));
@@ -66,9 +67,12 @@ TEST_F(SipAddrSpecTest, EncodeAndDecode)
     EXPECT_EQ(SipUri::SCHEME_ABS, pSipAddrSpec->GetUriScheme());
     EXPECT_STREQ("http://absoluteuri.addrspec", pSipAddrSpec->GetAbsUri());
 
-    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objSipBuffer2));
+
     EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("http://absoluteuri.addrspec", &(aBuffer[0]));
+    EXPECT_STREQ("http://absoluteuri.addrspec", objSipBuffer2.GetCharBuffer());
     EXPECT_STREQ("http://absoluteuri.addrspec", objBuffer.GetCharString());
 
     pSipAddrSpec->SipDelete();
@@ -84,14 +88,14 @@ TEST_F(SipAddrSpecTest, EncodeAndDecode)
     SipUri* pSipUri = pSipAddrSpec->GetSipUri();
     EXPECT_STREQ("192.168.2.2", pSipUri->GetHost());
     EXPECT_EQ(9090, pSipUri->GetPort());
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
-    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(&pBuff));
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objSipBuffer3));
+
     EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objBuffer, SIP_TRUE));
-    EXPECT_STREQ(pUri, &(aBuffer[0]));
+    EXPECT_STREQ(pUri, objSipBuffer3.GetCharBuffer());
     EXPECT_STREQ(pUri, objBuffer.GetCharString());
 
     pSipUri->SipDelete();
@@ -103,14 +107,14 @@ TEST_F(SipAddrSpecTest, EncodeAndDecode)
     EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Decode(pUri, SipPf_Strlen(pUri)));
     EXPECT_EQ(SipUri::SCHEME_ABS, pSipAddrSpec->GetUriScheme());
     EXPECT_STREQ("si:test.3gpp.com", pSipAddrSpec->GetAbsUri());
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
-    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(&pBuff));
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objSipBuffer4));
+
     EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("si:test.3gpp.com", &(aBuffer[0]));
+    EXPECT_STREQ("si:test.3gpp.com", objSipBuffer4.GetCharBuffer());
     EXPECT_STREQ("si:test.3gpp.com", objBuffer.GetCharString());
 
     pSipAddrSpec->SipDelete();
@@ -121,14 +125,14 @@ TEST_F(SipAddrSpecTest, EncodeAndDecode)
     EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Decode(pUri, SipPf_Strlen(pUri)));
     EXPECT_EQ(SipUri::SCHEME_ABS, pSipAddrSpec->GetUriScheme());
     EXPECT_STREQ("sipabc:test.3gpp.com", pSipAddrSpec->GetAbsUri());
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
-    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(&pBuff));
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objSipBuffer5));
+
     EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("sipabc:test.3gpp.com", &(aBuffer[0]));
+    EXPECT_STREQ("sipabc:test.3gpp.com", objSipBuffer5.GetCharBuffer());
     EXPECT_STREQ("sipabc:test.3gpp.com", objBuffer.GetCharString());
 
     pSipAddrSpec->SipDelete();
@@ -143,14 +147,14 @@ TEST_F(SipAddrSpecTest, EncodeAndDecode)
     pSipUri = pSipAddrSpec->GetSipUri();
     EXPECT_STREQ("192.168.2.8", pSipUri->GetHost());
     EXPECT_EQ(9091, pSipUri->GetPort());
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
-    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(&pBuff));
+    SipBuffer objSipBuffer6(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objSipBuffer6));
+
     EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("sips:192.168.2.8:9091", &(aBuffer[0]));
+    EXPECT_STREQ("sips:192.168.2.8:9091", objSipBuffer6.GetCharBuffer());
     EXPECT_STREQ("sips:192.168.2.8:9091", objBuffer.GetCharString());
 
     pSipUri->SipDelete();
@@ -160,14 +164,14 @@ TEST_F(SipAddrSpecTest, EncodeAndDecode)
     ASSERT_TRUE(pSipAddrSpec != nullptr);
     pUri = "sip:alice@atlanta.com;maddr=239.255.255.1;ttl=15";
     EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Decode(pUri, SipPf_Strlen(pUri)));
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
-    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(&pBuff));
+    SipBuffer objSipBuffer7(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objSipBuffer7));
+
     EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objBuffer, SIP_TRUE));
-    EXPECT_STREQ("sip:alice@atlanta.com;maddr=239.255.255.1;ttl=15", &(aBuffer[0]));
+    EXPECT_STREQ("sip:alice@atlanta.com;maddr=239.255.255.1;ttl=15", objSipBuffer7.GetCharBuffer());
     EXPECT_STREQ("sip:alice@atlanta.com;maddr=239.255.255.1;ttl=15", objBuffer.GetCharString());
 
     pSipAddrSpec->SipDelete();
@@ -182,14 +186,15 @@ TEST_F(SipAddrSpecTest, EncodeAndDecode)
 
     pSipUri->SetUser("%AAuser");
     pSipUri->SetPassword("$=+,%3AB");
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
-    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(&pBuff));
+    SipBuffer objSipBuffer8(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objSipBuffer8));
+
     EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objBuffer, SIP_TRUE));
-    EXPECT_STREQ("sip:%AAuser:$=+,%3AB@host;method=REGISTER?to=proxy", &(aBuffer[0]));
+    EXPECT_STREQ(
+            "sip:%AAuser:$=+,%3AB@host;method=REGISTER?to=proxy", objSipBuffer8.GetCharBuffer());
     EXPECT_STREQ("sip:%AAuser:$=+,%3AB@host;method=REGISTER?to=proxy", objBuffer.GetCharString());
     pSipUri->SipDelete();
     pSipAddrSpec->SipDelete();
@@ -199,18 +204,18 @@ TEST_F(SipAddrSpecTest, EncodeAndDecode)
 
     pUri = "sip:abb\x80\x80\x80\x80\x80\x80\x80\x90\x0A\x80\x80\xFF@127.0.0.1:5061";
     EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Decode(pUri, SipPf_Strlen(pUri)));
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
-    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(&pBuff));
+    SipBuffer objSipBuffer9(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objSipBuffer9));
+
     EXPECT_EQ(SIP_TRUE, pSipAddrSpec->Encode(objBuffer, SIP_TRUE));
 
     const SIP_CHAR* expectedEncodedStr =
             "sip:abb%80%80%80%80%80%80%80%90%0A%80%80%FF@127.0.0.1:5061";
 
-    EXPECT_STREQ(expectedEncodedStr, &(aBuffer[0]));
+    EXPECT_STREQ(expectedEncodedStr, objSipBuffer9.GetCharBuffer());
     EXPECT_STREQ(expectedEncodedStr, objBuffer.GetCharString());
 
     pSipAddrSpec->SipDelete();

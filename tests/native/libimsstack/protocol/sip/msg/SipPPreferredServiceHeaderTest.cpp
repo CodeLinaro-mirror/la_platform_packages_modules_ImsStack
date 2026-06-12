@@ -65,9 +65,9 @@ TEST_F(SipPPreferredServiceHeaderTest, Decode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue, &(aBuffer[0]));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer1));
+    EXPECT_STREQ(pValue, objSipBuffer1.GetCharBuffer());
     pHeader->SipDelete();
 
     pHeader = static_cast<SipPPreferredServiceHeader*>(
@@ -82,30 +82,30 @@ TEST_F(SipPPreferredServiceHeaderTest, Decode)
             SipPPreferredServiceHeader::GetNewObj(SipHeaderBase::P_PREFERRED_SERVICE, nullptr));
     pValue = "   ";
     EXPECT_EQ(SIP_TRUE, pHeader->Decode(pValue, SipPf_Strlen(pValue)));
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
+    EXPECT_STREQ(pValue, objSipBuffer2.GetCharBuffer());
     pHeader->SipDelete();
 
     pHeader = static_cast<SipPPreferredServiceHeader*>(
             SipPPreferredServiceHeader::GetNewObj(SipHeaderBase::P_PREFERRED_SERVICE, nullptr));
     pValue = "urn:urn";
     EXPECT_EQ(SIP_TRUE, pHeader->Decode(pValue, SipPf_Strlen(pValue)));
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer3));
+    EXPECT_STREQ(pValue, objSipBuffer3.GetCharBuffer());
     pHeader->SipDelete();
 
     pHeader = static_cast<SipPPreferredServiceHeader*>(
             SipPPreferredServiceHeader::GetNewObj(SipHeaderBase::P_PREFERRED_SERVICE, nullptr));
     pValue = "urn:urn-7:gpp-serv-ice.";
     EXPECT_EQ(SIP_TRUE, pHeader->Decode(pValue, SipPf_Strlen(pValue)));
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer4));
+    EXPECT_STREQ(pValue, objSipBuffer4.GetCharBuffer());
     pHeader->SipDelete();
 
     pHeader = static_cast<SipPPreferredServiceHeader*>(
@@ -113,10 +113,10 @@ TEST_F(SipPPreferredServiceHeaderTest, Decode)
     /* Decode incomplete subservice value */
     pValue = "urn:urn-7:3gpp-service.ims.icsi.mmtel:.";
     EXPECT_EQ(SIP_TRUE, pHeader->Decode(pValue, SipPf_Strlen(pValue)));
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer5));
+    EXPECT_STREQ(pValue, objSipBuffer5.GetCharBuffer());
     pHeader->SipDelete();
 
     /* Decode complete value */
@@ -124,10 +124,10 @@ TEST_F(SipPPreferredServiceHeaderTest, Decode)
             SipPPreferredServiceHeader::GetNewObj(SipHeaderBase::P_PREFERRED_SERVICE, nullptr));
     pValue = "urn:urn-7:3gpp-service.ims.icsi.mmtel";
     EXPECT_EQ(SIP_TRUE, pHeader->Decode(pValue, SipPf_Strlen(pValue)));
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer6(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer6));
+    EXPECT_STREQ(pValue, objSipBuffer6.GetCharBuffer());
     pHeader->SipDelete();
 
     /* Decode complete value of SipHeaderBase::P_ASSERTED_SERVICE header */
@@ -135,10 +135,10 @@ TEST_F(SipPPreferredServiceHeaderTest, Decode)
             SipPPreferredServiceHeader::GetNewObj(SipHeaderBase::P_ASSERTED_SERVICE, nullptr));
     pValue = "urn:urn-7:3gpp-service.ims.icsi.mmtel";
     EXPECT_EQ(SIP_TRUE, pHeader->Decode(pValue, SipPf_Strlen(pValue)));
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer7(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer7));
+    EXPECT_STREQ(pValue, objSipBuffer7.GetCharBuffer());
     pHeader->SipDelete();
 }
 

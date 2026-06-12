@@ -47,7 +47,6 @@ TEST_F(SipUnknownHeaderTest, Encode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objBuffer(256);
 
@@ -56,28 +55,31 @@ TEST_F(SipUnknownHeaderTest, Encode)
     ASSERT_TRUE(pUnknownHeader != nullptr);
 
     pUnknownHeader->SetHeaderValue("UnknownHeaderValue");
-    EXPECT_EQ(SIP_FALSE, pUnknownHeader->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pUnknownHeader->Encode(objSipBuffer1));
     EXPECT_EQ(SIP_FALSE, pUnknownHeader->Encode(objBuffer, SIP_FALSE));
     EXPECT_EQ(SIP_FALSE, pUnknownHeader->IsValidHeader());
 
     pUnknownHeader->SetHeaderName("UnknownHeaderName");
-    EXPECT_EQ(SIP_TRUE, pUnknownHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pUnknownHeader->Encode(objSipBuffer2));
     EXPECT_EQ(SIP_TRUE, pUnknownHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("UnknownHeaderName: UnknownHeaderValue", &(aBuffer[0]));
+    EXPECT_STREQ("UnknownHeaderName: UnknownHeaderValue", objSipBuffer2.GetCharBuffer());
     EXPECT_STREQ("UnknownHeaderName: UnknownHeaderValue", objBuffer.GetCharString());
     pUnknownHeader->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
-    pUnknownHeader = reinterpret_cast<SipUnknownHeader*>(
-            SipHeaders::CreateCoreHdrObj(SipHeaderBase::UNKNOWN));
+    pUnknownHeader =
+            static_cast<SipUnknownHeader*>(SipHeaders::CreateCoreHdrObj(SipHeaderBase::UNKNOWN));
     ASSERT_TRUE(pUnknownHeader != nullptr);
     pUnknownHeader->SetHeaderName("UnknownHeaderName");
-    EXPECT_EQ(SIP_TRUE, pUnknownHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pUnknownHeader->Encode(objSipBuffer3));
     EXPECT_EQ(SIP_TRUE, pUnknownHeader->Encode(objBuffer, SIP_TRUE));
-    EXPECT_STREQ("UnknownHeaderName: ", &(aBuffer[0]));
+    EXPECT_STREQ("UnknownHeaderName: ", objSipBuffer3.GetCharBuffer());
     EXPECT_STREQ("UnknownHeaderName: ", objBuffer.GetCharString());
     pUnknownHeader->SipDelete();
 }

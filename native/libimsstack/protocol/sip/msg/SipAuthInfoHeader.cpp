@@ -92,7 +92,7 @@ SIP_BOOL SipAuthInfoHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL /*bParams*
     return SIP_TRUE;
 }
 
-SIP_BOOL SipAuthInfoHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TRUE*/)
+SIP_BOOL SipAuthInfoHeader::Encode(SipBuffer& objBuffer, SIP_BOOL /*bParams = SIP_TRUE*/)
 {
     if (IsValidHeader() == SIP_FALSE)
     {
@@ -107,7 +107,7 @@ SIP_BOOL SipAuthInfoHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SI
     {
         if (nIndex != SIP_ZERO)
         {
-            SipMsgUtil::Encode(*ppCurrPos, COMMA);
+            objBuffer.Append(COMMA);
         }
 
         const SipNameValue* pNameValue = m_pAuthInfoList.GetAt(nIndex);
@@ -118,7 +118,7 @@ SIP_BOOL SipAuthInfoHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SI
             return SIP_FALSE;
         }
 
-        if (pNameValue->Encode(ppCurrPos) == SIP_FALSE)
+        if (pNameValue->Encode(objBuffer) == SIP_FALSE)
         {
             SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Name Value Encode fail", SIP_ZERO, SIP_ZERO);
             return SIP_FALSE;

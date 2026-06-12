@@ -87,18 +87,15 @@ SIP_BOOL SipAuthBase::Encode(AStringBuffer& objBuffer, SIP_BOOL /*bParams*/) con
     return SIP_TRUE;
 }
 
-SIP_BOOL SipAuthBase::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TRUE*/)
+SIP_BOOL SipAuthBase::Encode(SipBuffer& objBuffer, SIP_BOOL /*bParams = SIP_TRUE*/)
 {
     if (IsValidHeader() == SIP_FALSE)
     {
         return SIP_FALSE;
     }
 
-    SipAbnfUtil::Append(*ppCurrPos, GetValue());
-
-    /*Encode space*/
-    **ppCurrPos = SPACE;
-    (*ppCurrPos)++;
+    objBuffer.Append(GetValue());
+    objBuffer.Append(SPACE);
 
     SIP_UINT32 nIndex = SIP_ZERO;
     SIP_UINT32 nCount = m_objAuthList.GetSize();
@@ -109,11 +106,10 @@ SIP_BOOL SipAuthBase::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TRUE
 
         if (nIndex > 0)
         {
-            *(*ppCurrPos) = COMMA;
-            (*ppCurrPos)++;
+            objBuffer.Append(COMMA);
         }
 
-        if (pNameValue->Encode(ppCurrPos) == SIP_FALSE)
+        if (pNameValue->Encode(objBuffer) == SIP_FALSE)
         {
             return SIP_FALSE;
         }

@@ -40,19 +40,21 @@ TEST_F(SipInfoBaseTest, EncodeAndDecode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
     AStringBuffer objBuffer(64);
 
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("", 0));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
 
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
 
     /* only value and no params, success */
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("<http://www.example.com/audio/xyz.wav>", 38));
 
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("<http://www.example.com/audio/xyz.wav>", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
+    EXPECT_STREQ("<http://www.example.com/audio/xyz.wav>", objSipBuffer2.GetCharBuffer());
 
     SipInfoBase* pCopyHeader = reinterpret_cast<SipInfoBase*>(
             SipInfoBase::GetNewObj(SipHeaderBase::ALERT_INFO, pHeader));
@@ -71,12 +73,11 @@ TEST_F(SipInfoBaseTest, EncodeAndDecode)
 
     /* value and params, success */
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("<http://www.example.com/audio/xyz.wav>;appearance=2", 51));
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("<http://www.example.com/audio/xyz.wav>;appearance=2", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer3));
+    EXPECT_STREQ(
+            "<http://www.example.com/audio/xyz.wav>;appearance=2", objSipBuffer3.GetCharBuffer());
 
     pCopyHeader = reinterpret_cast<SipInfoBase*>(
             SipInfoBase::GetNewObj(SipHeaderBase::ALERT_INFO, pHeader));

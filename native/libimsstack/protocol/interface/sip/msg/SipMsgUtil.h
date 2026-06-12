@@ -106,20 +106,6 @@ public:
         return (nResponseCode >= SIP_SC_200) ? SIP_TRUE : SIP_FALSE;
     }
 
-    inline static SIP_VOID Encode(SIP_CHAR*& pMsg, SIP_CHAR cChar)
-    {
-        *pMsg = cChar;
-        pMsg++;
-    }
-
-    inline static SIP_VOID EncodeCrlf(SIP_CHAR*& pMsg)
-    {
-        *pMsg = '\r';
-        pMsg++;
-        *pMsg = '\n';
-        pMsg++;
-    }
-
     static SIP_VOID SetValue(const SIP_CHAR* pszSrc, SIP_CHAR*& pszDst);
     static SIP_INT32 GetMsgType(const SIP_CHAR* pStartPt);
     static SipUri::UriType GetUriType(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt);

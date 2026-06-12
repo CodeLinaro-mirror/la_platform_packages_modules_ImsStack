@@ -60,6 +60,7 @@
 #define SIP_LR_PRM                 "lr"
 #define SIP_OTHER_PRM              "other-param"
 #define SIP_HEADERS                "headers"
+#define SIP_CRLF                   "\r\n"
 
 #define IS_ALPHA(ch)               (((ch) >= 97 && (ch) <= 122) || ((ch) >= 65 && (ch) <= 90))
 #define IS_DIGIT(ch)               ((ch) >= 48 && (ch) <= 57)

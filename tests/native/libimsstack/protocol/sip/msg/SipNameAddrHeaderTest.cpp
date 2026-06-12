@@ -98,13 +98,13 @@ TEST_F(SipNameAddrHeaderTest, Encode)
             SipNameAddrHeader::GetNewObj(SipHeaderBase::TO, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(nullptr));
-
     const SIP_INT32 BUFFER_SIZE = 4096;
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
+
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
 
     SipNameAddr* pNameAddress = pHeader->GetNameAddr();
     pNameAddress->SetDisplayName("DisplayName");
@@ -113,17 +113,20 @@ TEST_F(SipNameAddrHeaderTest, Encode)
     pNameAddress->SetAddrSpec(pAddressSpec);
     pNameAddress->SipDelete();
 
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("DisplayName <www.absolute-uri.com/abcd>", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    EXPECT_STREQ("DisplayName <www.absolute-uri.com/abcd>", objSipBuffer2.GetCharBuffer());
 
     /* Encode with parameters */
     pHeader->AddParam("param-name", "param-value");
 
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("DisplayName <www.absolute-uri.com/abcd>;param-name=param-value", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer3));
+    EXPECT_STREQ("DisplayName <www.absolute-uri.com/abcd>;param-name=param-value",
+            objSipBuffer3.GetCharBuffer());
 
     pHeader->SipDelete();
     pHeader = nullptr;
@@ -243,10 +246,10 @@ TEST_F(SipNameAddrHeaderTest, DecodeEncodeSipUri)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("<sip:user;info@host>", &(aBuffer[0]));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer1));
+    EXPECT_STREQ("<sip:user;info@host>", objSipBuffer1.GetCharBuffer());
 
     pHeader->SipDelete();
     pHeader = nullptr;
@@ -259,11 +262,10 @@ TEST_F(SipNameAddrHeaderTest, DecodeEncodeSipUri)
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode(pUri, SipPf_Strlen(pUri)));
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("<sip:user;info@host>", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
+    EXPECT_STREQ("<sip:user;info@host>", objSipBuffer2.GetCharBuffer());
 
     pHeader->SipDelete();
     pHeader = nullptr;
@@ -276,11 +278,11 @@ TEST_F(SipNameAddrHeaderTest, DecodeEncodeSipUri)
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode(pUri, SipPf_Strlen(pUri)));
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("<sip:2222;222@ims.mnc001.mcc001.3gppnetwork.org>;tag=565656", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer3));
+    EXPECT_STREQ("<sip:2222;222@ims.mnc001.mcc001.3gppnetwork.org>;tag=565656",
+            objSipBuffer3.GetCharBuffer());
 
     pHeader->SipDelete();
     pHeader = nullptr;
@@ -293,11 +295,10 @@ TEST_F(SipNameAddrHeaderTest, DecodeEncodeSipUri)
 
     EXPECT_EQ(SIP_TRUE, pHeader->Decode(pUri, SipPf_Strlen(pUri)));
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pUri, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer4));
+    EXPECT_STREQ(pUri, objSipBuffer4.GetCharBuffer());
 
     pHeader->SipDelete();
     pHeader = nullptr;

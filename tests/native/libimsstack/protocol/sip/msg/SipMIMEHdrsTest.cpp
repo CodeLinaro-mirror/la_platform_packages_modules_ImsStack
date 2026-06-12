@@ -157,11 +157,11 @@ TEST_F(SipMIMEHdrsTest, Encode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
-    EXPECT_EQ(SIP_TRUE, pMimeHeaders->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pMimeHeaders->Encode(objSipBuffer1));
 
-    EXPECT_STREQ("", &(aBuffer[0]));
+    EXPECT_STREQ("", objSipBuffer1.GetCharBuffer());
 
     SipContentTypeHeader* pContentTypeHeader = reinterpret_cast<SipContentTypeHeader*>(
             SipContentTypeHeader::GetNewObj(SipHeaderBase::CONTENT_TYPE, nullptr));
@@ -196,12 +196,14 @@ TEST_F(SipMIMEHdrsTest, Encode)
 
     pUnknownHeader->SipDelete();
 
-    EXPECT_EQ(SIP_TRUE, pMimeHeaders->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pMimeHeaders->Encode(objSipBuffer2));
 
     const SIP_CHAR* pMimeHdrs = "Content-Type: mediaType/mediaSubType\r\n\
 UnknownHeaderName1: UnknownHeaderValue1\r\nUnknownHeaderName2: UnknownHeaderValue2\r\n";
 
-    EXPECT_STREQ(pMimeHdrs, &(aBuffer[0]));
+    EXPECT_STREQ(pMimeHdrs, objSipBuffer2.GetCharBuffer());
 
     pMimeHeaders->SipDelete();
 }
@@ -249,10 +251,10 @@ UnknownHeaderName1: UnknownHeaderValue1\r\nUnknownHeaderName2: UnknownHeaderValu
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
-    EXPECT_EQ(SIP_TRUE, pMimeHeaders->Encode(&pBuff));
-    EXPECT_STREQ(pMimeHdrs, &(aBuffer[0]));
+    SipBuffer objSipBuffer(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pMimeHeaders->Encode(objSipBuffer));
+    EXPECT_STREQ(pMimeHdrs, objSipBuffer.GetCharBuffer());
 
     pMimeHeaders->SipDelete();
 

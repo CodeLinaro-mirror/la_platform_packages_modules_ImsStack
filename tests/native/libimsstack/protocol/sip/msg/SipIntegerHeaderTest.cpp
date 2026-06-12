@@ -26,11 +26,26 @@ namespace android
 
 class SipIntegerHeaderTest : public ::testing::Test
 {
-public:
 protected:
     virtual void SetUp() override {}
 
     virtual void TearDown() override {}
+
+    void VerifyEncodeForIntegerValue(
+            SipIntegerHeader* pHeader, SIP_BOOL bEncodeShort, const SIP_CHAR* pszExpected)
+    {
+        const SIP_INT32 BUFFER_SIZE = 4096;
+        SIP_CHAR aBuffer[BUFFER_SIZE] = {0};
+
+        memset(aBuffer, 0, BUFFER_SIZE);
+        SipBuffer objSipBuffer(aBuffer, BUFFER_SIZE);
+        EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer));
+        EXPECT_STREQ(pszExpected, objSipBuffer.GetCharBuffer());
+
+        AStringBuffer objBuffer(256);
+        EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, bEncodeShort));
+        EXPECT_STREQ(pszExpected, objBuffer.GetCharString());
+    }
 };
 
 TEST_F(SipIntegerHeaderTest, SetValueInt)
@@ -109,149 +124,69 @@ TEST_F(SipIntegerHeaderTest, SetValueInt)
 
 TEST_F(SipIntegerHeaderTest, Encode)
 {
-    const SIP_INT32 BUFFER_SIZE = 4096;
-    SIP_CHAR aBuffer[BUFFER_SIZE] = {
-            0,
-    };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
-
-    AStringBuffer objBuffer(256);
-
     SipIntegerHeader* pContentLengthHeader = static_cast<SipIntegerHeader*>(
             SipHeaders::CreateCoreHdrObj(SipHeaderBase::CONTENT_LENGTH));
     ASSERT_TRUE(pContentLengthHeader != nullptr);
-    EXPECT_EQ(SIP_TRUE, pContentLengthHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pContentLengthHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("0", &(aBuffer[0]));
-    EXPECT_STREQ("0", objBuffer.GetCharString());
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    objBuffer = AString::ConstNull();
+    VerifyEncodeForIntegerValue(pContentLengthHeader, SIP_FALSE, "0");
 
     EXPECT_EQ(SIP_TRUE, pContentLengthHeader->SetValueInt(20));
-    EXPECT_EQ(SIP_TRUE, pContentLengthHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pContentLengthHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("20", &(aBuffer[0]));
-    EXPECT_STREQ("20", objBuffer.GetCharString());
+    VerifyEncodeForIntegerValue(pContentLengthHeader, SIP_FALSE, "20");
     pContentLengthHeader->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    objBuffer = AString::ConstNull();
 
     SipIntegerHeader* pExpiresHeader = static_cast<SipIntegerHeader*>(
             SipHeaders::CreateCoreHdrObj(SipHeaderBase::EXPIRES_SEC));
     ASSERT_TRUE(pExpiresHeader != nullptr);
     EXPECT_EQ(SIP_TRUE, pExpiresHeader->SetValueInt(60000));
-    EXPECT_EQ(SIP_TRUE, pExpiresHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pExpiresHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("60000", &(aBuffer[0]));
-    EXPECT_STREQ("60000", objBuffer.GetCharString());
+    VerifyEncodeForIntegerValue(pExpiresHeader, SIP_FALSE, "60000");
     pExpiresHeader->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    objBuffer = AString::ConstNull();
 
     SipIntegerHeader* pMinExpiresHeader = static_cast<SipIntegerHeader*>(
             SipHeaders::CreateCoreHdrObj(SipHeaderBase::MIN_EXPIRES));
     ASSERT_TRUE(pMinExpiresHeader != nullptr);
     EXPECT_EQ(SIP_TRUE, pMinExpiresHeader->SetValueInt(1200));
-    EXPECT_EQ(SIP_TRUE, pMinExpiresHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pMinExpiresHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("1200", &(aBuffer[0]));
-    EXPECT_STREQ("1200", objBuffer.GetCharString());
+    VerifyEncodeForIntegerValue(pMinExpiresHeader, SIP_FALSE, "1200");
     pMinExpiresHeader->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    objBuffer = AString::ConstNull();
 
     SipIntegerHeader* pMaxForwardsHeader = static_cast<SipIntegerHeader*>(
             SipHeaders::CreateCoreHdrObj(SipHeaderBase::MAX_FORWARDS));
     ASSERT_TRUE(pMaxForwardsHeader != nullptr);
     EXPECT_EQ(SIP_TRUE, pMaxForwardsHeader->SetValueInt(8));
-    EXPECT_EQ(SIP_TRUE, pMaxForwardsHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pMaxForwardsHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("8", &(aBuffer[0]));
-    EXPECT_STREQ("8", objBuffer.GetCharString());
+    VerifyEncodeForIntegerValue(pMaxForwardsHeader, SIP_FALSE, "8");
     pMaxForwardsHeader->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    objBuffer = AString::ConstNull();
 
     SipIntegerHeader* pMinSeHeader =
             static_cast<SipIntegerHeader*>(SipHeaders::CreateCoreHdrObj(SipHeaderBase::MIN_SE));
     ASSERT_TRUE(pMinSeHeader != nullptr);
     EXPECT_EQ(SIP_TRUE, pMinSeHeader->SetValueInt(360));
-    EXPECT_EQ(SIP_TRUE, pMinSeHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pMinSeHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("360", &(aBuffer[0]));
-    EXPECT_STREQ("360", objBuffer.GetCharString());
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    objBuffer = AString::ConstNull();
+    VerifyEncodeForIntegerValue(pMinSeHeader, SIP_FALSE, "360");
 
     pMinSeHeader->AddParam("generic-param", "generic-value");
-    EXPECT_EQ(SIP_TRUE, pMinSeHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pMinSeHeader->Encode(objBuffer, SIP_TRUE));
-    EXPECT_STREQ("360;generic-param=generic-value", &(aBuffer[0]));
-    EXPECT_STREQ("360;generic-param=generic-value", objBuffer.GetCharString());
+    VerifyEncodeForIntegerValue(pMinSeHeader, SIP_TRUE, "360;generic-param=generic-value");
     pMinSeHeader->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    objBuffer = AString::ConstNull();
 
     SipIntegerHeader* pSessionExpiresHeader = static_cast<SipIntegerHeader*>(
             SipHeaders::CreateCoreHdrObj(SipHeaderBase::SESSION_EXPIRES));
     ASSERT_TRUE(pSessionExpiresHeader != nullptr);
     EXPECT_EQ(SIP_TRUE, pSessionExpiresHeader->SetValueInt(2400));
-    EXPECT_EQ(SIP_TRUE, pSessionExpiresHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pSessionExpiresHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("2400", &(aBuffer[0]));
-    EXPECT_STREQ("2400", objBuffer.GetCharString());
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    objBuffer = AString::ConstNull();
+    VerifyEncodeForIntegerValue(pSessionExpiresHeader, SIP_FALSE, "2400");
 
     pSessionExpiresHeader->AddParam("refresher", "uac");
-    EXPECT_EQ(SIP_TRUE, pSessionExpiresHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pSessionExpiresHeader->Encode(objBuffer, SIP_TRUE));
-    EXPECT_STREQ("2400;refresher=uac", &(aBuffer[0]));
-    EXPECT_STREQ("2400;refresher=uac", objBuffer.GetCharString());
+    VerifyEncodeForIntegerValue(pSessionExpiresHeader, SIP_TRUE, "2400;refresher=uac");
     pSessionExpiresHeader->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    objBuffer = AString::ConstNull();
 
     SipIntegerHeader* pFlowTimerHeader =
             static_cast<SipIntegerHeader*>(SipHeaders::CreateCoreHdrObj(SipHeaderBase::FLOW_TIMER));
     ASSERT_TRUE(pFlowTimerHeader != nullptr);
     EXPECT_EQ(SIP_TRUE, pFlowTimerHeader->SetValueInt(20));
-    EXPECT_EQ(SIP_TRUE, pFlowTimerHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pFlowTimerHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("20", &(aBuffer[0]));
-    EXPECT_STREQ("20", objBuffer.GetCharString());
+    VerifyEncodeForIntegerValue(pFlowTimerHeader, SIP_FALSE, "20");
     pFlowTimerHeader->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    objBuffer = AString::ConstNull();
 
     SipIntegerHeader* pMaxBreadthHeader = static_cast<SipIntegerHeader*>(
             SipHeaders::CreateCoreHdrObj(SipHeaderBase::MAX_BREADTH));
     ASSERT_TRUE(pMaxBreadthHeader != nullptr);
     EXPECT_EQ(SIP_TRUE, pMaxBreadthHeader->SetValueInt(120));
-    EXPECT_EQ(SIP_TRUE, pMaxBreadthHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pMaxBreadthHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("120", &(aBuffer[0]));
-    EXPECT_STREQ("120", objBuffer.GetCharString());
+    VerifyEncodeForIntegerValue(pMaxBreadthHeader, SIP_FALSE, "120");
     pMaxBreadthHeader->SipDelete();
 }
 

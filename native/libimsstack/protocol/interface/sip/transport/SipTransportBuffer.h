@@ -21,14 +21,14 @@
 class SipTransportBuffer
 {
     /* Raw Message */
-    SIP_CHAR* m_pSipBuffer;
+    SIP_BYTE* m_pSipBuffer;
     SIP_UINT32 m_nSipBufferLen;
 
     SipTransportBuffer& operator=(IN const SipTransportBuffer& objRHS);
     SipTransportBuffer(IN const SipTransportBuffer& objRHS);
 
 public:
-    SipTransportBuffer(SIP_CHAR* pSipBuffer, SIP_UINT32 nSipBufferLen) :
+    SipTransportBuffer(SIP_BYTE* pSipBuffer, SIP_UINT32 nSipBufferLen) :
             m_pSipBuffer(pSipBuffer),
             m_nSipBufferLen(nSipBufferLen)
     {
@@ -41,7 +41,7 @@ public:
             delete[] m_pSipBuffer;
         }
     }
-    SIP_CHAR* GetSipBuffer() const { return m_pSipBuffer; }
+    SIP_BYTE* GetSipBuffer() const { return m_pSipBuffer; }
     SIP_UINT32 GetSipBufferLen() const { return m_nSipBufferLen; }
 };
 

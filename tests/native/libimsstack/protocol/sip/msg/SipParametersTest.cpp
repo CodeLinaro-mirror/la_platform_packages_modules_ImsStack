@@ -124,13 +124,13 @@ TEST_F(SipParametersTest, DecodeAndEncode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objValue(256);
 
     /* Empty list - no encoding, success */
     EXPECT_EQ(SIP_TRUE, pParameters->Encode(objValue, ' '));
-    EXPECT_EQ(SIP_TRUE, pParameters->Encode(&pBuff, ' '));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pParameters->Encode(objSipBuffer1, ' '));
 
     /* Decode with empty data, fail */
     const SIP_CHAR* pData = "";
@@ -150,16 +150,17 @@ TEST_F(SipParametersTest, DecodeAndEncode)
     delete pParameters;
 
     EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(objValue, ';'));
-    EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(&pBuff, ';'));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(objSipBuffer2, ';'));
 
     EXPECT_STREQ(";OnlyName;param-name=param-value,param-value1", objValue.GetCharString());
-    EXPECT_STREQ(";OnlyName;param-name=param-value,param-value1", &(aBuffer[0]));
+    EXPECT_STREQ(";OnlyName;param-name=param-value,param-value1", objSipBuffer2.GetCharBuffer());
 
     delete pCopyParameters;
 
     objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
 
     /* Normal parameters Decode and Encode with no percent coding, success */
     pParameters = new SipParameters();
@@ -180,16 +181,17 @@ TEST_F(SipParametersTest, DecodeAndEncode)
     delete pParameters;
 
     EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(objValue, ';', pSipUri));
-    EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(&pBuff, ';', pSipUri));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(objSipBuffer3, ';', pSipUri));
 
     EXPECT_STREQ(";OnlyName;param-name=param%20value,param-value1", objValue.GetCharString());
-    EXPECT_STREQ(";OnlyName;param-name=param%20value,param-value1", &(aBuffer[0]));
+    EXPECT_STREQ(";OnlyName;param-name=param%20value,param-value1", objSipBuffer3.GetCharBuffer());
 
     delete pCopyParameters;
 
     objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
 
     /* Header parameters Decode and Encode with no percent coding, success */
     pParameters = new SipParameters();
@@ -215,16 +217,17 @@ TEST_F(SipParametersTest, DecodeAndEncode)
     delete pParameters;
 
     EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(objValue, ';', pSipUri));
-    EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(&pBuff, ';', pSipUri));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(objSipBuffer4, ';', pSipUri));
 
     EXPECT_STREQ(";OnlyName;param-name=param%20value", objValue.GetCharString());
-    EXPECT_STREQ(";OnlyName;param-name=param%20value", &(aBuffer[0]));
+    EXPECT_STREQ(";OnlyName;param-name=param%20value", objSipBuffer4.GetCharBuffer());
 
     delete pCopyParameters;
 
     objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
 
     /* Uri parameters Decode and Encode with no percent coding, success */
     pParameters = new SipParameters();
@@ -250,10 +253,12 @@ TEST_F(SipParametersTest, DecodeAndEncode)
     delete pParameters;
 
     EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(objValue, ';', pSipUri));
-    EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(&pBuff, ';', pSipUri));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(objSipBuffer5, ';', pSipUri));
 
     EXPECT_STREQ(";OnlyName;transport=%24!%26", objValue.GetCharString());
-    EXPECT_STREQ(";OnlyName;transport=%24!%26", &(aBuffer[0]));
+    EXPECT_STREQ(";OnlyName;transport=%24!%26", objSipBuffer5.GetCharBuffer());
 
     delete pCopyParameters;
 
@@ -270,11 +275,12 @@ TEST_F(SipParametersTest, DecodeAndEncode)
     pSipUri->SetComponentType(IParameterComponent::URI);
 
     objValue = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
 
     EXPECT_EQ(SIP_TRUE, pParameters->Encode(objValue, ';', pSipUri));
-    EXPECT_EQ(SIP_TRUE, pParameters->Encode(&pBuff, ';', pSipUri));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer6(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pParameters->Encode(objSipBuffer6, ';', pSipUri));
 
     const SIP_CHAR* expectedEncodedStr = ";user=%80%80%80%80%80%80%80%80%80%80"
                                          ";ttl=%80%80%80%80%80%80%80%80%80%80"
@@ -282,7 +288,7 @@ TEST_F(SipParametersTest, DecodeAndEncode)
                                          ";method=%80%80%80%80%80%80%80%80%80%80";
 
     EXPECT_STREQ(expectedEncodedStr, objValue.GetCharString());
-    EXPECT_STREQ(expectedEncodedStr, &(aBuffer[0]));
+    EXPECT_STREQ(expectedEncodedStr, objSipBuffer6.GetCharBuffer());
 
     delete pParameters;
     pSipUri->SipDelete();

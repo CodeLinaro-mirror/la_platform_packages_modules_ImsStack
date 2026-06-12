@@ -504,8 +504,7 @@ IMS_BOOL SipTransactionState::Send(IN ::SipMessage* pSipMsg, IN const SipTimerVa
     ::SipTxnKey* pTxnKey = IMS_NULL;
     IMS_UINT16 nError = 0;
     SIP_BOOL bStatus = SipStackManager::GetInstance()->SendMsg(pSipMsg, &objTranspParam,
-            &objUserData, reinterpret_cast<SIP_CHAR*>(objBuffer.GetData()), objBuffer.GetLength(),
-            &pTxnKey, &nError);
+            &objUserData, objBuffer.GetData(), objBuffer.GetLength(), &pTxnKey, &nError);
 
     if (objUserData.GetUserData() != IMS_NULL)
     {

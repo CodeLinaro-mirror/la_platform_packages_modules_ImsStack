@@ -120,6 +120,7 @@ typedef unsigned short SIP_UINT16;
 typedef short SIP_INT16;
 typedef unsigned int SIP_UINT32;
 typedef int SIP_INT32;
+typedef unsigned char SIP_BYTE;
 
 typedef SIP_UINT32 SIP_STACK_HANDLE;
 typedef SIP_UINT32 SIP_TXN_HANDLE_KEY;

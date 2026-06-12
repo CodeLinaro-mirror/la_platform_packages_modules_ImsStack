@@ -24,7 +24,7 @@
 #include "txn/SipTxn.h"
 
 SIP_BOOL SipTransportHandler::OnSendTransp(IN const SipMessage* pSipMsg,
-        IN const SipTransportParameter* pTranspParam, IN const SIP_CHAR* pSipBuffer,
+        IN const SipTransportParameter* pTranspParam, IN const SIP_BYTE* pSipBuffer,
         IN SIP_UINT32 nSipBufferLen, OUT SipTransportInfo** ppTranspInfo, OUT SIP_UINT16* pnError)
 {
     (void)pnError;
@@ -36,15 +36,15 @@ SIP_BOOL SipTransportHandler::OnSendTransp(IN const SipMessage* pSipMsg,
         return SIP_FALSE;
     }
 
-    SIP_CHAR* pcNewBuffer = new SIP_CHAR[nSipBufferLen + 1];
-    SipPf_Memcpy(pcNewBuffer, pSipBuffer, nSipBufferLen);
-    pcNewBuffer[nSipBufferLen] = '\0';
+    SIP_BYTE* pNewBuffer = new SIP_BYTE[nSipBufferLen + 1];
+    SipPf_Memcpy(pNewBuffer, pSipBuffer, nSipBufferLen);
+    pNewBuffer[nSipBufferLen] = '\0';
 
-    SipTransportBuffer* pTranspBuffer = new SipTransportBuffer(pcNewBuffer, nSipBufferLen);
+    SipTransportBuffer* pTranspBuffer = new SipTransportBuffer(pNewBuffer, nSipBufferLen);
 
     if (pTranspBuffer == SIP_NULL)
     {
-        delete[] pcNewBuffer;
+        delete[] pNewBuffer;
         return SIP_FALSE;
     }
 
@@ -263,7 +263,7 @@ PRIVATE SIP_BOOL SipTransportHandler::UpdateViaSipMsg(
 {
     const SIP_CHAR STR_VIA_ENC_FORMAT[] = "\r\nVia:";
     const SIP_CHAR STR_VIA_COMPACT_ENC_FORMAT[] = "\r\nv:";
-    const SIP_CHAR* pSipBuffer = pSentBuffer->GetSipBuffer();
+    const SIP_CHAR* pSipBuffer = reinterpret_cast<const SIP_CHAR*>(pSentBuffer->GetSipBuffer());
     SIP_CHAR* pszTemp = SipPf_Strstr(pSipBuffer, STR_VIA_ENC_FORMAT);
 
     if (pszTemp == SIP_NULL)

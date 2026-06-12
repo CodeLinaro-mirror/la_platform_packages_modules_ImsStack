@@ -37,7 +37,7 @@ public:
             const SIP_CHAR* pszReasonPhrase);
     SipStatusLine(const SipStatusLine& objHeader);
 
-    SIP_BOOL Encode(SIP_CHAR** ppCurrPos);
+    SIP_BOOL Encode(SipBuffer& objBuffer);
 
     SIP_BOOL Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen);
 

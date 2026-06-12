@@ -54,8 +54,8 @@ TEST_F(SipBadHeaderTest, Encode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
+    SipBuffer objSipBuffer(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer));
 
     AStringBuffer objBuffer(512);
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_TRUE));

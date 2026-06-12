@@ -35,8 +35,7 @@ protected:
 TEST_F(SipViaHeaderTest, Encode)
 {
     const SIP_INT32 BUFFER_SIZE = 4096;
-    SIP_CHAR aBuffer[BUFFER_SIZE];
-    SIP_CHAR* pBuff = &aBuffer[0];
+    SIP_CHAR aBuffer[BUFFER_SIZE] = {0};
 
     AStringBuffer objBuffer(256);
 
@@ -44,43 +43,46 @@ TEST_F(SipViaHeaderTest, Encode)
             static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
     ASSERT_TRUE(pHeader != nullptr);
 
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
 
     pHeader->SetProtocolName("SIP");
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer2));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
     pHeader->SetProtocolVer("2.0");
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer3));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
     pHeader->SetTransport("TCP");
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer4));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
     pHeader->SetHost("[2409:4031:241d:5ff5:b54d:c29a:ecea:88b8]");
     pHeader->SetPortNum((SIP_UINT16)39002);
     EXPECT_EQ(SIP_TRUE, pHeader->SetBranchParam("z9hG4bK1422bd448-755bfe94"));
 
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer5));
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_TRUE));
 
     EXPECT_STREQ("SIP/2.0/TCP [2409:4031:241d:5ff5:b54d:c29a:ecea:88b8]:39002;\
 branch=z9hG4bK1422bd448-755bfe94",
-            &aBuffer[0]);
+            objSipBuffer5.GetCharBuffer());
 
     EXPECT_STREQ("SIP/2.0/TCP [2409:4031:241d:5ff5:b54d:c29a:ecea:88b8]\
 :39002;branch=z9hG4bK1422bd448-755bfe94",
@@ -207,4 +209,36 @@ TEST_F(SipViaHeaderTest, Decode)
     delete[] pBranch;
     pHeader->SipDelete();
 }
+
+TEST_F(SipViaHeaderTest, Encode_OverflowProtection)
+{
+    SipViaHeader* pHeader =
+            static_cast<SipViaHeader*>(SipViaHeader::GetNewObj(SipHeaderBase::VIA, SIP_NULL));
+    ASSERT_TRUE(pHeader != nullptr);
+
+    pHeader->SetProtocolName("SIP");
+    pHeader->SetProtocolVer("2.0");
+    pHeader->SetTransport("UDP");
+
+    const SIP_INT32 MASSIVE_HOST_SIZE = 2000;
+    SIP_CHAR aMassiveHost[MASSIVE_HOST_SIZE + 1];
+    memset(aMassiveHost, 'a', MASSIVE_HOST_SIZE);
+    aMassiveHost[MASSIVE_HOST_SIZE] = '\0';
+    pHeader->SetHost(aMassiveHost);
+    pHeader->SetPortNum(5060);
+    pHeader->SetBranchParam("z9hG4bK123456789");
+
+    const SIP_INT32 SMALL_BUFFER_SIZE = 64;
+    SIP_CHAR aSmallBuffer[SMALL_BUFFER_SIZE] = {0};
+
+    SipBuffer objSipBuffer1(aSmallBuffer, SMALL_BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer1));
+
+    EXPECT_GT(objSipBuffer1.GetLength(), SMALL_BUFFER_SIZE);
+    EXPECT_NE(objSipBuffer1.GetCharBuffer(), aSmallBuffer);
+    EXPECT_EQ(SIP_ZERO, SipPf_Strnicmp(objSipBuffer1.GetCharBuffer(), "SIP/2.0/UDP aaaaaaaa", 20));
+
+    pHeader->SipDelete();
+}
+
 }  // namespace android

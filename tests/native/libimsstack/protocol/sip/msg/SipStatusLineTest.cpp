@@ -40,51 +40,55 @@ TEST_F(SipStatusLineTest, Encode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     /* Empty object, fail */
-    EXPECT_EQ(SIP_FALSE, pStatusLine->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pStatusLine->Encode(objSipBuffer1));
 
     /* Only status code present, fail */
     pStatusLine->SetStatusCode("183");
 
-    EXPECT_EQ(SIP_FALSE, pStatusLine->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pStatusLine->Encode(objSipBuffer2));
 
     /* Status code, reason phrase present and sip version absent, fail */
     pStatusLine->SetReasonPhrase("Session Progress");
 
-    EXPECT_EQ(SIP_FALSE, pStatusLine->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pStatusLine->Encode(objSipBuffer3));
 
     pStatusLine->SetSipVersion(SIP_SIPVER);
 
     /* sip version,status code and reason phrase present, success */
-    EXPECT_EQ(SIP_TRUE, pStatusLine->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pStatusLine->Encode(objSipBuffer4));
 
-    EXPECT_STREQ("SIP/2.0 183 Session Progress", &(aBuffer[0]));
+    EXPECT_STREQ("SIP/2.0 183 Session Progress", objSipBuffer4.GetCharBuffer());
 
     pStatusLine->SipDelete();
 
     pStatusLine = new SipStatusLine(SIP_SIPVER, "180", "Ringing");
     ASSERT_TRUE(pStatusLine != nullptr);
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     /* sip version,status code and reason phrase present, success */
-    EXPECT_EQ(SIP_TRUE, pStatusLine->Encode(&pBuff));
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pStatusLine->Encode(objSipBuffer5));
 
-    EXPECT_STREQ("SIP/2.0 180 Ringing", &(aBuffer[0]));
+    EXPECT_STREQ("SIP/2.0 180 Ringing", objSipBuffer5.GetCharBuffer());
 
     pStatusLine->SipDelete();
 
     pStatusLine = new SipStatusLine("100", "Trying");
     ASSERT_TRUE(pStatusLine != nullptr);
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     /* sip version,status code and reason phrase present, success */
-    EXPECT_EQ(SIP_TRUE, pStatusLine->Encode(&pBuff));
+    SipBuffer objSipBuffer6(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pStatusLine->Encode(objSipBuffer6));
 
-    EXPECT_STREQ("SIP/2.0 100 Trying", &(aBuffer[0]));
+    EXPECT_STREQ("SIP/2.0 100 Trying", objSipBuffer6.GetCharBuffer());
 
     pStatusLine->SipDelete();
 }

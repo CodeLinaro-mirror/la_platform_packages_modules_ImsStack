@@ -43,9 +43,9 @@ SIP_VOID SipBadHeader::SetHeaderName(const SIP_CHAR* pszHdrName)
     SipMsgUtil::SetValue(pszHdrName, m_pszHdrName);
 }
 
-SIP_BOOL SipBadHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*Default = SIP_TRUE*/)
+SIP_BOOL SipBadHeader::Encode(SipBuffer& objBuffer, SIP_BOOL bParams /*Default = SIP_TRUE*/)
 {
-    (void)ppCurrPos;
+    (void)objBuffer;
     (void)bParams;
     return SIP_TRUE;
 }

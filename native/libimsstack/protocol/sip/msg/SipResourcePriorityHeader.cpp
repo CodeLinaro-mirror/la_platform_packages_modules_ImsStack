@@ -60,16 +60,16 @@ SIP_BOOL SipResourcePriorityHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL /*
     return SIP_TRUE;
 }
 
-SIP_BOOL SipResourcePriorityHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TRUE*/)
+SIP_BOOL SipResourcePriorityHeader::Encode(SipBuffer& objBuffer, SIP_BOOL /*bParams = SIP_TRUE*/)
 {
     if (IsValidHeader() == SIP_FALSE)
     {
         return SIP_FALSE;
     }
 
-    SipAbnfUtil::Append(*ppCurrPos, m_pszNameSpace);
-    SipMsgUtil::Encode(*ppCurrPos, SIP_DOT);
-    SipAbnfUtil::Append(*ppCurrPos, m_pszRPriority);
+    objBuffer.Append(m_pszNameSpace);
+    objBuffer.Append(SIP_DOT);
+    objBuffer.Append(m_pszRPriority);
 
     return SIP_TRUE;
 }

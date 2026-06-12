@@ -90,8 +90,8 @@ protected:
 
         /* Using this call to fill pTranspInfo */
         EXPECT_EQ(SIP_TRUE,
-                pTranspHandler->OnSendTransp(
-                        pMessage, pTranspParam, pMsg, nLength, &pTranspInfo, &nError));
+                pTranspHandler->OnSendTransp(pMessage, pTranspParam,
+                        reinterpret_cast<const SIP_BYTE*>(pMsg), nLength, &pTranspInfo, &nError));
 
         pTxnKey = new SipTxnKey(pMessage, &nError);
         ASSERT_TRUE(pTxnKey != nullptr);
@@ -158,7 +158,8 @@ Content-Length: 0\r\n\
 
     /* SipMessage and pTranspParam null, fail */
     EXPECT_EQ(SIP_FALSE,
-            objTranspHandler.OnSendTransp(nullptr, nullptr, pMsg, nLength, &pTranspInfo, &nError));
+            objTranspHandler.OnSendTransp(nullptr, nullptr, reinterpret_cast<const SIP_BYTE*>(pMsg),
+                    nLength, &pTranspInfo, &nError));
 
     SipMessage* pMessage = new SipMessage();
     ASSERT_TRUE(pMessage != nullptr);
@@ -167,7 +168,8 @@ Content-Length: 0\r\n\
 
     /* pTranspParam null, fail */
     EXPECT_EQ(SIP_FALSE,
-            objTranspHandler.OnSendTransp(pMessage, nullptr, pMsg, nLength, &pTranspInfo, &nError));
+            objTranspHandler.OnSendTransp(pMessage, nullptr,
+                    reinterpret_cast<const SIP_BYTE*>(pMsg), nLength, &pTranspInfo, &nError));
 
     SipTransportParameter objTranspParam;
     objTranspParam.SetTranspProtocol(SipTransportInfo::PROTOCOL_UDP);
@@ -177,8 +179,8 @@ Content-Length: 0\r\n\
 
     /* Pass valid input, success */
     EXPECT_EQ(SIP_TRUE,
-            objTranspHandler.OnSendTransp(
-                    pMessage, &objTranspParam, pMsg, nLength, &pTranspInfo, &nError));
+            objTranspHandler.OnSendTransp(pMessage, &objTranspParam,
+                    reinterpret_cast<const SIP_BYTE*>(pMsg), nLength, &pTranspInfo, &nError));
 }
 
 TEST_F(SipTransportHandlerTest, OnRecvTransp)
@@ -474,8 +476,8 @@ Content-Length: 0\r\n\
 
     /* Using this call to fill pTranspInfo */
     EXPECT_EQ(SIP_TRUE,
-            pTranspHandler->OnSendTransp(
-                    pMessage, pTranspParam, pMsg, nLength, &pTranspInfo, &nError));
+            pTranspHandler->OnSendTransp(pMessage, pTranspParam,
+                    reinterpret_cast<const SIP_BYTE*>(pMsg), nLength, &pTranspInfo, &nError));
 
     pTxn->UpdateTranspInfo(pTranspInfo);
 
@@ -492,8 +494,8 @@ Content-Length: 0\r\n\
 
     /* Using this call to fill pTranspInfo */
     EXPECT_EQ(SIP_TRUE,
-            pTranspHandler->OnSendTransp(
-                    pMessage, pTranspParam, pMsg, nLength, &pTranspInfo, &nError));
+            pTranspHandler->OnSendTransp(pMessage, pTranspParam,
+                    reinterpret_cast<const SIP_BYTE*>(pMsg), nLength, &pTranspInfo, &nError));
 
     pTxn->UpdateTranspInfo(pTranspInfo);
 
@@ -556,8 +558,8 @@ Content-Length: 0\r\n\
 
     /* Using this call to fill pTranspInfo */
     EXPECT_EQ(SIP_TRUE,
-            pTranspHandler->OnSendTransp(
-                    pMessage, pTranspParam, pMsg, nLength, &pTranspInfo, &nError));
+            pTranspHandler->OnSendTransp(pMessage, pTranspParam,
+                    reinterpret_cast<const SIP_BYTE*>(pMsg), nLength, &pTranspInfo, &nError));
 
     pTxn->UpdateTranspInfo(pTranspInfo);
 
@@ -606,8 +608,8 @@ Content-Length: 0\r\n\
 
     /* Using this call to fill pTranspInfo */
     EXPECT_EQ(SIP_TRUE,
-            pTranspHandler->OnSendTransp(
-                    pMessage, pTranspParam, pMsg, nLength, &pTranspInfo, &nError));
+            pTranspHandler->OnSendTransp(pMessage, pTranspParam,
+                    reinterpret_cast<const SIP_BYTE*>(pMsg), nLength, &pTranspInfo, &nError));
 
     pTxn->UpdateTranspInfo(pTranspInfo);
 

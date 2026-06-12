@@ -67,7 +67,7 @@ SIP_BOOL SipWarningHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL /*bParams*/
     return SIP_TRUE;
 }
 
-SIP_BOOL SipWarningHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TRUE*/)
+SIP_BOOL SipWarningHeader::Encode(SipBuffer& objBuffer, SIP_BOOL /*bParams = SIP_TRUE*/)
 {
     if (IsValidHeader() == SIP_FALSE)
     {
@@ -76,12 +76,11 @@ SIP_BOOL SipWarningHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP
         return SIP_FALSE;
     }
 
-    SipPf_Sprintf(*ppCurrPos, "%u", m_nWarnCode);
-    SipAbnfUtil::UpdateCurrentPosition(*ppCurrPos);
-    SipMsgUtil::Encode(*ppCurrPos, SPACE);
-    SipAbnfUtil::Append(*ppCurrPos, m_pszWarnAgent);
-    SipMsgUtil::Encode(*ppCurrPos, SPACE);
-    SipAbnfUtil::Append(*ppCurrPos, m_pszWarnText);
+    objBuffer.Append(m_nWarnCode);
+    objBuffer.Append(SPACE);
+    objBuffer.Append(m_pszWarnAgent);
+    objBuffer.Append(SPACE);
+    objBuffer.Append(m_pszWarnText);
 
     return SIP_TRUE;
 }

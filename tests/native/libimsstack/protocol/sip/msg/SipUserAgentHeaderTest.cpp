@@ -73,12 +73,12 @@ TEST_F(SipUserAgentHeaderTest, EncodeAndDecode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     EXPECT_EQ(SIP_TRUE, pCopyHeader->IsValidHeader());
 
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
-    EXPECT_STREQ("ims", &(aBuffer[0]));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer1));
+    EXPECT_STREQ("ims", objSipBuffer1.GetCharBuffer());
 
     pCopyHeader->SipDelete();
 
@@ -94,12 +94,11 @@ TEST_F(SipUserAgentHeaderTest, EncodeAndDecode)
     ASSERT_TRUE(pCopyHeader != nullptr);
 
     pHeader->SipDelete();
+    memset(aBuffer, 0, BUFFER_SIZE);
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
-    EXPECT_STREQ("ims (comment message)", &(aBuffer[0]));
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer2));
+    EXPECT_STREQ("ims (comment message)", objSipBuffer2.GetCharBuffer());
 
     pCopyHeader->SipDelete();
 
@@ -115,12 +114,11 @@ TEST_F(SipUserAgentHeaderTest, EncodeAndDecode)
     ASSERT_TRUE(pCopyHeader != nullptr);
 
     pHeader->SipDelete();
+    memset(aBuffer, 0, BUFFER_SIZE);
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
-    EXPECT_STREQ("(comment message)", &(aBuffer[0]));
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer3));
+    EXPECT_STREQ("(comment message)", objSipBuffer3.GetCharBuffer());
 
     pCopyHeader->SipDelete();
 
@@ -136,12 +134,11 @@ TEST_F(SipUserAgentHeaderTest, EncodeAndDecode)
     ASSERT_TRUE(pCopyHeader != nullptr);
 
     pHeader->SipDelete();
+    memset(aBuffer, 0, BUFFER_SIZE);
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
-    EXPECT_STREQ("ims (comment message) 2.0", &(aBuffer[0]));
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer4));
+    EXPECT_STREQ("ims (comment message) 2.0", objSipBuffer4.GetCharBuffer());
 
     pCopyHeader->SipDelete();
 
@@ -157,12 +154,11 @@ TEST_F(SipUserAgentHeaderTest, EncodeAndDecode)
     ASSERT_TRUE(pCopyHeader != nullptr);
 
     pHeader->SipDelete();
+    memset(aBuffer, 0, BUFFER_SIZE);
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
-    EXPECT_STREQ("ims () user-agent", &(aBuffer[0]));
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer5));
+    EXPECT_STREQ("ims () user-agent", objSipBuffer5.GetCharBuffer());
 
     pCopyHeader->SipDelete();
 

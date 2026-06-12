@@ -95,12 +95,6 @@ SIP_VOID SipAbnfUtil::UpdateCurrentPosition(SIP_CHAR*& pMsgBuffer)
     }
 }
 
-SIP_VOID SipAbnfUtil::Append(SIP_CHAR*& pMsgBuffer, const SIP_CHAR* pszSrc)
-{
-    SipPf_Strcpy(pMsgBuffer, pszSrc);
-    UpdateCurrentPosition(pMsgBuffer);
-}
-
 SIP_BOOL SipAbnfUtil::FindWhiteSpace(
         const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt, const SIP_CHAR*& pTempLoc)
 {

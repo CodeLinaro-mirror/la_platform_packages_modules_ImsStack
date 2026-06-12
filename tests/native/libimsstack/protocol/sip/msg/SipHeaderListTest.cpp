@@ -117,7 +117,6 @@ TEST_F(SipHeaderListTest, DecodeAndEncode)
 
     /* Allow empty header allowed, success */
     EXPECT_EQ(SIP_TRUE, pHeaderList->Decode("", 0));
-    EXPECT_EQ(SIP_FALSE, pHeaderList->Encode(nullptr));
 
     AStringBuffer objBuffer(256);
     EXPECT_EQ(SIP_TRUE, pHeaderList->Encode(objBuffer, SIP_TRUE));
@@ -136,24 +135,22 @@ TEST_F(SipHeaderListTest, DecodeAndEncode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     /* Normal Encode - single line, success */
-    EXPECT_EQ(SIP_TRUE, pCopyHeaderList->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeaderList->Encode(objSipBuffer1));
 
-    EXPECT_STREQ("INVITE,ACK,UPDATE,REFER", &(aBuffer[0]));
+    EXPECT_STREQ("INVITE,ACK,UPDATE,REFER", objSipBuffer1.GetCharBuffer());
+    memset(aBuffer, 0, BUFFER_SIZE);
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    /* multi line encode, success */
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
     EXPECT_EQ(SIP_TRUE,
-            pCopyHeaderList->Encode(&pBuff, SIP_FALSE,
+            pCopyHeaderList->Encode(objSipBuffer2, SIP_FALSE,
                     (SipConfiguration::MSG_OPT_ENCODE_MULTI_LINE |
                             SipConfiguration::MSG_OPT_ENCODE_SHORT_FORM)));
 
     const SIP_CHAR* pData = "INVITE\r\nAllow: ACK\r\nAllow: UPDATE\r\nAllow: REFER";
-    EXPECT_STREQ(pData, &(aBuffer[0]));
+    EXPECT_STREQ(pData, objSipBuffer2.GetCharBuffer());
 
     pCopyHeaderList->SipDelete();
 
@@ -172,16 +169,15 @@ TEST_F(SipHeaderListTest, DecodeAndEncode)
     ASSERT_TRUE(pCopyHeaderList != nullptr);
 
     pHeaderList->SipDelete();
+    memset(aBuffer, 0, BUFFER_SIZE);
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyHeaderList->Encode(&pBuff));
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeaderList->Encode(objSipBuffer3));
 
     pData = "nextnonce=\"abcdefgh\",nonce-count=\"3\"\r\n\
 Authentication-Info: nonce-count=\"2\"";
 
-    EXPECT_STREQ(pData, &(aBuffer[0]));
+    EXPECT_STREQ(pData, objSipBuffer3.GetCharBuffer());
 
     pCopyHeaderList->SipDelete();
 }

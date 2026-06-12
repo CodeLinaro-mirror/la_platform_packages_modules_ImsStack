@@ -47,7 +47,7 @@ public:
     SipMIMEHdrs();
     SipMIMEHdrs(const SipMIMEHdrs& objMimeHdr);
 
-    SIP_BOOL Encode(SIP_CHAR** ppCurrPos);
+    SIP_BOOL Encode(SipBuffer& objBuffer);
 
     SIP_BOOL Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen);
 
@@ -82,10 +82,9 @@ public:
 
     inline SIP_UINT32 GetMsgBodyCount() const { return m_objBodyList.GetSize(); }
 
-    SIP_BOOL GetEncodedMessageBody(
-            SIP_CHAR** ppMsgBufer, SIP_UINT32& nMsgLen, const SIP_CHAR* pszBoundary = SIP_NULL);
+    SIP_BOOL GetEncodedMessageBody(SipBuffer& objBuffer, const SIP_CHAR* pszBoundary = SIP_NULL);
 
-    SIP_BOOL EncodeBody(SIP_CHAR** ppMsgBuffCurrPos, const SIP_CHAR* pszBoundary);
+    SIP_BOOL EncodeBody(SipBuffer& objBuffer, const SIP_CHAR* pszBoundary);
 
     SIP_BOOL DecodeMIMEBody(
             const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt, const SIP_CHAR* pszBoundary);
@@ -133,11 +132,11 @@ public:
     SipMsgBody(const SipMsgBody& objMsgBody);
 
     /*Function for encoding*/
-    SIP_BOOL EncodeSingleMsgBody(SIP_CHAR** ppCurrPos);
+    SIP_BOOL EncodeSingleMsgBody(SipBuffer& objBuffer);
 
-    SIP_BOOL EncodeMIMEMsgBody(SIP_CHAR** ppCurrPos);
+    SIP_BOOL EncodeMIMEMsgBody(SipBuffer& objBuffer);
 
-    SIP_BOOL EncodeBody(SIP_CHAR** ppCurrPos);
+    SIP_BOOL EncodeBody(SipBuffer& objBuffer);
 
     /*Function for decoding*/
     SIP_BOOL DecodeSingleMsgBody(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt);
@@ -162,7 +161,7 @@ public:
 
     SipHeaderBase* GetContentDisposition();
 
-    SIP_UINT32 GetUnknownHdrCount() const
+    inline SIP_UINT32 GetUnknownHdrCount() const
     {
         return (m_pMIMEHdrs != SIP_NULL) ? m_pMIMEHdrs->GetUnknownHdrCount() : SIP_ZERO;
     }

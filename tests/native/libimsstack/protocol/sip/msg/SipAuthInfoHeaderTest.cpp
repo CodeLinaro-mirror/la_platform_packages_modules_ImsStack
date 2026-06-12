@@ -43,13 +43,14 @@ TEST_F(SipAuthInfoHeaderTest, DecodeAndEncode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objBuffer(64);
 
     /* Empty object, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
 
     /* Single info, success */
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("nextnonce=\"123456789abcde123456789abcde\"", 40));
@@ -70,11 +71,14 @@ TEST_F(SipAuthInfoHeaderTest, DecodeAndEncode)
     pHeader->SipDelete();
 
     EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
+
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer2));
 
     pCopyHeader->SipDelete();
 
-    EXPECT_STREQ("nextnonce=\"123456789abcde123456789abcde\"", &(aBuffer[0]));
+    EXPECT_STREQ("nextnonce=\"123456789abcde123456789abcde\"", objSipBuffer2.GetCharBuffer());
     EXPECT_STREQ("nextnonce=\"123456789abcde123456789abcde\"", objBuffer.GetCharString());
 
     pHeader = reinterpret_cast<SipAuthInfoHeader*>(
@@ -92,11 +96,12 @@ TEST_F(SipAuthInfoHeaderTest, DecodeAndEncode)
     pHeader->SipDelete();
 
     objBuffer = AString::ConstNull();
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
 
     EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
+
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer3));
 
     pNmVl = pCopyHeader->GetAiInfoVal(0);
     ASSERT_TRUE(pNmVl != nullptr);
@@ -115,7 +120,8 @@ TEST_F(SipAuthInfoHeaderTest, DecodeAndEncode)
 
     pCopyHeader->SipDelete();
 
-    EXPECT_STREQ("nextnonce=\"123456789abcde123456789abcde\",nonce-count=\"3\"", &(aBuffer[0]));
+    EXPECT_STREQ("nextnonce=\"123456789abcde123456789abcde\",nonce-count=\"3\"",
+            objSipBuffer3.GetCharBuffer());
     EXPECT_STREQ("nextnonce=\"123456789abcde123456789abcde\",nonce-count=\"3\"",
             objBuffer.GetCharString());
 }
