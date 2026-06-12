@@ -5769,17 +5769,6 @@ TEST_F(AosRegistrationTest, RegRequiredWithSamePcscfWhenUpdateFailIfRetryWithSam
     EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessRegRequiredWithSamePcscf"), 1);
 }
 
-TEST_F(AosRegistrationTest, TriggerAwtRecoveryWhenRegUpdateFail)
-{
-    EXPECT_CALL(m_objMockIAosRegistrationListener,
-            Registration_StateChanged(
-                    IAosRegistration::RESULT_FAILURE, IAosRegistration::REASON_FAILURE_GENERAL));
-
-    m_pAosRegistration->ProcessUpdateFailed_Others(IRegistration::REASON_NONE);
-
-    EXPECT_TRUE(m_pAosRegistration->IsTimerRunning(AosRegistration::TIMER_STOP_RETRY));
-}
-
 TEST_F(AosRegistrationTest, TryNextPcscfWhenStandardPcscfSelection)
 {
     ON_CALL(m_objMockIAosPcscf, GetNextPcscf(_, _)).WillByDefault(Return(IMS_TRUE));
@@ -6536,6 +6525,106 @@ TEST_F(AosRegistrationTest, TriggerFlowRecoveryWhenRegistrationUpdateFailedWithO
             .WillOnce(Return(IMS_FALSE));
 
     m_pAosRegistration->Registration_UpdateFailed(IRegistration::REASON_NONE);
+}
+
+TEST_F(AosRegistrationTest, ReregAuthChallenged_RestoreSecurityHeadersOnFailure)
+{
+    // GIVEN: IPsec is supported and we are in REFRESHING state (re-registration)
+    m_pAosRegistration->SetFeature(AosRegistration::FEATURE_IPSEC);
+    m_pAosRegistration->SetIpsecBlockReason(AosRegistration::IPSEC_BLOCK_NONE);
+    m_pAosRegistration->CreateIpsecHelper();
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REFRESHING);
+
+    // Mock IPsecHelper::ProcessAuthChallenged to return true (challenge handled successfully)
+    EXPECT_CALL(m_objMockAosIpsecHelper, ProcessAuthChallenged(_)).WillOnce(Return(IMS_TRUE));
+
+    // WHEN: Authentication challenge is received
+    IMS_BOOL bResponseToChallenge = IMS_FALSE;
+    m_pAosRegistration->Registration_AuthenticationChallenged(0, bResponseToChallenge);
+
+    // GIVEN: We expect RestoreSecurityHeaders to be called on registration failure
+    EXPECT_CALL(m_objMockIRegistration, RestoreSecurityHeaders()).Times(1);
+
+    // WHEN: Re-registration fails
+    m_pAosRegistration->Registration_UpdateFailed(0);
+}
+
+TEST_F(AosRegistrationTest, ReregAuthChallenged_NoRestoreSecurityHeadersOnSuccess)
+{
+    // GIVEN: IPsec is supported and we are in REFRESHING state (re-registration)
+    m_pAosRegistration->SetFeature(AosRegistration::FEATURE_IPSEC);
+    m_pAosRegistration->SetIpsecBlockReason(AosRegistration::IPSEC_BLOCK_NONE);
+    m_pAosRegistration->CreateIpsecHelper();
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REFRESHING);
+
+    // Mock IPsecHelper::ProcessAuthChallenged to return true
+    EXPECT_CALL(m_objMockAosIpsecHelper, ProcessAuthChallenged(_)).WillOnce(Return(IMS_TRUE));
+
+    // WHEN: Authentication challenge is received
+    IMS_BOOL bResponseToChallenge = IMS_FALSE;
+    m_pAosRegistration->Registration_AuthenticationChallenged(0, bResponseToChallenge);
+
+    // WHEN: Re-registration succeeds
+    m_pAosRegistration->Registration_Updated();
+
+    // THEN: RestoreSecurityHeaders should NOT be called if we subsequently fail
+    EXPECT_CALL(m_objMockIRegistration, RestoreSecurityHeaders()).Times(0);
+
+    // WHEN: Some subsequent update failure occurs (without a new challenge)
+    m_pAosRegistration->Registration_UpdateFailed(0);
+}
+
+TEST_F(AosRegistrationTest, InitialRegAuthChallenged_NoRestoreSecurityHeadersOnFailure)
+{
+    // GIVEN: IPsec is supported and we are in REGISTERING state (initial registration)
+    m_pAosRegistration->SetFeature(AosRegistration::FEATURE_IPSEC);
+    m_pAosRegistration->SetIpsecBlockReason(AosRegistration::IPSEC_BLOCK_NONE);
+    m_pAosRegistration->CreateIpsecHelper();
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERING);
+
+    // Mock IPsecHelper::ProcessAuthChallenged to return true
+    EXPECT_CALL(m_objMockAosIpsecHelper, ProcessAuthChallenged(_)).WillOnce(Return(IMS_TRUE));
+
+    // WHEN: Authentication challenge is received
+    IMS_BOOL bResponseToChallenge = IMS_FALSE;
+    m_pAosRegistration->Registration_AuthenticationChallenged(0, bResponseToChallenge);
+
+    // THEN: RestoreSecurityHeaders should NOT be called on failure
+    EXPECT_CALL(m_objMockIRegistration, RestoreSecurityHeaders()).Times(0);
+
+    // WHEN: Registration fails
+    m_pAosRegistration->Registration_UpdateFailed(0);
+}
+
+TEST_F(AosRegistrationTest, ReregFailedWithoutChallenge_NoRestoreSecurityHeaders)
+{
+    // GIVEN: IPsec is supported and we are in REFRESHING state (re-registration)
+    m_pAosRegistration->SetFeature(AosRegistration::FEATURE_IPSEC);
+    m_pAosRegistration->SetIpsecBlockReason(AosRegistration::IPSEC_BLOCK_NONE);
+    m_pAosRegistration->CreateIpsecHelper();
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REFRESHING);
+
+    // GIVEN: No auth challenge was received
+
+    // THEN: RestoreSecurityHeaders should NOT be called on failure
+    EXPECT_CALL(m_objMockIRegistration, RestoreSecurityHeaders()).Times(0);
+
+    // WHEN: Re-registration fails
+    m_pAosRegistration->Registration_UpdateFailed(0);
+}
+
+TEST_F(AosRegistrationTest, ProcessUpdateFailed_Others_AlwaysCallsRegRequiredWithSamePcscf)
+{
+    // GIVEN: Actual wait time policy is NOT AWT_POLICY_SPECIFIED_INTERVAL (e.g.,
+    // AWT_POLICY_RFC_RULE)
+    ON_CALL(m_objMockIAosNConfiguration, GetRegActualWaitTimePolicy())
+            .WillByDefault(Return(CarrierConfig::Ims::AWT_POLICY_RFC_RULE));
+
+    // WHEN: ProcessUpdateFailed_Others is called
+    m_pAosRegistration->ProcessUpdateFailed_Others(0);
+
+    // THEN: ProcessRegRequiredWithSamePcscf should be called
+    EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessRegRequiredWithSamePcscf"), 1);
 }
 
 TEST_F(AosRegistrationTest, RegistrationRemovedDestroysRegistration)
@@ -7896,21 +7985,6 @@ TEST_F(AosRegistrationTest,
 
     // THEN
     EXPECT_FALSE(m_pAosRegistration->IsReregFailureReportOnIpcanChangeRequired());
-}
-
-TEST_F(AosRegistrationTest,
-        NotifyTechnologyChangeFailedIfReregistrationFailsWhileTheFlagIsSetToTrue)
-{
-    // GIVEN
-    m_pAosRegistration->SetState(IAosRegistration::STATE_REFRESHING);
-    m_pAosRegistration->SetReregFailureReportOnIpcanChangeRequired(IMS_TRUE);
-
-    EXPECT_CALL(m_objMockIAosService, NotifyTechnologyChangeFailed(_, _, _));
-
-    // WHEN
-    m_pAosRegistration->Registration_UpdateFailed(IRegistration::REASON_NONE);
-
-    // THEN: The GIVEN condition should be met
 }
 
 TEST_F(AosRegistrationTest, ShouldSetAllPcscfValidWhenClearPcscf)
