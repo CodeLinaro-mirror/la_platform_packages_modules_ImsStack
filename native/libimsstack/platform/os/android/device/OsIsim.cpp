@@ -16,6 +16,7 @@
 #include <binder/Parcel.h>
 #include <utils/String8.h>
 
+#include "ByteArray.h"
 #include "IDigestAkaListener.h"
 #include "IIsimListener.h"
 #include "ISystem.h"
@@ -133,8 +134,9 @@ static void osIsim_HandleAuthResponse(IN IMS_SINT32 nSlotId, IN OsIsimAuthRespon
         return;
     }
 
-    if (pParam->m_objResponse.GetLength() < 1)
+    if (!ImsIsim::IsValidAuthResponse(pParam->m_objResponse))
     {
+        IMS_TRACE_E(0, "ISIM: Invalid AuthResponse length or format", 0, 0, 0);
         pDigestAka->NotifyMacFailed();
         return;
     }
@@ -205,19 +207,7 @@ static void osIsim_HandleAuthResponse(IN IMS_SINT32 nSlotId, IN OsIsimAuthRespon
         ++nPos;
         objAuts.Append(&pbyData[nPos + 1], pbyData[nPos]);
 
-        nPos += pbyData[nPos];
-
         pDigestAka->NotifyAutsFailed(objAuts);
-    }
-    else
-    {
-        pDigestAka->NotifyMacFailed();
-    }
-
-    if (pParam->m_objResponse.GetLength() < nPos)
-    {
-        IMS_TRACE_D("ISIM: Invalid AuthRes(res-len=%d, len-from-data=%d)",
-                pParam->m_objResponse.GetLength(), nPos, 0);
     }
 }
 

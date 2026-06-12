@@ -2568,6 +2568,14 @@ public:
          *   {@code false}
          */
         static const IMS_CHAR KEY_SUPPORT_LIMITED_ADMIN_SMS_MODE_BOOL[];
+        /**
+         * Specifies whether to fallback to CS when CS is available but there is no IMS service.
+         */
+        static const IMS_CHAR KEY_SMS_FALLBACK_IF_CS_AVAILABLE_NO_IMS_SERVICE_BOOL[];
+        /**
+         * Specifies whether to send error NO_SERVICE in a total out of service state.
+         */
+        static const IMS_CHAR KEY_SEND_ERROR_NO_SERVICE_IN_TOTAL_OUT_OF_SERVICE_STATE_BOOL[];
 
         /**
          * Specifies whether SMS over IMS is supported without voice capability.

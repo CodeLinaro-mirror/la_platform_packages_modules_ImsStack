@@ -49,7 +49,8 @@ enum class MoSmsBlockAction
 {
     NONE = 0,
     ERROR,
-    FALLBACK
+    FALLBACK,
+    ERROR_NO_SERVICE,
 };
 
 enum class MtsTimerType

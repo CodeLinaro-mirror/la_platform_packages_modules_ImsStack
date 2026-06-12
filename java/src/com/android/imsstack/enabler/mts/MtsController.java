@@ -45,12 +45,17 @@ public class MtsController {
     public static final int MO_ERROR_RETRY = 3;
     public static final int MO_ERROR_FALLBACK = 4;
 
+    public static final int MO_ERROR_CAUSE_NONE = 0;
+    public static final int MO_ERROR_CAUSE_NETWORK_ERROR = 1;
+    public static final int MO_ERROR_CAUSE_NO_SERVICE = 2;
+
     public static final int SMS_FORMAT_INVALID = 0;
     public static final int SMS_FORMAT_3GPP = 1;
     public static final int SMS_FORMAT_3GPP2 = 2;
 
     /* REQUEST_REPORT_MO_STATUS param(bundle) name */
     public static final String REPORTMOSTATUS_REASON = "ReportMOStatus_reason";
+    public static final String REPORTMOSTATUS_ERROR_CAUSE = "ReportMOStatus_errorCause";
     public static final String REPORTMOSTATUS_SMSFORMAT = "ReportMOStatus_smsFormat";
     public static final String REPORTMOSTATUS_SEQID = "ReportMOStatus_seqId";
 
@@ -67,13 +72,20 @@ public class MtsController {
          *     it can be retryable
          *     {@link MtsController#MO_ERROR_FALLBACK} The message was not sent successfully, and
          *     it shall be sent by using other method
+         * @param errorCause
+         *     {@link MtsController#MO_ERROR_CAUSE_NO_SERVICE} The message could not be sent out,
+         *     due to Out Of Service state. This will trigger Auto retry by messaging app if
+         *     reported with {@link MtsController#MO_ERROR_GENERIC} to fail immediately.
+         *     {@link MtsController#MO_ERROR_CAUSE_NETWORK_ERROR} The message was not sent,
+         *     successfully, probably due to SIP Error from network or in condition of No service.
          * @param format
          *     {@link MtsController#SMS_FORMAT_3GPP}
          *     {@link MtsController#SMS_FORMAT_3GPP2}
          * @param messageReference the message reference, which may be 1 byte if it is in 3GPP
          *     format (see TS.123.040) or 2 bytes if it is in 3GPP2 format (see 3GPP2 C.S0015-B).
          */
-        public void notifyStatusForOutgoingMessage(int reason, int format, int messageReference) {
+        public void notifyStatusForOutgoingMessage(
+                int reason, int errorCause, int format, int messageReference) {
             // no-op
         }
 
@@ -311,9 +323,11 @@ public class MtsController {
                 case REQUEST_REPORT_MO_STATUS:
                     Bundle bundle = (Bundle)msg.obj;
                     int reason = bundle.getInt(REPORTMOSTATUS_REASON, 0);
+                    int errorCause = bundle.getInt(
+                            REPORTMOSTATUS_ERROR_CAUSE, MO_ERROR_CAUSE_NONE);
                     int format = bundle.getInt(REPORTMOSTATUS_SMSFORMAT, 0);
                     int seqId = bundle.getInt(REPORTMOSTATUS_SEQID, -1);
-                    mListener.notifyStatusForOutgoingMessage(reason, format, seqId);
+                    mListener.notifyStatusForOutgoingMessage(reason, errorCause, format, seqId);
                     break;
 
                 case REQUEST_REPORT_MT_SMS:

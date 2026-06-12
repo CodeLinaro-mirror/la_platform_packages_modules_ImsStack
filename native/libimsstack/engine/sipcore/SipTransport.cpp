@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 #include "ByteArray.h"
+#include "INetworkIpSec.h"
 #include "ServiceMemory.h"
 #include "ServiceNetwork.h"
 #include "ServiceSystemTime.h"
@@ -50,7 +51,8 @@ SipTransport::SipTransport(IN IMS_SINT32 nSlotId, IN IMS_SINT32 nType) :
         m_nTransportExt(Sip::TRANSPORT_EXT_ANY),
         m_nPortFlowControl(Sip::PORT_UNSPECIFIED),
         m_pSocket(IMS_NULL),
-        m_piListener(IMS_NULL)
+        m_piListener(IMS_NULL),
+        m_nZeroByteSentCount(0)
 {
 }
 
@@ -516,6 +518,31 @@ void SipTransport::StoreResource()
     }
 }
 
+PUBLIC
+void SipTransport::UpdateClientPortIfChanged()
+{
+    if (!IsIpSecRequired())
+    {
+        return;
+    }
+
+    // Synchronize the UE's client port with the active IPSec SA.
+    INetworkIpSec* piIpSec = NetworkService::GetNetworkService()->GetIpSec(GetSlotId());
+
+    if (piIpSec != IMS_NULL)
+    {
+        SocketAddress objRemote(m_objFarEnd.GetIpAddress(), m_objFarEnd.GetPort());
+        IMS_SINT32 nLatestPortUc = piIpSec->GetLatestPortUc(objRemote);
+
+        if (nLatestPortUc > 0 && nLatestPortUc != m_nNearEndPortC)
+        {
+            IMS_TRACE_I(
+                    "Port-C updated from active SA: %d >> %d", m_nNearEndPortC, nLatestPortUc, 0);
+            m_nNearEndPortC = nLatestPortUc;
+        }
+    }
+}
+
 PUBLIC VIRTUAL IMS_BOOL SipTransport::ReserveResource(IN const SipProfile* pProfile /*= IMS_NULL*/)
 {
     if (!IsNetworkConnectionAvailable())
@@ -847,6 +874,8 @@ SipSocket* SipTransport::LookupSocket() const
 PRIVATE
 void SipTransport::ReleaseSocket()
 {
+    m_nZeroByteSentCount = 0;
+
     if (m_pSocket != IMS_NULL)
     {
         GetTransportHelper()->Destroy(m_pSocket, this);
@@ -1037,6 +1066,25 @@ IMS_BOOL SipTransport::TransmitMessage(IN const IMS_BYTE* pBuffer, IN IMS_SINT32
     }
     else if (nSentBytes < nBuffLen)
     {
+        if (nSentBytes == 0)
+        {
+            m_nZeroByteSentCount++;
+
+            if (m_nZeroByteSentCount > ZERO_BYTE_SENT_THRESHOLD)
+            {
+                IMS_TRACE_E(
+                        0, "Consecutive zero-progress writable events exceeded threshold", 0, 0, 0);
+                ReleaseSocket();
+
+                // Update the client port for future use(e.g., retransmission) if changed.
+                UpdateClientPortIfChanged();
+            }
+        }
+        else
+        {
+            m_nZeroByteSentCount = 0;
+        }
+
         ByteArray objBuffer;
 
         objBuffer.Append(&pBuffer[nSentBytes], nBuffLen - nSentBytes);
@@ -1050,6 +1098,8 @@ IMS_BOOL SipTransport::TransmitMessage(IN const IMS_BYTE* pBuffer, IN IMS_SINT32
     }
     else
     {
+        m_nZeroByteSentCount = 0;
+
         if (m_pSendBuffer != IMS_NULL)
         {
             delete m_pSendBuffer;

@@ -836,7 +836,7 @@ public class SscXmlParser {
                 return SscConstant.CONDITION_CFNL;
             }
 
-            return SscConstant.CONDITION_CFU;
+            return SscConstant.CONDITION_INVALID;
         } else if (requestType == ESsType.OCB) {
             if (strCondition == null) {
                 return SscConstant.CONDITION_BAOC;
@@ -848,7 +848,7 @@ public class SscXmlParser {
                 return SscConstant.CONDITION_BOIC_EXHC;
             }
 
-            return SscConstant.CONDITION_BAOC;
+            return SscConstant.CONDITION_INVALID;
         } else if (requestType == ESsType.ICB) {
             if (strCondition == null) {
                 return SscConstant.CONDITION_BAIC;
@@ -860,7 +860,7 @@ public class SscXmlParser {
                 return SscConstant.CONDITION_ACR;
             }
 
-            return SscConstant.CONDITION_BAIC;
+            return SscConstant.CONDITION_INVALID;
         }
 
         return SscConstant.CONDITION_INVALID;

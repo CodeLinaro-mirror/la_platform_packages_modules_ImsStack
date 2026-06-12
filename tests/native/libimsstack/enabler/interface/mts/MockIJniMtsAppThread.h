@@ -30,6 +30,9 @@ public:
 
     MOCK_METHOD(void, ReportMoStatus,
             (IN IMS_SINT32, IN SmsFormatType, IN IMS_SINT32, IN IMS_SINT32), (override));
+    MOCK_METHOD(void, ReportMoStatusWithErrorCause,
+            (IN IMS_SINT32, IN IMS_SINT32, IN SmsFormatType, IN IMS_SINT32, IN IMS_SINT32),
+            (override));
     MOCK_METHOD(
             void, ReportMtSms, (IN SmsFormatType, IN const ByteArray&, IN IMS_SINT32), (override));
 };

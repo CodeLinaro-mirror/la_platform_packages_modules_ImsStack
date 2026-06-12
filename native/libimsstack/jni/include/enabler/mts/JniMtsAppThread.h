@@ -29,6 +29,8 @@ public:
 
     void ReportMoStatus(IN IMS_SINT32 nReason, IN SmsFormatType eSmsFormat, IN IMS_SINT32 nSeqId,
             IN IMS_SINT32 nSlotId) override;
+    void ReportMoStatusWithErrorCause(IN IMS_SINT32 nReason, IN IMS_SINT32 nErrorCause,
+            IN SmsFormatType eSmsFormat, IN IMS_SINT32 nSeqId, IN IMS_SINT32 nSlotId) override;
     void ReportMtSms(IN SmsFormatType eSmsFormat, IN const ByteArray& objContent,
             IN IMS_SINT32 nSlotId) override;
 

@@ -1977,6 +1977,8 @@ TEST_F(MtcPreconditionManagerTest,
     pPreconditionManager->SetOnWlanForPrerequisite(IMS_TRUE);
     ON_CALL(*pInfo, IsWaitAudioDedicatedBearerTimerStarted()).WillByDefault(Return(IMS_FALSE));
     ON_CALL(objISession, GetState()).WillByDefault(Return(ISession::STATE_ESTABLISHING));
+    ON_CALL(objMediaManager, GetNegotiationState(&objISession))
+            .WillByDefault(Return(NEGO_STATE::STATE_NEGOTIATED));
 
     ON_CALL(*pInfo, GetAudioStatus()).WillByDefault(Return(QosStatus::IDLE));
     SetUpNothingOnDefaultBearerSupported();
@@ -1986,6 +1988,46 @@ TEST_F(MtcPreconditionManagerTest,
             .WillByDefault(Return(nTime));
 
     EXPECT_CALL(objTimer, StartQosTimer(QosTimerType::WAIT_AUDIO_DEDICATED_BEARER, nTime)).Times(1);
+
+    pPreconditionManager->OnRatChanged(INetworkWatcher::RADIOTECH_TYPE_LTE);
+}
+
+TEST_F(MtcPreconditionManagerTest,
+        OnRatChangedIfHandoversToMobileFromWlanDoesNotStartDedicatedBearerTimerIfItIsNotRequired)
+{
+    SetUpMockQosInfo();
+    pPreconditionManager->SetOnWlanForPrerequisite(IMS_TRUE);
+    ON_CALL(*pInfo, IsWaitAudioDedicatedBearerTimerStarted()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objISession, GetState()).WillByDefault(Return(ISession::STATE_ESTABLISHING));
+    ON_CALL(objMediaManager, GetNegotiationState(&objISession))
+            .WillByDefault(Return(NEGO_STATE::STATE_NEGOTIATED));
+
+    ON_CALL(*pInfo, GetAudioStatus()).WillByDefault(Return(QosStatus::IDLE));
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_VOICE_ON_DEFAULT_BEARER_SUPPORTED_BOOL))
+            .WillByDefault(Return(IMS_TRUE));
+    SetUpSupportingPreconditionInLocal(CallType::VOIP, IMS_TRUE);
+
+    EXPECT_CALL(objTimer, StartQosTimer(QosTimerType::WAIT_AUDIO_DEDICATED_BEARER, _)).Times(0);
+
+    pPreconditionManager->OnRatChanged(INetworkWatcher::RADIOTECH_TYPE_LTE);
+}
+
+TEST_F(MtcPreconditionManagerTest,
+        OnRatChangedIfHandoversToMobileFromWlanDoesNotStartDedicatedBearerTimerIfNegoStateIsNotNegotiated)
+{
+    SetUpMockQosInfo();
+    pPreconditionManager->SetOnWlanForPrerequisite(IMS_TRUE);
+    ON_CALL(*pInfo, IsWaitAudioDedicatedBearerTimerStarted()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objISession, GetState()).WillByDefault(Return(ISession::STATE_ESTABLISHING));
+    ON_CALL(objMediaManager, GetNegotiationState(&objISession))
+            .WillByDefault(Return(NEGO_STATE::STATE_IDLE));
+
+    ON_CALL(*pInfo, GetAudioStatus()).WillByDefault(Return(QosStatus::IDLE));
+    SetUpNothingOnDefaultBearerSupported();
+    SetUpSupportingPreconditionInLocal(CallType::VOIP, IMS_TRUE);
+
+    EXPECT_CALL(objTimer, StartQosTimer(QosTimerType::WAIT_AUDIO_DEDICATED_BEARER, _)).Times(0);
 
     pPreconditionManager->OnRatChanged(INetworkWatcher::RADIOTECH_TYPE_LTE);
 }
@@ -2028,6 +2070,35 @@ TEST_F(MtcPreconditionManagerTest, OnRatChangedRestartsQosTimerForEpsFallback)
 
     EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::WAIT_AUDIO_DEDICATED_BEARER)).Times(1);
     EXPECT_CALL(objTimer, StartQosTimer(QosTimerType::WAIT_AUDIO_DEDICATED_BEARER, 20000)).Times(1);
+
+    pPreconditionManager->OnRatChanged(INetworkWatcher::RADIOTECH_TYPE_LTE);
+}
+
+TEST_F(MtcPreconditionManagerTest,
+        OnRatChangedStopsButDoesNotRestartQosTimerForEpsFallbackIfItIsNotRequiredByRatCondition)
+{
+    SetUpMockQosInfo();
+    pPreconditionManager->SetOnWlanForPrerequisite(IMS_FALSE);
+    pPreconditionManager->SetCurrentRatTypeForPrerequisite(INetworkWatcher::RADIOTECH_TYPE_NR);
+
+    ON_CALL(objService, GetMobileRatType())
+            .WillByDefault(Return(INetworkWatcher::RADIOTECH_TYPE_LTE));
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_RESTART_DEDICATED_BEARER_WAIT_TIMER_BY_EPS_FALLBACK_BOOL))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(objTimer, IsQosTimerActivated(QosTimerType::WAIT_AUDIO_DEDICATED_BEARER))
+            .WillByDefault(Return(IMS_TRUE));
+    SetUpSupportingPreconditionInLocal(CallType::VOIP, IMS_TRUE);
+
+    ON_CALL(*pConfigurationProxy,
+            Contains(
+                    ConfigVoice::
+                            KEY_RAT_CONDITION_FOR_NOT_WAITING_DEDICATED_BEARER_BEFORE_ESTABLISHED_INT_ARRAY,
+                    ConfigVoice::NO_WAIT_DEDICATED_BEARER_IN_EPS_FALLBACK))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::WAIT_AUDIO_DEDICATED_BEARER)).Times(1);
+    EXPECT_CALL(objTimer, StartQosTimer(QosTimerType::WAIT_AUDIO_DEDICATED_BEARER, _)).Times(0);
 
     pPreconditionManager->OnRatChanged(INetworkWatcher::RADIOTECH_TYPE_LTE);
 }

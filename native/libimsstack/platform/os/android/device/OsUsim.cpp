@@ -19,6 +19,7 @@
 #include "IDigestAkaListener.h"
 #include "ISystem.h"
 #include "IThread.h"
+#include "ImsIsim.h"
 #include "ImsMessageDef.h"
 #include "OsUtil.h"
 #include "PlatformContext.h"
@@ -135,15 +136,16 @@ PUBLIC VIRTUAL OsUsimDigestAka::~OsUsimDigestAka() {}
 PUBLIC
 void OsUsimDigestAka::OnAuthResponseReceived(IN const ByteArray& objAuthRes)
 {
-    if (objAuthRes.GetLength() <= 0)
+    if (m_piListener == IMS_NULL)
     {
-        IMS_TRACE_D("No auth response; MAC failure", 0, 0, 0);
+        IMS_TRACE_E(0, "IDigestAkaListener is null", 0, 0, 0);
+        return;
+    }
 
-        if (m_piListener != IMS_NULL)
-        {
-            m_piListener->DigestAka_OnMacFailed();
-        }
-
+    if (!ImsIsim::IsValidAuthResponse(objAuthRes))
+    {
+        IMS_TRACE_E(0, "USIM: Invalid AuthResponse length or format", 0, 0, 0);
+        m_piListener->DigestAka_OnMacFailed();
         return;
     }
 
@@ -167,12 +169,6 @@ void OsUsimDigestAka::OnAuthResponseReceived(IN const ByteArray& objAuthRes)
         }
 
         IMS_TRACE_D("USIM: Authentication: %s", strBuffer.GetStr(), 0, 0);
-    }
-
-    if (m_piListener == IMS_NULL)
-    {
-        IMS_TRACE_E(0, "IDigestAkaListener is null", 0, 0, 0);
-        return;
     }
 
     IMS_SINT32 nPos = 0;
@@ -218,10 +214,6 @@ void OsUsimDigestAka::OnAuthResponseReceived(IN const ByteArray& objAuthRes)
         objAuts.Append(&pbyAuthRes[nPos + 1], pbyAuthRes[nPos]);
 
         m_piListener->DigestAka_OnAutsFailed(objAuts);
-    }
-    else
-    {
-        m_piListener->DigestAka_OnMacFailed();
     }
 }
 

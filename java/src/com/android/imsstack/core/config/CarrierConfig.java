@@ -908,6 +908,13 @@ public class CarrierConfig {
         // Mts
         public static final String KEY_SUPPORT_LIMITED_ADMIN_SMS_MODE_BOOL =
                 KEY_PREFIX + "support_limited_admin_sms_mode_bool";
+
+        /** Specifies whether to fallback to CS when CS is available but there is no IMS service. */
+        public static final String KEY_SMS_FALLBACK_IF_CS_AVAILABLE_NO_IMS_SERVICE_BOOL =
+                KEY_PREFIX + "sms_fallback_if_cs_available_no_ims_service_bool";
+        /** Specifies whether to send error NO_SERVICE in a total out of service state. */
+        public static final String KEY_SEND_ERROR_NO_SERVICE_IN_TOTAL_OUT_OF_SERVICE_STATE_BOOL =
+                KEY_PREFIX + "send_error_no_service_in_total_out_of_service_state_bool";
         public static final String KEY_SMS_PREFERRED_PSI_URI_TYPE_INT =
                 KEY_PREFIX + "sms_preferred_psi_uri_type_int";
         public static final String KEY_SMS_USE_DIALED_NUMBER_FOR_REQUEST_URI_BOOL =

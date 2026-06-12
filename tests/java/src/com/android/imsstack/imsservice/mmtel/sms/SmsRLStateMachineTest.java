@@ -203,7 +203,7 @@ public class SmsRLStateMachineTest {
     }
 
     @Test
-    public void onSipResponseForRPMessageTR1TimerResets() {
+    public void handleMoMessageReportTR1TimerResets() {
         Runnable runnable = () -> {};
         mSmsRLStateMachine.setTR1TimerHandler(runnable);
         mHandler.postDelayed(runnable, 1000);
@@ -213,7 +213,8 @@ public class SmsRLStateMachineTest {
         Assert.assertNotNull(mSmsRLStateMachine.getTR1TimerHandler());
         assertTrue(mHandler.hasCallbacks(runnable));
 
-        mSmsRLStateMachine.onSipResponseForRPMessage(false, ImsSmsImplBase.SEND_STATUS_ERROR);
+        mSmsRLStateMachine.handleMoMessageReport(false, ImsSmsImplBase.SEND_STATUS_ERROR,
+                                                        SmsManager.RESULT_NETWORK_ERROR);
 
         verify(mListener, times(1)).notifyRLReportIndication(mSmsRLStateMachine.mToken, 0,
                 ImsSmsImplBase.SEND_STATUS_ERROR, SmsManager.RESULT_NETWORK_ERROR, 0);
@@ -461,10 +462,11 @@ public class SmsRLStateMachineTest {
     }
 
     @Test
-    public void onSipResponseForRPMessage_allStateTest() {
+    public void handleMoMessageReport_allStateTest() {
         mSmsRLStateMachine.setState(WAIT_TO_SEND_RPACK_TO_NW);
-        int result = mSmsRLStateMachine.onSipResponseForRPMessage(false, ImsSmsImplBase
-                                                                .SEND_STATUS_ERROR_FALLBACK);
+        int result = mSmsRLStateMachine.handleMoMessageReport(false, ImsSmsImplBase
+                .SEND_STATUS_ERROR_FALLBACK,
+                SmsManager.RESULT_NETWORK_ERROR);
         verify(mListener, times(0)).notifyRLReportIndication(mSmsRLStateMachine.mToken, 0,
                                  ImsSmsImplBase.SEND_STATUS_ERROR_FALLBACK,
                                  SmsManager.RESULT_NETWORK_ERROR, 0);
@@ -472,8 +474,9 @@ public class SmsRLStateMachineTest {
         assertEquals(SMSRL_RESULT_INVALID_STATE, result);
 
         mSmsRLStateMachine.setState(IDLE);
-        result = mSmsRLStateMachine.onSipResponseForRPMessage(false, ImsSmsImplBase
-                                                                    .SEND_STATUS_ERROR_FALLBACK);
+        result = mSmsRLStateMachine.handleMoMessageReport(false, ImsSmsImplBase
+                .SEND_STATUS_ERROR_FALLBACK,
+                SmsManager.RESULT_NETWORK_ERROR);
         verify(mListener, times(0)).notifyRLReportIndication(mSmsRLStateMachine.mToken, 0,
                                  ImsSmsImplBase.SEND_STATUS_ERROR_FALLBACK,
                                  SmsManager.RESULT_NETWORK_ERROR, 0);
@@ -481,8 +484,9 @@ public class SmsRLStateMachineTest {
         assertEquals(SMSRL_RESULT_INVALID_STATE, result);
 
         mSmsRLStateMachine.setState(WAIT_FOR_RPACK_FROM_NW);
-        result = mSmsRLStateMachine.onSipResponseForRPMessage(false, ImsSmsImplBase
-                                                       .SEND_STATUS_ERROR_FALLBACK);
+        result = mSmsRLStateMachine.handleMoMessageReport(false, ImsSmsImplBase
+                .SEND_STATUS_ERROR_FALLBACK,
+                SmsManager.RESULT_NETWORK_ERROR);
         assertEquals(RESULT_SUCCESS, result);
         assertEquals(IDLE, mSmsRLStateMachine.getState());
         verify(mListener, times(1)).notifyRLReportIndication(mSmsRLStateMachine.mToken, 0,
