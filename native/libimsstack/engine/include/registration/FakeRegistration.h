@@ -47,6 +47,7 @@ public:
     // IRegistrationEx interface
     inline const RegInfo* GetRegInfo() const override { return IMS_NULL; }
     inline const RegStateTracker* GetStateTracker() const override { return m_pStateTracker.Get(); }
+    inline void RestoreSecurityHeaders() override {}
 
     IMS_BOOL Create(IN IMS_UINT32 nFlowId, IN const SipAddress& objAor, IN IMS_BOOL bEmergency,
             IN const AString& strSubsId = AString::ConstNull(), IN SipProfile* pProfile = IMS_NULL);
