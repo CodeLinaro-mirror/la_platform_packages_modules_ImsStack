@@ -48,13 +48,16 @@ const AString AudioProfileUtil::EVS_BW_LIST[EVS_BW_LIST_CNT] = {
         "nb", "wb", "swb", "fb", "nb-wb", "nb-swb", "nb-fb", "wb-swb", "wb-fb"};
 const AString AudioProfileUtil::AUDIO_CODEC_BANDWIDTH_STRING[EVS_BW_CNT] = {
         "NB", "WB", "SWB", "FB"};
-const AString AudioProfileUtil::AUDIO_CODEC_BITRATE_STRING[3][9] = {
+const AString AudioProfileUtil::AUDIO_CODEC_BITRATE_STRING[3][12] = {
         // AMR NB
-        {"4.75", "5.15", "5.90",  "6.70",  "7.40",  "7.95",  "10.20", "12.20", "0"    },
+        {"4.75", "5.15", "5.90", "6.70", "7.40", "7.95", "10.20", "12.20", "0", "0", "0",
+                "0"},
         // AMR WB/EVS AMR IO
-        {"6.60", "8.85", "12.65", "14.25", "15.85", "18.25", "19.85", "23.05", "23.85"},
+        {"6.60", "8.85", "12.65", "14.25", "15.85", "18.25", "19.85", "23.05", "23.85", "0", "0",
+                "0"},
         // EVS
-        {"5.90", "7.20", "8.00",  "9.60",  "13.20", "16.40", "24.40", "0",     "0"    }
+        {"5.90", "7.20", "8.00", "9.60", "13.20", "16.40", "24.40", "32.00", "48.00", "64.00",
+                "96.00", "128.00"}
 };
 
 PUBLIC GLOBAL IMS_BOOL AudioProfileUtil::SetRtcpXr(
@@ -426,7 +429,7 @@ PUBLIC GLOBAL IMS_FLOAT AudioProfileUtil::GetBitrateFromEvsMode(
 {
     if (nEvsModeSwitch != 1)  // Primary mode
     {
-        if (nMode >= 0 && nMode < 9)  // EVS primary modes have different bitrates
+        if (nMode >= 0 && nMode < 12)  // EVS primary modes have 12 bitrates
             return strtof(AUDIO_CODEC_BITRATE_STRING[2][nMode].GetStr(), nullptr);
     }
     else  // AMR-WB IO mode
