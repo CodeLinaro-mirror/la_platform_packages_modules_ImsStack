@@ -496,10 +496,17 @@ public class ImsCallMediaUtils {
             return;
         }
 
-        Range<Float> bitrateRange = new Range<>(fromAttributes.mBitrateStartKbps,
+        float bitrateStart = Math.min(fromAttributes.mBitrateStartKbps,
                 fromAttributes.mBitrateEndKbps);
-        Range<Float> bandwidthRange = new Range<>(fromAttributes.mBandwidthStartKhz,
+        float bitrateEnd = Math.max(fromAttributes.mBitrateStartKbps,
+                fromAttributes.mBitrateEndKbps);
+        Range<Float> bitrateRange = new Range<>(bitrateStart, bitrateEnd);
+
+        float bandwidthStart = Math.min(fromAttributes.mBandwidthStartKhz,
                 fromAttributes.mBandwidthEndKhz);
+        float bandwidthEnd = Math.max(fromAttributes.mBandwidthStartKhz,
+                fromAttributes.mBandwidthEndKhz);
+        Range<Float> bandwidthRange = new Range<>(bandwidthStart, bandwidthEnd);
 
         android.telephony.ims.AudioCodecAttributes toAttributes =
                 new android.telephony.ims.AudioCodecAttributes(fromAttributes.mBitrateKbps,
