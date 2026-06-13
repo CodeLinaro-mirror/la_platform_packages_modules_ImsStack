@@ -40,12 +40,13 @@ TEST_F(SipEventHeaderTest, EncodeAndDecode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objBuffer(256);
 
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
     EXPECT_EQ(SIP_FALSE,
-            pHeader->Encode(&pBuff, SIP_TRUE, SipConfiguration::MSG_OPT_ENCODE_SHORT_FORM));
+            pHeader->Encode(objSipBuffer1, SIP_TRUE, SipConfiguration::MSG_OPT_ENCODE_SHORT_FORM));
+
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("", 0));
 
@@ -56,9 +57,12 @@ TEST_F(SipEventHeaderTest, EncodeAndDecode)
 
     pHeader->SipDelete();
 
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer2));
+
     EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("event-package", &(aBuffer[0]));
+    EXPECT_STREQ("event-package", objSipBuffer2.GetCharBuffer());
     EXPECT_STREQ("event-package", objBuffer.GetCharString());
 
     pCopyHeader->SipDelete();
@@ -72,14 +76,12 @@ TEST_F(SipEventHeaderTest, EncodeAndDecode)
     ASSERT_TRUE(pCopyHeader != nullptr);
 
     pHeader->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
-
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer3));
     EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objBuffer, SIP_TRUE));
-    EXPECT_STREQ("event-package.event-template", &(aBuffer[0]));
+    EXPECT_STREQ("event-package.event-template", objSipBuffer3.GetCharBuffer());
     EXPECT_STREQ("event-package.event-template", objBuffer.GetCharString());
 
     pCopyHeader->SipDelete();
@@ -118,12 +120,10 @@ TEST_F(SipEventHeaderTest, EncodeAndDecode)
 
     pEventsHeader->RemoveTemplate("event-template2");
     pEventsHeader->AddTemplate("event-template5");
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pEventsHeader->Encode(&pBuff));
-    EXPECT_STREQ("event-package.event-template1.event-template5", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pEventsHeader->Encode(objSipBuffer4));
+    EXPECT_STREQ("event-package.event-template1.event-template5", objSipBuffer4.GetCharBuffer());
 
     pEventsHeader->SipDelete();
 
@@ -138,14 +138,13 @@ TEST_F(SipEventHeaderTest, EncodeAndDecode)
     ASSERT_TRUE(pCopyHeader != nullptr);
 
     pHeader->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
-
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer5));
     EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objBuffer, SIP_TRUE));
-    EXPECT_STREQ("event-package.event-template;event-param-name=event-param-value", &(aBuffer[0]));
+    EXPECT_STREQ("event-package.event-template;event-param-name=event-param-value",
+            objSipBuffer5.GetCharBuffer());
     EXPECT_STREQ("event-package.event-template;event-param-name=event-param-value",
             objBuffer.GetCharString());
 

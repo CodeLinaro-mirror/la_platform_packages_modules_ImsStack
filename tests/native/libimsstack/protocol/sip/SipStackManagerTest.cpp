@@ -187,8 +187,8 @@ Content-Length: 0\r\n\
     EXPECT_EQ(SIP_TRUE, pRespSipMessage->Decode(pRespMsg, nLength));
 
     EXPECT_EQ(SIP_TRUE,
-            pSipStackManager->SendMsg(pRespSipMessage, &objTransportParam, &objUserData, pRespMsg,
-                    nLength, &pTxnKey, &nError));
+            pSipStackManager->SendMsg(pRespSipMessage, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pRespMsg), nLength, &pTxnKey, &nError));
     ASSERT_TRUE(pTxnKey == nullptr);
 
     pRespSipMessage->SipDelete();
@@ -263,8 +263,8 @@ Content-Length: 0\r\n\
     EXPECT_EQ(SIP_TRUE, pRespSipMessage->Decode(pRespMsg, nLength));
 
     EXPECT_EQ(SIP_TRUE,
-            pSipStackManager->SendMsg(pRespSipMessage, &objTransportParam, &objUserData, pRespMsg,
-                    nLength, &pTxnKey, &nError));
+            pSipStackManager->SendMsg(pRespSipMessage, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pRespMsg), nLength, &pTxnKey, &nError));
     ASSERT_TRUE(pTxnKey == nullptr);
 
     pRespSipMessage->SipDelete();
@@ -322,22 +322,22 @@ Content-Length: 0\r\n\
 
     /* Passing invalig arguments, fail */
     EXPECT_EQ(SIP_FALSE,
-            pSipStackManager->SendMsg(nullptr, &objTransportParam, &objUserData, pReqMsg, nLength,
-                    &pTxnKey, &nError));
+            pSipStackManager->SendMsg(nullptr, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pReqMsg), nLength, &pTxnKey, &nError));
     EXPECT_EQ(SIP_FALSE,
-            pSipStackManager->SendMsg(
-                    pMessage, nullptr, &objUserData, pReqMsg, nLength, &pTxnKey, &nError));
+            pSipStackManager->SendMsg(pMessage, nullptr, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pReqMsg), nLength, &pTxnKey, &nError));
     EXPECT_EQ(SIP_FALSE,
-            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData, pReqMsg, nLength,
-                    nullptr, &nError));
+            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pReqMsg), nLength, nullptr, &nError));
     EXPECT_EQ(SIP_FALSE,
-            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData, pReqMsg, nLength,
-                    &pTxnKey, nullptr));
+            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pReqMsg), nLength, &pTxnKey, nullptr));
 
     /* Pass valid arguments, success */
     EXPECT_EQ(SIP_TRUE,
-            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData, pReqMsg, nLength,
-                    &pTxnKey, &nError));
+            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pReqMsg), nLength, &pTxnKey, &nError));
 
     EXPECT_EQ(SipTxn::INVITE_CLIENT, pTxn->GetTxnType());
 
@@ -350,8 +350,8 @@ Content-Length: 0\r\n\
 
     /* Resend message, fail */
     EXPECT_EQ(SIP_FALSE,
-            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData, pReqMsg, nLength,
-                    &pTxnKey, &nError));
+            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pReqMsg), nLength, &pTxnKey, &nError));
 
     EXPECT_EQ(ETXN_ALREADYTRANSACTIONINPROCESSERROR, nError);
 
@@ -457,8 +457,8 @@ Content-Length: 0\r\n\
     pTxnKey = SIP_NULL;
 
     EXPECT_EQ(SIP_TRUE,
-            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData, pReqMsg, nLength,
-                    &pTxnKey, &nError));
+            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pReqMsg), nLength, &pTxnKey, &nError));
 
     EXPECT_EQ(SipTxn::INVITE_CLIENT, pTxn->GetTxnType());
 
@@ -542,8 +542,8 @@ Content-Length: 0\r\n\
 
     /* Pass valid arguments, success */
     EXPECT_EQ(SIP_TRUE,
-            pSipStackManager->SendMsg(pRespSipMessage, &objTransportParam, &objUserData, pRespMsg,
-                    nLength, &pTxnKey, &nError));
+            pSipStackManager->SendMsg(pRespSipMessage, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pRespMsg), nLength, &pTxnKey, &nError));
 
     pRespSipMessage->SipDelete();
 
@@ -610,8 +610,8 @@ Content-Length: 0\r\n\
 
     /* Pass valid arguments - Send to network fail, fail */
     EXPECT_EQ(SIP_FALSE,
-            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData, pReqMsg, nLength,
-                    &pTxnKey, &nError));
+            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pReqMsg), nLength, &pTxnKey, &nError));
     pMessage->SipDelete();
 
     pTxn->SipDelete();
@@ -665,8 +665,8 @@ Content-Length: 0\r\n\
 
     /* Pass valid arguments, success */
     EXPECT_EQ(SIP_TRUE,
-            pSipStackManager->SendMsg(pRespSipMessage, &objTransportParam, &objUserData, pRespMsg,
-                    nLength, &pTxnKey, &nError));
+            pSipStackManager->SendMsg(pRespSipMessage, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pRespMsg), nLength, &pTxnKey, &nError));
 
     pRespSipMessage->SipDelete();
 
@@ -729,8 +729,8 @@ Content-Length: 0\r\n\
     pTxnKey = SIP_NULL;
 
     EXPECT_EQ(SIP_TRUE,
-            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData, pReqMsg, nLength,
-                    &pTxnKey, &nError));
+            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pReqMsg), nLength, &pTxnKey, &nError));
 
     EXPECT_EQ(SipTxn::NON_INVITE_CLIENT, pTxn->GetTxnType());
 
@@ -833,8 +833,8 @@ Content-Length: 0\r\n\
     SipTxnKey* pTxnKey = SIP_NULL;
 
     EXPECT_EQ(SIP_TRUE,
-            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData, pReqMsg, nLength,
-                    &pTxnKey, &nError));
+            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pReqMsg), nLength, &pTxnKey, &nError));
 
     EXPECT_EQ(SipTxn::INVITE_CLIENT, pTxn->GetTxnType());
 
@@ -1054,8 +1054,8 @@ Content-Length: 0\r\n\
     EXPECT_EQ(SIP_TRUE, pMessage->Decode(pReqMsg, nLength));
 
     EXPECT_EQ(SIP_TRUE,
-            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData, pReqMsg, nLength,
-                    &pTxnKey, &nError));
+            pSipStackManager->SendMsg(pMessage, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(pReqMsg), nLength, &pTxnKey, &nError));
 
     EXPECT_EQ(SipTxn::INVITE_CLIENT, pTxn->GetTxnType());
 
@@ -1150,8 +1150,8 @@ Content-Length: 0\r\n\
 
     SipTxnKey* pTxnKey = SIP_NULL;
     EXPECT_EQ(SIP_TRUE,
-            pSipStackManager->SendMsg(pSipMsg, &objTransportParam, &objUserData, psz200Ok, nLength,
-                    &pTxnKey, &nError));
+            pSipStackManager->SendMsg(pSipMsg, &objTransportParam, &objUserData,
+                    reinterpret_cast<const SIP_BYTE*>(psz200Ok), nLength, &pTxnKey, &nError));
     ASSERT_TRUE(pTxnKey != nullptr);
     EXPECT_STREQ("dcba", pInvTxnKey->GetToTag());
     EXPECT_STREQ("dcba", pTxnKey->GetToTag());

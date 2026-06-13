@@ -48,7 +48,7 @@ SIP_BOOL SipInfoBase::Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) const
     return (bParams == SIP_TRUE) ? EncodeParameters(objBuffer) : SIP_TRUE;
 }
 
-SIP_BOOL SipInfoBase::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*Default = SIP_TRUE*/)
+SIP_BOOL SipInfoBase::Encode(SipBuffer& objBuffer, SIP_BOOL bParams /*Default = SIP_TRUE*/)
 {
     const SIP_CHAR* pszValue = GetValue();
 
@@ -58,17 +58,11 @@ SIP_BOOL SipInfoBase::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*Default = 
         return SIP_FALSE;
     }
 
-    **ppCurrPos = LEFT_ANGLE;
-    (*ppCurrPos)++;
+    objBuffer.Append(LEFT_ANGLE);
+    objBuffer.Append(pszValue);
+    objBuffer.Append(RIGHT_ANGLE);
 
-    SipAbnfUtil::Append(*ppCurrPos, pszValue);
-
-    **ppCurrPos = RIGHT_ANGLE;
-    (*ppCurrPos)++;
-
-    **ppCurrPos = '\0';
-
-    return EncodeHeaderParameters(ppCurrPos, bParams);
+    return EncodeHeaderParameters(objBuffer, bParams);
 }
 
 SIP_BOOL SipInfoBase::Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen)

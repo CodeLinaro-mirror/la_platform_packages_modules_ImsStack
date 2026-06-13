@@ -55,7 +55,6 @@ TEST_F(SipAuthBaseTest, Encode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
     AStringBuffer objBuffer(64);
 
     SipAuthBase* pHeader = reinterpret_cast<SipAuthBase*>(
@@ -63,22 +62,30 @@ TEST_F(SipAuthBaseTest, Encode)
     ASSERT_TRUE(pHeader != nullptr);
 
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
 
     pHeader->SetValue("Digest");
 
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer2));
 
     pHeader->SetParams("realm", "abcd.example.com", SIP_FALSE);
     pHeader->SetParams("uri", "abc@xyz.com", SIP_TRUE);
 
     SipAuthBase* pCopyHeader = reinterpret_cast<SipAuthBase*>(
             SipAuthBase::GetNewObj(SipHeaderBase::AUTHORIZATION, pHeader));
-    ASSERT_TRUE(pHeader != nullptr);
+    ASSERT_TRUE(pCopyHeader != nullptr);
 
     EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
+
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer3));
 
     EXPECT_STREQ("Digest", pCopyHeader->GetValue());
     EXPECT_STREQ("Digest", pHeader->GetValue());
@@ -104,7 +111,8 @@ TEST_F(SipAuthBaseTest, Encode)
     delete[] pUri;
 
     EXPECT_STREQ("Digest realm=abcd.example.com,uri=\"abc@xyz.com\"", objBuffer.GetCharString());
-    EXPECT_STREQ("Digest realm=abcd.example.com,uri=\"abc@xyz.com\"", &(aBuffer[0]));
+    EXPECT_STREQ(
+            "Digest realm=abcd.example.com,uri=\"abc@xyz.com\"", objSipBuffer3.GetCharBuffer());
 
     pHeader->SipDelete();
     pCopyHeader->SipDelete();

@@ -460,14 +460,11 @@ SipMsgBody* SipMessage::GetMsgBody(SIP_UINT32 nPos)
     return (m_pMsgBodyList != SIP_NULL) ? m_pMsgBodyList->GetBodyByIndex(nPos) : SIP_NULL;
 }
 
-SIP_BOOL SipMessage::Encode(SIP_CHAR** ppSipMsgBuffer, /* in-out parameter*/
-        SIP_UINT32* pSipMsgLength, /* in-out parameter*/ SIP_UINT32 nMsgOptions)
+SIP_BOOL SipMessage::Encode(SipBuffer& objBuffer, SIP_UINT32 nMsgOptions)
 {
-    SIP_CHAR* pCurrPos = *ppSipMsgBuffer;
-
     if ((m_eSipMsgType == SipMessage::REQ_TYPE) && (m_pReqLine != SIP_NULL))
     {
-        if (m_pReqLine->Encode(&pCurrPos) == SIP_FALSE)
+        if (m_pReqLine->Encode(objBuffer) == SIP_FALSE)
         {
             SIP_DEBUG_WARNING(
                     ESIPTRACE_MODENCODER, "Encoding Request line Fail", SIP_ZERO, SIP_ZERO);
@@ -476,7 +473,7 @@ SIP_BOOL SipMessage::Encode(SIP_CHAR** ppSipMsgBuffer, /* in-out parameter*/
     }
     else if ((m_eSipMsgType == SipMessage::RESP_TYPE) && (m_pStatusLine != SIP_NULL))
     {
-        if (m_pStatusLine->Encode(&pCurrPos) == SIP_FALSE)
+        if (m_pStatusLine->Encode(objBuffer) == SIP_FALSE)
         {
             SIP_DEBUG_WARNING(
                     ESIPTRACE_MODENCODER, "Encoding status line Fail", SIP_ZERO, SIP_ZERO);
@@ -491,23 +488,33 @@ SIP_BOOL SipMessage::Encode(SIP_CHAR** ppSipMsgBuffer, /* in-out parameter*/
     }
 
     // Put CRLF at the end of Start Line
-    SipMsgUtil::EncodeCrlf(pCurrPos);
-
-    SIP_CHAR aMsgBody[SipMsgUtil::MAX_MSG_SIZE] = {
-            0,
-    };
-    SIP_CHAR* pMsgBody = &(aMsgBody[0]);
-    SIP_UINT32 nMsgLen = 0;
+    objBuffer.Append(SIP_CRLF, SIP_TWO);
 
     if (this->m_pMsgBodyList != SIP_NULL)
     {
+        SIP_BYTE byMsgBody[SipMsgUtil::MAX_MSG_SIZE] = {0};
+        SipBuffer objBodyBuffer(byMsgBody, SipMsgUtil::MAX_MSG_SIZE);
+
         /*Set the content type and content length headers before header encoding*/
-        if (EncodeMsgBodyAndUpdateContentHdrs(nMsgOptions, &pMsgBody, nMsgLen) == SIP_FALSE)
+        if (EncodeMsgBodyAndUpdateContentHdrs(nMsgOptions, objBodyBuffer) == SIP_FALSE)
         {
             SIP_DEBUG_WARNING(
                     ESIPTRACE_MODENCODER, "updating content headers fail", SIP_ZERO, SIP_ZERO);
             return SIP_FALSE;
         }
+
+        // Encoding of headers
+        if (m_objHdrs->Encode(objBuffer, nMsgOptions) == SIP_FALSE)
+        {
+            SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Headers Encoding Failed", SIP_ZERO, SIP_ZERO);
+            return SIP_FALSE;
+        }
+
+        // Put CRLF at the end of List of Headers
+        objBuffer.Append(SIP_CRLF, SIP_TWO);
+
+        // Append Message body if present
+        objBuffer.Append(objBodyBuffer.GetBuffer(), objBodyBuffer.GetLength());
     }
     else
     {
@@ -518,48 +525,32 @@ SIP_BOOL SipMessage::Encode(SIP_CHAR** ppSipMsgBuffer, /* in-out parameter*/
         }
         else
         {
-            // Content-Length header is present in message, reset the value to ZERO as no
-            // body in the message.
-            SIP_CHAR szLen[SipMsgUtil::MAX_INT_VALUE_LEN] = {0};
-
-            SipPf_Sprintf(szLen, "%d", 0);
-            pUnknown->SetHeaderValue(szLen);
+            // Content-Length header is present in message, reset the value to ZERO as no body in
+            // the message.
+            pUnknown->SetHeaderValue("0");
 
             pUnknown->SipDelete();
             AdjustContentLengthHdr();
         }
+
+        // Encoding of headers
+        if (m_objHdrs->Encode(objBuffer, nMsgOptions) == SIP_FALSE)
+        {
+            SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Headers Encoding Failed", SIP_ZERO, SIP_ZERO);
+            return SIP_FALSE;
+        }
+
+        // Put CRLF at the end of List of Headers
+        objBuffer.Append(SIP_CRLF, SIP_TWO);
     }
 
-    // Encoding of headers
-    if (m_objHdrs->Encode(&pCurrPos, nMsgOptions) == SIP_FALSE)
-    {
-        SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Headers Encoding Failed", SIP_ZERO, SIP_ZERO);
-        return SIP_FALSE;
-    }
-
-    // Put CRLF at the end of List of Headers
-    SipMsgUtil::EncodeCrlf(pCurrPos);
-
-    // Append Message body if present
-    if (m_pMsgBodyList != SIP_NULL)
-    {
-        pMsgBody = &(aMsgBody[0]);
-        SipPf_Memcpy(pCurrPos, pMsgBody, nMsgLen);
-        pCurrPos += nMsgLen;
-    }
-
-    // Calculate the length of the buffer
-    SIP_UINT32 nMsgLength = pCurrPos - *ppSipMsgBuffer;
-
-    *pSipMsgLength = nMsgLength;
-
-    SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Encoded Message of length(%d)", nMsgLength, SIP_ZERO);
+    SIP_DEBUG_WARNING(
+            ESIPTRACE_MODENCODER, "Encoded message length:%d", objBuffer.GetLength(), SIP_ZERO);
 
     return SIP_TRUE;
 }
 
-SIP_BOOL SipMessage::EncodeMsgBodyAndUpdateContentHdrs(
-        SIP_UINT32 nMsgOptions, SIP_CHAR** ppMsgBody, SIP_UINT32& nMsgLen)
+SIP_BOOL SipMessage::EncodeMsgBodyAndUpdateContentHdrs(SIP_UINT32 nMsgOptions, SipBuffer& objBuffer)
 {
     /*check for content type header */
     if (HasHeader(SipHeaderBase::CONTENT_TYPE) == SIP_FALSE)
@@ -577,7 +568,7 @@ SIP_BOOL SipMessage::EncodeMsgBodyAndUpdateContentHdrs(
         SIP_CHAR* pszBoundary = pContentType->GetBoundary();
         pContentType->SipDelete();
 
-        if (m_pMsgBodyList->GetEncodedMessageBody(ppMsgBody, nMsgLen, pszBoundary) == SIP_FALSE)
+        if (m_pMsgBodyList->GetEncodedMessageBody(objBuffer, pszBoundary) == SIP_FALSE)
         {
             if (pszBoundary != SIP_NULL)
             {
@@ -591,6 +582,8 @@ SIP_BOOL SipMessage::EncodeMsgBodyAndUpdateContentHdrs(
             delete[] pszBoundary;
         }
     }
+
+    SIP_UINT32 nMsgLen = objBuffer.GetLength();
 
     /*Is content-length already present*/
     SipUnknownHeader* pUnknown = GetUnknownHdrObj(SipHeaderBase::CONTENT_LENGTH);

@@ -79,7 +79,7 @@ SIP_BOOL SipEventHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) cons
     return (bParams == SIP_TRUE) ? EncodeParameters(objBuffer) : SIP_TRUE;
 }
 
-SIP_BOOL SipEventHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams)
+SIP_BOOL SipEventHeader::Encode(SipBuffer& objBuffer, SIP_BOOL bParams)
 {
     const SIP_CHAR* pszValue = GetValue();
     if (pszValue == SIP_NULL)
@@ -88,19 +88,17 @@ SIP_BOOL SipEventHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams)
         return SIP_FALSE;
     }
 
-    SipAbnfUtil::Append(*ppCurrPos, pszValue);
+    objBuffer.Append(pszValue);
 
     SIP_UINT32 nSize = m_objEventTemplates.GetSize();
 
     for (SIP_UINT32 nIndex = 0; nIndex < nSize; nIndex++)
     {
-        *(*ppCurrPos) = SIP_DOT;
-        (*ppCurrPos)++;
-
-        SipAbnfUtil::Append(*ppCurrPos, m_objEventTemplates.GetAt(nIndex));
+        objBuffer.Append(SIP_DOT);
+        objBuffer.Append(m_objEventTemplates.GetAt(nIndex));
     }
 
-    return EncodeHeaderParameters(ppCurrPos, bParams);
+    return EncodeHeaderParameters(objBuffer, bParams);
 }
 
 SIP_BOOL SipEventHeader::Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen)

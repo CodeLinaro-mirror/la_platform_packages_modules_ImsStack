@@ -98,14 +98,14 @@ TEST_F(SipTriggerConsentHeaderTest, EncodeHdr)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     SipTriggerConsentHeader* pHeader = static_cast<SipTriggerConsentHeader*>(
             SipTriggerConsentHeader::GetNewObj(SipHeaderBase::TRIGGER_CONSENT, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Empty value not allowed */
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
     pHeader->SipDelete();
 
     pHeader = static_cast<SipTriggerConsentHeader*>(
@@ -116,7 +116,9 @@ TEST_F(SipTriggerConsentHeaderTest, EncodeHdr)
     EXPECT_EQ(SIP_TRUE, pHeader->SetSipUri(pSipUri));
     pSipUri->SipDelete();
 
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer2));
     pHeader->SipDelete();
 
     pHeader = static_cast<SipTriggerConsentHeader*>(
@@ -131,8 +133,10 @@ TEST_F(SipTriggerConsentHeaderTest, EncodeHdr)
 
     pSipUri->Decode(pValue, SipPf_Strlen(pValue));
 
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer3));
+    EXPECT_STREQ(pValue, objSipBuffer3.GetCharBuffer());
 
     pHeader->SipDelete();
 }
@@ -242,10 +246,10 @@ TEST_F(SipTriggerConsentHeaderTest, Decode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue + 4, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer1));
+    EXPECT_STREQ(pValue + 4, objSipBuffer1.GetCharBuffer());
     pHeader->SipDelete();
 
     pHeader = static_cast<SipTriggerConsentHeader*>(
@@ -256,11 +260,10 @@ TEST_F(SipTriggerConsentHeaderTest, Decode)
     SipUri* pSipUri = pHeader->GetSipUri();
     ASSERT_TRUE(pSipUri != nullptr);
     pSipUri->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("1111@example.com", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
+    EXPECT_STREQ("1111@example.com", objSipBuffer2.GetCharBuffer());
     pHeader->SipDelete();
 
     pHeader = static_cast<SipTriggerConsentHeader*>(
@@ -270,11 +273,10 @@ TEST_F(SipTriggerConsentHeaderTest, Decode)
     pValue = "sips:1111@example.com;target-uri=\"sip:friends@example.com\"";
     EXPECT_EQ(SIP_TRUE, pHeader->Decode(pValue, SipPf_Strlen(pValue)));
     EXPECT_EQ(SIP_TRUE, pHeader->IsValidHeader());
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ(pValue + 5, &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer3));
+    EXPECT_STREQ(pValue + 5, objSipBuffer3.GetCharBuffer());
     pHeader->SipDelete();
 
     pHeader = static_cast<SipTriggerConsentHeader*>(
@@ -285,11 +287,10 @@ TEST_F(SipTriggerConsentHeaderTest, Decode)
     pSipUri = pHeader->GetSipUri();
     ASSERT_TRUE(pSipUri != nullptr);
     pSipUri->SipDelete();
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("1111@example.com", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer4));
+    EXPECT_STREQ("1111@example.com", objSipBuffer4.GetCharBuffer());
     pHeader->SipDelete();
 }
 

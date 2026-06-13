@@ -40,7 +40,7 @@ private:
 
 public:
     SIP_BOOL OnSendTransp(IN const SipMessage* pSipMsg,
-            IN const SipTransportParameter* pTranspParam, IN const SIP_CHAR* pSipBuffer,
+            IN const SipTransportParameter* pTranspParam, IN const SIP_BYTE* pSipBuffer,
             IN SIP_UINT32 nSipBufferLen, OUT SipTransportInfo** ppTranspInfo,
             OUT SIP_UINT16* pnError);
 

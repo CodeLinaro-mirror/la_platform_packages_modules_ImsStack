@@ -73,6 +73,7 @@ public:
     MOCK_METHOD(IMS_RESULT, Deregister, (), (override));
     MOCK_METHOD(void, RemoveActiveBindingsForcingly, (), (override));
     MOCK_METHOD(void, Restore, (), (override));
+    MOCK_METHOD(void, RestoreSecurityHeaders, (), (override));
     MOCK_METHOD(IMS_RESULT, RestoreActiveBindings, (), (override));
     MOCK_METHOD(void, SetActiveBindingsRestorationUsage, (IN IMS_BOOL bEnabled), (override));
     MOCK_METHOD(

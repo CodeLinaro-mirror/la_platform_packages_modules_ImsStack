@@ -131,10 +131,10 @@ TEST_F(SipRetryAfterHeaderTest, EncodeAndDecode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
-    EXPECT_STREQ("20", &(aBuffer[0]));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer1));
+    EXPECT_STREQ("20", objSipBuffer1.GetCharBuffer());
 
     pCopyHeader->SipDelete();
 
@@ -150,12 +150,11 @@ TEST_F(SipRetryAfterHeaderTest, EncodeAndDecode)
     ASSERT_TRUE(pCopyHeader != nullptr);
 
     pHeader->SipDelete();
+    memset(aBuffer, 0, BUFFER_SIZE);
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
-    EXPECT_STREQ("30(sip server overloaded)", &(aBuffer[0]));
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer2));
+    EXPECT_STREQ("30(sip server overloaded)", objSipBuffer2.GetCharBuffer());
 
     pCopyHeader->SipDelete();
 
@@ -172,12 +171,11 @@ TEST_F(SipRetryAfterHeaderTest, EncodeAndDecode)
     ASSERT_TRUE(pCopyHeader != nullptr);
 
     pHeader->SipDelete();
+    memset(aBuffer, 0, BUFFER_SIZE);
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
-    EXPECT_STREQ("15(sip server overloaded);duration=4800", &(aBuffer[0]));
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer3));
+    EXPECT_STREQ("15(sip server overloaded);duration=4800", objSipBuffer3.GetCharBuffer());
 
     pCopyHeader->SipDelete();
 
@@ -194,12 +192,11 @@ TEST_F(SipRetryAfterHeaderTest, EncodeAndDecode)
     ASSERT_TRUE(pCopyHeader != nullptr);
 
     pHeader->SipDelete();
+    memset(aBuffer, 0, BUFFER_SIZE);
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
-    EXPECT_STREQ("15(sip server overloaded);duration=4800", &(aBuffer[0]));
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer4));
+    EXPECT_STREQ("15(sip server overloaded);duration=4800", objSipBuffer4.GetCharBuffer());
 
     pCopyHeader->SipDelete();
 
@@ -216,12 +213,11 @@ TEST_F(SipRetryAfterHeaderTest, EncodeAndDecode)
     ASSERT_TRUE(pCopyHeader != nullptr);
 
     pHeader->SipDelete();
+    memset(aBuffer, 0, BUFFER_SIZE);
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
-    EXPECT_STREQ("15( sip server overloaded );duration=4800", &(aBuffer[0]));
+    SipBuffer objSipBuffer5(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer5));
+    EXPECT_STREQ("15( sip server overloaded );duration=4800", objSipBuffer5.GetCharBuffer());
 
     pCopyHeader->SipDelete();
 
@@ -239,12 +235,11 @@ TEST_F(SipRetryAfterHeaderTest, EncodeAndDecode)
     ASSERT_TRUE(pCopyHeader != nullptr);
 
     pHeader->SipDelete();
+    memset(aBuffer, 0, BUFFER_SIZE);
 
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
-    EXPECT_STREQ("15();duration=1800", &(aBuffer[0]));
+    SipBuffer objSipBuffer6(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer6));
+    EXPECT_STREQ("15();duration=1800", objSipBuffer6.GetCharBuffer());
 
     pCopyHeader->SipDelete();
 

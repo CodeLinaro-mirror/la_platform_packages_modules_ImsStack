@@ -59,7 +59,7 @@ SIP_BOOL SipRAcKHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL /*bParams*/) c
     return SIP_TRUE;
 }
 
-SIP_BOOL SipRAcKHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TRUE*/)
+SIP_BOOL SipRAcKHeader::Encode(SipBuffer& objBuffer, SIP_BOOL /*bParams = SIP_TRUE*/)
 {
     if (m_pszMethod == SIP_NULL)
     {
@@ -67,8 +67,9 @@ SIP_BOOL SipRAcKHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TR
         return SIP_FALSE;
     }
 
-    SipPf_Sprintf(*ppCurrPos, "%u %u %s", m_nResponseNum, m_nCSeqNum, m_pszMethod);
-    SipAbnfUtil::UpdateCurrentPosition(*ppCurrPos);
+    AString strValue;
+    strValue.Sprintf("%u %u %s", m_nResponseNum, m_nCSeqNum, m_pszMethod);
+    objBuffer.Append(strValue.GetStr(), strValue.GetLength());
 
     return SIP_TRUE;
 }

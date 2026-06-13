@@ -75,7 +75,7 @@ SIP_BOOL SipUserAgentHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL /*bParams
     return SIP_TRUE;
 }
 
-SIP_BOOL SipUserAgentHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TRUE*/)
+SIP_BOOL SipUserAgentHeader::Encode(SipBuffer& objBuffer, SIP_BOOL /*bParams = SIP_TRUE*/)
 {
     if (m_objProductList.IsEmpty() == SIP_TRUE)
     {
@@ -88,10 +88,10 @@ SIP_BOOL SipUserAgentHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = S
     {
         if (nIndex != SIP_ZERO)
         {
-            SipMsgUtil::Encode(*ppCurrPos, SPACE);
+            objBuffer.Append(SPACE);
         }
 
-        SipAbnfUtil::Append(*ppCurrPos, m_objProductList.GetAt(nIndex));
+        objBuffer.Append(m_objProductList.GetAt(nIndex));
     }
 
     return SIP_TRUE;

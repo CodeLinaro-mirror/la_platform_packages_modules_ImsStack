@@ -55,19 +55,18 @@ SIP_BOOL SipRetryAfterHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL bParams)
     return (bParams == SIP_TRUE) ? EncodeParameters(objBuffer) : SIP_TRUE;
 }
 
-SIP_BOOL SipRetryAfterHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*Default = SIP_TRUE*/)
+SIP_BOOL SipRetryAfterHeader::Encode(SipBuffer& objBuffer, SIP_BOOL bParams /*Default = SIP_TRUE*/)
 {
-    SipPf_Sprintf(*ppCurrPos, "%u", m_nDeltaSec);
-    SipAbnfUtil::UpdateCurrentPosition(*ppCurrPos);
+    objBuffer.Append(m_nDeltaSec);
 
     if (m_pszComment != SIP_NULL)
     {
-        SipMsgUtil::Encode(*ppCurrPos, LPARAN);
-        SipAbnfUtil::Append(*ppCurrPos, m_pszComment);
-        SipMsgUtil::Encode(*ppCurrPos, RPARAN);
+        objBuffer.Append(LPARAN);
+        objBuffer.Append(m_pszComment);
+        objBuffer.Append(RPARAN);
     }
 
-    return EncodeHeaderParameters(ppCurrPos, bParams);
+    return EncodeHeaderParameters(objBuffer, bParams);
 }
 
 SIP_VOID SipRetryAfterHeader::SetComment(const SIP_CHAR* pszComment)

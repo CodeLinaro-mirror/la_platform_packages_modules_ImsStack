@@ -62,7 +62,7 @@ SipRequestLine::~SipRequestLine()
     }
 }
 
-SIP_BOOL SipRequestLine::Encode(SIP_CHAR** ppCurrPos)
+SIP_BOOL SipRequestLine::Encode(SipBuffer& objBuffer)
 {
     /*check for existence of Method, request uri and version */
     if (m_pszMethod == SIP_NULL)
@@ -81,11 +81,11 @@ SIP_BOOL SipRequestLine::Encode(SIP_CHAR** ppCurrPos)
         return SIP_FALSE;
     }
 
-    SipAbnfUtil::Append(*ppCurrPos, m_pszMethod);
-    SipMsgUtil::Encode(*ppCurrPos, SPACE);
-    m_pReqUri->Encode(ppCurrPos);
-    SipMsgUtil::Encode(*ppCurrPos, SPACE);
-    SipAbnfUtil::Append(*ppCurrPos, m_pszSipVersion);
+    objBuffer.Append(m_pszMethod);
+    objBuffer.Append(SPACE);
+    m_pReqUri->Encode(objBuffer);
+    objBuffer.Append(SPACE);
+    objBuffer.Append(m_pszSipVersion);
 
     return SIP_TRUE;
 }

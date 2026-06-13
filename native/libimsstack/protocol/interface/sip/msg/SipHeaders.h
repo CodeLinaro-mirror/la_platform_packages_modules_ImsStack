@@ -59,7 +59,7 @@ public:
     SipHeaders();
     virtual ~SipHeaders();
     SIP_BOOL CopyHdrs(SipHeaders* pHdrs);
-    SIP_BOOL Encode(SIP_CHAR** ppCurrPos, SIP_UINT32 nMsgOptions);
+    SIP_BOOL Encode(SipBuffer& objBuffer, SIP_UINT32 nMsgOptions);
 
     SIP_BOOL Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen, SIP_CHAR** ppHdrName,
             SIP_CHAR** ppHdrBody);
@@ -77,9 +77,9 @@ public:
     static SipHeaderBase* CloneHdrObj(SipHeaderBase* pHdr);
     static SIP_BOOL IsListHdr(SIP_INT32 eHdrType);
     static SIP_BOOL SipEncodeHdrName(
-            SIP_INT32 eHdrType, SIP_CHAR** ppMsgBuffCurrPos, SIP_UINT32 nMsgOptions);
+            SIP_INT32 eHdrType, SipBuffer& objBuffer, SIP_UINT32 nMsgOptions);
 
-    static SIP_BOOL SipEncodeShortHdrName(SIP_INT32 eHdrType, SIP_CHAR** ppMsgBuffCurrPos);
+    static SIP_BOOL SipEncodeShortHdrName(SIP_INT32 eHdrType, SipBuffer& objBuffer);
 
 private:
     SipHeaderBase* GetHeader(SIP_INT32 eHdrType);
@@ -87,9 +87,9 @@ private:
 
     SipHeaderBase* GetNewHdrObj(SIP_INT32 eHdrType, SipHeaderBase* pHeader = SIP_NULL);
 
-    SIP_BOOL EncodeMandatoryHdrs(SIP_CHAR** ppCurrPos, SIP_UINT32 nMsgOptions);
+    SIP_BOOL EncodeMandatoryHdrs(SipBuffer& objBuffer, SIP_UINT32 nMsgOptions);
 
-    SIP_BOOL EncodeContentHdrs(SIP_CHAR** ppCurrPos, SIP_UINT32 nMsgOptions);
+    SIP_BOOL EncodeContentHdrs(SipBuffer& objBuffer, SIP_UINT32 nMsgOptions);
 };
 
 #endif  //__SIP_HEADERS_H__

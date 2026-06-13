@@ -32,7 +32,7 @@ public:
     SipMessage* CreateAckRequest(IN SipMessage* pRespMsg, IN ISipUserData* pUserData) override;
     SIP_VOID PreProcessMessageSentByStack(
             IN SipMessage* pSipMsg, IN ISipUserData* pUserData) override;
-    SIP_VOID PostProcessMessageSentByStack(IN SipMessage* pSipMsg, IN SIP_CHAR* pcBuffer,
+    SIP_VOID PostProcessMessageSentByStack(IN SipMessage* pSipMsg, IN SIP_BYTE* pBuffer,
             IN SIP_UINT32 uiBufferLen, IN ISipUserData* pUserData) override;
     SIP_VOID DisplayTxnKey(IN SipTxnKey* pTxnKey) override;
     SIP_VOID NotifyTimerExpired(IN ISipUserData* pUserData, IN IMS_SINT32 nTimerType) override;

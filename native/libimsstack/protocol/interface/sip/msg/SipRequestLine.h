@@ -32,7 +32,7 @@ public:
     SipRequestLine(const SIP_CHAR* pszMethod, SipAddrSpec* pReqUri, const SIP_CHAR* pszSipVersion);
     SipRequestLine(const SipRequestLine& objHeader);
 
-    SIP_BOOL Encode(SIP_CHAR** ppCurrPos);
+    SIP_BOOL Encode(SipBuffer& objBuffer);
 
     SIP_BOOL Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen);
 

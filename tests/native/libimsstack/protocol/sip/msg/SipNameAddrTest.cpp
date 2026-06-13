@@ -63,11 +63,11 @@ TEST_F(SipNameAddrTest, EncodeAndDecode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objBuffer(256);
 
-    EXPECT_EQ(SIP_FALSE, pSipNameAddr->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pSipNameAddr->Encode(objSipBuffer1));
     EXPECT_EQ(SIP_FALSE, pSipNameAddr->Encode(objBuffer, SIP_FALSE));
 
     EXPECT_EQ(SIP_FALSE, pSipNameAddr->Decode(nullptr, nullptr));
@@ -79,9 +79,11 @@ TEST_F(SipNameAddrTest, EncodeAndDecode)
 
     EXPECT_STREQ("DisplayName", pSipNameAddr->GetDisplayName());
 
-    EXPECT_EQ(SIP_TRUE, pSipNameAddr->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pSipNameAddr->Encode(objSipBuffer2));
     EXPECT_EQ(SIP_TRUE, pSipNameAddr->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("DisplayName <http://absoluteuri.addrspec>", &(aBuffer[0]));
+    EXPECT_STREQ("DisplayName <http://absoluteuri.addrspec>", objSipBuffer2.GetCharBuffer());
     EXPECT_STREQ("DisplayName <http://absoluteuri.addrspec>", objBuffer.GetCharString());
 
     pSipNameAddr->SipDelete();
@@ -94,14 +96,12 @@ TEST_F(SipNameAddrTest, EncodeAndDecode)
     EXPECT_EQ(SIP_TRUE, pSipNameAddr->Decode(pNameAddress, pEnd));
 
     EXPECT_STREQ(nullptr, pSipNameAddr->GetDisplayName());
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
-
-    EXPECT_EQ(SIP_TRUE, pSipNameAddr->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pSipNameAddr->Encode(objSipBuffer3));
     EXPECT_EQ(SIP_TRUE, pSipNameAddr->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("<http://absoluteuri.addrspec>", &(aBuffer[0]));
+    EXPECT_STREQ("<http://absoluteuri.addrspec>", objSipBuffer3.GetCharBuffer());
     EXPECT_STREQ("<http://absoluteuri.addrspec>", objBuffer.GetCharString());
 
     pSipNameAddr->SipDelete();
@@ -112,14 +112,12 @@ TEST_F(SipNameAddrTest, EncodeAndDecode)
     pNameAddress = "\"QuotedDispName\"<http://absoluteuri.addrspec";
     pEnd = pNameAddress + SipPf_Strlen(pNameAddress) - SIP_ONE;
     EXPECT_EQ(SIP_TRUE, pSipNameAddr->Decode(pNameAddress, pEnd));
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
-
-    EXPECT_EQ(SIP_TRUE, pSipNameAddr->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer4(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pSipNameAddr->Encode(objSipBuffer4));
     EXPECT_EQ(SIP_TRUE, pSipNameAddr->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("\"QuotedDispName\" <http://absoluteuri.addrspec>", &(aBuffer[0]));
+    EXPECT_STREQ("\"QuotedDispName\" <http://absoluteuri.addrspec>", objSipBuffer4.GetCharBuffer());
     EXPECT_STREQ("\"QuotedDispName\" <http://absoluteuri.addrspec>", objBuffer.GetCharString());
 
     pSipNameAddr->SipDelete();

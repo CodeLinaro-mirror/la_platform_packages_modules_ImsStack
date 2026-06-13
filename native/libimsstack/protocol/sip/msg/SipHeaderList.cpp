@@ -61,12 +61,12 @@ SipHeaderList::~SipHeaderList()
     }
 }
 
-SIP_BOOL SipHeaderList::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*= SIP_TRUE*/)
+SIP_BOOL SipHeaderList::Encode(SipBuffer& objBuffer, SIP_BOOL bParams /*= SIP_TRUE*/)
 {
-    return Encode(ppCurrPos, bParams, SipConfiguration::MSG_OPT_ENCODE_NONE);
+    return Encode(objBuffer, bParams, SipConfiguration::MSG_OPT_ENCODE_NONE);
 }
 
-SIP_BOOL SipHeaderList::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams, SIP_UINT32 nMsgOptions)
+SIP_BOOL SipHeaderList::Encode(SipBuffer& objBuffer, SIP_BOOL bParams, SIP_UINT32 nMsgOptions)
 {
     if (m_objHeaderList.IsEmpty() == SIP_TRUE)
     {
@@ -87,7 +87,7 @@ SIP_BOOL SipHeaderList::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams, SIP_UINT3
         nMsgOptions = nMsgOptions | SipConfiguration::MSG_OPT_ENCODE_MULTI_LINE;
     }
 
-    if (pHeader->Encode(ppCurrPos, bParams) == SIP_FALSE)
+    if (pHeader->Encode(objBuffer, bParams) == SIP_FALSE)
     {
         SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Encode failed", SIP_ZERO, SIP_ZERO);
         return SIP_FALSE;
@@ -107,29 +107,29 @@ SIP_BOOL SipHeaderList::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams, SIP_UINT3
 
         if (pHeader->GetHdrType() == SipHeaderBase::UNKNOWN)
         {
-            SipMsgUtil::EncodeCrlf(*ppCurrPos);
+            objBuffer.Append(SIP_CRLF, SIP_TWO);
         }
         /*case of Multiple line encoding*/
         else if ((nMsgOptions & SipConfiguration::MSG_OPT_ENCODE_MULTI_LINE) ==
                 SipConfiguration::MSG_OPT_ENCODE_MULTI_LINE)
         {
-            SipMsgUtil::EncodeCrlf(*ppCurrPos);
+            objBuffer.Append(SIP_CRLF, SIP_TWO);
             if ((nMsgOptions & SipConfiguration::MSG_OPT_ENCODE_SHORT_FORM) ==
                     SipConfiguration::MSG_OPT_ENCODE_SHORT_FORM)
             {
-                SipHeaders::SipEncodeShortHdrName(pHeader->GetHdrType(), ppCurrPos);
+                SipHeaders::SipEncodeShortHdrName(pHeader->GetHdrType(), objBuffer);
             }
             else
             {
-                SipHeaders::SipEncodeHdrName(pHeader->GetHdrType(), ppCurrPos, nMsgOptions);
+                SipHeaders::SipEncodeHdrName(pHeader->GetHdrType(), objBuffer, nMsgOptions);
             }
         }
         else if (nCount < nSize)
         {
-            SipMsgUtil::Encode(*ppCurrPos, COMMA);
+            objBuffer.Append(COMMA);
         }
 
-        if (pHeader->Encode(ppCurrPos, bParams) == SIP_FALSE)
+        if (pHeader->Encode(objBuffer, bParams) == SIP_FALSE)
         {
             SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Encode failed", SIP_ZERO, SIP_ZERO);
             return SIP_FALSE;

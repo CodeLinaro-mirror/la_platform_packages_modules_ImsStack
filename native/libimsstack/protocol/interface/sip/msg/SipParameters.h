@@ -16,6 +16,7 @@
 #ifndef __SIP_PARAMETERS_H__
 #define __SIP_PARAMETERS_H__
 
+#include "SipBuffer.h"
 #include "SipRefBase.h"
 #include "SipVector.h"
 #include "msg/IParameterComponent.h"
@@ -38,7 +39,7 @@ public:
             AStringBuffer& objBuffer, IParameterComponent* pParameterComponent = SIP_NULL) const;
 
     SIP_BOOL Encode(
-            SIP_CHAR** ppCurrPos, IParameterComponent* pParameterComponent = SIP_NULL) const;
+            SipBuffer& objBuffer, IParameterComponent* pParameterComponent = SIP_NULL) const;
 
     SIP_BOOL Decode(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt,
             IParameterComponent* pParameterComponent = SIP_NULL);
@@ -68,7 +69,7 @@ public:
     SIP_BOOL Encode(AStringBuffer& objBuffer, SIP_CHAR cDelimiter,
             IParameterComponent* pParameterComponent = SIP_NULL) const;
 
-    SIP_BOOL Encode(SIP_CHAR** ppCurrPos, SIP_CHAR cDelimiter,
+    SIP_BOOL Encode(SipBuffer& objBuffer, SIP_CHAR cDelimiter,
             IParameterComponent* pParameterComponent = SIP_NULL) const;
 
     SIP_BOOL Decode(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt, const SIP_CHAR cDelimiter,

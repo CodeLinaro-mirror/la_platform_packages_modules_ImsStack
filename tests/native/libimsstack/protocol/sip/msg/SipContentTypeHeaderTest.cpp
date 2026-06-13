@@ -23,11 +23,25 @@ namespace android
 
 class SipContentTypeHeaderTest : public ::testing::Test
 {
-public:
 protected:
     virtual void SetUp() override {}
 
     virtual void TearDown() override {}
+
+    void VerifyContentTypeEncode(
+            SipContentTypeHeader* pHeader, SIP_BOOL bEncodeShort, const SIP_CHAR* pszExpected)
+    {
+        const SIP_INT32 BUFFER_SIZE = 4096;
+        SIP_CHAR aBuffer[BUFFER_SIZE] = {0};
+
+        SipBuffer objSipBuffer(aBuffer, BUFFER_SIZE);
+        EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer));
+        EXPECT_STREQ(pszExpected, objSipBuffer.GetCharBuffer());
+
+        AStringBuffer objBuffer(256);
+        EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, bEncodeShort));
+        EXPECT_STREQ(pszExpected, objBuffer.GetCharString());
+    }
 };
 
 TEST_F(SipContentTypeHeaderTest, CopyConstructor)
@@ -87,58 +101,47 @@ TEST_F(SipContentTypeHeaderTest, IsValidHeader)
 TEST_F(SipContentTypeHeaderTest, Encode)
 {
     const SIP_INT32 BUFFER_SIZE = 4096;
-    SIP_CHAR aBuffer[BUFFER_SIZE] = {
-            0,
-    };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
-
-    AStringBuffer objBuffer(256);
+    SIP_CHAR aBuffer[BUFFER_SIZE] = {0};
 
     SipContentTypeHeader* pHeader = reinterpret_cast<SipContentTypeHeader*>(
             SipContentTypeHeader::GetNewObj(SipHeaderBase::CONTENT_TYPE, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    AStringBuffer objBuffer(256);
+
     /* No MediaType, media subType and parameters, fail */
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
 
     /* Only mediaType present, fail */
     pHeader->SetMediaType("mediaType");
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer2));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
     pHeader->SipDelete();
-    pHeader = nullptr;
 
     pHeader = reinterpret_cast<SipContentTypeHeader*>(
             SipContentTypeHeader::GetNewObj(SipHeaderBase::CONTENT_TYPE, nullptr));
     /* Only media subType present, fail */
     pHeader->SetSubMediaType("mediaSubType");
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer3));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
     pHeader->SipDelete();
-    pHeader = nullptr;
 
     pHeader = reinterpret_cast<SipContentTypeHeader*>(
             SipContentTypeHeader::GetNewObj(SipHeaderBase::CONTENT_TYPE, nullptr));
     /* mediaType and media subType present, success */
     pHeader->SetSubMediaType("mediaSubType");
     pHeader->SetMediaType("mediaType");
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("mediaType/mediaSubType", &(aBuffer[0]));
-    EXPECT_STREQ("mediaType/mediaSubType", objBuffer.GetCharString());
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    objBuffer = AString::ConstNull();
+    VerifyContentTypeEncode(pHeader, SIP_FALSE, "mediaType/mediaSubType");
 
     /* Encode accept with value and parameters */
     pHeader->AddParam("param-name", "param-value");
-
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_TRUE));
-    EXPECT_STREQ("mediaType/mediaSubType;param-name=param-value", &(aBuffer[0]));
-    EXPECT_STREQ("mediaType/mediaSubType;param-name=param-value", objBuffer.GetCharString());
+    VerifyContentTypeEncode(pHeader, SIP_TRUE, "mediaType/mediaSubType;param-name=param-value");
 
     pHeader->SipDelete();
     pHeader = nullptr;
@@ -278,63 +281,46 @@ TEST_F(SipContentTypeHeaderTest, AcceptHeader_IsValidHeader)
 TEST_F(SipContentTypeHeaderTest, AcceptHeader_Encode)
 {
     const SIP_INT32 BUFFER_SIZE = 4096;
-    SIP_CHAR aBuffer[BUFFER_SIZE] = {
-            0,
-    };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
-
-    AStringBuffer objBuffer(256);
+    SIP_CHAR aBuffer[BUFFER_SIZE] = {0};
 
     SipContentTypeHeader* pHeader = reinterpret_cast<SipContentTypeHeader*>(
             SipContentTypeHeader::GetNewObj(SipHeaderBase::ACCEPT, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    AStringBuffer objBuffer(256);
+
     /* No MediaType, media subType and parameters, empty accept allowed */
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_FALSE));
+    VerifyContentTypeEncode(pHeader, SIP_FALSE, "");
 
     /* Only mediaType present, fail */
     pHeader->SetMediaType("mediaType");
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
     pHeader->SipDelete();
-    pHeader = nullptr;
 
     pHeader = reinterpret_cast<SipContentTypeHeader*>(
             SipContentTypeHeader::GetNewObj(SipHeaderBase::ACCEPT, nullptr));
     /* Only media subType present, fail */
     pHeader->SetSubMediaType("mediaSubType");
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer2));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
     pHeader->SipDelete();
-    pHeader = nullptr;
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    objBuffer = AString::ConstNull();
 
     pHeader = reinterpret_cast<SipContentTypeHeader*>(
             SipContentTypeHeader::GetNewObj(SipHeaderBase::ACCEPT, nullptr));
     /* mediaType and media subType present, success */
     pHeader->SetSubMediaType("mediaSubType");
     pHeader->SetMediaType("mediaType");
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("mediaType/mediaSubType", &(aBuffer[0]));
-    EXPECT_STREQ("mediaType/mediaSubType", objBuffer.GetCharString());
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    objBuffer = AString::ConstNull();
+    VerifyContentTypeEncode(pHeader, SIP_FALSE, "mediaType/mediaSubType");
 
     /* Encode accept with value and parameters */
     pHeader->AddParam("param-name", "param-value");
     pHeader->AddParam("q", "0.1");
-
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_TRUE));
-    EXPECT_STREQ("mediaType/mediaSubType;param-name=param-value;q=0.1", &(aBuffer[0]));
-    EXPECT_STREQ("mediaType/mediaSubType;param-name=param-value;q=0.1", objBuffer.GetCharString());
+    VerifyContentTypeEncode(
+            pHeader, SIP_TRUE, "mediaType/mediaSubType;param-name=param-value;q=0.1");
 
     objBuffer = AString::ConstNull();
     EXPECT_EQ(SIP_TRUE, pHeader->Encode(objBuffer, SIP_FALSE));

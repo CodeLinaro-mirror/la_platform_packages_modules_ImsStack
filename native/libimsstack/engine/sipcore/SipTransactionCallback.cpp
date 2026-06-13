@@ -64,14 +64,14 @@ SIP_VOID SipTransactionCallback::PreProcessMessageSentByStack(
 }
 
 SIP_VOID SipTransactionCallback::PostProcessMessageSentByStack(IN SipMessage* pSipMsg,
-        IN SIP_CHAR* pcBuffer, IN SIP_UINT32 uiBufferLen, IN ISipUserData* pUserData)
+        IN SIP_BYTE* pBuffer, IN SIP_UINT32 uiBufferLen, IN ISipUserData* pUserData)
 {
     SipTransactionState* pTState = IMS_NULL;
     SipStack::GetTransactionState(*pUserData, pTState);
 
     if (pTState != IMS_NULL)
     {
-        ByteArray objBuffer(reinterpret_cast<const IMS_BYTE*>(pcBuffer), uiBufferLen);
+        ByteArray objBuffer(pBuffer, uiBufferLen);
         pTState->PostProcessMessageSentByStack(pSipMsg, objBuffer);
     }
 }

@@ -407,7 +407,7 @@ SIP_BOOL SipHeaders::InsertHdr(SipHeaderBase* pHdr, SIP_UINT32 nIndex)
     return SIP_TRUE;
 }
 
-SIP_BOOL SipHeaders::EncodeMandatoryHdrs(SIP_CHAR** ppCurrPos, SIP_UINT32 nMsgOptions)
+SIP_BOOL SipHeaders::EncodeMandatoryHdrs(SipBuffer& objBuffer, SIP_UINT32 nMsgOptions)
 {
     const SIP_UINT16 NUM_OF_MANDATORY_HEADERS = 5;
 
@@ -424,8 +424,8 @@ SIP_BOOL SipHeaders::EncodeMandatoryHdrs(SIP_CHAR** ppCurrPos, SIP_UINT32 nMsgOp
             return SIP_FALSE;
         }
 
-        SipEncodeHdrName(arMandatoryHeaders[nIndex], ppCurrPos, nMsgOptions);
-        if (pHeaderObj->Encode(ppCurrPos) == SIP_FALSE)
+        SipEncodeHdrName(arMandatoryHeaders[nIndex], objBuffer, nMsgOptions);
+        if (pHeaderObj->Encode(objBuffer) == SIP_FALSE)
         {
             SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Mandatory header %d encode fail",
                     arMandatoryHeaders[nIndex], SIP_ZERO);
@@ -433,33 +433,33 @@ SIP_BOOL SipHeaders::EncodeMandatoryHdrs(SIP_CHAR** ppCurrPos, SIP_UINT32 nMsgOp
             return SIP_FALSE;
         }
         pHeaderObj->SipDelete();
-        SipMsgUtil::EncodeCrlf(*ppCurrPos);
+        objBuffer.Append(SIP_CRLF, SIP_TWO);
     }
 
     return SIP_TRUE;
 }
 
-SIP_BOOL SipHeaders::EncodeContentHdrs(SIP_CHAR** ppCurrPos, SIP_UINT32 nMsgOptions)
+SIP_BOOL SipHeaders::EncodeContentHdrs(SipBuffer& objBuffer, SIP_UINT32 nMsgOptions)
 {
     SipHeaderBase* pTemp = GetHdrObj(SipHeaderBase::CONTENT_TYPE);
     if (pTemp != SIP_NULL)
     {
-        SipEncodeHdrName(SipHeaderBase::CONTENT_TYPE, ppCurrPos, nMsgOptions);
-        if (pTemp->Encode(ppCurrPos) == SIP_FALSE)
+        SipEncodeHdrName(SipHeaderBase::CONTENT_TYPE, objBuffer, nMsgOptions);
+        if (pTemp->Encode(objBuffer) == SIP_FALSE)
         {
             SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Content type encode fail", SIP_ZERO, SIP_ZERO);
             pTemp->SipDelete();
             return SIP_FALSE;
         }
         pTemp->SipDelete();
-        SipMsgUtil::EncodeCrlf(*ppCurrPos);
+        objBuffer.Append(SIP_CRLF, SIP_TWO);
     }
     return SIP_TRUE;
 }
 
-SIP_BOOL SipHeaders::Encode(SIP_CHAR** ppCurrPos, SIP_UINT32 nMsgOptions)
+SIP_BOOL SipHeaders::Encode(SipBuffer& objBuffer, SIP_UINT32 nMsgOptions)
 {
-    if (EncodeMandatoryHdrs(ppCurrPos, nMsgOptions) == SIP_FALSE)
+    if (EncodeMandatoryHdrs(objBuffer, nMsgOptions) == SIP_FALSE)
     {
         return SIP_FALSE;
     }
@@ -480,21 +480,21 @@ SIP_BOOL SipHeaders::Encode(SIP_CHAR** ppCurrPos, SIP_UINT32 nMsgOptions)
         SipHeaderBase* pHeaderObj = GetHdrObj(nHdr);
         if (pHeaderObj != SIP_NULL)
         {
-            SipEncodeHdrName(nHdr, ppCurrPos, nMsgOptions);
+            SipEncodeHdrName(nHdr, objBuffer, nMsgOptions);
 
-            if (pHeaderObj->Encode(ppCurrPos, SIP_TRUE, nMsgOptions) == SIP_FALSE)
+            if (pHeaderObj->Encode(objBuffer, SIP_TRUE, nMsgOptions) == SIP_FALSE)
             {
                 SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Encode %d header Fail", nHdr, SIP_ZERO);
                 pHeaderObj->SipDelete();
                 return SIP_FALSE;
             }
             pHeaderObj->SipDelete();
-            SipMsgUtil::EncodeCrlf(*ppCurrPos);
+            objBuffer.Append(SIP_CRLF, SIP_TWO);
         }
         nHdr++;
     }
 
-    if (EncodeContentHdrs(ppCurrPos, nMsgOptions) == SIP_FALSE)
+    if (EncodeContentHdrs(objBuffer, nMsgOptions) == SIP_FALSE)
     {
         SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Encode content header Fail", SIP_ZERO, SIP_ZERO);
         return SIP_FALSE;
@@ -504,7 +504,7 @@ SIP_BOOL SipHeaders::Encode(SIP_CHAR** ppCurrPos, SIP_UINT32 nMsgOptions)
 
     if (pHeaderObj != SIP_NULL)
     {
-        if (pHeaderObj->Encode(ppCurrPos, SIP_TRUE, nMsgOptions) == SIP_FALSE)
+        if (pHeaderObj->Encode(objBuffer, SIP_TRUE, nMsgOptions) == SIP_FALSE)
         {
             SIP_DEBUG_WARNING(
                     ESIPTRACE_MODENCODER, "Encode Unknown header Fail", SIP_ZERO, SIP_ZERO);
@@ -513,7 +513,7 @@ SIP_BOOL SipHeaders::Encode(SIP_CHAR** ppCurrPos, SIP_UINT32 nMsgOptions)
         }
 
         pHeaderObj->SipDelete();
-        SipMsgUtil::EncodeCrlf(*ppCurrPos);
+        objBuffer.Append(SIP_CRLF, SIP_TWO);
     }
 
     return SIP_TRUE;
@@ -649,7 +649,7 @@ SIP_BOOL SipHeaders::Decode(
 }
 
 SIP_BOOL SipHeaders::SipEncodeHdrName(
-        SIP_INT32 eHdrType, SIP_CHAR** ppMsgBuffCurrPos, SIP_UINT32 nMsgOptions)
+        SIP_INT32 eHdrType, SipBuffer& objBuffer, SIP_UINT32 nMsgOptions)
 {
     if (eHdrType < SIP_ZERO || eHdrType >= SipHeaderBase::TYPE_END)
     {
@@ -659,18 +659,18 @@ SIP_BOOL SipHeaders::SipEncodeHdrName(
     if ((nMsgOptions & SipConfiguration::MSG_OPT_ENCODE_SHORT_FORM) ==
             SipConfiguration::MSG_OPT_ENCODE_SHORT_FORM)
     {
-        SipEncodeShortHdrName(eHdrType, ppMsgBuffCurrPos);
+        SipEncodeShortHdrName(eHdrType, objBuffer);
         return SIP_TRUE;
     }
 
-    SipAbnfUtil::Append(*ppMsgBuffCurrPos, SipMsgUtil::GetHeaderName(eHdrType));
-    SipMsgUtil::Encode(*ppMsgBuffCurrPos, COLON);
-    SipMsgUtil::Encode(*ppMsgBuffCurrPos, SPACE);
+    objBuffer.Append(SipMsgUtil::GetHeaderName(eHdrType));
+    objBuffer.Append(COLON);
+    objBuffer.Append(SPACE);
 
     return SIP_TRUE;
 }
 
-SIP_BOOL SipHeaders::SipEncodeShortHdrName(SIP_INT32 eHdrType, SIP_CHAR** ppMsgBuffCurrPos)
+SIP_BOOL SipHeaders::SipEncodeShortHdrName(SIP_INT32 eHdrType, SipBuffer& objBuffer)
 {
     if (eHdrType < SIP_ZERO || eHdrType >= SipHeaderBase::TYPE_END)
     {
@@ -681,16 +681,15 @@ SIP_BOOL SipHeaders::SipEncodeShortHdrName(SIP_INT32 eHdrType, SIP_CHAR** ppMsgB
 
     if (cCompactName != SIP_NULL_CHAR)
     {
-        *(*ppMsgBuffCurrPos) = cCompactName;
+        objBuffer.Append(cCompactName);
     }
     else
     {
-        SipPf_Strcpy(*ppMsgBuffCurrPos, SipMsgUtil::GetHeaderName(eHdrType));
+        objBuffer.Append(SipMsgUtil::GetHeaderName(eHdrType));
     }
 
-    SipAbnfUtil::UpdateCurrentPosition(*ppMsgBuffCurrPos);
-    SipMsgUtil::Encode(*ppMsgBuffCurrPos, COLON);
-    SipMsgUtil::Encode(*ppMsgBuffCurrPos, SPACE);
+    objBuffer.Append(COLON);
+    objBuffer.Append(SPACE);
 
     return SIP_TRUE;
 }

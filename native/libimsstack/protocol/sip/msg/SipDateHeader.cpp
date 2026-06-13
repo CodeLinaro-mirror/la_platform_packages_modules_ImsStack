@@ -78,7 +78,7 @@ SIP_BOOL SipDateHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL /*bParams*/) c
     return SIP_TRUE;
 }
 
-SIP_BOOL SipDateHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TRUE*/)
+SIP_BOOL SipDateHeader::Encode(SipBuffer& objBuffer, SIP_BOOL /*bParams = SIP_TRUE*/)
 {
     if (IsValidHeader() == SIP_FALSE)
     {
@@ -87,27 +87,21 @@ SIP_BOOL SipDateHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TR
     }
 
     // Date: Thu, 21 Feb 2002 13:02:03 GMT
-    SipAbnfUtil::Append(*ppCurrPos, WEEKDAY[m_eWkDay]);
+    objBuffer.Append(WEEKDAY[m_eWkDay]);
+    objBuffer.Append(COMMA);
+    objBuffer.Append(SPACE);
 
-    **ppCurrPos = COMMA;
-    (*ppCurrPos)++;
+    AString strValue;
+    strValue.Sprintf("%02u %s %04u", m_nDate, MONTH[m_eMonth], m_nYear);
+    objBuffer.Append(strValue.GetStr(), strValue.GetLength());
 
-    **ppCurrPos = SPACE;
-    (*ppCurrPos)++;
+    objBuffer.Append(SPACE);
 
-    SipPf_Sprintf(*ppCurrPos, "%02u %s %4u", m_nDate, MONTH[m_eMonth], m_nYear);
-    SipAbnfUtil::UpdateCurrentPosition(*ppCurrPos);
+    strValue.Sprintf("%02u:%02u:%02u", m_nHour, m_nMin, m_nSec);
+    objBuffer.Append(strValue.GetStr(), strValue.GetLength());
 
-    **ppCurrPos = SPACE;
-    (*ppCurrPos)++;
-
-    SipPf_Sprintf(*ppCurrPos, "%02u:%02u:%02u", m_nHour, m_nMin, m_nSec);
-    SipAbnfUtil::UpdateCurrentPosition(*ppCurrPos);
-
-    **ppCurrPos = SPACE;
-    (*ppCurrPos)++;
-
-    SipAbnfUtil::Append(*ppCurrPos, STR_GMT);
+    objBuffer.Append(SPACE);
+    objBuffer.Append(STR_GMT);
 
     return SIP_TRUE;
 }

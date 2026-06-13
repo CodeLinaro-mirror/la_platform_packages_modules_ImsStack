@@ -71,6 +71,15 @@ public:
     ByteArray& Prepend(IN const ByteArray& objBa);
 
     void Attach(IN const IMS_BYTE* pValue, IN IMS_SINT32 nSize);
+    /**
+     * @brief Attaches an external buffer to use the ByteArray object.
+     *
+     * NOTE:
+     * The Append() method always writes a trailing null-terminator('\0') at the end of the buffer.
+     * To prevent a 1-byte out-of-bounds write, ensure that the maximum effective data size that
+     * can be appended is (nAlloc - 1) using this external buffer.
+     */
+    void AttachBuffer(IN IMS_BYTE* pBuffer, IN IMS_SINT32 nAlloc);
     void Detach();
     void Resize(IN IMS_SINT32 nSize);
 

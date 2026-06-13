@@ -111,7 +111,7 @@ SIP_BOOL SipViaHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) const
     return (bParams == SIP_TRUE) ? EncodeParameters(objBuffer) : SIP_TRUE;
 }
 
-SIP_BOOL SipViaHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*Default = SIP_TRUE*/)
+SIP_BOOL SipViaHeader::Encode(SipBuffer& objBuffer, SIP_BOOL bParams /*Default = SIP_TRUE*/)
 {
     /* Encoding of header value*/
     /*Encode sent protocol
@@ -123,8 +123,8 @@ SIP_BOOL SipViaHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*Default =
         return SIP_FALSE;
     }
 
-    SipAbnfUtil::Append(*ppCurrPos, m_pszProtocolName);
-    SipMsgUtil::Encode(*ppCurrPos, SLASH);
+    objBuffer.Append(m_pszProtocolName);
+    objBuffer.Append(SLASH);
 
     /*protocol-version*/
     if (m_pszProtocolVer == SIP_NULL)
@@ -132,8 +132,8 @@ SIP_BOOL SipViaHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*Default =
         SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Missing protocol version", SIP_ZERO, SIP_ZERO);
         return SIP_FALSE;
     }
-    SipAbnfUtil::Append(*ppCurrPos, m_pszProtocolVer);
-    SipMsgUtil::Encode(*ppCurrPos, SLASH);
+    objBuffer.Append(m_pszProtocolVer);
+    objBuffer.Append(SLASH);
 
     /*transport*/
     if (m_pszTransport == SIP_NULL)
@@ -141,8 +141,8 @@ SIP_BOOL SipViaHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*Default =
         SIP_DEBUG_WARNING(ESIPTRACE_MODENCODER, "Missing transport protocol", SIP_ZERO, SIP_ZERO);
         return SIP_FALSE;
     }
-    SipAbnfUtil::Append(*ppCurrPos, m_pszTransport);
-    SipMsgUtil::Encode(*ppCurrPos, SPACE);
+    objBuffer.Append(m_pszTransport);
+    objBuffer.Append(SPACE);
 
     /*sent-by = host [ COLON port ] */
     if (m_pszHost == SIP_NULL)
@@ -152,16 +152,15 @@ SIP_BOOL SipViaHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*Default =
     }
 
     // In case of IPv6 - Left Square and Right Square Bracket already included in Host
-    SipAbnfUtil::Append(*ppCurrPos, m_pszHost);
+    objBuffer.Append(m_pszHost);
 
     if (m_nPort != SIP_ZERO)
     {
-        SipMsgUtil::Encode(*ppCurrPos, COLON);
-        SipPf_Sprintf(*ppCurrPos, "%u", m_nPort);
-        SipAbnfUtil::UpdateCurrentPosition(*ppCurrPos);
+        objBuffer.Append(COLON);
+        objBuffer.Append(m_nPort);
     }
 
-    return EncodeHeaderParameters(ppCurrPos, bParams);
+    return EncodeHeaderParameters(objBuffer, bParams);
 }
 
 SIP_VOID SipViaHeader::SetProtocolName(const SIP_CHAR* pszProtocolName)

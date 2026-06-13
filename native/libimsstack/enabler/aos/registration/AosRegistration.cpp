@@ -149,6 +149,7 @@ AosRegistration::AosRegistration(IN IAosAppContext* piAppContext, IN AString& st
         m_bRegByPcscfRestoration(IMS_FALSE),
         m_bReinitiationRequested(IMS_FALSE),
         m_bIsIpFallbackActive(IMS_FALSE),
+        m_bReregAuthChallenged(IMS_FALSE),
         m_nRegIpcanCategory(IIpcan::CATEGORY_MOBILE)
 {
     // Init Object
@@ -5425,15 +5426,7 @@ PROTECTED VIRTUAL void AosRegistration::ProcessUpdateFailed_Others(IN IMS_SINT32
         return;
     }
 
-    if (m_pUtil->IsErrorCodeExisted(
-                GET_N_CONFIG(m_nSlotId)->GetReregRetryErrCodeForInitRegWithSamePcscf(),
-                CarrierConfig::Ims::REG_ERROR_CODE_OTHER))
-    {
-        ProcessRegRequiredWithSamePcscf();
-        return;
-    }
-
-    ProcessAwtRecovery();
+    ProcessRegRequiredWithSamePcscf();
 }
 
 PROTECTED VIRTUAL void AosRegistration::ProcessStandardPcscfSelection(
@@ -5618,6 +5611,10 @@ PROTECTED VIRTUAL void AosRegistration::Registration_AuthenticationChallenged(
                 // And then we will have an initial registration with IPSec disabled.
             }
         }
+        else
+        {
+            m_bReregAuthChallenged = IsRefreshing() ? IMS_TRUE : IMS_FALSE;
+        }
     }
 }
 
@@ -5777,6 +5774,7 @@ PROTECTED VIRTUAL void AosRegistration::Registration_Started()
     ClearRetryValues(IMS_TRUE);
     ClearAuthChallengedCount();
     ClearAuthIpsecCount();
+    m_bReregAuthChallenged = IMS_FALSE;
 
     StopTransactionTimerForPcscfRestoration();
 
@@ -5881,6 +5879,7 @@ PROTECTED VIRTUAL void AosRegistration::Registration_Updated()
     ClearAuthChallengedCount();
     ClearAuthIpsecCount();
     SetReregFailureReportOnIpcanChangeRequired(IMS_FALSE);
+    m_bReregAuthChallenged = IMS_FALSE;
 
     if (m_eRegType != AosRegistrationType::NORMAL ||
             GET_N_CONFIG(m_nSlotId)->GetRegRetryCountResetPolicy() ==
@@ -5929,6 +5928,16 @@ PROTECTED VIRTUAL void AosRegistration::Registration_UpdateFailed(IN IMS_SINT32 
 {
     A_IMS_TRACE_I(REGID, "Registration_UpdateFailed :: (%s)",
             AosProvider::GetLog()->RegReasonToString(nReason), 0, 0);
+
+    if (m_bReregAuthChallenged)
+    {
+        A_IMS_TRACE_I(REGID, "Registration_UpdateFailed :: restore security headers", 0, 0, 0);
+        if (m_piRegistration != IMS_NULL)
+        {
+            m_piRegistration->RestoreSecurityHeaders();
+        }
+        m_bReregAuthChallenged = IMS_FALSE;
+    }
 
     if (!IsAuthChallengeMoreAllowed())
     {

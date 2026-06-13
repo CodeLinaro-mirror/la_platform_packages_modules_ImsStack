@@ -41,7 +41,7 @@ public:
     virtual SipMessage* CreateAckRequest(IN SipMessage* pRespMsg, IN ISipUserData* pUserData) = 0;
     virtual SIP_VOID PreProcessMessageSentByStack(
             IN SipMessage* pSipMsg, IN ISipUserData* pUserData) = 0;
-    virtual SIP_VOID PostProcessMessageSentByStack(IN SipMessage* pSipMsg, IN SIP_CHAR* pcBuffer,
+    virtual SIP_VOID PostProcessMessageSentByStack(IN SipMessage* pSipMsg, IN SIP_BYTE* pBuffer,
             IN SIP_UINT32 uiBufferLen, IN ISipUserData* pUserData) = 0;
     virtual SIP_VOID DisplayTxnKey(IN SipTxnKey* pTxnKey) = 0;
     virtual SIP_VOID NotifyTimerExpired(IN ISipUserData* pUserData, IN SIP_INT32 nTimerType) = 0;

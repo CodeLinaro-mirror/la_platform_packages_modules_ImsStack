@@ -68,7 +68,7 @@ SIP_BOOL SipContentTypeHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL bParams
     return (bParams == SIP_TRUE) ? EncodeParameters(objBuffer) : SIP_TRUE;
 }
 
-SIP_BOOL SipContentTypeHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*Default = SIP_TRUE*/)
+SIP_BOOL SipContentTypeHeader::Encode(SipBuffer& objBuffer, SIP_BOOL bParams /*Default = SIP_TRUE*/)
 {
     if ((m_pszMType == SIP_NULL) && (m_pszMSubType == SIP_NULL))
     {
@@ -84,11 +84,11 @@ SIP_BOOL SipContentTypeHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams /*D
         return SIP_FALSE;
     }
 
-    SipAbnfUtil::Append(*ppCurrPos, m_pszMType);
-    SipMsgUtil::Encode(*ppCurrPos, SLASH);
-    SipAbnfUtil::Append(*ppCurrPos, m_pszMSubType);
+    objBuffer.Append(m_pszMType);
+    objBuffer.Append(SLASH);
+    objBuffer.Append(m_pszMSubType);
 
-    return EncodeHeaderParameters(ppCurrPos, bParams);
+    return EncodeHeaderParameters(objBuffer, bParams);
 }
 
 SIP_VOID SipContentTypeHeader::SetMediaType(const SIP_CHAR* pszMType)

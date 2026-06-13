@@ -25,7 +25,7 @@ public:
     SipIdentityHeader(const SipIdentityHeader& objHeader);
 
     SIP_BOOL Encode(AStringBuffer& objBuffer, SIP_BOOL bParams) const override;
-    SIP_BOOL Encode(SIP_CHAR** ppCurrPos, SIP_BOOL bParams = SIP_TRUE) override;
+    SIP_BOOL Encode(SipBuffer& objBuffer, SIP_BOOL bParams = SIP_TRUE) override;
 
     SIP_BOOL Decode(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen) override;
 

@@ -60,11 +60,11 @@ TEST_F(SipCSeqHeaderTest, EncodeAndDecode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     AStringBuffer objBuffer(256);
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
 
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
     EXPECT_EQ(SIP_FALSE, pHeader->Encode(objBuffer, SIP_FALSE));
 
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("", 0));
@@ -85,27 +85,29 @@ TEST_F(SipCSeqHeaderTest, EncodeAndDecode)
             static_cast<SipCSeqHeader*>(SipCSeqHeader::GetNewObj(SipHeaderBase::CSEQ, pHeader));
     ASSERT_TRUE(pCopyHeader != nullptr);
 
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer2));
+
     EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("1 INVITE", &(aBuffer[0]));
+    EXPECT_STREQ("1 INVITE", objSipBuffer2.GetCharBuffer());
     EXPECT_STREQ("1 INVITE", objBuffer.GetCharString());
     pCopyHeader->SipDelete();
 
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("4294967296 INVITE", SipPf_Strlen("4294967296 INVITE")));
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("9999999999 INVITE", SipPf_Strlen("9999999999 INVITE")));
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("4294967295 INVITE", SipPf_Strlen("4294967295 INVITE")));
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
+    memset(aBuffer, 0, BUFFER_SIZE);
     objBuffer = AString::ConstNull();
 
     pCopyHeader =
             static_cast<SipCSeqHeader*>(SipCSeqHeader::GetNewObj(SipHeaderBase::CSEQ, pHeader));
     ASSERT_TRUE(pCopyHeader != nullptr);
 
-    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(&pBuff));
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objSipBuffer3));
     EXPECT_EQ(SIP_TRUE, pCopyHeader->Encode(objBuffer, SIP_FALSE));
-    EXPECT_STREQ("4294967295 INVITE", &(aBuffer[0]));
+    EXPECT_STREQ("4294967295 INVITE", objSipBuffer3.GetCharBuffer());
     EXPECT_STREQ("4294967295 INVITE", objBuffer.GetCharString());
     pCopyHeader->SipDelete();
 

@@ -30,6 +30,7 @@ class ISipClientConnection;
 class ExtraHeaders;
 class ImsSubscriberInfo;
 class RegStateTracker;
+class SipProfile;
 
 class RegParameter final : public ImsSlot, public IRegParameter
 {

@@ -25,22 +25,6 @@
 
 class SipMsgBody;
 class SipRequestLine;
-/**
-  This class represents one SIP message. The stack user can create a suitable message by setting
-  the headers in SipMessage. Each header that has to be added should be set using
-  SipMessage::SetHdr(). To send a request, the request line along with the mandatory headers must
-  be set. SipStackManager::SendMsg() should be used send the message
-
-  To send a response, the request line along with the mandatory headers must be set.
-  SipStackManager::SendMsg() should be used send the message
-
-  The object can be either of request type or response type.
-
-  After setting any of the headers, the header being set can be freed using SipDelete(). The stack
-  implements reference counting. When ever, the stack stores any header object it will increment
-  the reference count.
-
- */
 
 class SipMessage : public SipRefBase
 {
@@ -111,15 +95,13 @@ private:
     SIP_INT32 mbitMask;
     SipHeaderList* m_pBadHdrList;
 #endif
-    SIP_BOOL EncodeMsgBodyAndUpdateContentHdrs(
-            SIP_UINT32 nMsgOptions, SIP_CHAR** ppMsgBody, SIP_UINT32& nMsgLen);
+    SIP_BOOL EncodeMsgBodyAndUpdateContentHdrs(SIP_UINT32 nMsgOptions, SipBuffer& objBuffer);
 
 public:
     SipMessage();
     explicit SipMessage(SIP_INT32 eSipMsgType);
     SipMessage(const SipMessage& objSipMsg);
-    SIP_BOOL Encode(SIP_CHAR** ppSipMsgBuffer, /* in-out parameter*/
-            SIP_UINT32* pSipMsgLength, /* in-out parameter*/ SIP_UINT32 nMsgOptions);
+    SIP_BOOL Encode(SipBuffer& objBuffer, SIP_UINT32 nMsgOptions);
 
     SIP_BOOL DecodeFragmentMsg(const SIP_CHAR* pMsgBuff, SIP_UINT32 nMsgBuffLen);
 
@@ -207,4 +189,5 @@ private:
 
     static constexpr SIP_UINT32 MAX_METHOD_LEN = 32;
 };
+
 #endif  //__SIP_MESSAGE_H__

@@ -29,6 +29,7 @@
 #include "SipTxnKey.h"
 
 class ByteArray;
+class SipBuffer;
 
 class ISipConfigV;
 
@@ -214,8 +215,8 @@ GLOBAL IMS_BOOL EncodeAddrSpec(
         IN const SipAddrSpec* pAddrSpec, IN IMS_BOOL bParams, OUT AString& strAddrSpec);
 GLOBAL IMS_BOOL EncodeHeaderBody(
         IN const SipHeaderBase* pHeader, IN IMS_BOOL bParams, OUT AString& strHeaderBody);
-GLOBAL IMS_BOOL EncodeMessage(IN ::SipMessage* pMessage, IN IMS_SINT32 nOptions,
-        OUT IMS_BYTE*& pBuffer, OUT IMS_SINT32& nBuffLen);
+GLOBAL IMS_BOOL EncodeMessage(
+        IN ::SipMessage* pMessage, IN IMS_SINT32 nOptions, IN_OUT SipBuffer& objBuffer);
 GLOBAL IMS_BOOL EncodePartialMessage(
         IN ::SipMessage* pMessage, IN IMS_SINT32 nOptions, OUT ByteArray& objMessage);
 GLOBAL ImsList<SipParameter*> ExtractParameters(IN const SipHeaderBase* pHeader);

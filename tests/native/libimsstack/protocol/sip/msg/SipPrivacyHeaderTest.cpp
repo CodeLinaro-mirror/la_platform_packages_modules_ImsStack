@@ -83,31 +83,32 @@ TEST_F(SipPrivacyHeaderTest, EncodeHdr)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
 
     SipPrivacyHeader* pHeader = reinterpret_cast<SipPrivacyHeader*>(
             SipPrivacyHeader::GetNewObj(SipHeaderBase::PRIVACY, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
 
     /* Empty privacy value not allowed */
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
 
     /* Encode valid value */
     EXPECT_EQ(SIP_TRUE, pHeader->AddPrivacy("user"));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("user", &(aBuffer[0]));
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer1));
+
+    EXPECT_STREQ("user", objSipBuffer1.GetCharBuffer());
     pHeader->SipDelete();
 
     pHeader = reinterpret_cast<SipPrivacyHeader*>(
             SipPrivacyHeader::GetNewObj(SipHeaderBase::PRIVACY, nullptr));
     ASSERT_TRUE(pHeader != nullptr);
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
 
     EXPECT_EQ(SIP_TRUE, pHeader->AddPrivacy("id"));
     EXPECT_EQ(SIP_TRUE, pHeader->AddPrivacy("session"));
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("id;session", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
+    EXPECT_STREQ("id;session", objSipBuffer2.GetCharBuffer());
 
     pHeader->SipDelete();
 }
@@ -163,9 +164,9 @@ TEST_F(SipPrivacyHeaderTest, Decode)
     SIP_CHAR aBuffer[BUFFER_SIZE] = {
             0,
     };
-    SIP_CHAR* pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(&pBuff));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer1(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer1));
     pHeader->SipDelete();
 
     pHeader = reinterpret_cast<SipPrivacyHeader*>(
@@ -173,22 +174,20 @@ TEST_F(SipPrivacyHeaderTest, Decode)
 
     /* Decode valid value */
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("history", 7));
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("history", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
+    EXPECT_STREQ("history", objSipBuffer2.GetCharBuffer());
     pHeader->SipDelete();
 
     pHeader = reinterpret_cast<SipPrivacyHeader*>(
             SipPrivacyHeader::GetNewObj(SipHeaderBase::PRIVACY, nullptr));
     /* Decode more than one value */
     EXPECT_EQ(SIP_TRUE, pHeader->Decode("user;header;id", 14));
-
-    pBuff = &(aBuffer[0]);
-    memset(pBuff, 0, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pHeader->Encode(&pBuff));
-    EXPECT_STREQ("user;header;id", &(aBuffer[0]));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer3(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer3));
+    EXPECT_STREQ("user;header;id", objSipBuffer3.GetCharBuffer());
     pHeader->SipDelete();
 }
 

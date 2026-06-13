@@ -75,7 +75,7 @@ SIP_BOOL SipPrivacyHeader::Encode(AStringBuffer& objBuffer, SIP_BOOL /*bParams*/
     return SIP_TRUE;
 }
 
-SIP_BOOL SipPrivacyHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP_TRUE*/)
+SIP_BOOL SipPrivacyHeader::Encode(SipBuffer& objBuffer, SIP_BOOL /*bParams = SIP_TRUE*/)
 {
     SIP_UINT32 nCount = m_objPrivacyList.GetSize();
 
@@ -90,9 +90,9 @@ SIP_BOOL SipPrivacyHeader::Encode(SIP_CHAR** ppCurrPos, SIP_BOOL /*bParams = SIP
         const SIP_CHAR* pszPrivacy = m_objPrivacyList.GetAt(nIndex);
         if (nIndex != SIP_ZERO)
         {
-            SipMsgUtil::Encode(*ppCurrPos, SIP_SEMI);
+            objBuffer.Append(SIP_SEMI);
         }
-        SipAbnfUtil::Append(*ppCurrPos, pszPrivacy);
+        objBuffer.Append(pszPrivacy);
     }
     return SIP_TRUE;
 }
