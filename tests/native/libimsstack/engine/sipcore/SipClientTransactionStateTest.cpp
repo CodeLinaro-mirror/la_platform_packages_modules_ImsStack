@@ -29,6 +29,9 @@
 #include "SipProfile.h"
 #include "SipStack.h"
 
+using ::testing::_;
+using ::testing::Return;
+
 MATCHER_P(IsSameAddrSpec, pExpectedAddrSpec, "")
 {
     SipAddrSpec* pAddrSpec = static_cast<SipAddrSpec*>(arg);
@@ -46,9 +49,8 @@ MATCHER_P(IsSameAddrSpec, pExpectedAddrSpec, "")
 namespace android
 {
 
-using ::testing::_;
-using ::testing::Return;
-
+namespace
+{
 class MockSipClientTransport : public SipClientTransport
 {
 public:
@@ -79,6 +81,7 @@ public:
         m_pTransport = pTransport;
     }
 };
+}  // namespace
 
 class SipClientTransactionStateTest : public ::testing::Test
 {
