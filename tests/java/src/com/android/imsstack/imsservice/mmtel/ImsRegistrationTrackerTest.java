@@ -78,6 +78,7 @@ import com.android.imsstack.enabler.aos.IAosRegistrationListener.ReasonCode;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener.RegistrationState;
 import com.android.imsstack.enabler.aos.service.AosService;
 import com.android.imsstack.imsservice.mmtel.base.IMmTelFeatureCapabilityListener;
+import com.android.imsstack.imsservice.mmtel.config.base.ConfigUtils;
 import com.android.imsstack.internal.ImsStackRegistry;
 import com.android.imsstack.internal.imsservice.MmTelFeatureRegistry;
 import com.android.imsstack.util.IndentingPrintWriter;
@@ -107,6 +108,8 @@ import java.util.function.Consumer;
 public class ImsRegistrationTrackerTest {
     private static final int SIP_STATUS_CODE_200_OK = 200;
     private static final Set<Uri> URI_SET = Set.of(Uri.parse("1111@test.ims.com"));
+    private static final String KEY_RTT_ENABLED =
+            ConfigUtils.getNameFromItem(ProvisioningManager.KEY_RTT_ENABLED);
     private TestAppContext mTestAppContext;
     private ImsRegistrationTracker mRegTracker;
     private MmTelFeature.MmTelCapabilities mMmTelCapabilities;
@@ -1381,6 +1384,12 @@ public class ImsRegistrationTrackerTest {
                 new ImsServiceManager(mTestAppContext.getContext(), mExecutor);
         ImsServiceManager.setDefault(serviceManager);
 
+        Mockito.doAnswer(invocation -> {
+            Runnable r = invocation.getArgument(0);
+            r.run();
+            return true;
+        }).when(mMockHandler).post(Mockito.any(Runnable.class));
+
         try {
             when(mMockIDcNetWatcher.isVoiceRoaming()).thenReturn(true);
 
@@ -1432,6 +1441,12 @@ public class ImsRegistrationTrackerTest {
                 new ImsServiceManager(mTestAppContext.getContext(), mExecutor);
         ImsServiceManager.setDefault(serviceManager);
 
+        Mockito.doAnswer(invocation -> {
+            Runnable r = invocation.getArgument(0);
+            r.run();
+            return true;
+        }).when(mMockHandler).post(Mockito.any(Runnable.class));
+
         try {
             ImsServiceRecord isr = ImsServiceManager.getServiceRecord(SLOT0);
             ImsConfigImpl configImpl = isr.getConfig();
@@ -1440,7 +1455,7 @@ public class ImsRegistrationTrackerTest {
                     ProvisioningManager.KEY_RTT_ENABLED,
                     ProvisioningManager.PROVISIONING_VALUE_DISABLED);
 
-            when(mSp.getInt(eq("RTT_ENABLED"), anyInt()))
+            when(mSp.getInt(eq(KEY_RTT_ENABLED), anyInt()))
                     .thenReturn(ProvisioningManager.PROVISIONING_VALUE_DISABLED);
 
             // Enabled Capabilities from framework
@@ -1461,7 +1476,7 @@ public class ImsRegistrationTrackerTest {
                     ProvisioningManager.KEY_RTT_ENABLED,
                     ProvisioningManager.PROVISIONING_VALUE_ENABLED);
 
-            when(mSp.getInt(eq("RTT_ENABLED"), anyInt()))
+            when(mSp.getInt(eq(KEY_RTT_ENABLED), anyInt()))
                     .thenReturn(ProvisioningManager.PROVISIONING_VALUE_ENABLED);
 
             capabilityPairs.addCapability(IAosRegistrationListener.NetworkType.LTE,
@@ -1501,6 +1516,12 @@ public class ImsRegistrationTrackerTest {
                 new ImsServiceManager(mTestAppContext.getContext(), mExecutor);
         ImsServiceManager.setDefault(serviceManager);
 
+        Mockito.doAnswer(invocation -> {
+            Runnable r = invocation.getArgument(0);
+            r.run();
+            return true;
+        }).when(mMockHandler).post(Mockito.any(Runnable.class));
+
         try {
             ImsServiceRecord isr = ImsServiceManager.getServiceRecord(SLOT0);
             ImsConfigImpl configImpl = isr.getConfig();
@@ -1510,7 +1531,7 @@ public class ImsRegistrationTrackerTest {
                     ProvisioningManager.KEY_RTT_ENABLED,
                     ProvisioningManager.PROVISIONING_VALUE_ENABLED);
 
-            when(mSp.getInt(eq("RTT_ENABLED"), anyInt()))
+            when(mSp.getInt(eq(KEY_RTT_ENABLED), anyInt()))
                     .thenReturn(ProvisioningManager.PROVISIONING_VALUE_ENABLED);
 
             // In Roaming
@@ -1535,7 +1556,7 @@ public class ImsRegistrationTrackerTest {
                     ProvisioningManager.KEY_RTT_ENABLED,
                     ProvisioningManager.PROVISIONING_VALUE_DISABLED);
 
-            when(mSp.getInt(eq("RTT_ENABLED"), anyInt()))
+            when(mSp.getInt(eq(KEY_RTT_ENABLED), anyInt()))
                     .thenReturn(ProvisioningManager.PROVISIONING_VALUE_DISABLED);
 
             // Capability : LTE -> Voice as generic rtt support is false
@@ -1873,6 +1894,72 @@ public class ImsRegistrationTrackerTest {
         }
 
         verify(mAosInfo, times(1)).notifyTtySetting(false);
+    }
+
+    @Test
+    public void testOnImsConfigurationChangedPostsToHandler() {
+        mAosReg = Mockito.spy(new MockIAosRegistration());
+
+        ImsServiceManager oldServiceManager = ImsServiceManager.getDefault();
+        ImsServiceManager serviceManager =
+                new ImsServiceManager(mTestAppContext.getContext(), mExecutor);
+        ImsServiceManager.setDefault(serviceManager);
+
+        try {
+            if (mRegTracker != null) {
+                mRegTracker.dispose();
+            }
+            mRegTracker = new FakeImsRegistrationTracker(mMockBaseContext,
+                        new ImsRegistrationImpl());
+            mRegTracker.setCapabilityUpdateListener(mMockCapabilityListener);
+            mFeatureManager.setRegistrationTracker(mRegTracker);
+            mAosRegListener = mAosReg.getListener();
+
+            ImsServiceRecord isr = ImsServiceManager.getServiceRecord(SLOT0);
+            ImsConfigImpl configImpl = isr.getConfig();
+
+            when(mSp.getInt(eq(KEY_RTT_ENABLED), anyInt()))
+                    .thenReturn(ProvisioningManager.PROVISIONING_VALUE_DISABLED);
+
+            List<CapabilityPair> enableCapabilities = List.of(new CapabilityPair(
+                    MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                    ImsRegistrationImpl.REGISTRATION_TECH_LTE));
+            mRegTracker.changeCapabilities(enableCapabilities, null);
+
+            CapabilityPairs capabilityPairsWithoutText = new CapabilityPairs(
+                    IAosRegistrationListener.NetworkType.LTE,
+                    IAosRegistrationListener.Capability.VOICE);
+            // Verify initial capabilities were sent synchronously
+            verify(mAosReg, times(1)).changeCapabilities(eq(capabilityPairsWithoutText));
+
+            configImpl.setConfig(
+                    ProvisioningManager.KEY_RTT_ENABLED,
+                    ProvisioningManager.PROVISIONING_VALUE_ENABLED);
+
+            // Verify config change was deferred (not sent to mAosReg yet)
+            verify(mAosReg, times(1)).changeCapabilities(any());
+
+            ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+            verify(mMockHandler, Mockito.timeout(1000).times(4)).post(runnableCaptor.capture());
+
+            // Update stub to ENABLED before running runnable to simulate config change applied
+            when(mSp.getInt(eq(KEY_RTT_ENABLED), anyInt()))
+                    .thenReturn(ProvisioningManager.PROVISIONING_VALUE_ENABLED);
+
+            runnableCaptor.getAllValues().get(3).run();
+
+            // Verify config change was now applied to mAosReg
+            CapabilityPairs capabilityPairsWithText = new CapabilityPairs(
+                    IAosRegistrationListener.NetworkType.LTE,
+                    IAosRegistrationListener.Capability.VOICE
+                    | IAosRegistrationListener.Capability.TEXT);
+            verify(mAosReg, times(1)).changeCapabilities(eq(capabilityPairsWithText));
+            verify(mAosReg, times(2)).changeCapabilities(any());
+        } finally {
+            serviceManager.dispose();
+            ImsServiceManager.setDefault(oldServiceManager);
+            mAosReg = new MockIAosRegistration();
+        }
     }
 
     private class FakeImsRegistrationTracker extends ImsRegistrationTracker {
