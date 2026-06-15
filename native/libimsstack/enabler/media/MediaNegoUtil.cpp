@@ -43,7 +43,8 @@ PUBLIC void MediaNegoUtil::ReleaseRtpPort(IN IMS_SINT32 slotId, IN IMS_UINT32 po
     }
 }
 
-PUBLIC IMS_UINT32 MediaNegoUtil::AcquireRtpPort(IN IMS_SINT32 slotId, IN IMS_UINT32 port)
+PUBLIC IMS_UINT32 MediaNegoUtil::AcquireRtpPort(
+        IN IMS_SINT32 slotId, IN IMS_UINT32 port, IN const IpAddress& objIpAddress)
 {
     if (port != 0)
     {
@@ -55,7 +56,7 @@ PUBLIC IMS_UINT32 MediaNegoUtil::AcquireRtpPort(IN IMS_SINT32 slotId, IN IMS_UIN
 
             if (pResourceMngr != IMS_NULL)
             {
-                return pResourceMngr->AcquireRtpPort(port, port);
+                return pResourceMngr->AcquireRtpPort(port, port, objIpAddress);
             }
         }
     }
