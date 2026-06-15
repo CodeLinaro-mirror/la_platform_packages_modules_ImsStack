@@ -808,6 +808,14 @@ PUBLIC VIRTUAL void MtcCall::SessionUpdateReceived(IN ISession* piSession)
         return;
     }
 
+    if (IsUssi())
+    {
+        IMS_TRACE_I("%s - SessionUpdateReceived : Rejecting USSI session update",
+                ToString().GetStr(), 0, 0);
+        piSession->Reject(SipStatusCode::SC_488);
+        return;
+    }
+
     m_objStateMachine.RunStateOperation(
             [&](IMtcCallState* pState)
             {
