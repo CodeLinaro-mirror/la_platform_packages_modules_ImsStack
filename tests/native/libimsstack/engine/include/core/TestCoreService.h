@@ -25,7 +25,7 @@
 class TestCoreService : public CoreService
 {
 public:
-    TestCoreService();
+    explicit TestCoreService(IN IMS_BOOL bWithRegBinding = IMS_TRUE);
     ~TestCoreService() override;
 
     inline ISipClientConnection* CreateConnection(IN const SipAddress* /*pFrom*/,

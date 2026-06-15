@@ -21,15 +21,19 @@
 #include "ServiceResolver.h"
 #include "TestCoreService.h"
 
-TestCoreService::TestCoreService() :
+TestCoreService::TestCoreService(IN IMS_BOOL bWithRegBinding /* = IMS_TRUE*/) :
         CoreService(TestAppConfig::TEST_APP_NAME, TestAppConfig::TEST_SERVICE_NAME_1, IMS_NULL),
         m_piScc(&m_objScc),
         m_piSccForMidDialog(&m_objSccForMidDialog),
         m_piSccForCancel(&m_objSccForCancel)
 {
     ImsCoreContext::GetInstance()->GetServiceManager()->AttachService(this);
-    ServiceResolver::SetRegBinding(IMS_SLOT_0, TestAppConfig::TEST_APP_NAME,
-            TestAppConfig::TEST_SERVICE_NAME_1, &m_objRegBinding);
+
+    if (bWithRegBinding)
+    {
+        ServiceResolver::SetRegBinding(IMS_SLOT_0, TestAppConfig::TEST_APP_NAME,
+                TestAppConfig::TEST_SERVICE_NAME_1, &m_objRegBinding);
+    }
 
     RcPtr<SipProfile> pSipProfile = new SipProfile();
     pSipProfile->SetSipFeatureCaps(ISipConfig::SIP_FEATURE_CAPS_IPSEC);

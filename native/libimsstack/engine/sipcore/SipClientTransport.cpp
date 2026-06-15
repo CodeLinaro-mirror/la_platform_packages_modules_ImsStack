@@ -95,36 +95,25 @@ PUBLIC VIRTUAL IMS_BOOL SipClientTransport::FormViaHeader(
     }
     else
     {
-        // Overwrites the transport protocol by the local configuration.
+        // Overwrites the transport protocol by the runtime requirements.
         IMS_SINT32 nProtocol = Sip::TRANSPORT_EXT_ANY;
 
-        if (!IsExplicitTargetProtocolSelected())
+        if (IsTargetProtocolConfigured())
         {
-            if (IsTargetProtocolConfigured())
-            {
-                IMS_SINT32 nTransportExt = GetTransportExt();
+            IMS_SINT32 nTransportExt = GetTransportExt();
 
-                if ((nTransportExt & Sip::TRANSPORT_EXT_TCP) != 0)
-                {
-                    nProtocol = Sip::TRANSPORT_EXT_TCP;
-                }
-                else if ((nTransportExt & Sip::TRANSPORT_EXT_TLS) != 0)
-                {
-                    nProtocol = Sip::TRANSPORT_EXT_TLS;
-                }
+            if ((nTransportExt & Sip::TRANSPORT_EXT_TCP) != 0)
+            {
+                nProtocol = Sip::TRANSPORT_EXT_TCP;
             }
-            else
+            else if ((nTransportExt & Sip::TRANSPORT_EXT_TLS) != 0)
             {
-                IMS_SINT32 nTransportType = SipConfigProxy::GetTransportType(GetSlotId(), pProfile);
+                nProtocol = Sip::TRANSPORT_EXT_TLS;
+            }
 
-                if (nTransportType == SipConfig::TRANSPORT_TYPE_TCP)
-                {
-                    nProtocol = Sip::TRANSPORT_EXT_TCP;
-                }
-                else if (nTransportType == SipConfig::TRANSPORT_TYPE_TLS)
-                {
-                    nProtocol = Sip::TRANSPORT_EXT_TLS;
-                }
+            if (nProtocol != Sip::TRANSPORT_EXT_ANY)
+            {
+                IMS_TRACE_D("Transport protocol(%d) is overwritten on runtime", nProtocol, 0, 0);
             }
         }
 
