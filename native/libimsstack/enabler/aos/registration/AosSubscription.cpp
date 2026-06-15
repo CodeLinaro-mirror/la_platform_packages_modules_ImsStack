@@ -288,9 +288,6 @@ void AosSubscription::ReportNotifyEvent(IN IMS_SINT32 nEvent, IN IMS_SINT32 nRet
         case EVENT_PROBATION:
             nFeature = IAosNConfiguration::NOTIFY_TERMINATED_PROBATION;
             break;
-        case EVENT_UNREGISTERED:
-            nFeature = IAosNConfiguration::NOTIFY_TERMINATED_UNREGISTERED;
-            break;
         case EVENT_REJECTED:
             nFeature = IAosNConfiguration::NOTIFY_TERMINATED_REJECTED;
             break;

@@ -65,13 +65,15 @@ struct AosNotifyTerminatedForInitRegBundle
 {
 public:
     AosNotifyTerminatedForInitRegBundle() :
-            nWaitTimeForInitRegOnTerminatedState(0),
+            nWaitTimeForInitRegOnTerminatedState(30),
             objEventForInitRegOnTerminatedState(ImsVector<IMS_SINT32>()),
             objEventWithWtForInitRegOnTerminatedState(ImsVector<IMS_SINT32>())
     {
         objEventForInitRegOnTerminatedState.Add(1);
         objEventForInitRegOnTerminatedState.Add(2);
         objEventForInitRegOnTerminatedState.Add(3);
+        objEventForInitRegOnTerminatedState.Add(5);
+        objEventWithWtForInitRegOnTerminatedState.Add(5);
     }
 
     AosNotifyTerminatedForInitRegBundle(IN const AosNotifyTerminatedForInitRegBundle&) = delete;
@@ -84,7 +86,9 @@ public:
         objEventForInitRegOnTerminatedState.Add(1);
         objEventForInitRegOnTerminatedState.Add(2);
         objEventForInitRegOnTerminatedState.Add(3);
+        objEventForInitRegOnTerminatedState.Add(5);
         objEventWithWtForInitRegOnTerminatedState.Clear();
+        objEventWithWtForInitRegOnTerminatedState.Add(5);
     }
 
 public:

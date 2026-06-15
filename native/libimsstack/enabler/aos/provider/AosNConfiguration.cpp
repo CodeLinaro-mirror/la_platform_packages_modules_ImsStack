@@ -1267,7 +1267,7 @@ void AosNConfiguration::InitBundleForNotifyTerminatedForInitReg(IN const ICarrie
     if (piCcBundle != IMS_NULL)
     {
         m_objNotifyTerminated.nWaitTimeForInitRegOnTerminatedState = piCcBundle->GetInt(
-                CarrierConfig::Ims::KEY_NOTIFY_TERMINATED_FOR_INIT_REG_WITH_WAIT_TIME_INT, 0);
+                CarrierConfig::Ims::KEY_NOTIFY_TERMINATED_FOR_INIT_REG_WITH_WAIT_TIME_INT, 30);
         IMS_BOOL bKeyExist = IMS_FALSE;
         ImsVector<IMS_SINT32> objEventForInitRegOnTerminatedState = piCcBundle->GetIntArray(
                 CarrierConfig::Ims::KEY_NOTIFY_TERMINATED_FOR_INIT_REG_USED_EVENT_INT_ARRAY,
