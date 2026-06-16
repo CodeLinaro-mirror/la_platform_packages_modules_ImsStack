@@ -144,6 +144,10 @@ TEST_F(MtcCallStringUtilsTest, ConvertTimerType)
     EXPECT_STREQ(
             MtcCallStringUtils::ConvertTimerType(nTimerType), "TIMER_E911_WAIT_SESSION_RELEASED");
 
+    nTimerType = MtcCallState::TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK;
+    EXPECT_STREQ(MtcCallStringUtils::ConvertTimerType(nTimerType),
+            "TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK");
+
     nTimerType = MtcCallState::TIMER_DELAY_UPDATE_AFTER_CONNECTED;
     EXPECT_STREQ(
             MtcCallStringUtils::ConvertTimerType(nTimerType), "TIMER_DELAY_UPDATE_AFTER_CONNECTED");
