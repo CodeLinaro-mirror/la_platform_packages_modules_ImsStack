@@ -498,6 +498,12 @@ TEST_F(MtcPreconditionManagerTest, IsAvailableToAlertUserReturnsFalseIfSessionIs
     EXPECT_FALSE(pPreconditionManager->IsAvailableToAlertUser(nullptr));
 }
 
+TEST_F(MtcPreconditionManagerTest, IsAvailableToAlertUserReturnsFalseIfQosTimerIsNull)
+{
+    // Do not call SetUpMockQosInfo() to ensure GetQosTimer() returns nullptr
+    EXPECT_FALSE(pPreconditionManager->IsAvailableToAlertUser(&objISession));
+}
+
 TEST_F(MtcPreconditionManagerTest, IsAvailableToAlertUserReturnsTrueIfDedicatedBearerIsAllocated)
 {
     SetUpMockQosInfo();
