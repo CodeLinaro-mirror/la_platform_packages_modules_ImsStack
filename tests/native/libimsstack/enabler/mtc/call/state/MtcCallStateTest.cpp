@@ -22,6 +22,7 @@
 #include "ImsList.h"
 #include "MediaDef.h"
 #include "MockIMtcService.h"
+#include "MockIReference.h"
 #include "MockISession.h"
 #include "MockISipClientConnection.h"
 #include "MockISipServerConnection.h"
@@ -248,10 +249,13 @@ TEST_F(MtcCallStateTest, SessionAlertingDoesNothing)
     EXPECT_EQ(INITIAL_CALL_STATE, pState->SessionAlerting(&objISession));
 }
 
-TEST_F(MtcCallStateTest, SessionReferenceReceivedDoesNothing)
+TEST_F(MtcCallStateTest, SessionReferenceReceivedRejectsAndDestroys)
 {
-    IReference* piFakeReference = reinterpret_cast<IReference*>(0x1);
-    EXPECT_EQ(INITIAL_CALL_STATE, pState->SessionReferenceReceived(&objISession, piFakeReference));
+    MockIReference objReference;
+    EXPECT_CALL(objReference, RejectEx(SipStatusCode::SC_488)).WillOnce(Return(IMS_SUCCESS));
+    EXPECT_CALL(objReference, Destroy()).Times(1);
+
+    EXPECT_EQ(INITIAL_CALL_STATE, pState->SessionReferenceReceived(&objISession, &objReference));
 }
 
 TEST_F(MtcCallStateTest, SessionStartedDoesNothing)
