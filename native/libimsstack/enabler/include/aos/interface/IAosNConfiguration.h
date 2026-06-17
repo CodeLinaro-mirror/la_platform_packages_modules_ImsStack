@@ -2003,6 +2003,15 @@ public:
     virtual ImsVector<IMS_SINT32>& GetKeepRegWithMmtelFeatureTagPolicy() = 0;
 
     /**
+     * @brief Returns list of RATs that are allowed to linger IMS tracking without blocking
+     *        registration under cellular Out-Of-Service (OOS) state.
+     *
+     * @return vector of RAT values
+     * @see {@code ims.linger_supported_rats_int_array}
+     */
+    virtual ImsVector<IMS_SINT32>& GetLingerSupportedRats() = 0;
+
+    /**
      * @brief Indicate the error codes to attempt the initial registration with same PCSCF
      *        Negative value elements are used for exclusion purposes.
      *

@@ -575,6 +575,8 @@
     <int name="ims.usat_reg_event_download_policy_int" value="0"/>
     <int-array name="ims.keep_reg_with_mmtel_feature_tag_policy_int_array" num="0">
     </int-array>
+    <int-array name="ims.linger_supported_rats_int_array" num="0">
+    </int-array>
     <int-array name="ims.permanent_pdn_failure_int_array" num="0">
     </int-array>
     <int-array name="ims.reg_err_code_for_pcscf_discovery_int_array" num="0">
