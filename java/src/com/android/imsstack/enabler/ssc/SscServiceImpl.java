@@ -78,6 +78,7 @@ public class SscServiceImpl implements IUtInterface {
 
     // Call Waiting and Call Forwarding services are not supported as TB within IMS.
     private static final List<Integer> TERMINAL_BASED_SERVICE_LIST = List.of(
+            SscConfig.SERVICE_TYPE_CBA,
             SscConfig.SERVICE_TYPE_BAOC,
             SscConfig.SERVICE_TYPE_BOIC,
             SscConfig.SERVICE_TYPE_BOIC_EXHC,
@@ -988,13 +989,30 @@ public class SscServiceImpl implements IUtInterface {
             return;
         }
 
-        int status = mSscPreferenceHelper.queryCb(condition, serviceClass);
-        if (status == SscConstant.STATUS_NOT_REGISTERED) {
-            status = SscConstant.STATUS_DISABLE;
+        ImsSsInfo[] cbInfo;
+        if (condition == SscConstant.CONDITION_CBA) {
+            SparseIntArray states = new SparseIntArray();
+            for (int cond : SscConstant.CB_CONDITIONS_ALL) {
+                final ESsType ssType = (cond == SscConstant.CONDITION_BAOC
+                        || cond == SscConstant.CONDITION_BOIC
+                        || cond == SscConstant.CONDITION_BOIC_EXHC) ? ESsType.OCB : ESsType.ICB;
+                if (isTerminalBasedService(ssType, cond)) {
+                    int status = mSscPreferenceHelper.queryCb(cond, serviceClass);
+                    if (status == SscConstant.STATUS_NOT_REGISTERED) {
+                        status = SscConstant.STATUS_DISABLE;
+                    }
+                    states.put(cond, status);
+                }
+            }
+            cbInfo = createCallBarringInfoArray(states);
+        } else {
+            int status = mSscPreferenceHelper.queryCb(condition, serviceClass);
+            if (status == SscConstant.STATUS_NOT_REGISTERED) {
+                status = SscConstant.STATUS_DISABLE;
+            }
+            cbInfo = new ImsSsInfo[1];
+            cbInfo[0] = new ImsSsInfo.Builder(status).build();
         }
-
-        ImsSsInfo[] cbInfo = new ImsSsInfo[1];
-        cbInfo[0] = new ImsSsInfo.Builder(status).build();
 
         postAndRunTask(() -> mUtListener.utConfigurationCallBarringQueried(tId, cbInfo));
     }
@@ -1092,12 +1110,28 @@ public class SscServiceImpl implements IUtInterface {
                 || action == SscConstant.ACTION_REGISTRATION)
                 ? SscConstant.STATUS_ENABLE : SscConstant.STATUS_DISABLE;
 
-        boolean result = mSscPreferenceHelper.updateCb(condition, serviceClass, status);
+        boolean result = true;
+        List<SupplementaryServiceConfiguration> cbInfoList = new ArrayList<>();
+
+        if (condition == SscConstant.CONDITION_CBA) {
+            for (int cond : SscConstant.CB_CONDITIONS_ALL) {
+                final ESsType ssType = (cond == SscConstant.CONDITION_BAOC
+                        || cond == SscConstant.CONDITION_BOIC
+                        || cond == SscConstant.CONDITION_BOIC_EXHC) ? ESsType.OCB : ESsType.ICB;
+                if (isTerminalBasedService(ssType, cond)) {
+                    result &= mSscPreferenceHelper.updateCb(cond, serviceClass, status);
+                    cbInfoList.add(new CbData(cond, serviceClass, status));
+                }
+            }
+        } else {
+            result = mSscPreferenceHelper.updateCb(condition, serviceClass, status);
+            cbInfoList.add(new CbData(condition, serviceClass, status));
+        }
+
         if (result) {
             postAndRunTask(() -> {
                 mUtListener.utConfigurationUpdated(tId);
-                notifyTbSscChanged(
-                        Collections.singletonList(new CbData(condition, serviceClass, status)));
+                notifyTbSscChanged(cbInfoList);
             });
         } else {
             ImsLog.w(mSlotId, "ImsReasonInfo.CODE_LOCAL_INTERNAL_ERROR");
