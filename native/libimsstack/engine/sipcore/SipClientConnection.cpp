@@ -1309,7 +1309,9 @@ PRIVATE VIRTUAL void SipClientConnection::Timer_TimerExpired(IN ITimer* piTimer)
 PRIVATE
 void SipClientConnection::StartTcpConnectionMonitoringTimer()
 {
-    if (!SipConnection::GetMethod().Equals(SipMethod::INVITE))
+    // To avoid timing/race conditions, this will be applied to all outgoing requests using TCP.
+    // The ACK request will be retransmitted in accordance with the 200 OK retransmission mechanism.
+    if (SipConnection::GetMethod().Equals(SipMethod::ACK))
     {
         return;
     }
