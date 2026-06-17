@@ -77,7 +77,7 @@ private:
     IMS_SINT32 m_nInterval;
     IMS_SINT32 m_nMaxCount;
     IMS_SINT32 m_nCount;
-    IMS_SINT32 m_nTotalRetryDuration;
+    IMS_SINT64 m_nTotalRetryDuration;
     const AString m_strExtra;
     ITimer* m_piRetryTimer;
     MediaInfo m_objMediaInfo;
