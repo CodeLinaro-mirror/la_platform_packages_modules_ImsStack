@@ -44,6 +44,7 @@ import com.android.imsstack.enabler.mtc.CallReasonInfo;
 import com.android.imsstack.enabler.mtc.IServiceStateTracker;
 import com.android.imsstack.enabler.mtc.IUMtcCall;
 import com.android.imsstack.enabler.mtc.IUMtcService;
+import com.android.imsstack.enabler.mtc.IncomingMtcCall;
 import com.android.imsstack.enabler.mtc.MediaInfo;
 import com.android.imsstack.enabler.mtc.MtcCallInfo;
 import com.android.imsstack.enabler.mtc.SuppInfo;
@@ -140,6 +141,23 @@ public class ImsCallUtilsTest {
         profile = ImsCallUtils.createCallProfileFromCallInfo(mContext, callInfo, mediaInfo);
         assertEquals(ImsStreamMediaProfile.DIRECTION_INVALID,
                 profile.getMediaProfile().mVideoDirection);
+    }
+
+    @Test
+    public void testCreateCallProfileFromIncomingCallInfo() {
+        IncomingMtcCall incomingCall = Mockito.mock(IncomingMtcCall.class);
+        incomingCall.callInfo = new CallInfo();
+        incomingCall.mediaInfo = new MediaInfo();
+        incomingCall.suppInfo = new SuppInfo();
+        incomingCall.callInfo.additionalSipInviteFields =
+                "Session-ID: 12345\r\nP-Asserted-Identity: <tel:+1234567890>\r\n";
+
+        ImsCallProfile profile = ImsCallUtils.createCallProfileFromIncomingCallInfo(
+                mContext, incomingCall);
+
+        assertNotNull(profile);
+        assertEquals("Session-ID: 12345\r\nP-Asserted-Identity: <tel:+1234567890>\r\n",
+                profile.getCallExtra(ImsCallProfile.EXTRA_ADDITIONAL_SIP_INVITE_FIELDS));
     }
 
     @Test

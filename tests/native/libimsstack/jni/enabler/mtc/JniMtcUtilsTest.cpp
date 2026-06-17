@@ -87,6 +87,27 @@ TEST_F(JniMtcUtilsTest, WtiteAndReadCallInfo)
     EXPECT_EQ(objConvertedJniCallInfo, objAnyJniCallInfo);
 }
 
+TEST_F(JniMtcUtilsTest, WriteCallInfoToParcel_AdditionalSipInviteFields)
+{
+    JniCallInfo objAnyJniCallInfo;
+    AString extraHeaders("Session-ID: 123\r\nP-Asserted-Identity: <tel:+123>\r\n");
+    objAnyJniCallInfo.strAdditionalSipInviteFields = extraHeaders;
+
+    Parcel objParcel;
+    JniMtcUtils::WriteCallInfoToParcel(objAnyJniCallInfo, objParcel);
+
+    // WriteCallInfoToParcel writes 12 int32s followed by a string16
+    objParcel.setDataPosition(0);
+    for (int i = 0; i < 12; ++i)
+    {
+        objParcel.readInt32();
+    }
+
+    AString outStr;
+    JniMtcUtils::ConvertString(objParcel.readString16(), outStr);
+    EXPECT_STREQ(extraHeaders.GetStr(), outStr.GetStr());
+}
+
 TEST_F(JniMtcUtilsTest, WtiteAndReadMediaInfo)
 {
     MediaInfo objAnyMediaInfo;
