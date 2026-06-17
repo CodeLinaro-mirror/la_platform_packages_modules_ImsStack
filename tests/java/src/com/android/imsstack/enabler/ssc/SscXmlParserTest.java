@@ -1277,6 +1277,41 @@ public class SscXmlParserTest {
     }
 
     @Test
+    public void getSscServiceFromDoc_cfnrWithInvalidTimerFormat() {
+        String xml = "<ss:communication-diversion active=\"true\">"
+                + "<ss:NoReplyTimer>invalidTimer</ss:NoReplyTimer>"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"call-diversion-no-reply\">"
+                + "<cp:conditions>"
+                + "<ss:rule-deactivated/>"
+                + "<ss:no-answer/>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:forward-to>"
+                + "<ss:target>tel:+1234567890</ss:target>"
+                + "</ss:forward-to>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:communication-diversion>";
+
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_QUERY_BY_RULE_ID_BOOL))
+                .thenReturn(true);
+        processEntireDocumentQuery();
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CF, SscConstant.CONDITION_CFNR,
+                SscServiceClassUtil.SERVICE_CLASS_NONE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+        CfServiceData data = (CfServiceData) mSscXmlParser.getSscServiceFromDoc(queryData,
+                getDocumentFromString(xml), null);
+
+        assertNotNull(data);
+        assertEquals(SscConstant.CONDITION_CFNR, data.getCondition());
+        assertEquals(-1, data.getNoReplyTimer());
+    }
+
+    @Test
     public void getSscServiceFromDoc_cfWhenNoData() {
         processEntireDocumentQuery();
 
@@ -1840,6 +1875,19 @@ public class SscXmlParserTest {
 
         assertTrue(SscXmlFormat.getIsNoReplyTimerOmitted(SLOT_0));
         assertTrue(SscXmlFormat.getIsNoReplyTimerInRule(SLOT_0));
+    }
+
+    @Test
+    @SmallTest
+    public void checkCfnrTimerPosition_timerElementWithoutParentNode() {
+        String xml = "<ss:NoReplyTimer>25</ss:NoReplyTimer>";
+        when(mMockCarrierConfig.getInt(eq(CarrierConfig.ImsSs.KEY_UT_CFNR_TIMER_UPDATE_METHOD_INT)))
+                .thenReturn(SscConfig.CFNR_TIMER_UPDATE_METHOD_CDIV_NODE);
+
+        mSscXmlParser.updateTagsAndRules(SLOT_0, getDocumentFromString(xml));
+
+        assertFalse(SscXmlFormat.getIsNoReplyTimerOmitted(SLOT_0));
+        assertFalse(SscXmlFormat.getIsNoReplyTimerInRule(SLOT_0));
     }
 
     private void processEntireDocumentQuery() {
