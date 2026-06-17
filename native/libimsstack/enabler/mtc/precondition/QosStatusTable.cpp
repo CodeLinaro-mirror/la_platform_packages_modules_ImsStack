@@ -413,14 +413,38 @@ void QosStatusTable::InitializeDesChecked(IN IMS_SINT32 eSdpMediaType)
 }
 
 PRIVATE
+const SdpSegmentedPrecondition* QosStatusTable::GetSegmentedPrecondition(
+        IN const IMediaDescriptor* piMediaDescriptor, IN IMS_SINT32 eAttribute) const
+{
+    if (piMediaDescriptor == IMS_NULL)
+    {
+        return IMS_NULL;
+    }
+
+    const SdpPrecondition* pPrecondition = piMediaDescriptor->GetPrecondition(eAttribute);
+    if (pPrecondition == IMS_NULL)
+    {
+        IMS_TRACE_D("GetSegmentedPrecondition : precondition is NULL", 0, 0, 0);
+        return IMS_NULL;
+    }
+
+    if (pPrecondition->GetSubType() != SdpPrecondition::SUBTYPE_SEGMENTED)
+    {
+        IMS_TRACE_D("GetSegmentedPrecondition : precondition is not segmented", 0, 0, 0);
+        return IMS_NULL;
+    }
+
+    return DYNAMIC_CAST(const SdpSegmentedPrecondition*, pPrecondition);
+}
+
+PRIVATE
 void QosStatusTable::UpdateCurrentStatus(
         IN const IMediaDescriptor* piMediaDescriptor, IN IMS_SINT32 eSdpMediaType)
 {
-    const SdpSegmentedPrecondition* pCurr = DYNAMIC_CAST(const SdpSegmentedPrecondition*,
-            piMediaDescriptor->GetPrecondition(SdpAttribute::CURR));
+    const SdpSegmentedPrecondition* pCurr =
+            GetSegmentedPrecondition(piMediaDescriptor, SdpAttribute::CURR);
     if (pCurr == IMS_NULL)
     {
-        IMS_TRACE_D("UpdateCurrentStatus : no update.", 0, 0, 0);
         return;
     }
 
@@ -458,11 +482,10 @@ PRIVATE
 void QosStatusTable::UpdateDesiredStatus(
         IN const IMediaDescriptor* piMediaDescriptor, IN IMS_SINT32 eSdpMediaType)
 {
-    const SdpSegmentedPrecondition* pDes = DYNAMIC_CAST(
-            const SdpSegmentedPrecondition*, piMediaDescriptor->GetPrecondition(SdpAttribute::DES));
+    const SdpSegmentedPrecondition* pDes =
+            GetSegmentedPrecondition(piMediaDescriptor, SdpAttribute::DES);
     if (pDes == IMS_NULL)
     {
-        IMS_TRACE_D("UpdateDesiredStatus : no update.", 0, 0, 0);
         return;
     }
 

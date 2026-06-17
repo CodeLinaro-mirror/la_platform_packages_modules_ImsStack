@@ -21,6 +21,7 @@
 #include "media/MockIMediaDescriptor.h"
 #include "offeranswer/SdpPrecondition.h"
 #include "offeranswer/SdpSegmentedPrecondition.h"
+#include "offeranswer/SdpE2EPrecondition.h"
 #include "precondition/QosStatusTable.h"
 #include <gtest/gtest.h>
 
@@ -701,4 +702,38 @@ TEST_F(QosStatusTableTest, IsLocalResourceConfirmedReturnsSetValue)
 
     pQosStatusTable->SetLocalResourceConfirmed(SdpMedia::TYPE_AUDIO, IMS_TRUE);
     EXPECT_TRUE(pQosStatusTable->IsLocalResourceConfirmed(SdpMedia::TYPE_AUDIO));
+}
+
+TEST_F(QosStatusTableTest, UpdateStatusTableWithRemoteSdpIgnoresE2EPrecondition)
+{
+    pQosStatusTable->InitializeRecords(SdpMedia::TYPE_AUDIO);
+
+    MockIMedia objMedia;
+    MockIMediaDescriptor objMediaDescriptor;
+    SdpMedia objSdp;
+
+    // Simulate "a=curr:qos e2e none" and "a=des:qos..."
+    SdpE2EPrecondition objE2EPrecondition;
+    objE2EPrecondition.AddStatus(SdpPrecondition::STATUS_E2E, SdpPrecondition::DIRECTION_SEND);
+
+    ON_CALL(objMedia, GetUpdateState).WillByDefault(Return(IMedia::UPDATE_UNCHANGED));
+    ON_CALL(objMedia, GetMediaDescriptor).WillByDefault(Return(&objMediaDescriptor));
+    ON_CALL(objMediaDescriptor, GetMediaDescriptionEx).WillByDefault(Return(&objSdp));
+
+    objSdp.SetPort(1);
+    objSdp.SetType(SdpMedia::TYPE_AUDIO);
+
+    // Mock CURR precondition with E2E SubType
+    ON_CALL(objMediaDescriptor, GetPrecondition(SdpAttribute::CURR, SdpPrecondition::TYPE_QOS))
+            .WillByDefault(Return(&objE2EPrecondition));
+
+    // Mock DES precondition with E2E SubType
+    ON_CALL(objMediaDescriptor, GetPrecondition(SdpAttribute::DES, SdpPrecondition::TYPE_QOS))
+            .WillByDefault(Return(&objE2EPrecondition));
+
+    // Ensure no CFI crash occurs when encountering E2E preconditions.
+    pQosStatusTable->UpdateStatusTableWithRemoteSdp(objMedia);
+
+    // Verify the entire table remains unaffected since E2E preconditions are safely ignored.
+    AssertTableNotChanged(SdpMedia::TYPE_AUDIO);
 }
