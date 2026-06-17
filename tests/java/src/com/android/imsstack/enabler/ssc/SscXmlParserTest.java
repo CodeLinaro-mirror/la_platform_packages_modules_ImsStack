@@ -1325,6 +1325,63 @@ public class SscXmlParserTest {
     }
 
     @Test
+    @SmallTest
+    public void getSscServiceFromDoc_cbAll() {
+        String xml = "<ss:simservs>"
+                + "<ss:incoming-communication-barring active=\"true\">"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"call-barring-all-incoming\">"
+                + "<cp:conditions>"
+                + "<ss:rule-deactivated/>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:allow>false</ss:allow>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:incoming-communication-barring>"
+                + "<ss:outgoing-communication-barring active=\"true\">"
+                + "<cp:ruleset>"
+                + "<cp:rule id=\"call-barring-all-outgoing-audio\">"
+                + "<cp:conditions>"
+                + "<ss:rule-deactivated/>"
+                + "<ss:media>audio</ss:media>"
+                + "</cp:conditions>"
+                + "<cp:actions>"
+                + "<ss:allow>false</ss:allow>"
+                + "</cp:actions>"
+                + "</cp:rule>"
+                + "</cp:ruleset>"
+                + "</ss:outgoing-communication-barring>"
+                + "</ss:simservs>";
+
+        processEntireDocumentQuery();
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CB, SscConstant.CONDITION_CBA,
+                SscServiceClassUtil.SERVICE_CLASS_VOICE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+
+        CbServiceData cbData = (CbServiceData) mSscXmlParser.getSscServiceFromDoc(queryData,
+                getDocumentFromString(xml), null);
+
+        assertNotNull(cbData);
+        assertEquals(ESsType.CB, cbData.getSsType());
+        assertEquals(SscConstant.CONDITION_CBA, cbData.getCondition());
+
+        assertNotNull(cbData.getRuleSet());
+        assertEquals(2, cbData.getRuleSet().size());
+
+        boolean foundIcbRule = false;
+        boolean foundOcbRule = false;
+        for (SscRuleData rule : cbData.getRuleSet()) {
+            if (rule.getSsCondition() == SscConstant.CONDITION_BAIC) foundIcbRule = true;
+            if (rule.getSsCondition() == SscConstant.CONDITION_BAOC) foundOcbRule = true;
+        }
+        assertTrue(foundIcbRule);
+        assertTrue(foundOcbRule);
+    }
+
+    @Test
     public void getSscServiceFromDoc_icb() {
         String xml = "<ss:incoming-communication-barring>"
                 + "<cp:ruleset>"

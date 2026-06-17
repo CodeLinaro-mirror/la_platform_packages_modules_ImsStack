@@ -149,6 +149,17 @@ public class SscUrlTest {
     }
 
     @Test
+    public void getQueryUri_cb() {
+        String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
+                + "/~~/simservs";
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CB);
+        String queryUri = mSscUrl.getQueryUri(queryData, mXui);
+
+        assertEquals(expectedUri, queryUri);
+    }
+
+    @Test
     public void getQueryUri_cw() {
         String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
                 + "/~~/simservs/communication-waiting";

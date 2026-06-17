@@ -25,6 +25,8 @@ import android.telephony.ims.stub.ImsUtImplBase;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.List;
+import java.util.stream.Stream;
 
 public class SscConstant {
     public static final int EVENT_SSC_BASE = 13200;
@@ -79,6 +81,20 @@ public class SscConstant {
     public static final int CONDITION_BIC_WR
             = ImsUtImplBase.CALL_BLOCKING_INCOMING_WHEN_ROAMING; // 5
     public static final int CONDITION_ACR = ImsUtImplBase.CALL_BARRING_ANONYMOUS_INCOMING; // 6
+    public static final int CONDITION_CBA = ImsUtImplBase.CALL_BARRING_ALL; // 7
+
+    public static final List<Integer> CB_CONDITIONS_ICB = List.of(
+            CONDITION_BIC_WR, CONDITION_BAIC
+    );
+
+    public static final List<Integer> CB_CONDITIONS_OCB = List.of(
+            CONDITION_BOIC, CONDITION_BOIC_EXHC, CONDITION_BAOC
+    );
+
+    public static final List<Integer> CB_CONDITIONS_ALL = Stream.concat(
+            CB_CONDITIONS_ICB.stream(),
+            CB_CONDITIONS_OCB.stream()
+    ).toList();
 
     // 'm' parameter shows the subscriber CLIR/OIR service status in the network from TS 27.007 7.7
     public static final int OIR_NOT_PROVISIONED = ImsSsInfo.CLIR_STATUS_NOT_PROVISIONED; // 0

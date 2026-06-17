@@ -85,6 +85,9 @@ public class SscXmlParser {
             case CF:
                 data = getCfServiceData(queryData, doc);
                 break;
+            case CB:
+                data = getCbAllServicesData(queryData, doc);
+                break;
             case OCB:
             case ICB:
                 data = getCbServiceData(queryData, doc);
@@ -107,10 +110,18 @@ public class SscXmlParser {
         }
 
         if (data != null && queryData.getSsType() != ESsType.NONE) {
-            updateCachedDoc(queryData, doc, cachedDoc);
+            // Updating document in SscXmlGov.parseXmlStream() for ESsType.CB.
+            if (queryData.getSsType() != ESsType.CB) {
+                updateCachedDoc(queryData, doc, cachedDoc);
+            }
             if (SscConfig.insertNewRule(slotId)) {
                 // Update Rule IDs if the XCAP server changed the Rule IDs that UE inserted.
-                updateRuleIdForService(slotId, queryData.getSsType(), doc.getDocumentElement());
+                if (queryData.getSsType() == ESsType.CB) {
+                    updateRuleIdForService(slotId, ESsType.ICB, doc.getDocumentElement());
+                    updateRuleIdForService(slotId, ESsType.OCB, doc.getDocumentElement());
+                } else {
+                    updateRuleIdForService(slotId, queryData.getSsType(), doc.getDocumentElement());
+                }
             }
         }
 
@@ -508,6 +519,40 @@ public class SscXmlParser {
                 }
             }
         }
+    }
+
+    private SscServiceData getCbAllServicesData(SscServiceQueryData queryData, Document doc) {
+        int slotId = queryData.getSlotId();
+        ArrayList<SscRuleData> combinedRuleSet = new ArrayList<>();
+        int state = SscConstant.STATUS_DISABLE;
+
+        // ICB
+        SscServiceQueryData icbQuery = new SscServiceQueryData(slotId, ESsType.ICB,
+                queryData.getEventNumber(), queryData.getTransactionId(),
+                queryData.getServiceClass());
+        icbQuery.setCondition(queryData.getCondition());
+        icbQuery.setResponseCode(queryData.getResponseCode());
+
+        CbServiceData icbData = (CbServiceData) getCbServiceData(icbQuery, doc);
+        if (icbData != null && icbData.getRuleSet() != null) {
+            combinedRuleSet.addAll(icbData.getRuleSet());
+        }
+
+        // OCB
+        SscServiceQueryData ocbQuery = new SscServiceQueryData(slotId, ESsType.OCB,
+                queryData.getEventNumber(), queryData.getTransactionId(),
+                queryData.getServiceClass());
+        ocbQuery.setCondition(queryData.getCondition());
+        ocbQuery.setResponseCode(queryData.getResponseCode());
+
+        CbServiceData ocbData = (CbServiceData) getCbServiceData(ocbQuery, doc);
+        if (ocbData != null && ocbData.getRuleSet() != null) {
+            combinedRuleSet.addAll(ocbData.getRuleSet());
+        }
+
+        return new CbServiceData(slotId, queryData.getSsType(),
+                queryData.getEventNumber(), queryData.getTransactionId(), state,
+                queryData.getCondition(), combinedRuleSet);
     }
 
     private SscServiceData getCbServiceData(SscServiceQueryData queryData, Document doc) {
@@ -909,6 +954,11 @@ public class SscXmlParser {
 
             if (queryCondition == SscConstant.CONDITION_CFAC
                     && responseCondition != SscConstant.CONDITION_CFU) {
+                return true;
+            }
+        } else if (queryData.getSsType() == ESsType.ICB
+                || queryData.getSsType() == ESsType.OCB) {
+            if (queryCondition == SscConstant.CONDITION_CBA) {
                 return true;
             }
         }

@@ -369,9 +369,12 @@ public class SscUtils {
                 }
 
                 return SscConfig.SERVICE_TYPE_INVALID;
+            case CB:  // FALL-THROUGH
             case OCB: // FALL-THROUGH
             case ICB:
-                if (condition == SscConstant.CONDITION_BAOC) {
+                if (condition == SscConstant.CONDITION_CBA) {
+                    return SscConfig.SERVICE_TYPE_CBA;
+                } else if (condition == SscConstant.CONDITION_BAOC) {
                     return SscConfig.SERVICE_TYPE_BAOC;
                 } else if (condition == SscConstant.CONDITION_BOIC) {
                     return SscConfig.SERVICE_TYPE_BOIC;
@@ -424,6 +427,8 @@ public class SscUtils {
             return true;
         }
 
+        // ESsType.NONE, ESsType.OIP, ESsType.OIR, ESsType.TIP, ESsType.TIR,
+        // ESsType.CFSC, ESsType.CB, ESsType.CBSC, ESsType.CW.
         return false;
     }
 

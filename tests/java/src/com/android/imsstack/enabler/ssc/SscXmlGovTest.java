@@ -444,7 +444,7 @@ public class SscXmlGovTest {
         if (ssType == ESsType.CF) {
             return new CfServiceQueryData(SLOT_0, ssType, SscConstant.EVENT_SSC_QUERY_CF,
                     transactionId, condition, "", serviceClass);
-        } else if (ssType == ESsType.ICB || ssType == ESsType.OCB) {
+        } else if (ssType == ESsType.ICB || ssType == ESsType.OCB || ssType == ESsType.CB) {
             return new CbServiceQueryData(SLOT_0, ssType, SscConstant.EVENT_SSC_QUERY_CB,
                     transactionId, condition, serviceClass);
         } else if (ssType == ESsType.CW) {
