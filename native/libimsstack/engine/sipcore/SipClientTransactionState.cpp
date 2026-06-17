@@ -251,14 +251,12 @@ PUBLIC VIRTUAL IMS_BOOL SipClientTransactionState::UpdateTransportDetails()
         else if (IsIpSecRequired())
         {
             bImplicitRouteRequired = IMS_TRUE;
-            bRoutingLr = IMS_FALSE;
             pImplicitRoutingReason = "ipsec";
         }
         else if (SipConfigProxy::IsImplicitRouteUsedForOutgoingRequest(
                          GetSlotId(), GetSipProfile()))
         {
             bImplicitRouteRequired = IMS_TRUE;
-            bRoutingLr = IMS_FALSE;
             pImplicitRoutingReason = "config";
         }
 
