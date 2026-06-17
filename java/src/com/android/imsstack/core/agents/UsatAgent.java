@@ -800,9 +800,13 @@ public class UsatAgent extends Handler implements UsatInterface {
 
         if (ani[1].length() == 2) {
             plmn += "F";
+            plmn += ani[1];
+        } else if (ani[1].length() == 3) {
+            plmn += ani[1].charAt(2);
+            plmn += ani[1].substring(0, 2);
+        } else {
+            plmn += ani[1];
         }
-
-        plmn += ani[1];
 
         StringBuilder sb = new StringBuilder(ImsUtils.stringToBcdString(plmn));
 

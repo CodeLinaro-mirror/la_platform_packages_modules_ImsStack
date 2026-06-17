@@ -23,6 +23,7 @@
 #include "IWifiWatcher.h"
 #include "ImsAosReason.h"
 #include "ImsList.h"
+#include "IReference.h"
 #include "IuMtcCall.h"
 #include "IuMtcService.h"
 #include "MediaDef.h"
@@ -210,8 +211,13 @@ PUBLIC VIRTUAL CallStateName MtcCallState::SessionAlerting(IN ISession* /* piSes
 }
 
 PUBLIC VIRTUAL CallStateName MtcCallState::SessionReferenceReceived(
-        IN ISession* /* piSession */, IN IReference* /* piReference */)
+        IN ISession* /* piSession */, IN IReference* piReference)
 {
+    if (piReference != IMS_NULL)
+    {
+        piReference->RejectEx(SipStatusCode::SC_488);
+        piReference->Destroy();
+    }
     return GetStateName();
 }
 

@@ -24,6 +24,7 @@
 
 #include "MockIRegCapabilityChangeListener.h"
 #include "MockISipHeader.h"
+#include "TestRegBase.h"
 
 using ::testing::_;
 using ::testing::Return;
@@ -32,11 +33,11 @@ using ::testing::ReturnRef;
 namespace android
 {
 
-class RegContactTest : public ::testing::Test
+class RegContactTest : public TestRegBase
 {
 protected:
-    void SetUp() override {}
-    void TearDown() override {}
+    void SetUp() override { TestRegBase::SetUp(); }
+    void TearDown() override { TestRegBase::TearDown(); }
 
     inline void SetUpContactHeader(IN SipAddress* pContact)
     {

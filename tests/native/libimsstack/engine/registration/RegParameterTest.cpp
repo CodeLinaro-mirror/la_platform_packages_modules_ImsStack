@@ -18,10 +18,19 @@
 #include "RegParameter.h"
 #include "SipSecurityHeader.h"
 
+#include "TestRegBase.h"
+
 namespace android
 {
 
-TEST(RegParameterTest, RestoreSecurityHeaders_ClearsNewSecurityClients)
+class RegParameterTest : public TestRegBase
+{
+protected:
+    void SetUp() override { TestRegBase::SetUp(); }
+    void TearDown() override { TestRegBase::TearDown(); }
+};
+
+TEST_F(RegParameterTest, RestoreSecurityHeaders_ClearsNewSecurityClients)
 {
     RegParameter objParam(IMS_SLOT_0);
     IRegParameter* piRegParam = &objParam;

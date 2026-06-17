@@ -302,4 +302,68 @@ TEST_F(SipClientTransportTest, UpdateDestinationInfo_IgnoreUdpTransportParameter
     SipStack::FreeMessage(pSipMsg);
 }
 
+TEST_F(SipClientTransportTest, FormViaHeader_OverwriteProtocolToTcp)
+{
+    IpAddress objIp("192.168.0.1");
+    m_pTransport->SetTransportTuple(
+            objIp, 5060, 5060, Sip::PORT_UNSPECIFIED, Sip::TRANSPORT_EXT_TCP);
+
+    ::SipMessage* pSipMsg = new ::SipMessage(::SipMessage::REQ_TYPE);
+    AString strUri("sip:test.ims.com");
+    SipStack::SetRequestLine("INVITE", strUri, pSipMsg);
+
+    EXPECT_TRUE(m_pTransport->FormViaHeader(pSipMsg));
+
+    SipHeaderBase* pViaHeader = SipStack::GetHeader(pSipMsg, SipHeaderBase::VIA);
+    ASSERT_NE(pViaHeader, IMS_NULL);
+    SipViaHeader* pVia = static_cast<SipViaHeader*>(pViaHeader);
+    EXPECT_STREQ(Sip::STR_TCP_CAPS, pVia->GetTransport());
+    EXPECT_EQ(SipTransportAddress::PROTOCOL_TCP, m_pTransport->GetProtocol(SipTransport::TA_FAR));
+
+    SipStack::FreeMessage(pSipMsg);
+}
+
+TEST_F(SipClientTransportTest, FormViaHeader_OverwriteProtocolToTls)
+{
+    IpAddress objIp("192.168.0.1");
+    m_pTransport->SetTransportTuple(
+            objIp, 5060, 5060, Sip::PORT_UNSPECIFIED, Sip::TRANSPORT_EXT_TLS);
+
+    ::SipMessage* pSipMsg = new ::SipMessage(::SipMessage::REQ_TYPE);
+    AString strUri("sip:test.ims.com");
+    SipStack::SetRequestLine("INVITE", strUri, pSipMsg);
+
+    EXPECT_TRUE(m_pTransport->FormViaHeader(pSipMsg));
+
+    SipHeaderBase* pViaHeader = SipStack::GetHeader(pSipMsg, SipHeaderBase::VIA);
+    ASSERT_NE(pViaHeader, IMS_NULL);
+    SipViaHeader* pVia = static_cast<SipViaHeader*>(pViaHeader);
+    EXPECT_STREQ(Sip::STR_TLS_CAPS, pVia->GetTransport());
+    EXPECT_EQ(SipTransportAddress::PROTOCOL_TLS, m_pTransport->GetProtocol(SipTransport::TA_FAR));
+
+    SipStack::FreeMessage(pSipMsg);
+}
+
+TEST_F(SipClientTransportTest, FormViaHeader_DefaultProtocolToUdp)
+{
+    IpAddress objIp("192.168.0.1");
+    m_pTransport->SetTransportTuple(
+            objIp, 5060, 5060, Sip::PORT_UNSPECIFIED, Sip::TRANSPORT_EXT_ANY);
+    m_pTransport->SetExplicitTargetProtocol(IMS_TRUE);
+
+    ::SipMessage* pSipMsg = new ::SipMessage(::SipMessage::REQ_TYPE);
+    AString strUri("sip:test.ims.com");
+    SipStack::SetRequestLine("INVITE", strUri, pSipMsg);
+
+    EXPECT_TRUE(m_pTransport->FormViaHeader(pSipMsg));
+
+    SipHeaderBase* pViaHeader = SipStack::GetHeader(pSipMsg, SipHeaderBase::VIA);
+    ASSERT_NE(pViaHeader, IMS_NULL);
+    SipViaHeader* pVia = static_cast<SipViaHeader*>(pViaHeader);
+    EXPECT_STREQ(Sip::STR_UDP_CAPS, pVia->GetTransport());
+    EXPECT_EQ(SipTransportAddress::PROTOCOL_UDP, m_pTransport->GetProtocol(SipTransport::TA_FAR));
+
+    SipStack::FreeMessage(pSipMsg);
+}
+
 }  // namespace android

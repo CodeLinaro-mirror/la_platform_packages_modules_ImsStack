@@ -35,6 +35,8 @@ import androidx.test.filters.SmallTest;
 
 import com.android.imsstack.base.TelephonyManagerProxy;
 import com.android.imsstack.base.TestAppContext;
+import com.android.imsstack.core.agents.dcm.DcFactory;
+import com.android.imsstack.core.agents.dcmif.IDcUtils;
 import com.android.imsstack.util.ImsUtils;
 
 import org.junit.After;
@@ -67,6 +69,7 @@ public class UsatAgentTest {
     private static final String DIALED_STRING = "1234567890";
     @Mock private SimInterface mSimInterface;
     @Mock private Usat.Listener mListener;
+    @Mock private IDcUtils mDcUtils;
 
     private TestableLooper mTestableLooper;
     private TestAppContext mTestAppContext;
@@ -85,6 +88,8 @@ public class UsatAgentTest {
         when(mSimInterface.getSlotId()).thenReturn(SLOT0);
         when(mSimInterface.getUsimServiceTable()).thenReturn(new byte[0]);
 
+        DcFactory.setDcAgent(IDcUtils.class, mDcUtils, SLOT0);
+
         mUsatAgent = new UsatAgent(mSimInterface);
     }
 
@@ -93,6 +98,8 @@ public class UsatAgentTest {
         if (mUsatAgent != null) {
             mUsatAgent.removeCallbacksAndMessages(null);
         }
+
+        DcFactory.clear(SLOT0);
 
         mUsatAgent = null;
         mTelephonyManagerProxy = null;
@@ -408,6 +415,75 @@ public class UsatAgentTest {
         Usat.CommandResponse cmdResponse = cmdResponseCaptor.getValue();
         assertEquals(Usat.RESULT_REGISTRATION_EVENT_ERROR, cmdResponse.getResult());
         assertEquals(cmd, cmdResponse.getCommand());
+    }
+
+    @Test
+    @SmallTest
+    public void testSendCommand_callControlLocationInfo2DigitMnc() {
+        String[] ani = new String[] {"310", "41", "1234567", "1234"};
+        IDcUtils.AccessNetworkInfo accessNetworkInfo =
+                new IDcUtils.AccessNetworkInfo(TelephonyManager.NETWORK_TYPE_LTE, ani);
+        when(mDcUtils.getAccessNetworkInfo(TelephonyManager.NETWORK_TYPE_LTE))
+                .thenReturn(accessNetworkInfo);
+        when(mTelephonyManagerProxy.sendEnvelopeWithStatus(any())).thenReturn(SEND_ENVELOPE_OK);
+
+        Usat.CallControlCommand cmd = mUsatAgent.createCallControlCommand(
+                Usat.CALL_CONTROL_TYPE_MO_CALL, DIALED_STRING,
+                TelephonyManager.NETWORK_TYPE_LTE, Usat.MEDIA_TYPE_VOICE, mListener);
+        ArgumentCaptor<String> envelopeCaptor = ArgumentCaptor.forClass(String.class);
+
+        mUsatAgent.sendCommand(cmd);
+        processAllMessages();
+
+        verify(mTelephonyManagerProxy).sendEnvelopeWithStatus(envelopeCaptor.capture());
+        String envelope = envelopeCaptor.getValue();
+        assertTrue(envelope.contains("130913F01412341234567F"));
+    }
+
+    @Test
+    @SmallTest
+    public void testSendCommand_callControlLocationInfo3DigitMnc() {
+        String[] ani = new String[] {"310", "412", "1234567", "1234"};
+        IDcUtils.AccessNetworkInfo accessNetworkInfo =
+                new IDcUtils.AccessNetworkInfo(TelephonyManager.NETWORK_TYPE_LTE, ani);
+        when(mDcUtils.getAccessNetworkInfo(TelephonyManager.NETWORK_TYPE_LTE))
+                .thenReturn(accessNetworkInfo);
+        when(mTelephonyManagerProxy.sendEnvelopeWithStatus(any())).thenReturn(SEND_ENVELOPE_OK);
+
+        Usat.CallControlCommand cmd = mUsatAgent.createCallControlCommand(
+                Usat.CALL_CONTROL_TYPE_MO_CALL, DIALED_STRING,
+                TelephonyManager.NETWORK_TYPE_LTE, Usat.MEDIA_TYPE_VOICE, mListener);
+        ArgumentCaptor<String> envelopeCaptor = ArgumentCaptor.forClass(String.class);
+
+        mUsatAgent.sendCommand(cmd);
+        processAllMessages();
+
+        verify(mTelephonyManagerProxy).sendEnvelopeWithStatus(envelopeCaptor.capture());
+        String envelope = envelopeCaptor.getValue();
+        assertTrue(envelope.contains("130913201412341234567F"));
+    }
+
+    @Test
+    @SmallTest
+    public void testSendCommand_callControlLocationInfoOtherMncLength() {
+        String[] ani = new String[] {"310", "4", "1234567", "1234"};
+        IDcUtils.AccessNetworkInfo accessNetworkInfo =
+                new IDcUtils.AccessNetworkInfo(TelephonyManager.NETWORK_TYPE_LTE, ani);
+        when(mDcUtils.getAccessNetworkInfo(TelephonyManager.NETWORK_TYPE_LTE))
+                .thenReturn(accessNetworkInfo);
+        when(mTelephonyManagerProxy.sendEnvelopeWithStatus(any())).thenReturn(SEND_ENVELOPE_OK);
+
+        Usat.CallControlCommand cmd = mUsatAgent.createCallControlCommand(
+                Usat.CALL_CONTROL_TYPE_MO_CALL, DIALED_STRING,
+                TelephonyManager.NETWORK_TYPE_LTE, Usat.MEDIA_TYPE_VOICE, mListener);
+        ArgumentCaptor<String> envelopeCaptor = ArgumentCaptor.forClass(String.class);
+
+        mUsatAgent.sendCommand(cmd);
+        processAllMessages();
+
+        verify(mTelephonyManagerProxy).sendEnvelopeWithStatus(envelopeCaptor.capture());
+        String envelope = envelopeCaptor.getValue();
+        assertTrue(envelope.contains("1308134012341234567F"));
     }
 
     private void processAllMessages() {

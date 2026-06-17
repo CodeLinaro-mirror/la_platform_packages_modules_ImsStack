@@ -1020,6 +1020,9 @@ void FakeRegistration::StorePersistentHeaders()
     // Stores the Service-Route from the preloaded route set
     m_pStateTracker->SetServiceRoutes(m_pRegParam->GetPreloadedRoutes());
 
+    // Stores the transport protocol for all outgoing requests if present.
+    m_pStateTracker->SetTransportExt(m_pRegParam->GetTransportExt());
+
     // Updates the protected client /server port (uc / us)
     m_pStateTracker->SetPortUc(GetPortUc());
     m_pStateTracker->SetPortUs(GetPortUs());
