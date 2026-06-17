@@ -114,6 +114,34 @@ TEST_F(AudioSessionTest, testUpdateRtpConfig)
             0, &objLocalProfile, &objPeerProfile, &objNegoProfile, IMS_TRUE));
 }
 
+TEST_F(AudioSessionTest, testUpdateRtpConfigWithoutPeerFmtp)
+{
+    AudioProfile objLocalProfile;
+    AudioProfile objPeerProfile;
+    AudioProfile objNegoProfile;
+    AudioProfile::Payload* pLocalPayload = new AudioProfile::Payload();
+    std::shared_ptr<AudioProfile::EvsFmtp> pLocalFmtp = std::make_shared<AudioProfile::EvsFmtp>();
+    pLocalPayload->SetRtpMap(100, "EVS", 16000, 1);
+    pLocalPayload->SetFmtp(pLocalFmtp);
+
+    AudioProfile::Payload* pPeerPayload = new AudioProfile::Payload();
+    pPeerPayload->SetRtpMap(100, "EVS", 16000, 1);
+    pPeerPayload->SetFmtp(IMS_NULL);
+
+    AudioProfile::Payload* pNegoPayload = new AudioProfile::Payload();
+    std::shared_ptr<AudioProfile::EvsFmtp> pNegoFmtp = std::make_shared<AudioProfile::EvsFmtp>();
+    pNegoPayload->SetRtpMap(100, "EVS", 16000, 1);
+    pNegoPayload->SetFmtp(pNegoFmtp);
+
+    objLocalProfile.AddPayload(pLocalPayload);
+    objNegoProfile.AddPayload(pNegoPayload);
+    objPeerProfile.AddPayload(pPeerPayload);
+
+    EXPECT_TRUE(m_pSession->UpdateRtpConfig(
+            0, &objLocalProfile, &objPeerProfile, &objNegoProfile, IMS_TRUE));
+}
+
+
 TEST_F(AudioSessionTest, testUpdateEarlyMediaDirection)
 {
     // Common setup for all test cases in this test
