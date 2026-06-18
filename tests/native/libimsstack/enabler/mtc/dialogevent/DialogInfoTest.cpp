@@ -202,6 +202,15 @@ const AString strNotificationBodySampleWithTextNodes(
         "</dialog>"
         "</dialog-info>");
 
+const AString strNotificationBodySampleInvalidDialog(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+        "<dialog-info xmlns=\"urn:ietf:params:xml:ns:dialog-info\" "
+        "version=\"1\" state=\"full\" entity=\"sip:alice@example.com\">"
+        "<dialog call-id=\"callid1\">"
+        "<state>confirmed</state>"
+        "</dialog>"
+        "</dialog-info>");
+
 namespace android
 {
 
@@ -434,6 +443,11 @@ TEST_F(DialogInfoTest, UpdateWithTextNodesDoesNotCrash)
     EXPECT_TRUE(objDialog1.GetLocalParticipant().GetTarget().GetParams().GetValue("isfocus").Equals(
             "false"));
     EXPECT_EQ(DIRECTION_SEND_RECEIVE, objDialog1.GetExtraInfo().GetMediaInfo().eAudioDirection);
+}
+
+TEST_F(DialogInfoTest, UpdateWithInvalidDialogReturnsFailure)
+{
+    EXPECT_EQ(IMS_FAILURE, objDialogInfoManager.Update(strNotificationBodySampleInvalidDialog));
 }
 
 }  // namespace android
