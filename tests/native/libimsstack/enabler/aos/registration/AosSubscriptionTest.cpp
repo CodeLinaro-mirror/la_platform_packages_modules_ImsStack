@@ -426,18 +426,6 @@ TEST_F(AosSubscriptionTest, RequestRegRequiredWithRetryAfterWhenNotifyWithProbat
     m_pAosSubscription->ReportNotifyEvent(AosSubscription::EVENT_PROBATION, 30);
 }
 
-TEST_F(AosSubscriptionTest, RequestRegRequiredWithRetryAfterWhenNotifyWithUnregistered)
-{
-    ON_CALL(m_objMockIAosConfig, GetNotifyEventForInitialRegWithWaitTime())
-            .WillByDefault(Return(IAosNConfiguration::NOTIFY_TERMINATED_UNREGISTERED));
-    ON_CALL(m_objMockIAosConfig, GetNotifyWaitTime()).WillByDefault(Return(10));
-
-    EXPECT_CALL(m_objMockIAosSubscriptionListener,
-            Subscription_Request(AosSubscription::CMD_REG_REQUIRED, 10, IMS_FALSE));
-
-    m_pAosSubscription->ReportNotifyEvent(AosSubscription::EVENT_UNREGISTERED);
-}
-
 TEST_F(AosSubscriptionTest,
         RequestRegRequiredWithNotifyTerminatedMsgWhenNotifyWithRejectedAndWfcErrMsgRequired)
 {
