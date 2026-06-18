@@ -4159,13 +4159,11 @@ public:
          *
          * Possible Values:
          *   {@code GEOLOCATION_BLOCK_CONDITION_IN_ROAMING} (0)
-         *   {@code GEOLOCATION_BLOCK_CONDITION_FOR_NORMAL_ROUTING_EMERGENCY_CALL} (1)
          */
         static const IMS_CHAR KEY_GEOLOCATION_BLOCK_CONDITION_INT_ARRAY[];
         enum
         {
             GEOLOCATION_BLOCK_CONDITION_IN_ROAMING = 0,
-            GEOLOCATION_BLOCK_CONDITION_FOR_NORMAL_ROUTING_EMERGENCY_CALL = 1,
         };
 
         /**

@@ -344,31 +344,6 @@ TEST_F(MtcLocationObjectTest, IsGeolocationInfoRequiredForNormalRoutingEmergency
     AddGeolocationValue(IMS_TRUE);
 
     objCallInfo.eEmergencyType = EmergencyType::NORMAL_ROUTING;
-    ON_CALL(objConfigurationProxy,
-            Contains(ConfigVoice::KEY_GEOLOCATION_BLOCK_CONDITION_INT_ARRAY,
-                    ConfigVoice::GEOLOCATION_BLOCK_CONDITION_FOR_NORMAL_ROUTING_EMERGENCY_CALL))
-            .WillByDefault(Return(IMS_FALSE));
-    EXPECT_TRUE(MtcLocationObject::IsGeolocationInfoRequired(objContext));
-
-    objCallInfo.eEmergencyType = EmergencyType::NORMAL_ROUTING;
-    ON_CALL(objConfigurationProxy,
-            Contains(ConfigVoice::KEY_GEOLOCATION_BLOCK_CONDITION_INT_ARRAY,
-                    ConfigVoice::GEOLOCATION_BLOCK_CONDITION_FOR_NORMAL_ROUTING_EMERGENCY_CALL))
-            .WillByDefault(Return(IMS_TRUE));
-    EXPECT_FALSE(MtcLocationObject::IsGeolocationInfoRequired(objContext));
-
-    objCallInfo.eEmergencyType = EmergencyType::EMERGENCY_ROUTING;
-    ON_CALL(objConfigurationProxy,
-            Contains(ConfigVoice::KEY_GEOLOCATION_BLOCK_CONDITION_INT_ARRAY,
-                    ConfigVoice::GEOLOCATION_BLOCK_CONDITION_FOR_NORMAL_ROUTING_EMERGENCY_CALL))
-            .WillByDefault(Return(IMS_FALSE));
-    EXPECT_TRUE(MtcLocationObject::IsGeolocationInfoRequired(objContext));
-
-    objCallInfo.eEmergencyType = EmergencyType::EMERGENCY_ROUTING;
-    ON_CALL(objConfigurationProxy,
-            Contains(ConfigVoice::KEY_GEOLOCATION_BLOCK_CONDITION_INT_ARRAY,
-                    ConfigVoice::GEOLOCATION_BLOCK_CONDITION_FOR_NORMAL_ROUTING_EMERGENCY_CALL))
-            .WillByDefault(Return(IMS_TRUE));
     EXPECT_TRUE(MtcLocationObject::IsGeolocationInfoRequired(objContext));
 }
 
@@ -391,21 +366,8 @@ TEST_F(MtcLocationObjectTest, IsGeolocationInfoRequiredForNormalRoutingEmergency
     // GIVEN: The call is a normal routing emergency call
     objCallInfo.eEmergencyType = EmergencyType::NORMAL_ROUTING;
 
-    // WHEN: The block condition for normal routing emergency calls is NOT set
     // THEN: Geolocation info is required
-    ON_CALL(objConfigurationProxy,
-            Contains(ConfigVoice::KEY_GEOLOCATION_BLOCK_CONDITION_INT_ARRAY,
-                    ConfigVoice::GEOLOCATION_BLOCK_CONDITION_FOR_NORMAL_ROUTING_EMERGENCY_CALL))
-            .WillByDefault(Return(IMS_FALSE));
     EXPECT_TRUE(MtcLocationObject::IsGeolocationInfoRequired(objContext));
-
-    // WHEN: The block condition for normal routing emergency calls IS set
-    // THEN: Geolocation info is NOT required
-    ON_CALL(objConfigurationProxy,
-            Contains(ConfigVoice::KEY_GEOLOCATION_BLOCK_CONDITION_INT_ARRAY,
-                    ConfigVoice::GEOLOCATION_BLOCK_CONDITION_FOR_NORMAL_ROUTING_EMERGENCY_CALL))
-            .WillByDefault(Return(IMS_TRUE));
-    EXPECT_FALSE(MtcLocationObject::IsGeolocationInfoRequired(objContext));
 }
 
 TEST_F(MtcLocationObjectTest, GetLocationFromMessageIfNoContent)
