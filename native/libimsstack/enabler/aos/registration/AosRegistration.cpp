@@ -5253,10 +5253,10 @@ PROTECTED VIRTUAL void AosRegistration::ProcessStartFailed_Others(IN IMS_SINT32 
                     return;
                 }
             }
-
-            ProcessDefaultFlowRecovery_Start();
-            return;
         }
+
+        ProcessDefaultFlowRecovery_Start();
+        return;
     }
 
     ProcessAwtRecovery();

@@ -6305,6 +6305,17 @@ TEST_F(AosRegistrationTest,
     EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessDefaultFlowRecovery_Start"), 1);
 }
 
+TEST_F(AosRegistrationTest,
+        TriggerFlowRecoveryRegardlessExtraRegErrPolicyWhenStartFailedWithSocketError)
+{
+    ON_CALL(m_objMockIAosNConfiguration, GetExtraRegErrPolicy())
+            .WillByDefault(Return(CarrierConfig::Ims::ERROR_POLICY_NOT_SPECIFIED));
+
+    m_pAosRegistration->Registration_StartFailed(IRegistration::REASON_CLIENT_SOCKET_ERROR);
+
+    EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessDefaultFlowRecovery_Start"), 1);
+}
+
 TEST_F(AosRegistrationTest, SetReasonToTimeoutWhenStartFailedWithClientSocketError)
 {
     m_pAosRegistration->Registration_StartFailed(IRegistration::REASON_CLIENT_SOCKET_ERROR);
