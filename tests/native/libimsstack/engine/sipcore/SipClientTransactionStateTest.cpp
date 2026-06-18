@@ -29,6 +29,9 @@
 #include "SipProfile.h"
 #include "SipStack.h"
 
+using ::testing::_;
+using ::testing::Return;
+
 MATCHER_P(IsSameAddrSpec, pExpectedAddrSpec, "")
 {
     SipAddrSpec* pAddrSpec = static_cast<SipAddrSpec*>(arg);
@@ -46,9 +49,8 @@ MATCHER_P(IsSameAddrSpec, pExpectedAddrSpec, "")
 namespace android
 {
 
-using ::testing::_;
-using ::testing::Return;
-
+namespace
+{
 class MockSipClientTransport : public SipClientTransport
 {
 public:
@@ -79,6 +81,7 @@ public:
         m_pTransport = pTransport;
     }
 };
+}  // namespace
 
 class SipClientTransactionStateTest : public ::testing::Test
 {
@@ -282,8 +285,8 @@ TEST_F(SipClientTransactionStateTest, UpdateTransportDetails_ImplicitRouteByIpSe
     pTransport->SetTransportTuple(
             IpAddress("192.168.0.3"), 5060, 5060, Sip::PORT_UNSPECIFIED, Sip::TRANSPORT_EXT_IPSEC);
 
-    // bRoutingLr should be overridden to IMS_FALSE, and pImplicitRoute should be set
-    EXPECT_CALL(*pTransport, UpdateDestinationInfo(_, _, IMS_FALSE, IsSameAddrSpec(pAddrSpec), _))
+    // bRoutingLr should be set to IMS_TRUE, and pImplicitRoute should be set
+    EXPECT_CALL(*pTransport, UpdateDestinationInfo(_, _, IMS_TRUE, IsSameAddrSpec(pAddrSpec), _))
             .WillOnce(Return(IMS_TRUE));
 
     IMS_BOOL bResult = m_pCtState->UpdateTransportDetails();
@@ -318,8 +321,8 @@ TEST_F(SipClientTransactionStateTest, UpdateTransportDetails_ImplicitRouteByConf
             ISipConfig::SIP_FEATURE_CAPS_USE_IMPLICIT_ROUTE_FOR_OUTGOING_REQUEST);
     m_pCtState->SetSipProfile(pProfile);
 
-    // bRoutingLr should be overridden to IMS_FALSE, and pImplicitRoute should be set
-    EXPECT_CALL(*pTransport, UpdateDestinationInfo(_, _, IMS_FALSE, IsSameAddrSpec(pAddrSpec), _))
+    // bRoutingLr should be set to IMS_TRUE, and pImplicitRoute should be set
+    EXPECT_CALL(*pTransport, UpdateDestinationInfo(_, _, IMS_TRUE, IsSameAddrSpec(pAddrSpec), _))
             .WillOnce(Return(IMS_TRUE));
 
     IMS_BOOL bResult = m_pCtState->UpdateTransportDetails();

@@ -30,8 +30,9 @@ public:
 
     inline ITimer* CreateTimer() override { return m_piTimer; }
     inline void DestroyTimer(
-            IN ITimer*& /*piTimer*/, IN IMS_BOOL /*bOnOwnerThread = IMS_TRUE*/) override
+            IN ITimer*& piTimer, IN IMS_BOOL /*bOnOwnerThread = IMS_TRUE*/) override
     {
+        piTimer = IMS_NULL;
     }
 
     inline MockITimer& GetMockTimer() { return m_objTimer; }
