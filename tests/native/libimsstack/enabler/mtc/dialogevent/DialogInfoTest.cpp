@@ -178,6 +178,30 @@ const AString strNotificationBodySampleMissingMediaType(
         "<identity display=\"Bob\">sip:bob@example.org</identity>"
         "<target uri=\"sip:bobster@phone21.example.org\"/></remote></dialog></dialog-info>");
 
+const AString strNotificationBodySampleWithTextNodes(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+        "<dialog-info xmlns=\"urn:ietf:params:xml:ns:dialog-info\" "
+        "version=\"1\" state=\"full\" entity=\"sip:alice@example.com\">"
+        "Some text at dialog-info level"
+        "<dialog id=\"123456\" call-id=\"callid1\">"
+        "Some text at dialog level"
+        "<state>confirmed</state>"
+        "<local>"
+        "Some text at local participant level"
+        "<identity>sip:alice@example.com</identity>"
+        "<target uri=\"sip:alice@pc33.example.com\">"
+        "Some text at target level"
+        "<param pname=\"isfocus\" pval=\"false\"/>"
+        "</target>"
+        "<mediaAttributes>"
+        "Some text at mediaAttributes level"
+        "<mediaType>audio</mediaType>"
+        "<mediaDirection>sendrecv</mediaDirection>"
+        "</mediaAttributes>"
+        "</local>"
+        "</dialog>"
+        "</dialog-info>");
+
 namespace android
 {
 
@@ -393,6 +417,23 @@ TEST_F(DialogInfoTest, UpdateWithMissingMediaTypeDoesNotCrash)
     EXPECT_EQ(VIDEO_QUALITY_NONE, objDialog1.GetExtraInfo().GetMediaInfo().eVideoQuality);
     EXPECT_EQ(DIRECTION_INVALID, objDialog1.GetExtraInfo().GetMediaInfo().eAudioDirection);
     EXPECT_EQ(DIRECTION_INVALID, objDialog1.GetExtraInfo().GetMediaInfo().eVideoDirection);
+}
+
+TEST_F(DialogInfoTest, UpdateWithTextNodesDoesNotCrash)
+{
+    EXPECT_EQ(IMS_SUCCESS, objDialogInfoManager.Update(strNotificationBodySampleWithTextNodes));
+
+    const ImsList<Dialog*>& objDialogs = objDialogInfoManager.GetDialogs();
+    EXPECT_EQ(1, objDialogs.GetSize());
+
+    const Dialog& objDialog1 = *objDialogs.GetAt(0);
+    EXPECT_TRUE(objDialog1.GetId().Equals("123456"));
+    EXPECT_EQ(Dialog::State::STATE_CONFIRMED, objDialog1.GetState().GetState());
+    EXPECT_TRUE(objDialog1.GetLocalParticipant().GetIdentity().GetUri().Equals(
+            "sip:alice@example.com"));
+    EXPECT_TRUE(objDialog1.GetLocalParticipant().GetTarget().GetParams().GetValue("isfocus").Equals(
+            "false"));
+    EXPECT_EQ(DIRECTION_SEND_RECEIVE, objDialog1.GetExtraInfo().GetMediaInfo().eAudioDirection);
 }
 
 }  // namespace android

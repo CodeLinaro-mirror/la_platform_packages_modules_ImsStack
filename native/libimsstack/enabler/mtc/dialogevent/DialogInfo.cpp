@@ -159,6 +159,11 @@ PUBLIC GLOBAL IElement* DialogInfo::GetSubElement(
 
     while (piNode != IMS_NULL)
     {
+        if (piNode->GetNodeType() != INode::ELEMENT_NODE)
+        {
+            piNode = piNode->GetNextSibling();
+            continue;
+        }
         const AString& strName = piNode->GetLocalName();
         IElement* piSubElement = DYNAMIC_CAST(IElement*, piNode);
 
@@ -297,6 +302,11 @@ IMS_RESULT Dialog::Update(IN const IElement* piElementDialog)
 
     while (piNode != IMS_NULL)
     {
+        if (piNode->GetNodeType() != INode::ELEMENT_NODE)
+        {
+            piNode = piNode->GetNextSibling();
+            continue;
+        }
         const AString& strName = piNode->GetLocalName();
         IElement* piElement = DYNAMIC_CAST(IElement*, piNode);
 
@@ -484,6 +494,11 @@ void Dialog::Participant::Update(IN const IElement* piElementParticipant)
 
     while (piNode != IMS_NULL)
     {
+        if (piNode->GetNodeType() != INode::ELEMENT_NODE)
+        {
+            piNode = piNode->GetNextSibling();
+            continue;
+        }
         const AString& strName = piNode->GetLocalName();
         const IElement* piElement = DYNAMIC_CAST(IElement*, piNode);
 
@@ -545,6 +560,11 @@ void Dialog::ExtraInfo::Update(IN const IElement* piElementDialog)
 
     while (piNode != IMS_NULL)
     {
+        if (piNode->GetNodeType() != INode::ELEMENT_NODE)
+        {
+            piNode = piNode->GetNextSibling();
+            continue;
+        }
         const AString& strName = piNode->GetLocalName();
         IElement* piElement = DYNAMIC_CAST(IElement*, piNode);
 
@@ -578,6 +598,11 @@ void Dialog::ExtraInfo::HandleMediaInfo(IN const IElement* piElementDialog)
 
     while (piNode != IMS_NULL)
     {
+        if (piNode->GetNodeType() != INode::ELEMENT_NODE)
+        {
+            piNode = piNode->GetNextSibling();
+            continue;
+        }
         const AString& strName = piNode->GetLocalName();
         IElement* piElement = DYNAMIC_CAST(IElement*, piNode);
 
