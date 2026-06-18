@@ -372,7 +372,8 @@ PUBLIC IMS_BOOL BaseNego::SetLocalPort(IN IMS_UINT32 nPort)
 
     if (nPort != 0)
     {
-        m_pBaseProfile->SetDataPort(MediaNegoUtil::AcquireRtpPort(GetSlotId(), nPort));
+        m_pBaseProfile->SetDataPort(
+                MediaNegoUtil::AcquireRtpPort(GetSlotId(), nPort, m_pBaseProfile->GetIpAddress()));
         m_pBaseProfile->SetControlPort(m_pBaseProfile->GetDataPort() + 1);
     }
     else
@@ -414,7 +415,8 @@ void BaseNego::Copy(IN const BaseNego* pNego)
 
     if (m_pBaseProfile && m_pBaseProfile->GetDataPort() != 0)
     {
-        MediaNegoUtil::AcquireRtpPort(GetSlotId(), m_pBaseProfile->GetDataPort());
+        MediaNegoUtil::AcquireRtpPort(
+                GetSlotId(), m_pBaseProfile->GetDataPort(), m_pBaseProfile->GetIpAddress());
     }
 
     std::shared_ptr<OaModel> pNewOaModel = std::make_shared<OaModel>();

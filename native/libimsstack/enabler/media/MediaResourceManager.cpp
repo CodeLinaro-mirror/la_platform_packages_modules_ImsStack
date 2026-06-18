@@ -18,7 +18,6 @@
 
 #include <errno.h>
 #include <netinet/in.h>
-#include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -28,7 +27,7 @@
 
 __IMS_TRACE_TAG_MEDIA__;
 
-LOCAL IMS_BOOL CheckPortAvailability(IMS_UINT32 nPort, int nAf)
+LOCAL IMS_BOOL CheckPortAvailability(IMS_UINT32 nPort, int nAf, const IpAddress& objIpAddress)
 {
     int hSocket = socket(nAf, SOCK_DGRAM | SOCK_CLOEXEC, IPPROTO_UDP);
     if (hSocket < 0)
@@ -57,7 +56,15 @@ LOCAL IMS_BOOL CheckPortAvailability(IMS_UINT32 nPort, int nAf)
         struct sockaddr_in stSockAddr;
         memset(&stSockAddr, 0, sizeof(stSockAddr));
         stSockAddr.sin_family = AF_INET;
-        stSockAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+        if (!objIpAddress.IsNoneAddress() && !objIpAddress.IsUnknownAddress() &&
+                objIpAddress.IsIPv4Address())
+        {
+            stSockAddr.sin_addr.s_addr = htonl(objIpAddress.ToIpv4Address());
+        }
+        else
+        {
+            stSockAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+        }
         stSockAddr.sin_port = htons((unsigned short)nPort);
         if (bind(hSocket, (struct sockaddr*)&stSockAddr, sizeof(stSockAddr)) < 0)
         {
@@ -70,7 +77,15 @@ LOCAL IMS_BOOL CheckPortAvailability(IMS_UINT32 nPort, int nAf)
         struct sockaddr_in6 stSockAddr;
         memset(&stSockAddr, 0, sizeof(stSockAddr));
         stSockAddr.sin6_family = AF_INET6;
-        stSockAddr.sin6_addr = in6addr_any;
+        if (!objIpAddress.IsNoneAddress() && !objIpAddress.IsUnknownAddress() &&
+                objIpAddress.IsIPv6Address())
+        {
+            memcpy(&(stSockAddr.sin6_addr), objIpAddress.ToIPv6Address().GetAddress(), 16);
+        }
+        else
+        {
+            stSockAddr.sin6_addr = in6addr_any;
+        }
         stSockAddr.sin6_port = htons((unsigned short)nPort);
         if (bind(hSocket, (struct sockaddr*)&stSockAddr, sizeof(stSockAddr)) < 0)
         {
@@ -90,7 +105,8 @@ PUBLIC MediaResourceManager::MediaResourceManager() :
 
 PUBLIC MediaResourceManager::~MediaResourceManager() {}
 
-PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(IN MediaConfiguration* pConfig)
+PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(
+        IN MediaConfiguration* pConfig, IN const IpAddress& objIpAddress)
 {
     if (pConfig == IMS_NULL)
     {
@@ -98,11 +114,12 @@ PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(IN MediaConfiguration* pC
         return 0;
     }
 
-    return MediaResourceManager::AcquireRtpPort(pConfig->GetPortRtp(), pConfig->GetPortRtpEnd());
+    return MediaResourceManager::AcquireRtpPort(
+            pConfig->GetPortRtp(), pConfig->GetPortRtpEnd(), objIpAddress);
 }
 
 PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(
-        IN IMS_UINT32 nRangeStart, IN IMS_UINT32 nRangeEnd)
+        IN IMS_UINT32 nRangeStart, IN IMS_UINT32 nRangeEnd, IN const IpAddress& objIpAddress)
 {
     const IMS_UINT32 RTP_PORT_MAX = 0xffff;
     IMS_UINT32 nInitialPort = 0;
@@ -160,8 +177,8 @@ PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(
         if (!bFoundSamePort)
         {
             // Check system port availability (both IPv4 and IPv6)
-            if (!CheckPortAvailability(nChosenPort, AF_INET) ||
-                    !CheckPortAvailability(nChosenPort, AF_INET6))
+            if (!CheckPortAvailability(nChosenPort, AF_INET, objIpAddress) ||
+                    !CheckPortAvailability(nChosenPort, AF_INET6, objIpAddress))
             {
                 IMS_TRACE_D("AcquireRtpPort() - Port[%d] is already used by other process",
                         nChosenPort, 0, 0);

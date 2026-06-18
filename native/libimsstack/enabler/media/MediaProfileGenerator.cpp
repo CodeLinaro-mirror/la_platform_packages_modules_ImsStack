@@ -111,7 +111,7 @@ void MediaProfileGenerator::SetCommonProfile(IN MediaBaseProfile* pProfile,
     }
 
     pProfile->SetIpAddress(pIService->GetIpAddress());
-    pProfile->SetDataPort(pResourceMngr->AcquireRtpPort(pConfig));
+    pProfile->SetDataPort(pResourceMngr->AcquireRtpPort(pConfig, pProfile->GetIpAddress()));
     pProfile->SetControlPort(pProfile->GetDataPort() + 1);
     pProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
     pProfile->SetBandwidthAs(pConfig->GetAsBandwidthKbps());
