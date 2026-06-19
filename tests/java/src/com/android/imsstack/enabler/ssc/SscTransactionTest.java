@@ -555,7 +555,6 @@ public class SscTransactionTest {
 
         verify(mMockSscHttpConnectionGov).sendRequest(SLOT_0, ISscHttpConnection.HTTP_REQUEST_GET,
                 mDefaultRequestUri, mDefaultXui, "", DEFAULT_HTTP_TRANSACTION_TIMEOUT_MS);
-        verify(mMockSscServiceStateAgent).setDnsQueryFailed(eq(SLOT_0), eq(true));
 
         verifyTransactionFailure(SscConstant.EVENT_SSC_QUERY_CF, true, false);
     }
@@ -572,7 +571,6 @@ public class SscTransactionTest {
 
         verify(mMockSscHttpConnectionGov).sendRequest(SLOT_0, ISscHttpConnection.HTTP_REQUEST_GET,
                 mDefaultRequestUri, mDefaultXui, "", DEFAULT_HTTP_TRANSACTION_TIMEOUT_MS);
-        verify(mMockSscServiceStateAgent).setSocketConnectionExpired(eq(SLOT_0), eq(true));
 
         verifyTransactionFailure(SscConstant.EVENT_SSC_QUERY_CF, true, false);
     }

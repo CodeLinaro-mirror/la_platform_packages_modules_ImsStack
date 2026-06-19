@@ -1379,12 +1379,13 @@ TEST_F(AosNConfigurationTest, InitBundleConfigForNotifyTerminatedForInitReg)
             GetBundle(CarrierConfig::Ims::KEY_NOTIFY_TERMINATED_FOR_INIT_REG_BUNDLE))
             .WillByDefault(Return(&objNotifyTerminated));
     ON_CALL(objNotifyTerminated,
-            GetInt(CarrierConfig::Ims::KEY_NOTIFY_TERMINATED_FOR_INIT_REG_WITH_WAIT_TIME_INT, 0))
+            GetInt(CarrierConfig::Ims::KEY_NOTIFY_TERMINATED_FOR_INIT_REG_WITH_WAIT_TIME_INT, 30))
             .WillByDefault(Return(40));
     ImsVector<IMS_SINT32> objEventForInitRegOnTerminatedState;
     objEventForInitRegOnTerminatedState.Add(1);
     objEventForInitRegOnTerminatedState.Add(2);
     objEventForInitRegOnTerminatedState.Add(3);
+    objEventForInitRegOnTerminatedState.Add(5);
     IMS_BOOL bKeyExistValue = IMS_TRUE;
     ON_CALL(objNotifyTerminated,
             GetIntArray(
@@ -1416,6 +1417,8 @@ TEST_F(AosNConfigurationTest, InitBundleConfigForNotifyTerminatedForInitReg)
     EXPECT_TRUE(IAosNConfiguration::NOTIFY_TERMINATED_PROBATION &
             (m_pAosNConfiguration->GetNotifyEventForInitialRegistration()));
     EXPECT_FALSE(IAosNConfiguration::NOTIFY_TERMINATED_UNREGISTERED &
+            (m_pAosNConfiguration->GetNotifyEventForInitialRegistration()));
+    EXPECT_TRUE(IAosNConfiguration::NOTIFY_TERMINATED_REJECTED &
             (m_pAosNConfiguration->GetNotifyEventForInitialRegistration()));
 
     EXPECT_FALSE(IAosNConfiguration::NOTIFY_TERMINATED_EXPIRED &
@@ -1463,8 +1466,11 @@ TEST_F(AosNConfigurationTest, InitBundleConfigForNotifyTerminatedForInitRegWitho
             (m_pAosNConfiguration->GetNotifyEventForInitialRegistration()));
     EXPECT_FALSE(IAosNConfiguration::NOTIFY_TERMINATED_UNREGISTERED &
             (m_pAosNConfiguration->GetNotifyEventForInitialRegistration()));
+    EXPECT_TRUE(IAosNConfiguration::NOTIFY_TERMINATED_REJECTED &
+            (m_pAosNConfiguration->GetNotifyEventForInitialRegistration()));
 
-    EXPECT_EQ(0, m_pAosNConfiguration->GetNotifyEventForInitialRegWithWaitTime());
+    EXPECT_EQ(IAosNConfiguration::NOTIFY_TERMINATED_REJECTED,
+            m_pAosNConfiguration->GetNotifyEventForInitialRegWithWaitTime());
 }
 
 TEST_F(AosNConfigurationTest, InitBundleConfigForPcscfRecoveryConditions)
@@ -1880,10 +1886,10 @@ TEST_F(AosNConfigurationTest, ShouldInitializeNotifyTerminatedContainersWhenInit
     // THEN
     ImsVector<IMS_SINT32>& objEvents =
             m_pAosNConfiguration->GetNotifyTerminatedForInitRegUsedEvent();
-    EXPECT_EQ(3, objEvents.GetSize());
+    EXPECT_EQ(4, objEvents.GetSize());
     ImsVector<IMS_SINT32>& objEventsWithWaitTime =
             m_pAosNConfiguration->GetNotifyTerminatedForInitRegUsedEventWithWaitTime();
-    EXPECT_EQ(0, objEventsWithWaitTime.GetSize());
+    EXPECT_EQ(1, objEventsWithWaitTime.GetSize());
 }
 
 TEST_F(AosNConfigurationTest,

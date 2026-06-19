@@ -367,15 +367,6 @@ IMS_BOOL MtcLocationObject::IsGeolocationBlockedByConfig(IN IMtcCallContext& obj
         return IMS_TRUE;
     }
 
-    if (objContext.GetCallInfo().eEmergencyType == EmergencyType::NORMAL_ROUTING &&
-            objContext.GetConfigurationProxy().Contains(
-                    ConfigVoice::KEY_GEOLOCATION_BLOCK_CONDITION_INT_ARRAY,
-                    ConfigVoice::GEOLOCATION_BLOCK_CONDITION_FOR_NORMAL_ROUTING_EMERGENCY_CALL))
-    {
-        IMS_TRACE_D("IsGeolocationBlockedByConfig : Normal routing emergency call", 0, 0, 0);
-        return IMS_TRUE;
-    }
-
     return IMS_FALSE;
 }
 

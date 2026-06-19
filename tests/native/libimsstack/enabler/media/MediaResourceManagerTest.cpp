@@ -113,3 +113,49 @@ TEST_F(MediaResourceManagerTest, testAcquirePortFailsIfAllPortsUsed)
 
     close(hSocket);
 }
+
+TEST_F(MediaResourceManagerTest, testAcquirePortFailsIfOutOfRange)
+{
+    // Verifies that port acquisition fails if the requested range exceeds RTP_PORT_MAX
+    IMS_UINT32 nPort = m_pManager->AcquireRtpPort(65536, 65538);
+    EXPECT_EQ(nPort, 0);
+}
+
+TEST_F(MediaResourceManagerTest, testAcquirePortSwapsStartAndEnd)
+{
+    // Verifies that port acquisition works correctly even if start and end ports are swapped
+    IMS_UINT32 nPort = m_pManager->AcquireRtpPort(20000, 10000);
+    EXPECT_TRUE((nPort >= 10000) && (nPort <= 20000));
+    EXPECT_EQ(nPort % 2, 0);  // RTP ports should be even
+    m_pManager->ReleaseRtpPort(nPort);
+}
+
+TEST_F(MediaResourceManagerTest, testAcquirePortWrapsAroundToOddStartPort)
+{
+    // Verifies wrap-around logic when the start port is an odd number
+    // Range: [50301, 50303]. Valid even ports in this range: 50302.
+    IMS_UINT32 nTestPort = 50302;
+    int hSocket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    ASSERT_GE(hSocket, 0);
+
+    struct sockaddr_in stSockAddr;
+    memset(&stSockAddr, 0, sizeof(stSockAddr));
+    stSockAddr.sin_family = AF_INET;
+    stSockAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+    stSockAddr.sin_port = htons((unsigned short)nTestPort);
+
+    if (bind(hSocket, (struct sockaddr*)&stSockAddr, sizeof(stSockAddr)) < 0)
+    {
+        close(hSocket);
+        GTEST_SKIP() << "Could not bind test port " << nTestPort;
+    }
+
+    // Try to acquire with range [50301, 50303]
+    // It will try 50302, fail, increment to 50304, wrap to 50301, increment to 50302, and fail.
+    IMS_UINT32 nPort = m_pManager->AcquireRtpPort(50301, 50303);
+
+    // Since the only even port (50302) is bound, it should fail and return 0
+    EXPECT_EQ(nPort, 0);
+
+    close(hSocket);
+}

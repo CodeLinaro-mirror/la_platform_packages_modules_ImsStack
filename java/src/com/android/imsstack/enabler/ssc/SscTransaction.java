@@ -262,15 +262,8 @@ public class SscTransaction {
             }
 
             if (responseCode < ISscHttpConnection.HTTP_REQUEST_FAILED_MAX) {
-                if (responseCode == ISscHttpConnection.HTTP_REQUEST_FAILED_BY_DNS) {
-                    ImsLog.e(mSlotId, "DNS failed");
-                    getSscServiceStateAgent().setDnsQueryFailed(mSlotId, true);
-                } else if (responseCode == ISscHttpConnection.HTTP_REQUEST_FAILED_BY_TIMEOUT) {
-                    ImsLog.e(mSlotId, "Connection failed");
-                    getSscServiceStateAgent().setSocketConnectionExpired(mSlotId, true);
-                }
-
-                sendFailMessageToServiceImpl(mEventNumber, mTransactionId);
+                sendMessageToServiceImpl(mEventNumber, mTransactionId, SscConstant.REQUEST_FAILURE,
+                        responseCode, null);
                 return;
             }
 

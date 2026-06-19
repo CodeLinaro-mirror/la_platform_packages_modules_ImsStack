@@ -33,6 +33,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.MalformedURLException;
 import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.UnknownHostException;
@@ -84,25 +85,56 @@ public class SscHttpConnection implements ISscHttpConnection {
             return HTTP_REQUEST_FAILED_BY_INVALID_XCAP_ROOT_URI;
         }
 
-        int responseCode = HTTP_REQUEST_FAILED_UNSPECIFIED;
-        try {
-            Network nw = null;
-            if (mApnType.getType() == EApnType.WIFI.getType()) {
-                WifiInterface wifi = AgentFactory.getInstance().getAgent(WifiInterface.class);
-                nw = ((wifi != null) ? wifi.getNetwork() : null);
-            } else {
-                IDcApn dcApn = DcFactory.getDcAgent(IDcApn.class, mSlotId);
-                if (dcApn != null) {
-                    nw = dcApn.getNetworkByCapability(mApnType.getType());
+        Network nw = null;
+        if (mApnType.getType() == EApnType.WIFI.getType()) {
+            WifiInterface wifi = AgentFactory.getInstance().getAgent(WifiInterface.class);
+            nw = ((wifi != null) ? wifi.getNetwork() : null);
+        } else {
+            IDcApn dcApn = DcFactory.getDcAgent(IDcApn.class, mSlotId);
+            if (dcApn != null) {
+                nw = dcApn.getNetworkByCapability(mApnType.getType());
+            }
+        }
+
+        if (nw == null) {
+            ImsLog.e(mSlotId, "Network is null; apnType=" + mApnType);
+            return HTTP_REQUEST_FAILED_BY_NO_NETWORK;
+        }
+
+        String hostFqdn = connectionUrl.getHost();
+        URL finalURL = connectionUrl;
+        int[] errorCodes = SscConfig.getRetryToAlternateServerOnErrorCodes(mSlotId);
+        if (errorCodes != null && errorCodes.length > 0) {
+            if (!TextUtils.isEmpty(hostFqdn)) {
+                String ipAddress;
+                try {
+                    // Query DNS helper synchronously (blocking call)
+                    ipAddress = SscDnsQueryHelper.getInstance(mSlotId).query(nw, hostFqdn);
+                    ImsLog.d(mSlotId, "IP address: " + ipAddress);
+                } catch (UnknownHostException e) {
+                    ImsLog.e(mSlotId, "DNS Query failed: " + e.getMessage());
+                    return HTTP_REQUEST_FAILED_BY_DNS;
+                }
+
+                if (TextUtils.isEmpty(ipAddress)) {
+                    ImsLog.e(mSlotId, "DNS Query returned null/empty IP");
+                    return HTTP_REQUEST_FAILED_BY_DNS;
+                }
+
+                try {
+                    int port = connectionUrl.getPort();
+                    finalURL = new URL(connectionUrl.getProtocol(), ipAddress,
+                            port == -1 ? connectionUrl.getDefaultPort() : port,
+                            connectionUrl.getFile());
+                } catch (MalformedURLException e) {
+                    ImsLog.e(mSlotId, "MalformedURLException: " + e.getMessage());
                 }
             }
+        }
 
-            if (nw == null) {
-                ImsLog.e(mSlotId, "Network is null; apnType=" + mApnType);
-                return HTTP_REQUEST_FAILED_BY_NO_NETWORK;
-            }
-
-            mConnection = (HttpURLConnection) nw.openConnection(connectionUrl);
+        int responseCode = HTTP_REQUEST_FAILED_UNSPECIFIED;
+        try {
+            mConnection = (HttpURLConnection) nw.openConnection(finalURL);
             if (mConnection == null) {
                 ImsLog.e(mSlotId, "HTTP URL Connection is null");
                 return HTTP_REQUEST_FAILED_BY_CONNECTION;
@@ -122,14 +154,14 @@ public class SscHttpConnection implements ISscHttpConnection {
                 bodyLength = body.getBytes().length;
             }
 
-            setExtraHeaders(connectionUrl, xui, bodyLength);
+            setExtraHeaders(hostFqdn, xui, bodyLength);
 
             ISscAuthAgent authAgent = getSscAuthAgent();
             if (requestType == HTTP_REQUEST_GET) {
                 mConnection.setRequestMethod("GET");
                 mConnection.setRequestProperty("Connection", "Keep-Alive");
                 mConnection.setDoInput(true);
-                displayHeaders(connectionUrl, true, body);
+                displayHeaders(finalURL, true, body);
                 mConnection.connect();
             } else { // HTTP_REQUEST_PUT
                 mConnection.setRequestMethod("PUT");
@@ -137,7 +169,7 @@ public class SscHttpConnection implements ISscHttpConnection {
                 if (!TextUtils.isEmpty(authAgent.getETag())) {
                     mConnection.setRequestProperty("If-Match", authAgent.getETag());
                 }
-                displayHeaders(connectionUrl, true, body);
+                displayHeaders(finalURL, true, body);
                 writeContentAndConnect(body);
             }
 
@@ -181,7 +213,7 @@ public class SscHttpConnection implements ISscHttpConnection {
                 mDoc = null;
             }
 
-            displayHeaders(connectionUrl, false, "");
+            displayHeaders(finalURL, false, "");
         } catch (SocketTimeoutException e) {
             ImsLog.e(mSlotId, e.toString());
             return HTTP_REQUEST_FAILED_BY_TIMEOUT;
@@ -288,13 +320,11 @@ public class SscHttpConnection implements ISscHttpConnection {
         mConnection.setRequestProperty("Authorization", authAgent.getCredentialInfoString());
     }
 
-    private void setExtraHeaders(URL connectionUrl, String xui, int bodyLength) {
+    private void setExtraHeaders(String host, String xui, int bodyLength) {
         ImsLog.d(mSlotId, "");
 
-        mConnection.setRequestProperty("X-3GPP-Intended-Identity", "\"" + xui + "\"");
-
-        String host = connectionUrl.getHost();
         mConnection.setRequestProperty("Host", host);
+        mConnection.setRequestProperty("X-3GPP-Intended-Identity", "\"" + xui + "\"");
 
         String userAgent = SscUtils.getInstance().getSscUserAgent(mSlotId);
         if (!TextUtils.isEmpty(userAgent)) {

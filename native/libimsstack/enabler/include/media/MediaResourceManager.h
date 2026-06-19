@@ -18,6 +18,7 @@
 #define MEDIA_RESOURCE_MANAGER_H_
 
 #include "ImsList.h"
+#include "IpAddress.h"
 
 class MediaConfiguration;
 
@@ -32,18 +33,22 @@ public:
      * number which already using
      *
      * @param pConfig The configuration instance
+     * @param objIpAddress The local IP address of the interface to check availability on
      * @return IMS_UINT32 The port number acquired
      */
-    virtual IMS_UINT32 AcquireRtpPort(IN MediaConfiguration* pConfig);
+    virtual IMS_UINT32 AcquireRtpPort(
+            IN MediaConfiguration* pConfig, IN const IpAddress& objIpAddress = IpAddress::NONE);
 
     /**
      * @brief Get the random port number from the configuration with the given range set
      *
      * @param nRangeStart The start number of the range
      * @param nRangeEnd The end number of the range
+     * @param objIpAddress The local IP address of the interface to check availability on
      * @return IMS_UINT32 The port number acquired
      */
-    virtual IMS_UINT32 AcquireRtpPort(IN IMS_UINT32 nRangeStart, IN IMS_UINT32 nRangeEnd);
+    virtual IMS_UINT32 AcquireRtpPort(IN IMS_UINT32 nRangeStart, IN IMS_UINT32 nRangeEnd,
+            IN const IpAddress& objIpAddress = IpAddress::NONE);
 
     /**
      * @brief Release port number
