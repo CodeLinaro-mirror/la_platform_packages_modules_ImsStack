@@ -17,6 +17,7 @@
 #include <gtest/gtest.h>
 
 #include "IFile.h"
+#include "ImsSortedVector.h"
 #include "MockISystem.h"
 #include "OsFile.h"
 #include "PlatformContext.h"
@@ -174,12 +175,20 @@ TEST_F(OsFileTest, Directory)
 
     ImsList<AString> objstrFileNameList = m_pOsFileUtil->GetAllFiles(strRootstrDirName);
 
-    EXPECT_EQ(objstrFileNameList.GetSize(), 4);
+    ASSERT_EQ(objstrFileNameList.GetSize(), 4);
 
-    EXPECT_STREQ((objstrFileNameList.GetAt(0)).GetStr(), "temp1");
-    EXPECT_STREQ((objstrFileNameList.GetAt(1)).GetStr(), "temp2");
-    EXPECT_STREQ((objstrFileNameList.GetAt(2)).GetStr(), "test_1.txt");
-    EXPECT_STREQ((objstrFileNameList.GetAt(3)).GetStr(), "test_2.txt");
+    ImsSortedVector<AString> objSortedFiles;
+    for (IMS_UINT32 i = 0; i < objstrFileNameList.GetSize(); i++)
+    {
+        objSortedFiles.Add(objstrFileNameList.GetAt(i));
+    }
+
+    ASSERT_EQ(objSortedFiles.GetSize(), 4);
+
+    EXPECT_STREQ(objSortedFiles.GetAt(0).GetStr(), "temp1");
+    EXPECT_STREQ(objSortedFiles.GetAt(1).GetStr(), "temp2");
+    EXPECT_STREQ(objSortedFiles.GetAt(2).GetStr(), "test_1.txt");
+    EXPECT_STREQ(objSortedFiles.GetAt(3).GetStr(), "test_2.txt");
 
     EXPECT_GT(m_pOsFileUtil->GetLastModifiedTime(strRootstrDirName), 0);
 
