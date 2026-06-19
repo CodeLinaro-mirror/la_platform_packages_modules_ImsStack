@@ -1040,6 +1040,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "ut_remove_namespace_declarations_in_xml_bool";
         public static final String KEY_UT_OMIT_NAMESPACE_OF_SIMSERVS_IN_URI_BOOL =
                 KEY_PREFIX + "ut_omit_namespace_of_simservs_in_uri_bool";
+        public static final String KEY_UT_RETRY_TO_ALTERNATE_SERVER_ON_ERROR_CODES_INT_ARRAY =
+                KEY_PREFIX + "ut_retry_to_alternate_server_on_error_codes_int_array";
 
         private ImsSs() {}
     }

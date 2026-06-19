@@ -32,6 +32,7 @@ import static org.mockito.Mockito.when;
 import android.net.Network;
 import android.telephony.CarrierConfigManager;
 
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ConfigInterface;
 import com.android.imsstack.core.agents.WifiInterface;
@@ -47,6 +48,8 @@ import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.mockito.MockitoSession;
+import org.mockito.quality.Strictness;
 import org.w3c.dom.Document;
 
 import java.io.ByteArrayInputStream;
@@ -84,10 +87,21 @@ public class SscHttpConnectionTest {
     @Mock private HttpURLConnection mMockConnection;
     @Mock private OutputStream mMockOutputStream;
     @Mock private WifiInterface mMockWifiInterface;
+    @Mock private SscDnsQueryHelper mMockDnsQueryHelper;
+    private MockitoSession mMockitoSession;
+
 
     @Before
     public void setup() throws MalformedURLException, IOException {
         MockitoAnnotations.initMocks(this);
+
+        mMockitoSession = ExtendedMockito.mockitoSession()
+                .mockStatic(SscDnsQueryHelper.class)
+                .strictness(Strictness.LENIENT)
+                .startMocking();
+
+        ExtendedMockito.doReturn(mMockDnsQueryHelper)
+                .when(() -> SscDnsQueryHelper.getInstance(SLOT_0));
 
         mUrl = new URL("http://" + mFqdn + mRequestUri);
 
@@ -108,6 +122,9 @@ public class SscHttpConnectionTest {
 
     @After
     public void tearDown() {
+        if (mMockitoSession != null) {
+            mMockitoSession.finishMocking();
+        }
         SscConfig.clear(SLOT_0);
         DcFactory.setDcAgent(IDcApn.class, null, SLOT_0);
     }
@@ -521,6 +538,28 @@ public class SscHttpConnectionTest {
         verify(mMockSscAuthAgent).parse(authenticationInfo);
         assertEquals(SscConstant.HTTP_OK, result);
         assertNull(mSscHttpConnection.getInputStream());
+    }
+
+    @Test
+    public void sendRequest_retryToAlternateServer_usesResolvedIp() throws Exception {
+        int[] errorCodes = new int[]{599};
+        when(mMockCarrierConfig.getIntArray(
+                eq(CarrierConfig.ImsSs.KEY_UT_RETRY_TO_ALTERNATE_SERVER_ON_ERROR_CODES_INT_ARRAY)))
+                .thenReturn(errorCodes);
+
+        String resolvedIp = "1.2.3.4";
+        when(mMockDnsQueryHelper.query(eq(mMockNetwork), eq(mFqdn))).thenReturn(resolvedIp);
+
+        URL expectedUrl = new URL(mUrl.getProtocol(), resolvedIp, mUrl.getPort(), mUrl.getFile());
+        when(mMockNetwork.openConnection(expectedUrl)).thenReturn(mMockConnection);
+        when(mMockConnection.getURL()).thenReturn(expectedUrl);
+
+        int unused = mSscHttpConnection.sendRequest(ISscHttpConnection.HTTP_REQUEST_GET,
+                mRequestUri, mXui, "", DEFAULT_HTTP_TRANSACTION_TIMEOUT_MS);
+
+        verify(mMockDnsQueryHelper).query(eq(mMockNetwork), eq(mFqdn));
+        verify(mMockNetwork).openConnection(expectedUrl);
+        verify(mMockConnection).setRequestProperty("Host", mFqdn);
     }
 
     private Document createDocumentFromString(String xml) {

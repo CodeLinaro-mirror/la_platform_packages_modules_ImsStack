@@ -433,6 +433,8 @@
     <boolean name="imsss.ut_omit_unrecognized_elements_in_cb_action_bool" value="false"/>
     <boolean name="imsss.ut_remove_namespace_declarations_in_xml_bool" value="false"/>
     <boolean name="imsss.ut_omit_namespace_of_simservs_in_uri_bool" value="false"/>
+    <int-array name="imsss.ut_retry_to_alternate_server_on_error_codes_int_array" num="0">
+    </int-array>
 
     <!-- Uce -->
     <int name="imsuce.expire_value_publish_sec_int" value="0"/>

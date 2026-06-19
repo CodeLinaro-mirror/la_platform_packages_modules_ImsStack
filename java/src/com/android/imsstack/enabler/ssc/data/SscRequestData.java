@@ -26,6 +26,7 @@ public class SscRequestData {
     private final int mTransactionId;
     private int mRetryCount = 0;
     private int mPreconditionFailedCount = 0;
+    private boolean mTriedToAlternateXcapServer = false;
     private final ArrayDeque<SscData> mSscDataDeque = new ArrayDeque<>();
 
     /**
@@ -77,6 +78,23 @@ public class SscRequestData {
      */
     public void resetPreconditionFailedCount() {
         mPreconditionFailedCount = 0;
+    }
+
+    /**
+     * Returns whether alternate XCAP server has been tried.
+     */
+    public boolean isTriedToAlternateXcapServer() {
+        return mTriedToAlternateXcapServer;
+    }
+
+    /**
+     * Sets whether alternate XCAP server has been tried.
+     *
+     * @param triedToAlternateXcapServer {@code true} if alternate XCAP server was tried,
+     *     {@code false} otherwise.
+     */
+    public void setTriedToAlternateXcapServer(boolean triedToAlternateXcapServer) {
+        mTriedToAlternateXcapServer = triedToAlternateXcapServer;
     }
 
     /**
