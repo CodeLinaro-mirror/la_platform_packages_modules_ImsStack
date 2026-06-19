@@ -4125,6 +4125,22 @@ public:
         static const IMS_CHAR KEY_DESTROY_INACTIVE_EARLY_SESSIONS_WHEN_ESTABLISHED_BOOL[];
 
         /**
+         * Specifies whether to start the ringback timer (mobile originating no answer timer)
+         * only when receiving a "180 Ringing" provisional response.
+         *
+         * The duration of the ringback timer is configured by
+         * {@code KEY_RINGBACK_TIMER_MILLIS_INT}.
+         *
+         * When set to {@code true}, the ringback timer will start only when
+         * receiving a 180 Ringing.
+         * Other provisional responses (e.g., 183 Session Progress) will not start the timer.
+         *
+         * When set to {@code false}, the ringback timer will start when receiving any 18x
+         * provisional response.
+         */
+        static const IMS_CHAR KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL[];
+
+        /**
          * Specifies whether to stop the ringback timer upon receiving a 183 response with an SDP
          * body.
          *
