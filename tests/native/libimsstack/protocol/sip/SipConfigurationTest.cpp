@@ -31,6 +31,9 @@ protected:
 
 TEST_F(SipConfigurationTest, SipConfigurationSetGetTest)
 {
+    // Ensure that the SipConfiguration object is not instantiated before the test starts.
+    SipConfiguration::DestroyInstance();
+
     SipConfiguration* pConfiguration = SipConfiguration::GetInstance();
     ASSERT_TRUE(pConfiguration != nullptr);
 
