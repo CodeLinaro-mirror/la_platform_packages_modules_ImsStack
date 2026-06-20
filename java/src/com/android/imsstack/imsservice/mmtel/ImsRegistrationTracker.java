@@ -112,18 +112,21 @@ public class ImsRegistrationTracker {
             if ((item == ProvisioningManager.KEY_VOICE_OVER_WIFI_ROAMING_ENABLED_OVERRIDE)
                     || (item == ProvisioningManager.KEY_VOICE_OVER_WIFI_MODE_OVERRIDE)
                     || (item == ProvisioningManager.KEY_RTT_ENABLED)) {
-                if ((item == ProvisioningManager.KEY_RTT_ENABLED)
-                        || isVoWifiCapabilitySupportedWhenWifiOnlyOrPreferredInRoaming()) {
-                    logi("onImsConfigurationChanged:: changed item" + item);
+                mContext.getDefaultHandler().post(() -> {
+                    if ((item == ProvisioningManager.KEY_RTT_ENABLED)
+                            || isVoWifiCapabilitySupportedWhenWifiOnlyOrPreferredInRoaming()) {
+                        logi("onImsConfigurationChanged:: changed item=" + item);
 
-                    mLocalLog.log("ImsConfiguration Changed="
-                            + ConfigUtils.getProvisioningItem(item));
+                        mLocalLog.log("ImsConfiguration Changed="
+                                + ConfigUtils.getProvisioningItem(item));
 
-                    CapabilityPairs capabilityPairs = createCapabilityPairsFromCapabilities();
-                    if (capabilityPairs != null) {
-                        mRegTracker.changeCapabilities(capabilityPairs);
+                        CapabilityPairs capabilityPairs =
+                                createCapabilityPairsFromCapabilities();
+                        if (capabilityPairs != null) {
+                            mRegTracker.changeCapabilities(capabilityPairs);
+                        }
                     }
-                }
+                });
             }
         }
     };
