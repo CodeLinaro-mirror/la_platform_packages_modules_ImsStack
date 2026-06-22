@@ -104,7 +104,9 @@ public class SscXmlCreator {
 
         if (state == SscConstant.STATUS_ENABLE && ruleDeactivatedElement != null) {
             removeEmptyTextNode(conditionElement);
-            conditionElement.removeChild(ruleDeactivatedElement);
+            if (conditionElement.isSameNode(ruleDeactivatedElement.getParentNode())) {
+                conditionElement.removeChild(ruleDeactivatedElement);
+            }
         } else if (state == SscConstant.STATUS_DISABLE && ruleDeactivatedElement == null) {
             ruleDeactivatedElement = doc.createElement(
                     SscXmlFormat.getSsElement(slotId, SscXmlFormat.RULE_DEACTIVATED));
