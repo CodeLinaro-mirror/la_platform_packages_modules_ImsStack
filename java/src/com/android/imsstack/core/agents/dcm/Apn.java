@@ -843,7 +843,6 @@ public abstract class Apn extends Handler implements IApn {
             }
 
             if (mTarget != null) {
-                mTarget.mLocalLog.log("onCapabilitiesChanged: network=" + network);
                 Message.obtain(mTarget, EVENT_NETWORK_CAPABILITIES_CHANGED).sendToTarget();
             }
         }
