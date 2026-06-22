@@ -59,7 +59,10 @@ PUBLIC VIRTUAL UssiController::~UssiController()
     IMS_TRACE_I("~UssiController", 0, 0, 0);
     if (m_pCurrentInfoClientConnection)
     {
+        m_pCurrentInfoClientConnection->SetListener(IMS_NULL);
+        m_pCurrentInfoClientConnection->SetErrorListener(IMS_NULL);
         m_pCurrentInfoClientConnection->Close();
+        m_pCurrentInfoClientConnection = IMS_NULL;
     }
 }
 
@@ -90,6 +93,8 @@ PUBLIC VIRTUAL void UssiController::ClientConnection_NotifyResponse(IN ISipClien
     IMS_TRACE_D("ClientConnection_NotifyResponse", 0, 0, 0);
     if (piScc->Receive() != IMS_SUCCESS)
     {
+        piScc->SetListener(IMS_NULL);
+        piScc->SetErrorListener(IMS_NULL);
         piScc->Close();
         m_pCurrentInfoClientConnection = IMS_NULL;
         return;
@@ -278,6 +283,14 @@ IMS_RESULT UssiController::SendInfo(
 {
     IMS_TRACE_D("SendInfo", 0, 0, 0);
 
+    if (m_pCurrentInfoClientConnection)
+    {
+        m_pCurrentInfoClientConnection->SetListener(IMS_NULL);
+        m_pCurrentInfoClientConnection->SetErrorListener(IMS_NULL);
+        m_pCurrentInfoClientConnection->Close();
+        m_pCurrentInfoClientConnection = IMS_NULL;
+    }
+
     m_pCurrentInfoClientConnection = objSession.CreateTransaction(SipMethod::INFO);
 
     if (m_pCurrentInfoClientConnection)
@@ -294,6 +307,8 @@ IMS_RESULT UssiController::SendInfo(
     if (FormInfoRequest(strUssdString, eErrorCode) == IMS_FAILURE)
     {
         IMS_TRACE_E(0, "FormInfoRequest failed.", 0, 0, 0);
+        m_pCurrentInfoClientConnection->SetListener(IMS_NULL);
+        m_pCurrentInfoClientConnection->SetErrorListener(IMS_NULL);
         m_pCurrentInfoClientConnection->Close();
         m_pCurrentInfoClientConnection = IMS_NULL;
         return IMS_FAILURE;
@@ -302,6 +317,8 @@ IMS_RESULT UssiController::SendInfo(
     IMS_RESULT eResult = m_pCurrentInfoClientConnection->Send();
     if (eResult == IMS_FAILURE)
     {
+        m_pCurrentInfoClientConnection->SetListener(IMS_NULL);
+        m_pCurrentInfoClientConnection->SetErrorListener(IMS_NULL);
         m_pCurrentInfoClientConnection->Close();
         m_pCurrentInfoClientConnection = IMS_NULL;
     }
@@ -540,8 +557,13 @@ void UssiController::SetLastResult(IN UssiResult objResult)
 PRIVATE
 void UssiController::CompleteClientConnection()
 {
-    m_pCurrentInfoClientConnection->Close();
-    m_pCurrentInfoClientConnection = IMS_NULL;
+    if (m_pCurrentInfoClientConnection)
+    {
+        m_pCurrentInfoClientConnection->SetListener(IMS_NULL);
+        m_pCurrentInfoClientConnection->SetErrorListener(IMS_NULL);
+        m_pCurrentInfoClientConnection->Close();
+        m_pCurrentInfoClientConnection = IMS_NULL;
+    }
 
     if (m_objLastResult.eAction == UssiNextAction::SEND_INFO_WITH_ERROR_CODE_AND_TERMINATE)
     {
