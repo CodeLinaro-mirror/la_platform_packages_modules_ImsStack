@@ -15,11 +15,13 @@
  */
 #include "ServiceTrace.h"
 #include "ImsAosParameter.h"
+#include "interface/IAosBlock.h"
 #include "interface/IAosRegStateManagerListener.h"
 #include "provider/AosRegStateManager.h"
 
 PUBLIC
 AosRegStateManager::AosRegStateManager() :
+        m_piBlock(IMS_NULL),
         m_piListener(IMS_NULL),
         m_nSlotId(IMS_SLOT_0),
         m_nRegState(IMS_REG_OFF),
@@ -103,6 +105,16 @@ PUBLIC VIRTUAL void AosRegStateManager::SetRegState(
 
         RemoveRegService(nServiceType);
     }
+}
+
+PUBLIC VIRTUAL void AosRegStateManager::SetBlock(IN IAosBlock* piBlock)
+{
+    m_piBlock = piBlock;
+}
+
+PUBLIC VIRTUAL IAosBlock* AosRegStateManager::GetBlock()
+{
+    return m_piBlock;
 }
 
 PROTECTED

@@ -18,6 +18,7 @@
 #include <gmock/gmock.h>
 
 #include "ImsAosParameter.h"
+#include "interface/MockIAosBlock.h"
 #include "provider/AosRegStateManager.h"
 
 const IMS_SINT32 SLOT_ID = 0;
@@ -112,4 +113,16 @@ TEST_F(AosRegStateManagerTest, RegServices)
     EXPECT_TRUE(IsRegService(ImsAosService::MTS));
 
     SetRegServices(nOrigRegServices);
+}
+
+TEST_F(AosRegStateManagerTest, Block)
+{
+    EXPECT_EQ(nullptr, pAosRegStateManager->GetBlock());
+
+    MockIAosBlock objMockBlock;
+    pAosRegStateManager->SetBlock(&objMockBlock);
+    EXPECT_EQ(&objMockBlock, pAosRegStateManager->GetBlock());
+
+    pAosRegStateManager->SetBlock(nullptr);
+    EXPECT_EQ(nullptr, pAosRegStateManager->GetBlock());
 }

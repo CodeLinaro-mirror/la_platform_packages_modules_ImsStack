@@ -30,6 +30,8 @@ public:
     MOCK_METHOD(IMS_SINT32, GetImsRegState, (), (override));
     MOCK_METHOD(void, SetEImsRegState, (IN IMS_UINT32 nState), (override));
     MOCK_METHOD(void, SetRegState, (IN IMS_UINT32 nServiceType, IN IMS_UINT32 nState), (override));
+    MOCK_METHOD(void, SetBlock, (IN IAosBlock * piBlock), (override));
+    MOCK_METHOD(IAosBlock*, GetBlock, (), (override));
 };
 
 #endif  // MOCK_I_AOS_REG_STATE_MANAGER_H_

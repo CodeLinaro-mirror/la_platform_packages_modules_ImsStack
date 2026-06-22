@@ -75,6 +75,7 @@ using ::testing::ReturnRef;
     using Base::GetAppState;                               \
     using Base::GetState;                                  \
     using Base::IsRegWaitingRequired;                      \
+    using Base::IsRegWaitingSkipped;                       \
     using Base::IsECallConnectedNetworkUnavailable;        \
     using Base::IsImsCall;                                 \
     using Base::IsRegBlockInCbm;                           \
@@ -1714,4 +1715,32 @@ TEST_F(AosEApplicationTest, ShouldPostMessageForIpcanChangeIfConnectionNotifiesI
     m_pTestAosEApplication->ProcessConnectionUpdated(AosConnector::REASON_IPCAN_CAT_CHANGED);
 
     // THEN: The GIVEN condition should be met.
+}
+
+TEST_F(AosEApplicationTest, IsRegWaitingSkippedReturnsTrueWhenEmergencyAttach)
+{
+    EXPECT_CALL(m_objMockIAosNetTracker, IsEmergencyAttach()).WillOnce(Return(IMS_TRUE));
+
+    EXPECT_TRUE(m_pTestAosEApplication->IsRegWaitingSkipped());
+}
+
+TEST_F(AosEApplicationTest, IsRegWaitingSkippedReturnsTrueWhenNormalBlockExists)
+{
+    EXPECT_CALL(m_objMockIAosNetTracker, IsEmergencyAttach()).WillRepeatedly(Return(IMS_FALSE));
+    EXPECT_CALL(m_objMockIAosRegStateManager, GetBlock())
+            .WillRepeatedly(Return(&m_objMockIAosBlock));
+    EXPECT_CALL(m_objMockIAosBlock, IsReasonBlocked(BLOCK_ENABLER_DETACHED, _, _))
+            .WillOnce(Return(IMS_TRUE));
+
+    EXPECT_TRUE(m_pTestAosEApplication->IsRegWaitingSkipped());
+}
+
+TEST_F(AosEApplicationTest, IsRegWaitingSkippedReturnsFalseWhenNoBlockExists)
+{
+    EXPECT_CALL(m_objMockIAosNetTracker, IsEmergencyAttach()).WillRepeatedly(Return(IMS_FALSE));
+    EXPECT_CALL(m_objMockIAosRegStateManager, GetBlock())
+            .WillRepeatedly(Return(&m_objMockIAosBlock));
+    EXPECT_CALL(m_objMockIAosBlock, IsReasonBlocked(_, _, _)).WillRepeatedly(Return(IMS_FALSE));
+
+    EXPECT_FALSE(m_pTestAosEApplication->IsRegWaitingSkipped());
 }

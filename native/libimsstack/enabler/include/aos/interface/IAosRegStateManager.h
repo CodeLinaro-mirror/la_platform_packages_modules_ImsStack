@@ -31,6 +31,7 @@
 
 #define IMS_REGISTRATION_REASON_BLOCK_NOTIFICATION (0x100)
 
+class IAosBlock;
 class IAosRegStateManagerListener;
 
 class IAosRegStateManager
@@ -88,5 +89,19 @@ public:
      * @param nState registration state to set up.
      */
     virtual void SetRegState(IN IMS_UINT32 nServiceType, IN IMS_UINT32 nState) = 0;
+
+    /**
+     * @brief Set the block interface for normal registration.
+     *
+     * @param piBlock The block interface for normal registration to set up.
+     */
+    virtual void SetBlock(IN IAosBlock* piBlock) = 0;
+
+    /**
+     * @brief Get the block interface for normal registration.
+     *
+     * @return IAosBlock Indicate the block interface for normal registration.
+     */
+    virtual IAosBlock* GetBlock() = 0;
 };
 #endif  // INTERFACE_AOS_REG_STATE_MANAGER_H_
