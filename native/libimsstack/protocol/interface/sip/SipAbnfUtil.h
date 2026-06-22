@@ -159,10 +159,6 @@
     (((ch) == '[') || ((ch) == ']') || ((ch) == '/') || ((ch) == '?') || ((ch) == ':') || \
             ((ch) == '+') || ((ch) == '$'))
 
-#define IS_PARAM_UNRESERVED(ch)                                                           \
-    (((ch) == '[') || ((ch) == ']') || ((ch) == '/') || ((ch) == ':') || ((ch) == '&') || \
-            ((ch) == '+') || ((ch) == '$'))
-
 #define IS_ESCAPED(ch1, ch2, ch3) (((ch1) == '%') && (IS_HEXDIG((ch2))) && (IS_HEXDIG((ch3))))
 
 // clang-format off
