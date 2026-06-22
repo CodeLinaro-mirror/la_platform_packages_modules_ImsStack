@@ -281,45 +281,8 @@ SIP_CHAR* SipPercentEncoding::DoPercentEncoding_MddrParam(SIP_CHAR* pszString)
 SIP_CHAR* SipPercentEncoding::DoPercentEncoding_OtherParam(SIP_CHAR* pszString)
 {
     // other-param : ( param-unreserved / unreserved /  escaped )
-    // param-unreserved = "[" / "]" / "/" / ":" / "&" / "+" / "$"
-    SIP_CHAR* pCurrPt = pszString;
-    SIP_UINT32 nLength = SipPf_Strlen(pszString);
-    const SIP_CHAR* pEndPt = pCurrPt + nLength;
-    SIP_UINT32 nTotalSize = (SIP_THREE * nLength) + SIP_ONE;
-    SIP_CHAR* pEncodedString = new SIP_CHAR[nTotalSize];
-    SipPf_Memset(pEncodedString, SIP_NULL_CHAR, nTotalSize);
-    SIP_CHAR* pszReturnString = pEncodedString;
-
-    while (*pCurrPt != SIP_NULL_CHAR)
-    {
-        if (IS_UNRESERVED(*pCurrPt) || IS_PARAM_UNRESERVED(*pCurrPt))
-        {
-            *pEncodedString = *pCurrPt;
-            pCurrPt++;
-            pEncodedString++;
-        }
-        else if ((pCurrPt + SIP_TWO <= pEndPt) &&
-                (IS_ESCAPED(*pCurrPt, *(pCurrPt + SIP_ONE), *(pCurrPt + SIP_TWO))))
-        {
-            *pEncodedString = *pCurrPt;
-            *(pEncodedString + SIP_ONE) = *(pCurrPt + SIP_ONE);
-            *(pEncodedString + SIP_TWO) = *(pCurrPt + SIP_TWO);
-            pCurrPt += SIP_THREE;
-            pEncodedString += SIP_THREE;
-        }
-        else
-        {
-            *pEncodedString = PERCENT;
-            pEncodedString++;
-
-            SIP_UINT32 nRemainingSize = nTotalSize - (pEncodedString - pszReturnString);
-
-            SipPf_ByteToHex(pEncodedString, nRemainingSize, static_cast<SIP_UCHAR>(*pCurrPt));
-            SipAbnfUtil::UpdateCurrentPosition(pEncodedString);
-            pCurrPt++;
-        }
-    }
-    return pszReturnString;
+    // param-unreserved = "[" / "]" / "/" / ":" / "&" / "+"/ "$"
+    return DoPercentEncoding_TokenParam(pszString);
 }
 
 SIP_CHAR* SipPercentEncoding::DoPercentEncoding_Param(const SIP_CHAR* pszName, SIP_CHAR* pszValue)
