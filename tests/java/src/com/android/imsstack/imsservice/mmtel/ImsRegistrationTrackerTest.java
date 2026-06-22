@@ -1279,6 +1279,55 @@ public class ImsRegistrationTrackerTest {
     }
 
     @Test
+    public void testOnDeregistrationTriggered_simRemovedAndNotRegistered_notifiesDeregistered() {
+        mAosReg = Mockito.mock(MockIAosRegistration.class);
+        ImsRegistrationImpl regImpl = Mockito.spy(new ImsRegistrationImpl());
+        mRegTracker = new FakeImsRegistrationTracker(mMockBaseContext, regImpl);
+
+        assertFalse(mRegTracker.isRegistered());
+
+        mRegTracker.onDeregistrationTriggered(IAosRegistration.Cause.RADIO_SIM_REMOVED.getValue());
+
+        verify(regImpl).notifyDeregistered(
+                eq(IAosRegistrationListener.RegistrationType.NORMAL),
+                anyInt(),
+                eq(IAosRegistrationListener.ReasonCode.UNSPECIFIED),
+                org.mockito.ArgumentMatchers.isNull(),
+                eq(0));
+    }
+
+    @Test
+    public void testOnDeregistrationTriggered_simRefreshAndNotRegistered_notifiesDeregistered() {
+        mAosReg = Mockito.mock(MockIAosRegistration.class);
+        ImsRegistrationImpl regImpl = Mockito.spy(new ImsRegistrationImpl());
+        mRegTracker = new FakeImsRegistrationTracker(mMockBaseContext, regImpl);
+
+        assertFalse(mRegTracker.isRegistered());
+
+        mRegTracker.onDeregistrationTriggered(IAosRegistration.Cause.RADIO_SIM_REFRESH.getValue());
+
+        verify(regImpl).notifyDeregistered(
+                eq(IAosRegistrationListener.RegistrationType.NORMAL),
+                anyInt(),
+                eq(IAosRegistrationListener.ReasonCode.UNSPECIFIED),
+                org.mockito.ArgumentMatchers.isNull(),
+                eq(0));
+    }
+
+    @Test
+    public void testOnDeregistrationTriggered_normalReasonAndNotRegistered_doesNotForceNotify() {
+        mAosReg = Mockito.mock(MockIAosRegistration.class);
+        ImsRegistrationImpl regImpl = Mockito.spy(new ImsRegistrationImpl());
+        mRegTracker = new FakeImsRegistrationTracker(mMockBaseContext, regImpl);
+
+        assertFalse(mRegTracker.isRegistered());
+
+        mRegTracker.onDeregistrationTriggered(IAosRegistration.Cause.RADIO_POWER_OFF.getValue());
+
+        verify(regImpl, never()).notifyDeregistered(anyInt(), anyInt(), any(), any(), anyInt());
+    }
+
+    @Test
     public void testOnImsServiceStarted() {
         ImsStackRegistry.ImsServiceListener listener = mRegTracker.getImsServiceListener();
         assertNotNull(listener);
