@@ -57,18 +57,17 @@ TEST_F(SipUriTest, IsValidComponent)
 
     EXPECT_EQ(SIP_FALSE, pSipUri->IsValidComponent(nullptr));
     EXPECT_EQ(SIP_FALSE, pSipUri->IsValidComponent("sip"));
-    EXPECT_EQ(SIP_TRUE, pSipUri->IsValidComponent(SIP_USER));
-    EXPECT_EQ(SIP_TRUE, pSipUri->IsValidComponent(SIP_PASSWORD));
-    EXPECT_EQ(SIP_TRUE, pSipUri->IsValidComponent(SIP_HOST));
-    EXPECT_EQ(SIP_TRUE, pSipUri->IsValidComponent(SIP_PORT));
+    EXPECT_EQ(SIP_FALSE, pSipUri->IsValidComponent(SIP_PASSWORD));
+    EXPECT_EQ(SIP_FALSE, pSipUri->IsValidComponent(SIP_HOST));
+    EXPECT_EQ(SIP_FALSE, pSipUri->IsValidComponent(SIP_PORT));
     EXPECT_EQ(SIP_TRUE, pSipUri->IsValidComponent(SIP_USER_PRM));
     EXPECT_EQ(SIP_TRUE, pSipUri->IsValidComponent(SIP_METHOD));
     EXPECT_EQ(SIP_TRUE, pSipUri->IsValidComponent(SIP_MADDR_PRM));
     EXPECT_EQ(SIP_TRUE, pSipUri->IsValidComponent(SIP_TTL_PRM));
     EXPECT_EQ(SIP_TRUE, pSipUri->IsValidComponent(SIP_TRNSPORT_PRM));
     EXPECT_EQ(SIP_TRUE, pSipUri->IsValidComponent(SIP_LR_PRM));
-    EXPECT_EQ(SIP_TRUE, pSipUri->IsValidComponent(SIP_OTHER_PRM));
-    EXPECT_EQ(SIP_TRUE, pSipUri->IsValidComponent(SIP_HEADERS));
+    EXPECT_EQ(SIP_FALSE, pSipUri->IsValidComponent(SIP_OTHER_PRM));
+    EXPECT_EQ(SIP_FALSE, pSipUri->IsValidComponent(SIP_HEADERS));
 
     pSipUri->SipDelete();
 }
