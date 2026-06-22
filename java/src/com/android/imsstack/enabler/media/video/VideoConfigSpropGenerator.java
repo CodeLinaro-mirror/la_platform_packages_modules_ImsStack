@@ -23,6 +23,7 @@ import android.telephony.imsmedia.ImsMediaManager;
 import android.telephony.imsmedia.VideoConfig;
 
 import com.android.imsstack.base.AppContext;
+import com.android.imsstack.base.ImsMediaManagerProxy;
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ConfigInterface;
 import com.android.imsstack.core.config.CarrierConfig;
@@ -301,23 +302,26 @@ public class VideoConfigSpropGenerator {
                 return;
             }
 
-            // Connect to ImsMedia Service via ImsMediaManager.
+            // Connect to ImsMedia Service via ImsMediaManagerProxy.
             MediaCallback callback = new MediaCallback(slotId);
-            ImsMediaManager imsMediaManager = new ImsMediaManager(AppContext.getInstance(),
-                    Executors.newSingleThreadExecutor(), callback);
+            ImsMediaManagerProxy imsMediaManager = AppContext.getInstance()
+                    .getSystemServiceProxy(ImsMediaManagerProxy.class)
+                    .getNewInstance();
             callback.setMediaManager(imsMediaManager);
+            imsMediaManager.initialize(AppContext.getInstance(),
+                    Executors.newSingleThreadExecutor(), callback);
         }
     }
 
     static class MediaCallback implements ImsMediaManager.OnConnectedCallback {
-        private ImsMediaManager mImsMediaManager;
+        private ImsMediaManagerProxy mImsMediaManager;
         private final int mSlotId;
 
         MediaCallback(int slotId) {
             mSlotId = slotId;
         }
 
-        public void setMediaManager(ImsMediaManager imsMediaManager) {
+        public void setMediaManager(ImsMediaManagerProxy imsMediaManager) {
             mImsMediaManager = imsMediaManager;
         }
 

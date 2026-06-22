@@ -26,12 +26,12 @@ import static org.mockito.Mockito.when;
 import android.content.Context;
 import android.telephony.ims.MediaThreshold;
 import android.telephony.imsmedia.AudioConfig;
-import android.telephony.imsmedia.ImsMediaManager;
 import android.telephony.imsmedia.ImsMediaSession;
 import android.telephony.imsmedia.MediaQualityThreshold;
 import android.util.Pair;
 
 import com.android.imsstack.ImsStackTest;
+import com.android.imsstack.base.ImsMediaManagerProxy;
 import com.android.imsstack.core.agents.QosAgent;
 import com.android.imsstack.enabler.IBaseContext;
 import com.android.imsstack.enabler.mtc.MtcMediaSession;
@@ -56,7 +56,7 @@ public abstract class MediaSessionHandlerTest extends ImsStackTest {
     @Mock protected Context mMockContext;
     @Mock protected IBaseContext mMockBaseContext;
     @Mock protected MtcMediaSession mMockMtcMediaSession;
-    @Mock protected ImsMediaManager mMockImsMediaManager;
+    @Mock protected ImsMediaManagerProxy mMockImsMediaManager;
     @Mock protected Executor mMockExecutor;
     @Mock protected QosAgent mMockQosAgent;
     @Mock protected DatagramSocket mMockRtpSocket;
