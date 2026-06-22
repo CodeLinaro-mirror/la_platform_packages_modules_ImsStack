@@ -100,16 +100,22 @@ IMS_RESULT DialogInfo::Update(IN IElement* piElementDialogInfo)
     m_nState = ConvertState(piElementDialogInfo->GetAttribute(ATTR_DIALOG_INFO_STATE));
     m_strEntity = piElementDialogInfo->GetAttribute(ATTR_DIALOG_INFO_ENTITY);
 
-    INodeList* piNodeListdialog = piElementDialogInfo->GetElementsByTagName(ELEMENT_DIALOG);
+    INodeList* piNodeListDialog = piElementDialogInfo->GetElementsByTagName(ELEMENT_DIALOG);
 
-    if (!piNodeListdialog || piNodeListdialog->GetLength() == 0)
+    if (piNodeListDialog && piNodeListDialog->GetLength() == 0)
+    {
+        piElementDialogInfo->DestroyNodeList(piNodeListDialog);
+        piNodeListDialog = IMS_NULL;
+    }
+
+    if (!piNodeListDialog)
     {
         return m_nState == STATE_FULL ? IMS_SUCCESS : IMS_FAILURE;
     }
 
-    for (IMS_SINT32 Index = 0; Index < piNodeListdialog->GetLength(); Index++)
+    for (IMS_SINT32 Index = 0; Index < piNodeListDialog->GetLength(); Index++)
     {
-        INode* piNodeDialog = piNodeListdialog->Item(Index);
+        INode* piNodeDialog = piNodeListDialog->Item(Index);
         if (piNodeDialog == IMS_NULL)
         {
             IMS_TRACE_E(0, "There is no 'dialog' Node", 0, 0, 0);
@@ -121,6 +127,7 @@ IMS_RESULT DialogInfo::Update(IN IElement* piElementDialogInfo)
         {
             IMS_TRACE_E(0, "UpdateDialog failed", 0, 0, 0);
             delete pNewDialog;
+            piElementDialogInfo->DestroyNodeList(piNodeListDialog);
             return IMS_FAILURE;
         }
 
@@ -142,7 +149,7 @@ IMS_RESULT DialogInfo::Update(IN IElement* piElementDialogInfo)
             m_objDialogs.Append(pNewDialog);
         }
     }
-    piElementDialogInfo->DestroyNodeList(piNodeListdialog);
+    piElementDialogInfo->DestroyNodeList(piNodeListDialog);
 
     IMS_TRACE_I("Update : done", 0, 0, 0);
     return IMS_SUCCESS;
@@ -159,6 +166,11 @@ PUBLIC GLOBAL IElement* DialogInfo::GetSubElement(
 
     while (piNode != IMS_NULL)
     {
+        if (piNode->GetNodeType() != INode::ELEMENT_NODE)
+        {
+            piNode = piNode->GetNextSibling();
+            continue;
+        }
         const AString& strName = piNode->GetLocalName();
         IElement* piSubElement = DYNAMIC_CAST(IElement*, piNode);
 
@@ -297,6 +309,11 @@ IMS_RESULT Dialog::Update(IN const IElement* piElementDialog)
 
     while (piNode != IMS_NULL)
     {
+        if (piNode->GetNodeType() != INode::ELEMENT_NODE)
+        {
+            piNode = piNode->GetNextSibling();
+            continue;
+        }
         const AString& strName = piNode->GetLocalName();
         IElement* piElement = DYNAMIC_CAST(IElement*, piNode);
 
@@ -484,6 +501,11 @@ void Dialog::Participant::Update(IN const IElement* piElementParticipant)
 
     while (piNode != IMS_NULL)
     {
+        if (piNode->GetNodeType() != INode::ELEMENT_NODE)
+        {
+            piNode = piNode->GetNextSibling();
+            continue;
+        }
         const AString& strName = piNode->GetLocalName();
         const IElement* piElement = DYNAMIC_CAST(IElement*, piNode);
 
@@ -545,6 +567,11 @@ void Dialog::ExtraInfo::Update(IN const IElement* piElementDialog)
 
     while (piNode != IMS_NULL)
     {
+        if (piNode->GetNodeType() != INode::ELEMENT_NODE)
+        {
+            piNode = piNode->GetNextSibling();
+            continue;
+        }
         const AString& strName = piNode->GetLocalName();
         IElement* piElement = DYNAMIC_CAST(IElement*, piNode);
 
@@ -578,6 +605,11 @@ void Dialog::ExtraInfo::HandleMediaInfo(IN const IElement* piElementDialog)
 
     while (piNode != IMS_NULL)
     {
+        if (piNode->GetNodeType() != INode::ELEMENT_NODE)
+        {
+            piNode = piNode->GetNextSibling();
+            continue;
+        }
         const AString& strName = piNode->GetLocalName();
         IElement* piElement = DYNAMIC_CAST(IElement*, piNode);
 
