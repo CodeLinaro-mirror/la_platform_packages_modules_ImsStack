@@ -134,6 +134,7 @@ public class MtcConferenceTest extends ImsStackTest {
 
         assertTrue(mTestConference.isSameCall(mTestConference));
         assertFalse(mTestConference.isSameCall(MockMtcConference));
+        assertFalse(mTestConference.isSameCall(null));
     }
 
     @Test
@@ -163,6 +164,14 @@ public class MtcConferenceTest extends ImsStackTest {
         assertEquals(IUConf.MERGE, mCommand);
         verify(mMockConferenceTracker).updateConferenceState(
                 eq(mTestConference), eq(ConferenceTracker.EVENT_MERGE), any());
+
+        mCommand = mInvalidCommand;
+        mTestConference.dispose();
+
+        mTestConference.merge(new UsersInfo());
+        processAllMessages();
+
+        assertEquals(mInvalidCommand, mCommand);
     }
 
     @Test
@@ -173,6 +182,14 @@ public class MtcConferenceTest extends ImsStackTest {
         assertEquals(IUConf.JOIN, mCommand);
         verify(mMockConferenceTracker).updateConferenceState(
                 eq(mTestConference), eq(ConferenceTracker.EVENT_INVITE_PARTICIPANTS), any());
+
+        mCommand = mInvalidCommand;
+        mTestConference.dispose();
+
+        mTestConference.inviteParticipants(new UsersInfo());
+        processAllMessages();
+
+        assertEquals(mInvalidCommand, mCommand);
     }
 
     @Test
@@ -183,6 +200,14 @@ public class MtcConferenceTest extends ImsStackTest {
         assertEquals(IUConf.DROP, mCommand);
         verify(mMockConferenceTracker).updateConferenceState(
                 eq(mTestConference), eq(ConferenceTracker.EVENT_REMOVE_PARTICIPANTS), any());
+
+        mCommand = mInvalidCommand;
+        mTestConference.dispose();
+
+        mTestConference.removeParticipants(new UsersInfo());
+        processAllMessages();
+
+        assertEquals(mInvalidCommand, mCommand);
     }
 
     @Test
@@ -193,6 +218,14 @@ public class MtcConferenceTest extends ImsStackTest {
         assertEquals(IUConf.DELETE, mCommand);
         verify(mMockConferenceTracker).updateConferenceState(
                 eq(mTestConference), eq(ConferenceTracker.EVENT_DELETE_PARTICIPANTS), any());
+
+        mCommand = mInvalidCommand;
+        mTestConference.dispose();
+
+        mTestConference.deleteParticipants(new UsersInfo());
+        processAllMessages();
+
+        assertEquals(mInvalidCommand, mCommand);
     }
 
     @Test
@@ -299,5 +332,23 @@ public class MtcConferenceTest extends ImsStackTest {
         sendMessage(IUConf.NOTIFY_USERS_INFO);
 
         verify(mMockConferenceListener).onCallConferenceStateUpdated(eq(mTestConference), any());
+    }
+
+    @Test
+    public void testIsMessageForConference() {
+        // Test with valid conference message types
+        assertTrue(MtcConference.isMessageForConference(IUConf.EXPANDED));
+        assertTrue(MtcConference.isMessageForConference(IUConf.EXPANDFAILED));
+        assertTrue(MtcConference.isMessageForConference(IUConf.EXPANDED_BY));
+        assertTrue(MtcConference.isMessageForConference(IUConf.MERGED));
+        assertTrue(MtcConference.isMessageForConference(IUConf.MERGEFAILED));
+        assertTrue(MtcConference.isMessageForConference(IUConf.JOINED));
+        assertTrue(MtcConference.isMessageForConference(IUConf.DROPPED));
+        assertTrue(MtcConference.isMessageForConference(IUConf.DELETED));
+        assertTrue(MtcConference.isMessageForConference(IUConf.NOTIFY_USERS_INFO));
+
+        // Test with invalid message types
+        assertFalse(MtcConference.isMessageForConference(0));
+        assertFalse(MtcConference.isMessageForConference(-1));
     }
 }

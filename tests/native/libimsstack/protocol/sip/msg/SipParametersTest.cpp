@@ -291,6 +291,29 @@ TEST_F(SipParametersTest, DecodeAndEncode)
     EXPECT_STREQ(expectedEncodedStr, objSipBuffer6.GetCharBuffer());
 
     delete pParameters;
+
+    /* Header parameters encode with hnv-unreserved characters, success */
+    pParameters = new SipParameters();
+    ASSERT_TRUE(pParameters != nullptr);
+
+    SIP_CHAR szHeaderInput[] = "[]/?:+$";
+    pParameters->AddParam("headerparam", szHeaderInput);
+
+    pSipUri->SetComponentType(IParameterComponent::HEADER);
+
+    objValue = AString::ConstNull();
+    memset(aBuffer, 0, BUFFER_SIZE);
+
+    EXPECT_EQ(SIP_TRUE, pParameters->Encode(objValue, ';', pSipUri));
+    SipBuffer objSipBuffer7(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pParameters->Encode(objSipBuffer7, ';', pSipUri));
+
+    const SIP_CHAR* pszExpectedHeaderEncodedStr = ";headerparam=[]/?:+$";
+
+    EXPECT_STREQ(pszExpectedHeaderEncodedStr, objValue.GetCharString());
+    EXPECT_STREQ(pszExpectedHeaderEncodedStr, objSipBuffer7.GetCharBuffer());
+
+    delete pParameters;
     pSipUri->SipDelete();
 }
 

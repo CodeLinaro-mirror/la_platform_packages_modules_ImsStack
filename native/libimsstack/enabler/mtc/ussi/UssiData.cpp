@@ -19,7 +19,6 @@
 #include "IDocument.h"
 #include "IElement.h"
 #include "INode.h"
-#include "INodeList.h"
 #include "IText.h"
 #include "ServiceTrace.h"
 #include "ussi/UssiConstants.h"
@@ -84,19 +83,17 @@ IMS_BOOL UssiData::Parse(IN const AString& strUssiBody)
         return IMS_FALSE;
     }
 
-    const INodeList* piNodeListEvents = piElement->GetChildNodes();
-    if (piNodeListEvents == IMS_NULL || piNodeListEvents->GetLength() <= 0)
+    const INode* piNodeEvent = piElement->GetFirstChild();
+    if (piNodeEvent == IMS_NULL)
     {
-        IMS_TRACE_E(0, "no 'ussd-data' NodeList", 0, 0, 0);
+        IMS_TRACE_E(0, "No child nodes in 'ussd-data'", 0, 0, 0);
         piDocument->DestroyDocument();
         pBuilderFactory->DestroyDocumentBuilder(pDocumentBuilder);
         return IMS_FALSE;
     }
 
-    for (IMS_SINT32 i = 0; i < piNodeListEvents->GetLength(); i++)
+    while (piNodeEvent != IMS_NULL)
     {
-        const INode* piNodeEvent = piNodeListEvents->Item(i);
-
         AString strName = piNodeEvent->GetLocalName();
         if (strName.EqualsIgnoreCase(UssiConstants::ELEMENT_LANGUAGE))
         {
@@ -128,6 +125,8 @@ IMS_BOOL UssiData::Parse(IN const AString& strUssiBody)
         {
             CreateAnyExtension(piNodeEvent);
         }
+
+        piNodeEvent = piNodeEvent->GetNextSibling();
     }
 
     piDocument->DestroyDocument();

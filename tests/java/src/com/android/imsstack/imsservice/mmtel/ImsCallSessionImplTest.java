@@ -2013,6 +2013,16 @@ public class ImsCallSessionImplTest extends ImsStackTest {
     }
 
     @Test
+    public void testOnCallTransferred_nullTargetSession() {
+        mImsCallSession.mTransferTargetSession = null;
+        mImsCallSession.mIsEctConfirmationRequired = true;
+        // Should not throw NPE
+        mImsCallSession.getCallListenerProxy().onCallTransferred(mMockMtcCall);
+        verify(mMockImsCallSessionCallback).invokeCallSessionTransferred(
+                        any(ImsCallSessionImplBase.class));
+    }
+
+    @Test
     public void testOnCallTransferFailed() {
         mImsCallSession.mTransferTargetSession = createImsCallSession("1", true);
         ImsCallSessionImpl targetSession = mImsCallSession.mTransferTargetSession;

@@ -83,8 +83,18 @@ SIP_BOOL SipNameValue::Encode(
                                 (pParameterComponent->IsValidComponent(m_pszName) == SIP_TRUE))))
         {
             SIP_CHAR* pszValue = m_objValueList.GetAt(SIP_ZERO);
-            SIP_CHAR* pszTempValue =
-                    SipPercentEncoding::DoPercentEncoding_Param(m_pszName, pszValue);
+            SIP_CHAR* pszTempValue;
+
+            if (pParameterComponent->GetComponentType() == IParameterComponent::HEADER)
+            {
+                pszTempValue =
+                        SipPercentEncoding::DoPercentEncoding_UserAndHeader(pszValue, SIP_HEADERS);
+            }
+            else
+            {
+                pszTempValue = SipPercentEncoding::DoPercentEncoding_Param(m_pszName, pszValue);
+            }
+
             objBuffer += pszTempValue;
             delete[] pszTempValue;
         }
@@ -149,8 +159,18 @@ SIP_BOOL SipNameValue::Encode(
                                 (pParameterComponent->IsValidComponent(m_pszName) == SIP_TRUE))))
         {
             SIP_CHAR* pszValue = m_objValueList.GetAt(SIP_ZERO);
-            SIP_CHAR* pszTempValue =
-                    SipPercentEncoding::DoPercentEncoding_Param(m_pszName, pszValue);
+            SIP_CHAR* pszTempValue;
+
+            if (pParameterComponent->GetComponentType() == IParameterComponent::HEADER)
+            {
+                pszTempValue =
+                        SipPercentEncoding::DoPercentEncoding_UserAndHeader(pszValue, SIP_HEADERS);
+            }
+            else
+            {
+                pszTempValue = SipPercentEncoding::DoPercentEncoding_Param(m_pszName, pszValue);
+            }
+
             objBuffer.Append(pszTempValue);
             delete[] pszTempValue;
         }

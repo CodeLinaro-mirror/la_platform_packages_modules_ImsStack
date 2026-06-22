@@ -1852,6 +1852,22 @@ TEST_F(MtcCallTest, SessionUpdateReceivedFailsIfSessionIsNull)
     objCall.SessionUpdateReceived(IMS_NULL);
 }
 
+TEST_F(MtcCallTest, SessionUpdateReceivedRejectsIfUssi)
+{
+    objCallInfo.bUssi = IMS_TRUE;
+
+    MockISession objSession;
+    EXPECT_CALL(objSession, Reject(SipStatusCode::SC_488)).Times(1);
+
+    MockIMtcCallState* pState = new MockIMtcCallState();
+    EXPECT_CALL(*pState, SessionUpdateReceived(_)).Times(0);
+
+    MtcCall objCall(
+            objContext, objService, objCallInfo, CreateStateFactory(pState), TEST_CALL_LOG_TAG);
+
+    objCall.SessionUpdateReceived(&objSession);
+}
+
 TEST_F(MtcCallTest, SessionCancelDeliveredCallsState)
 {
     MockISession objSession;
