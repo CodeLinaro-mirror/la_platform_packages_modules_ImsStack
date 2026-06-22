@@ -3989,8 +3989,10 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
             }
             log("onCallTransferred callId=" + getCallId());
 
-            mTransferTargetSession.mCallDetails.clear(CallDetails.ON_ECT);
-            mTransferTargetSession.mCallDetails.clear(CallDetails.IMPLICIT_ON_HOLD);
+            if (mTransferTargetSession != null) {
+                mTransferTargetSession.mCallDetails.clear(CallDetails.ON_ECT);
+                mTransferTargetSession.mCallDetails.clear(CallDetails.IMPLICIT_ON_HOLD);
+            }
 
             if (!mIsEctConfirmationRequired) {
                 log("CallTransfer: Confirmation not required");
