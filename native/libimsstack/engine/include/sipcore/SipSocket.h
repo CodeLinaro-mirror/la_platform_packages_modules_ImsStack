@@ -82,6 +82,7 @@ public:
     {
         return m_piSocket != IMS_NULL ? m_piSocket->IsClosedOrBeingClosed() : IMS_TRUE;
     }
+    void RemoveIpSec();
 
 protected:
     // ISocketListener interface

@@ -207,6 +207,21 @@ void SipSocket::SetOption(IN IMS_SINT32 nOption, IN IMS_SINT32 nOptionValue)
     }
 }
 
+PUBLIC
+void SipSocket::RemoveIpSec()
+{
+    if (m_piSocket != IMS_NULL)
+    {
+        INetworkIpSec* piIpSec = NetworkService::GetNetworkService()->GetIpSec(GetSlotId());
+
+        if (piIpSec != IMS_NULL)
+        {
+            IMS_TRACE_I("RemoveIpSec: socket=%d", m_piSocket->GetSocketId(), 0, 0);
+            piIpSec->RemoveIpSecTransforms(m_piSocket->GetSocketId());
+        }
+    }
+}
+
 PROTECTED VIRTUAL void SipSocket::Socket_OnSendEnabled(IN ISocket* /*piSocket*/)
 {
     ImsList<ISipSocketListener*> objTmpListeners = m_objListeners;

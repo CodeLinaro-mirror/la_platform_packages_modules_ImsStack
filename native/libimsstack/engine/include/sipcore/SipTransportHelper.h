@@ -72,6 +72,7 @@ public:
     // LOCAL_DNS_QUERY
     IMS_BOOL GetHostByName(IN const IpAddress& objLocalIp, IN const AString& strHostname,
             OUT IpAddress& objHostIp);
+    void RemoveIpSecFromClosingStreamSockets();
 
 protected:
     // ISipTransportHelper
