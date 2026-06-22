@@ -40,6 +40,7 @@ PUBLIC
 UceXmlDocumentHelperThread::UceXmlDocumentHelperThread(
         IN const AString& strQueryName, IN IMS_SINT32 nSimSlot) :
         m_piThread(IMS_NULL),
+        m_pXMLTransactionProvider(IMS_NULL),
         m_nSimSlot(nSimSlot),
         m_nIndex(10),
         m_strQueryName(strQueryName),
@@ -48,11 +49,6 @@ UceXmlDocumentHelperThread::UceXmlDocumentHelperThread(
         m_pNonCapabilities(IMS_NULL),
         m_pUceNotifyMessageBody(IMS_NULL)
 {
-    m_pXMLTransactionProvider = XmlFactory::GetInstance()->CreateTransactionProvider();
-    if (m_pXMLTransactionProvider != IMS_NULL)
-    {
-        m_pXMLTransactionProvider->SetStateListener(this);
-    }
     IMS_TRACE_MEM("UCE_MEM", "UCE_M : UceXmlDocumentHelperThread = %" PFLS_u,
             sizeof(UceXmlDocumentHelperThread), 0, 0);
     IMS_TRACE_D("UceXmlDocumentHelperThread - Create", 0, 0, 0);
@@ -214,6 +210,11 @@ IThread* UceXmlDocumentHelperThread::GetThread() const
 IMS_BOOL UceXmlDocumentHelperThread::OnStart(IN const IMSMSG& objMSG)
 {
     IMS_TRACE_I("OnStart:[%d]", objMSG.GetName(), 0, 0);
+    m_pXMLTransactionProvider = XmlFactory::GetInstance()->CreateTransactionProvider();
+    if (m_pXMLTransactionProvider != IMS_NULL)
+    {
+        m_pXMLTransactionProvider->SetStateListener(this);
+    }
     return IMS_TRUE;
 }
 
