@@ -1328,6 +1328,36 @@ public class ImsRegistrationTrackerTest {
     }
 
     @Test
+    public void testOnDeregistrationTriggered_simRemovedAndRegistered_doesNotForceNotify() {
+        mAosReg = Mockito.mock(MockIAosRegistration.class);
+        ImsRegistrationImpl regImpl = Mockito.spy(new ImsRegistrationImpl());
+        mRegTracker = new FakeImsRegistrationTracker(mMockBaseContext, regImpl);
+
+        // Make isRegistered() return true
+        mRegTracker.updateFeatures(IAosRegistrationListener.FeatureTagMask.MMTEL);
+        assertTrue(mRegTracker.isRegistered());
+
+        mRegTracker.onDeregistrationTriggered(IAosRegistration.Cause.RADIO_SIM_REMOVED.getValue());
+
+        verify(regImpl, never()).notifyDeregistered(anyInt(), anyInt(), any(), any(), anyInt());
+    }
+
+    @Test
+    public void testOnDeregistrationTriggered_simRefreshAndRegistered_doesNotForceNotify() {
+        mAosReg = Mockito.mock(MockIAosRegistration.class);
+        ImsRegistrationImpl regImpl = Mockito.spy(new ImsRegistrationImpl());
+        mRegTracker = new FakeImsRegistrationTracker(mMockBaseContext, regImpl);
+
+        // Make isRegistered() return true
+        mRegTracker.updateFeatures(IAosRegistrationListener.FeatureTagMask.MMTEL);
+        assertTrue(mRegTracker.isRegistered());
+
+        mRegTracker.onDeregistrationTriggered(IAosRegistration.Cause.RADIO_SIM_REFRESH.getValue());
+
+        verify(regImpl, never()).notifyDeregistered(anyInt(), anyInt(), any(), any(), anyInt());
+    }
+
+    @Test
     public void testOnImsServiceStarted() {
         ImsStackRegistry.ImsServiceListener listener = mRegTracker.getImsServiceListener();
         assertNotNull(listener);
