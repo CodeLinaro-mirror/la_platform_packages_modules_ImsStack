@@ -533,6 +533,36 @@ public class ImsCallSessionImplTest extends ImsStackTest {
     }
 
     @Test
+    public void testCloseMultipartyParticipantConnectionIdRelease() {
+        int slotId = MSimUtils.DEFAULT_SLOT_ID;
+        when(mMockCallContext.getSlotId()).thenReturn(slotId);
+
+        mImsCallProfile.setCallExtraBoolean(ImsCallProfile.EXTRA_CONFERENCE, true);
+        mImsCallSession = createImsCallSession("99", true);
+
+        // Ensure the ccId list is clean before testing
+        ImsCallConnectionIds.removeAll(slotId);
+
+        try {
+            int testCcId = 1;
+            ImsCallConnectionIds.add(slotId, testCcId);
+            mImsCallSession.setCallConnectionId(testCcId);
+
+            // Verify that the CC ID is currently in use (next available is 2)
+            assertEquals(2, ImsCallConnectionIds.getNewId(slotId));
+
+            mImsCallSession.close();
+
+            // Verify immediate ConnectionId release upon session termination
+            // for multiparty participant
+            assertEquals(1, ImsCallConnectionIds.getNewId(slotId));
+        } finally {
+            // Clean up to avoid affecting other tests
+            ImsCallConnectionIds.removeAll(slotId);
+        }
+    }
+
+    @Test
     public void testHold() {
         ImsStreamMediaProfile imsStreamMediaProfile = new ImsStreamMediaProfile(
                 ImsStreamMediaProfile.AUDIO_QUALITY_AMR,
