@@ -16,7 +16,10 @@
 
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include "def/UceDef.h"
+#include "subscribe/UceNotifyMessageBody.h"
 #include "subscribe/UceXmlDocumentHelperThread.h"
+#include "subscribe/UceNonCapabilityUser.h"
 #include "MockIThread.h"
 #include "MockIXmlTransaction.h"
 #include "MockIXmlResponse.h"
@@ -24,7 +27,6 @@
 #include "PlatformContext.h"
 #include "IXmlResponse.h"
 #include "ImsMessageDef.h"
-
 #include "ServiceMessage.h"
 #include "ServiceTimer.h"
 #include "ServiceTrace.h"
@@ -47,6 +49,9 @@ public:
     void setThread(IThread* piThread) { m_piThread = piThread; }
     IThread* getThread() { return GetThread(); }
     void push(IXmlTransaction* xmlTxn) { m_objTransactionQueue.Push(xmlTxn); }
+    ImsList<UceNotifyBodyPartData*>& getBodyParts() { return m_objBodyParts; }
+    ImsList<AString>& getRlmiCidList() { return m_objRlmiCidList; }
+    void initPidfXmls() { m_pPidfXmls = new UcePidfXmls(); }
 
     MOCK_METHOD(void, Uninitialize, (), (override));
     void RealUninitialize() { UceXmlDocumentHelperThread::Uninitialize(); }
@@ -56,6 +61,7 @@ public:
         IMSMSG msg(IMS_MSG_START, 0, 0, 0);
         return OnStart(msg);
     }
+    IMS_BOOL TestInitialize() { return Initialize(); }
     IXmlTransactionProvider* getXmlTransactionProvider() { return m_pXMLTransactionProvider; }
 };
 
@@ -124,6 +130,7 @@ TEST_F(UceXmlDocumentHelperThreadTest, XmlTransaction_NotifyParsingCompleted)
                     &objMockIXmlTransaction));
 
     MockIXmlResponse objMockIXmlResponse;
+    pUceXmlDocumentHelperThread->push(&objMockIXmlTransaction);
     ON_CALL(objMockIXmlTransaction, GetResponse).WillByDefault(Return(&objMockIXmlResponse));
     ON_CALL(objMockIXmlResponse, GetResponseCode)
             .WillByDefault(Return(IXmlResponse::RESPONSE_CODE_SUCCESS));
@@ -207,4 +214,143 @@ TEST_F(UceXmlDocumentHelperThreadTest, InitializeTransactionProviderOnStart)
     pUceXmlDocumentHelperThread->TestOnStart();
 
     EXPECT_NE(IMS_NULL, pUceXmlDocumentHelperThread->getXmlTransactionProvider());
+}
+
+TEST_F(UceXmlDocumentHelperThreadTest, ReceivedRlmiNotifyMessageHandler_MultipleCalls)
+{
+    IMS_TRACE_D("ReceivedRlmiNotifyMessageHandler_MultipleCalls", 0, 0, 0);
+
+    EXPECT_CALL(objMockIThread, SetRunnable).Times(1);
+    EXPECT_CALL(objMockIThread, Activate).WillOnce(Return(IMS_TRUE));
+    EXPECT_CALL(*pUceXmlDocumentHelperThread, Uninitialize)
+            .WillOnce(testing::Invoke(pUceXmlDocumentHelperThread,
+                    &TestUceXmlDocumentHelperThread::RealUninitialize));
+    ASSERT_TRUE(pUceXmlDocumentHelperThread->Start("Test"));
+
+    EXPECT_CALL(objMockIThread, PostMessageI(_, _, _))
+            .WillRepeatedly(testing::Invoke(
+                    [&](IMS_UINT32 nMsg, IMS_UINTP nWparam, IMS_UINTP nLparam)
+                    {
+                        ImsMessage objMsg(nMsg, nWparam, nLparam);
+                        return static_cast<IRunnable*>(pUceXmlDocumentHelperThread)
+                                ->Runnable_Run(objMsg);
+                    }));
+
+    // First call, injects a new UceNotifyMessageBody
+    UceNotifyMessageBody* pBody1 = new UceNotifyMessageBody();
+    pUceXmlDocumentHelperThread->SendMsg(
+            MSG_THREAD_RECEIVED_NOTIFY_RLMI, 0, reinterpret_cast<IMS_UINTP>(pBody1));
+
+    // Second call, injects a new UceNotifyMessageBody
+    // This will hit the branch where m_pUceNotifyMessageBody is already set,
+    // so it will enqueue pBody2 into m_objPendingRlmiNotifyQueue.
+    UceNotifyMessageBody* pBody2 = new UceNotifyMessageBody();
+    pUceXmlDocumentHelperThread->SendMsg(
+            MSG_THREAD_RECEIVED_NOTIFY_RLMI, 0, reinterpret_cast<IMS_UINTP>(pBody2));
+
+    // Test passes if ASAN/LSAN does not detect memory leaks, meaning both
+    // pBody1 (active transaction) and pBody2 (queued transaction) are freed
+    // properly upon thread termination.
+}
+
+TEST_F(UceXmlDocumentHelperThreadTest, ReceivedRlmiNotifyMessageHandler_NullNotify)
+{
+    IMS_TRACE_D("ReceivedRlmiNotifyMessageHandler_NullNotify", 0, 0, 0);
+
+    EXPECT_CALL(objMockIThread, SetRunnable).Times(1);
+    EXPECT_CALL(objMockIThread, Activate).WillOnce(Return(IMS_TRUE));
+    EXPECT_CALL(*pUceXmlDocumentHelperThread, Uninitialize)
+            .WillOnce(testing::Invoke(pUceXmlDocumentHelperThread,
+                    &TestUceXmlDocumentHelperThread::RealUninitialize));
+    ASSERT_TRUE(pUceXmlDocumentHelperThread->Start("Test"));
+
+    EXPECT_CALL(objMockIThread, PostMessageI(_, _, _))
+            .WillRepeatedly(testing::Invoke(
+                    [&](IMS_UINT32 nMsg, IMS_UINTP nWparam, IMS_UINTP nLparam)
+                    {
+                        ImsMessage objMsg(nMsg, nWparam, nLparam);
+                        return static_cast<IRunnable*>(pUceXmlDocumentHelperThread)
+                                ->Runnable_Run(objMsg);
+                    }));
+
+    // Inject a null UceNotifyMessageBody
+    pUceXmlDocumentHelperThread->SendMsg(MSG_THREAD_RECEIVED_NOTIFY_RLMI, 0, 0);
+
+    // Test passes if it does not crash when handling a null notify.
+}
+
+TEST_F(UceXmlDocumentHelperThreadTest, ParsedRlmiXmlMessageHandler_MatchFound)
+{
+    IMS_TRACE_D("ParsedRlmiXmlMessageHandler_MatchFound", 0, 0, 0);
+    pUceXmlDocumentHelperThread->TestInitialize();  // Initialize message map
+    pUceXmlDocumentHelperThread->TestOnStart();     // Initialize provider
+    pUceXmlDocumentHelperThread->initPidfXmls();
+
+    EXPECT_CALL(objMockIThread, PostMessageI(_, _, _))
+            .WillRepeatedly(testing::Invoke(
+                    [&](IMS_UINT32 nMsg, IMS_UINTP nWparam, IMS_UINTP nLparam)
+                    {
+                        ImsMessage objMsg(nMsg, nWparam, nLparam);
+                        return static_cast<IRunnable*>(pUceXmlDocumentHelperThread)
+                                ->Runnable_Run(objMsg);
+                    }));
+    pUceXmlDocumentHelperThread->setThread(&objMockIThread);
+
+    // Setup mock parts
+    AString strContentType("application/pidf+xml");
+    AString strContentId("<test-cid>");
+    ByteArray objContent;
+    objContent.Append((const IMS_BYTE*)"test_content", 12);
+    UceNotifyBodyPartData* part =
+            new UceNotifyBodyPartData(strContentType, strContentId, objContent);
+
+    pUceXmlDocumentHelperThread->getBodyParts().Append(part);
+    pUceXmlDocumentHelperThread->getRlmiCidList().Append(AString("test-cid"));
+
+    // Invoke ParsedRlmiXmlMessageHandler
+    pUceXmlDocumentHelperThread->SendMsg(MSG_THREAD_PARSERED_XML_RLMI, 0, 0);
+
+    // Check if the lists are empty because they were matched and removed
+    EXPECT_EQ(0, pUceXmlDocumentHelperThread->getBodyParts().GetSize());
+    EXPECT_EQ(0, pUceXmlDocumentHelperThread->getRlmiCidList().GetSize());
+
+    delete part;
+}
+
+TEST_F(UceXmlDocumentHelperThreadTest, ParsedRlmiXmlMessageHandler_NoMatchFound)
+{
+    IMS_TRACE_D("ParsedRlmiXmlMessageHandler_NoMatchFound", 0, 0, 0);
+    pUceXmlDocumentHelperThread->TestInitialize();  // Initialize message map
+    pUceXmlDocumentHelperThread->TestOnStart();     // Initialize provider
+    pUceXmlDocumentHelperThread->initPidfXmls();
+
+    EXPECT_CALL(objMockIThread, PostMessageI(_, _, _))
+            .WillRepeatedly(testing::Invoke(
+                    [&](IMS_UINT32 nMsg, IMS_UINTP nWparam, IMS_UINTP nLparam)
+                    {
+                        ImsMessage objMsg(nMsg, nWparam, nLparam);
+                        return static_cast<IRunnable*>(pUceXmlDocumentHelperThread)
+                                ->Runnable_Run(objMsg);
+                    }));
+    pUceXmlDocumentHelperThread->setThread(&objMockIThread);
+
+    // Setup mock parts with non-matching CID
+    AString strContentType("application/pidf+xml");
+    AString strContentId("<other-cid>");
+    ByteArray objContent;
+    objContent.Append((const IMS_BYTE*)"test_content", 12);
+    UceNotifyBodyPartData* part =
+            new UceNotifyBodyPartData(strContentType, strContentId, objContent);
+
+    pUceXmlDocumentHelperThread->getBodyParts().Append(part);
+    pUceXmlDocumentHelperThread->getRlmiCidList().Append(AString("test-cid"));
+
+    // Invoke ParsedRlmiXmlMessageHandler
+    pUceXmlDocumentHelperThread->SendMsg(MSG_THREAD_PARSERED_XML_RLMI, 0, 0);
+
+    // Check that lists were not removed (match not found)
+    EXPECT_EQ(1, pUceXmlDocumentHelperThread->getBodyParts().GetSize());
+    EXPECT_EQ(1, pUceXmlDocumentHelperThread->getRlmiCidList().GetSize());
+
+    delete part;
 }
