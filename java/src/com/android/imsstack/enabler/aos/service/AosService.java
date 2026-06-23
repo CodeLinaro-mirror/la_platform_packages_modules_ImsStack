@@ -158,8 +158,7 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
     public void init(int slotId) {
         mSlotId = slotId;
 
-        mHandler = new Handler(Looper.myLooper());
-        initNativeHandler();
+        initHandlers();
 
         mNativeObject = JniImsProxy.getInterface(JniObjectId.AOS, mSlotId);
         if (mNativeObject != 0) {
@@ -192,8 +191,8 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
 
         if (mHandler != null) {
             mHandler.removeCallbacksAndMessages(null);
-            mHandler = null;
         }
+
         if (mNativeHandler != null) {
             mNativeHandler.removeCallbacksAndMessages(null);
         }
@@ -736,7 +735,11 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
         notifyPreciseDataConnectionState(state);
     }
 
-    private synchronized void initNativeHandler() {
+    private synchronized void initHandlers() {
+        if (mHandler == null) {
+            mHandler = new Handler(Looper.myLooper());
+        }
+
         if (mNativeHandler == null) {
             mNativeHandler = new AosNativeHandler(Looper.myLooper());
         }
@@ -1265,6 +1268,11 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
 
         @Override
         public void onMessage(Parcel parcel) {
+            if (mNativeObject == 0) {
+                ImsLog.w("ListenerProxy.onMessage() :: already cleaned up");
+                return;
+            }
+
             int message = parcel.readInt();
             ImsLog.i("ListenerProxy.onMessage() :: message=" + message);
 

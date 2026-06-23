@@ -188,6 +188,15 @@ public class AosServiceTest extends ImsStackTest {
     }
 
     @Test
+    public void init_whenHandlerAlreadyExists_doesNotRecreate() {
+        Handler existingHandler = mAosService.mHandler;
+        assertNotNull(existingHandler);
+
+        mAosService.init(SLOT_0);
+        assertEquals(existingHandler, mAosService.mHandler);
+    }
+
+    @Test
     public void stopAndCleanup() {
         mAosService.stop();
         verify(mMockSimInterface).removeListener(mAosService);
@@ -1619,6 +1628,24 @@ public class AosServiceTest extends ImsStackTest {
 
             verify(mMockAosInfoListener).notifyAosIsimStateChanged(state);
         }
+    }
+
+    @Test
+    public void jniImsListenerProxy_notifyAosIsimState_afterCleanup_noCrashAndNotDispatched() {
+        mAosService.addListener(mMockAosInfoListener);
+        mAosService.cleanup();
+
+        Parcel parcel = Parcel.obtain();
+        parcel.writeInt(IIAosService.N2J_NOTIFY_AOS_ISIM_STATE);
+        parcel.writeInt(IAosInfoListener.IsimState.VALID);
+        parcel.setDataPosition(0);
+
+        JniImsListener jniImsListener = mAosService.getJniImsListenerProxy();
+        jniImsListener.onMessage(parcel);
+        processAllMessages();
+
+        verify(mMockAosInfoListener,
+                never()).notifyAosIsimStateChanged(IAosInfoListener.IsimState.VALID);
     }
 
     @Test
