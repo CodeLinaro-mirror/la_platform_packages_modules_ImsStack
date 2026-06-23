@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 #include "ServiceMemory.h"
+#include "ServiceMutex.h"
 #include "ServiceTrace.h"
 
 #include "SipClientConnectionImpl.h"
@@ -35,8 +36,10 @@ __IMS_TRACE_TAG_SIP_CORE__;
 
 PRIVATE
 SipManager::SipManager() :
+        m_piLock(IMS_NULL),
         m_nState(STATE_INACTIVE)
 {
+    m_piLock = MutexService::GetMutexService()->CreateMutex();
     SipPrivate::Init();
 }
 
@@ -44,11 +47,14 @@ PRIVATE
 SipManager::~SipManager()
 {
     CleanUp();
+    MutexService::GetMutexService()->DestroyMutex(m_piLock);
 }
 
 PUBLIC
 IMS_BOOL SipManager::AttachDialogState(IN SipDialogState* pDState)
 {
+    LockGuard objLock(m_piLock);
+
     if (m_nState != STATE_ACTIVE)
     {
         IMS_TRACE_E(0, "SIP MANAGER IS NOT ACTIVE", 0, 0, 0);
@@ -69,6 +75,8 @@ IMS_BOOL SipManager::AttachDialogState(IN SipDialogState* pDState)
 PUBLIC
 void SipManager::DetachDialogState(IN const SipDialogState* pDState)
 {
+    LockGuard objLock(m_piLock);
+
     if (m_nState != STATE_ACTIVE)
     {
         IMS_TRACE_E(0, "SIP MANAGER IS NOT ACTIVE", 0, 0, 0);
@@ -98,6 +106,8 @@ RcPtr<SipDialogState> SipManager::LookupDialogState(IN SipDialogState* pDState,
         IN ::SipMessage* pSipMsg, IN IMS_BOOL bCheckForked /*= IMS_FALSE*/,
         OUT IMS_BOOL* pbIsForked /*= IMS_NULL*/)
 {
+    LockGuard objLock(m_piLock);
+
     if (m_nState != STATE_ACTIVE)
     {
         IMS_TRACE_E(0, "SIP MANAGER IS NOT ACTIVE", 0, 0, 0);
@@ -147,6 +157,8 @@ RcPtr<SipDialogState> SipManager::LookupDialogState(IN SipDialogState* pDState,
 PUBLIC
 IMS_BOOL SipManager::AttachConnectionNotifier(IN SipConnectionNotifier* pScn)
 {
+    LockGuard objLock(m_piLock);
+
     if (m_nState != STATE_ACTIVE)
     {
         IMS_TRACE_E(0, "SIP MANAGER IS NOT ACTIVE", 0, 0, 0);
@@ -159,6 +171,8 @@ IMS_BOOL SipManager::AttachConnectionNotifier(IN SipConnectionNotifier* pScn)
 PUBLIC
 void SipManager::DetachConnectionNotifier(IN const SipConnectionNotifier* pScn)
 {
+    LockGuard objLock(m_piLock);
+
     if (m_nState != STATE_ACTIVE)
     {
         IMS_TRACE_E(0, "SIP MANAGER IS NOT ACTIVE", 0, 0, 0);
@@ -182,9 +196,9 @@ void SipManager::DetachConnectionNotifier(IN const SipConnectionNotifier* pScn)
 
 PUBLIC
 SipConnectionNotifier* SipManager::LookupConnectionNotifier(IN const SipTransportAddress& objTAddr,
-        IN const AString& strFilter /*= AString::ConstNull()*/)
+        IN [[maybe_unused]] const AString& strFilter /* = AString::ConstNull()*/)
 {
-    (void)strFilter;
+    LockGuard objLock(m_piLock);
 
     if (m_nState != STATE_ACTIVE)
     {
@@ -210,19 +224,15 @@ SipConnectionNotifier* SipManager::LookupConnectionNotifier(IN const SipTranspor
 
 PUBLIC GLOBAL SipManager* SipManager::GetInstance()
 {
-    static SipManager* s_pSipMngr = IMS_NULL;
-
-    if (s_pSipMngr == IMS_NULL)
-    {
-        s_pSipMngr = new SipManager();
-    }
-
+    static SipManager* s_pSipMngr = new SipManager();
     return s_pSipMngr;
 }
 
 PRIVATE
 IMS_BOOL SipManager::StartUp()
 {
+    LockGuard objLock(m_piLock);
+
     if (m_nState == STATE_ACTIVE)
     {
         IMS_TRACE_E(0, "SIP MANAGER IS ALREADY ACTIVE", 0, 0, 0);
@@ -247,6 +257,8 @@ IMS_BOOL SipManager::StartUp()
 PRIVATE
 void SipManager::CleanUp()
 {
+    LockGuard objLock(m_piLock);
+
     if ((m_nState == STATE_INACTIVE) || (m_nState == STATE_PENDING))
     {
         IMS_TRACE_E(0, "SIP MANAGER IS NOT ACTIVE", 0, 0, 0);
