@@ -123,6 +123,8 @@ protected:
         ON_CALL(objSipMessage, CreateBodyPart).WillByDefault(Return(&objMessageBodyPart));
         ON_CALL(objMessageBodyPart, GetContent).WillByDefault(ReturnRef(objUssiBody));
         ON_CALL(*pUssiDataParser, Parse(_)).WillByDefault(Return(nullptr));
+        EXPECT_CALL(objSipClientConnection, SetListener(_)).Times(::testing::AnyNumber());
+        EXPECT_CALL(objSipClientConnection, SetErrorListener(_)).Times(::testing::AnyNumber());
     }
 
     void SetUpUssiData()
@@ -149,7 +151,28 @@ TEST_F(UssiControllerTest, DestructorInvokesConnectionCloseIfNotNull)
             .WillByDefault(Return(&objSipClientConnection));
     objUssiController.SendInfo(objSession, "", UssiError::CODE_NONE);
 
+    EXPECT_CALL(objSipClientConnection, SetListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, SetErrorListener(IMS_NULL));
     EXPECT_CALL(objSipClientConnection, Close);
+}
+
+TEST_F(UssiControllerTest, SendInfoClosesExistingConnectionIfNotNull)
+{
+    MockISession objSession;
+    MockISipClientConnection objSipClientConnection2;
+    SipMethod objMethod(SipMethod::INFO);
+
+    EXPECT_CALL(objSession, CreateTransaction(IsEqualSipMethod(objMethod)))
+            .WillOnce(Return(&objSipClientConnection))
+            .WillOnce(Return(&objSipClientConnection2));
+
+    objUssiController.SendInfo(objSession, "", UssiError::CODE_NONE);
+
+    EXPECT_CALL(objSipClientConnection, SetListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, SetErrorListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, Close);
+
+    objUssiController.SendInfo(objSession, "", UssiError::CODE_NONE);
 }
 
 TEST_F(UssiControllerTest, ClientConnectionNotifyResponseClosesConnectionIfReceiveFails)
@@ -162,6 +185,8 @@ TEST_F(UssiControllerTest, ClientConnectionNotifyResponseClosesConnectionIfRecei
     objUssiController.SendInfo(objSession, "", UssiError::CODE_NONE);
 
     ON_CALL(objSipClientConnection, Receive).WillByDefault(Return(IMS_FAILURE));
+    EXPECT_CALL(objSipClientConnection, SetListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, SetErrorListener(IMS_NULL));
     EXPECT_CALL(objSipClientConnection, Close);
 
     objUssiController.ClientConnection_NotifyResponse(
@@ -199,6 +224,8 @@ TEST_F(UssiControllerTest, ClientConnectionNotifyResponseClosesConnectionIfFinal
     ON_CALL(objSipClientConnection, Receive).WillByDefault(Return(IMS_SUCCESS));
     ON_CALL(objSipClientConnection, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_200));
 
+    EXPECT_CALL(objSipClientConnection, SetListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, SetErrorListener(IMS_NULL));
     EXPECT_CALL(objSipClientConnection, Close);
     objUssiController.ClientConnection_NotifyResponse(
             &objSipClientConnection, &objSipClientConnection);
@@ -218,6 +245,8 @@ TEST_F(UssiControllerTest, ClientConnectionNotifyResponseTerminatesCallIfLastAct
     ON_CALL(objSipClientConnection, Receive).WillByDefault(Return(IMS_SUCCESS));
     ON_CALL(objSipClientConnection, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_200));
 
+    EXPECT_CALL(objSipClientConnection, SetListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, SetErrorListener(IMS_NULL));
     EXPECT_CALL(objSipClientConnection, Close);
     MockIMtcCall objCall;
     ON_CALL(objContext, GetCall).WillByDefault(ReturnRef(objCall));
@@ -239,6 +268,8 @@ TEST_F(UssiControllerTest, ErrorNotifyErrorClosesConnection)
             .WillByDefault(Return(&objSipClientConnection));
     objUssiController.SendInfo(objSession, "", UssiError::CODE_NONE);
 
+    EXPECT_CALL(objSipClientConnection, SetListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, SetErrorListener(IMS_NULL));
     EXPECT_CALL(objSipClientConnection, Close);
 
     objUssiController.Error_NotifyError(&objSipClientConnection, SipStatusCode::SC_INVALID, "");
@@ -255,6 +286,8 @@ TEST_F(UssiControllerTest, ErrorNotifyErrorTerminatesCallIfLastActionTerminate)
             .WillByDefault(Return(&objSipClientConnection));
     objUssiController.SendInfo(objSession, "", UssiError::CODE_NONE);
 
+    EXPECT_CALL(objSipClientConnection, SetListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, SetErrorListener(IMS_NULL));
     EXPECT_CALL(objSipClientConnection, Close);
     MockIMtcCall objCall;
     ON_CALL(objContext, GetCall).WillByDefault(ReturnRef(objCall));
@@ -709,6 +742,8 @@ TEST_F(UssiControllerTest, SendInfoReturnsFailureIfSettingContentDispositionFail
             .WillOnce(Return(IMS_FAILURE));
 
     const AString strAnyUssdString("anyUssdString");
+    EXPECT_CALL(objSipClientConnection, SetListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, SetErrorListener(IMS_NULL));
     EXPECT_CALL(objSipClientConnection, Close);
 
     EXPECT_EQ(IMS_FAILURE,
@@ -727,6 +762,8 @@ TEST_F(UssiControllerTest, SendInfoReturnsFailureIfSipMessageIsNull)
 
     const AString strAnyUssdString("anyUssdString");
 
+    EXPECT_CALL(objSipClientConnection, SetListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, SetErrorListener(IMS_NULL));
     EXPECT_CALL(objSipClientConnection, Close);
     EXPECT_EQ(IMS_FAILURE,
             objUssiController.SendInfo(objSession, strAnyUssdString, UssiError::CODE_NONE));
@@ -743,6 +780,8 @@ TEST_F(UssiControllerTest, SendInfoReturnsFailureIfCreateBodyPartFails)
 
     const AString strAnyUssdString("anyUssdString");
 
+    EXPECT_CALL(objSipClientConnection, SetListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, SetErrorListener(IMS_NULL));
     EXPECT_CALL(objSipClientConnection, Close);
     EXPECT_EQ(IMS_FAILURE,
             objUssiController.SendInfo(objSession, strAnyUssdString, UssiError::CODE_NONE));
@@ -761,6 +800,8 @@ TEST_F(UssiControllerTest, SendInfoReturnsFailureIfSendFails)
     const AString strAnyUssdString("anyUssdString");
 
     EXPECT_CALL(objSipClientConnection, Send).WillOnce(Return(IMS_FAILURE));
+    EXPECT_CALL(objSipClientConnection, SetListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, SetErrorListener(IMS_NULL));
     EXPECT_CALL(objSipClientConnection, Close);
 
     EXPECT_EQ(IMS_FAILURE,
@@ -789,6 +830,10 @@ TEST_F(UssiControllerTest, SendInfoReturnsSuccess)
 
     EXPECT_EQ(IMS_SUCCESS,
             objUssiController.SendInfo(objSession, strAnyUssdString, UssiError::CODE_NONE));
+
+    EXPECT_CALL(objSipClientConnection, SetListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, SetErrorListener(IMS_NULL));
+    EXPECT_CALL(objSipClientConnection, Close);
 }
 
 }  // namespace android
