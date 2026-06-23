@@ -320,7 +320,12 @@ public class SscTransaction {
             Document doc = httpConnection.getInputStream(mSlotId);
             SscServiceData dataFromServer = null;
             if (doc != null) {
-                dataFromServer = mXmlGov.parseXmlStream(mData, doc);
+                try {
+                    dataFromServer = mXmlGov.parseXmlStream(mData, doc);
+                } catch (RuntimeException e) {
+                    ImsLog.e(mSlotId, "parseXmlStream failed: " + e.getMessage());
+                    dataFromServer = null;
+                }
             }
 
             if (dataFromServer == null) {
@@ -375,7 +380,12 @@ public class SscTransaction {
             SscServiceData dataFromServer = null;
             mXmlGov.syncCachedDataWithUpdatedData(responseCode);
             if (resultState == SscConstant.REQUEST_FAILURE && doc != null) {
-                dataFromServer = mXmlGov.parseXmlStream(mData, doc);
+                try {
+                    dataFromServer = mXmlGov.parseXmlStream(mData, doc);
+                } catch (RuntimeException e) {
+                    ImsLog.e(mSlotId, "parseXmlStream failed: " + e.getMessage());
+                    dataFromServer = null;
+                }
                 if (dataFromServer == null) {
                     ImsLog.e(mSlotId, "dataFromServer is null");
                 }
