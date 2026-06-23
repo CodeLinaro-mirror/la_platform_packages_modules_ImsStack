@@ -1543,6 +1543,26 @@ public class ImsCallSessionImplTest extends ImsStackTest {
     }
 
     @Test
+    public void testOnCallResumeFailedWithEct_nullCall() throws Exception {
+        CallReasonInfo mockCallReasonInfo = Mockito.mock(CallReasonInfo.class);
+        mImsCallSession.getCallDetails().set(mCallDetails.ON_ECT);
+        mImsCallSession.getCallDetails().set(mCallDetails.IMPLICIT_ON_HOLD);
+        when(mMockMtcCall.getCallInfo()).thenReturn(mMockCallInfo);
+        when(mMockMtcCall.getMediaInfo()).thenReturn(mMockMediaInfo);
+
+        mImsCallSession.getCallListenerProxy().onCallResumeFailed(mMockMtcCall, mockCallReasonInfo);
+
+        // Null out mCall before the delayed runnable runs
+        mImsCallSession.close();
+
+        // Process messages, should not crash with NPE
+        processAllFutureMessages();
+
+        // Verify that resume was NOT called (since mCall was null)
+        verify(mMockMtcCall, never()).resume(any(MediaInfo.class));
+    }
+
+    @Test
     public void testOnCallResumedWithEctFailReason() throws Exception {
         // 1st onCallResumed with ECT fail
         mImsCallSession.getCallDetails().set(mCallDetails.ON_ECT);

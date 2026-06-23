@@ -3594,10 +3594,16 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
             if (mCallDetails.is(CallDetails.ON_ECT)
                     && mCallDetails.is(CallDetails.IMPLICIT_ON_HOLD)) {
                 getCallHandler().postDelayed(
-                        () -> mCall.resume(MtcCallUtils.createUnholdMedia(
-                            mCall.getCallInfo(), mCall.getMediaInfo(),
-                            isCallFeatureSupported(CF_VIDEO_HOLD_WITH_INACTIVE))),
-                            TRANSFER_RESUME_RECOVERY_DELAY_TIME);
+                        () -> {
+                            if (mCall == null || mCall.isTerminated()) {
+                                logi("mCall is null or terminated, return");
+                                return;
+                            }
+                            mCall.resume(MtcCallUtils.createUnholdMedia(
+                                    mCall.getCallInfo(), mCall.getMediaInfo(),
+                                    isCallFeatureSupported(CF_VIDEO_HOLD_WITH_INACTIVE)));
+                        },
+                        TRANSFER_RESUME_RECOVERY_DELAY_TIME);
                 return;
             }
 
