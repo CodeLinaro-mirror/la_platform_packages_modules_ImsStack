@@ -658,6 +658,37 @@ public class SscTransactionTest {
     }
 
     @Test
+    public void startGetTransaction_xmlParsingThrowsRuntimeException() {
+        int httpSuccessResponse = SscConstant.HTTP_OK;
+        SscServiceQueryData queryData = getQueryData(SscConstant.CONDITION_CFU);
+
+        when(mMockSscConnection.isConnected()).thenReturn(false, true);
+        when(mMockSscHttpConnectionGov.sendRequest(SLOT_0, ISscHttpConnection.HTTP_REQUEST_GET,
+                mDefaultRequestUri, mDefaultXui, "", DEFAULT_HTTP_TRANSACTION_TIMEOUT_MS))
+                .thenReturn(httpSuccessResponse);
+        when(mMockSscHttpConnectionGov.getInputStream(eq(SLOT_0))).thenReturn(getInputStream());
+        // Simulate RuntimeException thrown during XML parsing
+        when(mMockSscXmlGov.parseXmlStream(eq(queryData), any()))
+                .thenThrow(new RuntimeException("Simulated XML parsing exception"));
+        doAnswer((Answer<Boolean>) (invocation) -> {
+            mSscTransaction.getTransactionHandler()
+                    .sendEmptyMessage(SscNetConnection.EVENT_PDN_CONNECTED);
+            return true;
+        }).when(mMockSscConnection).connect(anyLong());
+
+        mSscTransaction.startGetTransaction(queryData);
+        sleepToWaitThreadRun();
+        waitThreadWorkFinished();
+
+        verify(mMockSscHttpConnectionGov).sendRequest(SLOT_0, ISscHttpConnection.HTTP_REQUEST_GET,
+                mDefaultRequestUri, mDefaultXui, "", DEFAULT_HTTP_TRANSACTION_TIMEOUT_MS);
+        verify(mMockSscXmlGov).parseXmlStream(eq(queryData), any());
+
+        // Should fail gracefully instead of crashing the transaction or thread
+        verifyTransactionFailure(SscConstant.EVENT_SSC_QUERY_CF, true, false);
+    }
+
+    @Test
     public void startGetTransaction_success() {
         int httpSuccessResponse = SscConstant.HTTP_OK;
         SscServiceQueryData queryData = getQueryData(SscConstant.CONDITION_CFU);
@@ -819,6 +850,34 @@ public class SscTransactionTest {
         verify(mMockSscServiceStateAgent).setErrorResponseCode(eq(SLOT_0), eq(httpErrorResponse));
         verify(mMockSscAuthAgent).setETag("");
 
+        verifyTransactionFailure(SscConstant.EVENT_SSC_UPDATE_CF, true, false);
+    }
+
+    @Test
+    public void startPutTransaction_xmlParsingThrowsRuntimeException() {
+        int httpErrorResponse = SscConstant.HTTP_CONFLICT;
+        String xmlBody = createXmlStream();
+        SscServiceData updateData = getUpdateData(SscConstant.CONDITION_CFU,
+                SscConstant.ACTION_ACTIVATION, "+1234567890", 0);
+
+        when(mMockSscXmlGov.createXmlStream(eq(updateData))).thenReturn(xmlBody);
+        when(mMockSscHttpConnectionGov.sendRequest(SLOT_0, ISscHttpConnection.HTTP_REQUEST_PUT,
+                mDefaultRequestUri, mDefaultXui, xmlBody, DEFAULT_HTTP_TRANSACTION_TIMEOUT_MS))
+                .thenReturn(httpErrorResponse);
+        when(mMockSscHttpConnectionGov.getInputStream(eq(SLOT_0))).thenReturn(getInputStream());
+        // Simulate RuntimeException thrown during XML parsing in PutTransaction
+        when(mMockSscXmlGov.parseXmlStream(eq(updateData), any()))
+                .thenThrow(new RuntimeException("Simulated XML parsing exception on put"));
+
+        mSscTransaction.startPutTransaction(updateData);
+        sleepToWaitThreadRun();
+        waitThreadWorkFinished();
+
+        verify(mMockSscHttpConnectionGov).sendRequest(SLOT_0, ISscHttpConnection.HTTP_REQUEST_PUT,
+                mDefaultRequestUri, mDefaultXui, xmlBody, DEFAULT_HTTP_TRANSACTION_TIMEOUT_MS);
+        verify(mMockSscXmlGov).parseXmlStream(eq(updateData), any());
+
+        // Should fail gracefully instead of crashing the transaction or thread
         verifyTransactionFailure(SscConstant.EVENT_SSC_UPDATE_CF, true, false);
     }
 

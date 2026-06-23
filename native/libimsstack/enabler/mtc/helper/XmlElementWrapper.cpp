@@ -66,14 +66,16 @@ XmlElementWrapper XmlElementWrapper::GetFirstChild(IN const AString& strTagName)
         return *this;
     }
 
-    const INodeList* pChilds = m_pElement->GetElementsByTagName(strTagName);
-    if (pChilds == IMS_NULL)
+    for (INode* pChild = FindFirstElementFrom(m_pElement->GetFirstChild()); pChild != IMS_NULL;
+            pChild = FindFirstElementFrom(pChild->GetNextSibling()))
     {
-        return XmlElementWrapper(IMS_NULL);
+        if (strTagName.Equals(pChild->GetLocalName()))
+        {
+            return XmlElementWrapper(DYNAMIC_CAST(IElement*, pChild));
+        }
     }
 
-    INode* pChild = pChilds->Item(0);
-    return XmlElementWrapper(DYNAMIC_CAST(IElement*, pChild));
+    return XmlElementWrapper(IMS_NULL);
 }
 
 PUBLIC
@@ -84,7 +86,8 @@ XmlElementWrapper XmlElementWrapper::GetFirstChild() const
         return *this;
     }
 
-    return XmlElementWrapper(DYNAMIC_CAST(IElement*, m_pElement->GetFirstChild()));
+    INode* pChild = FindFirstElementFrom(m_pElement->GetFirstChild());
+    return XmlElementWrapper(DYNAMIC_CAST(IElement*, pChild));
 }
 
 PUBLIC
@@ -95,5 +98,16 @@ XmlElementWrapper XmlElementWrapper::GetNextSibling() const
         return *this;
     }
 
-    return XmlElementWrapper(DYNAMIC_CAST(IElement*, m_pElement->GetNextSibling()));
+    INode* pSibling = FindFirstElementFrom(m_pElement->GetNextSibling());
+    return XmlElementWrapper(DYNAMIC_CAST(IElement*, pSibling));
+}
+
+PRIVATE
+INode* XmlElementWrapper::FindFirstElementFrom(IN INode* pNode)
+{
+    while (pNode != IMS_NULL && pNode->GetNodeType() != INode::ELEMENT_NODE)
+    {
+        pNode = pNode->GetNextSibling();
+    }
+    return pNode;
 }

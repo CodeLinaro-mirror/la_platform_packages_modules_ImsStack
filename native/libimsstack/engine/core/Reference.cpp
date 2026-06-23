@@ -96,6 +96,7 @@ Reference::Reference(IN Service* pService, IN const AString& strReferToUri,
         m_strReferToUri(strReferToUri),
         m_objReferMethod(strReferMethod),
         m_pReplaces(IMS_NULL),
+        m_strSessionId(AString::ConstNull()),
         m_bImplicitSubscription(IMS_FALSE),
         m_pReferredMethod(IMS_NULL),
         m_piListener(IMS_NULL),
@@ -106,11 +107,11 @@ Reference::Reference(IN Service* pService, IN const AString& strReferToUri,
         m_piNotificationListener(IMS_NULL),
         m_pNotifierState(IMS_NULL)
 {
-    const AString& strSessionId =
+    m_strSessionId =
             ImsCoreContext::GetInstance()->GetCallControlHelper()->GetSessionIdFromReplaces(
                     &objReplaces);
 
-    if (!strSessionId.IsNULL())
+    if (!m_strSessionId.IsNull())
     {
         m_pReplaces = new Replaces(objReplaces);
     }
@@ -219,11 +220,11 @@ const AString& Reference::GetReplaces() const
         return AString::ConstNull();
     }
 
-    IMS_TRACE_D("___ Replaces: %s ___",
-            SipDebug::GetStr1(m_pReplaces->ToString(IMS_FALSE), 8, '@').GetStr(), 0, 0);
+    IMS_TRACE_D("___ Replaces: %s (sessionId=%s) ___",
+            SipDebug::GetStr1(m_pReplaces->ToString(IMS_FALSE), 8, '@').GetStr(),
+            m_strSessionId.GetStr(), 0);
 
-    return ImsCoreContext::GetInstance()->GetCallControlHelper()->GetSessionIdFromReplaces(
-            m_pReplaces);
+    return m_strSessionId;
 }
 
 PUBLIC
@@ -387,6 +388,7 @@ IMS_RESULT Reference::SetReplaces(IN const AString& strSessionId)
     {
         delete m_pReplaces;
         m_pReplaces = IMS_NULL;
+        m_strSessionId = AString::ConstNull();
     }
 
     const Replaces* pTmpReplaces =
@@ -405,6 +407,8 @@ IMS_RESULT Reference::SetReplaces(IN const AString& strSessionId)
     {
         return IMS_FAILURE;
     }
+
+    m_strSessionId = strSessionId;
 
     return IMS_SUCCESS;
 }

@@ -961,6 +961,14 @@ public class ImsRegistrationTracker {
         }
 
         public void controlRegistration(int reason) {
+            if (reason == IAosRegistration.Cause.RADIO_SIM_REMOVED.getValue()
+                    || reason == IAosRegistration.Cause.RADIO_SIM_REFRESH.getValue()) {
+                if (!isRegistered()) {
+                    logi("controlRegistration - force to notify deregistered due to sim change");
+                    notifyDeregistered();
+                }
+            }
+
             mAosReg.controlRegistration(IAosRegistration.RequestType.STOP,
                     IAosRegistration.Pcscf.CURRENT, IAosRegistration.Cause.of(reason));
         }

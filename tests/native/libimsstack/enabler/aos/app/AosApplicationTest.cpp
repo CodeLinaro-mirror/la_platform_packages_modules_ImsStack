@@ -759,6 +759,17 @@ TEST_F(AosApplicationTest, SucceedsAddListenerToAosServiceWhenInit)
     // THEN : GIVEN conditions should be met.
 }
 
+TEST_F(AosApplicationTest, SucceedsSetBlockToRegStateManagerWhenInit)
+{
+    // GIVEN
+    EXPECT_CALL(m_objMockIAosRegStateManager, SetBlock(&m_objMockIAosBlock));
+
+    // WHEN
+    m_pAosApplication->Init();
+
+    // THEN : GIVEN conditions should be met.
+}
+
 TEST_F(AosApplicationTest, SucceedsCreateAosConditionWhenEmergencyType)
 {
     // GIVEN
@@ -791,6 +802,22 @@ TEST_F(AosApplicationTest, SucceedsStopTimersWhenCleanUp)
     EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_RECONFIG_GUARD));
     EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_PDN_BLOCKED));
     EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_IMS_ESTABLISHMENT));
+}
+
+TEST_F(AosApplicationTest, SucceedsClearBlockInRegStateManagerWhenCleanUp)
+{
+    // GIVEN
+    m_pAosApplication->SetAosCondition(IMS_NULL);
+    m_pAosApplication->SetAosConnector(IMS_NULL);
+    m_pAosApplication->SetNetTracker(IMS_NULL);
+    AosProvider::GetInstance()->SetLocationStarter(IMS_NULL);
+
+    EXPECT_CALL(m_objMockIAosRegStateManager, SetBlock(IMS_NULL));
+
+    // WHEN
+    m_pAosApplication->CleanUp();
+
+    // THEN : GIVEN conditions should be met.
 }
 
 TEST_F(AosApplicationTest, SucceedsRemoveListenerForNetTrackerWhenCleanUp)
@@ -2725,6 +2752,21 @@ TEST_F(AosApplicationTest, NotifyAppWithRegAllPcscfFailedReasonIfNoNextPcscfOnSc
 
     // THEN: The GIVEN and below conditions should be met.
     EXPECT_EQ(m_pAosApplication->GetState(), IAosApplication::STATE_CONNECTING);
+}
+
+TEST_F(AosApplicationTest,
+        ProcessRegAuthenticationFailedWhenRegFailedWithForbiddenReasonInConnectedState)
+{
+    // GIVEN
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+
+    EXPECT_CALL(m_objMockAosCondition, SetBlock(BLOCK_AUTHENTICATION_FAILED, IMS_TRUE));
+
+    // WHEN
+    m_pAosApplication->ProcessRegFailed_StateConnected(IAosRegistration::REASON_FAILURE_FORBIDDEN);
+
+    // THEN: The GIVEN and below conditions should be met.
+    EXPECT_EQ(m_pAosApplication->GetState(), IAosApplication::STATE_NOTREADY);
 }
 
 TEST_F(AosApplicationTest, JustClearServiceConnectingBlockOnReconfigTimerExpiryIfNoEnablerAttached)

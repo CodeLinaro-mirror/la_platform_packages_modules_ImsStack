@@ -82,6 +82,7 @@ protected:
     virtual IMS_BOOL IsWifiConnected();
     virtual IMS_BOOL IsWlanEmergencyBlocked();
     virtual IMS_BOOL IsRegWaitingRequired();
+    virtual IMS_BOOL IsRegWaitingSkipped();
     virtual IMS_BOOL IsECallConnectedNetworkUnavailable();
     virtual void ProcessRegStateCheck();
     virtual void ProcessECallStarted();

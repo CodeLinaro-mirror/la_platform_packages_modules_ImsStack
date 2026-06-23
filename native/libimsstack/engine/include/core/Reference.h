@@ -155,6 +155,8 @@ private:
     // replaces uri-header parameter in Refer-To header
     // It contains callid, from-tag, to-tag
     Replaces* m_pReplaces;
+    // Session identifier mapped with m_pReplaces.
+    AString m_strSessionId;
     // User's request to the implicit subscription
     IMS_BOOL m_bImplicitSubscription;
     // Referred method

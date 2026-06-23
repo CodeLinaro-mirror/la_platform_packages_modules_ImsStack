@@ -23,6 +23,7 @@
 #include "TestThreadService.h"
 #include "PlatformContext.h"
 #include "IXmlResponse.h"
+#include "ImsMessageDef.h"
 
 #include "ServiceMessage.h"
 #include "ServiceTimer.h"
@@ -49,6 +50,13 @@ public:
 
     MOCK_METHOD(void, Uninitialize, (), (override));
     void RealUninitialize() { UceXmlDocumentHelperThread::Uninitialize(); }
+
+    IMS_BOOL TestOnStart()
+    {
+        IMSMSG msg(IMS_MSG_START, 0, 0, 0);
+        return OnStart(msg);
+    }
+    IXmlTransactionProvider* getXmlTransactionProvider() { return m_pXMLTransactionProvider; }
 };
 
 class UceXmlDocumentHelperThreadTest : public ::testing::Test
@@ -189,4 +197,14 @@ TEST_F(UceXmlDocumentHelperThreadTest, XmlState_NotifyStateChanged)
     IMS_TRACE_D("SendMsg", 0, 0, 0);
     pUceXmlDocumentHelperThread->XmlState_NotifyStateChanged();
     EXPECT_EQ(IMS_NULL, pUceXmlDocumentHelperThread->getThread());
+}
+
+TEST_F(UceXmlDocumentHelperThreadTest, InitializeTransactionProviderOnStart)
+{
+    IMS_TRACE_D("InitializeTransactionProviderOnStart", 0, 0, 0);
+    EXPECT_EQ(IMS_NULL, pUceXmlDocumentHelperThread->getXmlTransactionProvider());
+
+    pUceXmlDocumentHelperThread->TestOnStart();
+
+    EXPECT_NE(IMS_NULL, pUceXmlDocumentHelperThread->getXmlTransactionProvider());
 }

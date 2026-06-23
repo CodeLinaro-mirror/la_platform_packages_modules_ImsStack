@@ -20,6 +20,8 @@
 
 #include "msg/SipMessage.h"
 
+class IMutex;
+
 class SipConnectionNotifier;
 class SipDialogState;
 class SipTransportAddress;
@@ -28,8 +30,6 @@ class SipManager
 {
 private:
     SipManager();
-
-public:
     ~SipManager();
 
     SipManager(IN const SipManager&) = delete;
@@ -62,6 +62,7 @@ private:
         STATE_PENDING
     };
 
+    IMutex* m_piLock;
     IMS_SINT32 m_nState;
     ImsList<SipDialogState*> m_objDialogStates;
     ImsList<SipConnectionNotifier*> m_objScns;

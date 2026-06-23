@@ -21,6 +21,7 @@
 
 class AString;
 class IElement;
+class INode;
 class INodeList;
 
 class XmlElementWrapper final
@@ -39,6 +40,8 @@ public:
     XmlElementWrapper GetNextSibling() const;
 
 private:
+    static INode* FindFirstElementFrom(IN INode* pNode);
+
     IElement* m_pElement;
 };
 

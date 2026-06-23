@@ -38,12 +38,16 @@ public:
     void SetEImsRegState(IN IMS_UINT32 nState) override;
     void SetRegState(IN IMS_UINT32 nServiceType, IN IMS_UINT32 nState) override;
 
+    void SetBlock(IN IAosBlock* piBlock) override;
+    IAosBlock* GetBlock() override;
+
 protected:
     void AddRegService(IN IMS_UINT32 nType);
     void RemoveRegService(IN IMS_UINT32 nType);
     IMS_BOOL IsRegService(IN IMS_UINT32 nType) const;
 
 protected:
+    IAosBlock* m_piBlock;
     IAosRegStateManagerListener* m_piListener;
 
     IMS_SINT32 m_nSlotId;

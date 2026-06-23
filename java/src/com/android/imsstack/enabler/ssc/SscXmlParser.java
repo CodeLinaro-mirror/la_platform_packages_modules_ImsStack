@@ -278,8 +278,14 @@ public class SscXmlParser {
             return;
         }
 
-        if (!timerElement.getParentNode().getParentNode().isEqualNode(rootElement)) {
-            SscXmlFormat.setIsNoReplyTimerInRule(slotId, true);
+        Node parentNode = timerElement.getParentNode();
+        if (parentNode != null) {
+            Node grandParentNode = parentNode.getParentNode();
+            if (grandParentNode != null && !grandParentNode.isEqualNode(rootElement)) {
+                SscXmlFormat.setIsNoReplyTimerInRule(slotId, true);
+            } else {
+                SscXmlFormat.setIsNoReplyTimerInRule(slotId, false);
+            }
         } else {
             SscXmlFormat.setIsNoReplyTimerInRule(slotId, false);
         }
@@ -1033,7 +1039,11 @@ public class SscXmlParser {
         int noReplyTimer = -1;
         Element timerElement = SscUtils.getElementByName(element, SscXmlFormat.NOREPLYTIMER);
         if (timerElement != null) {
-            noReplyTimer = Integer.parseInt(timerElement.getTextContent().trim());
+            try {
+                noReplyTimer = Integer.parseInt(timerElement.getTextContent().trim());
+            } catch (NumberFormatException e) {
+                ImsLog.e(slotId, "Invalid NoReplyTimer format: " + timerElement.getTextContent());
+            }
         }
         ImsLog.d("noReplyTimer is " + noReplyTimer);
 

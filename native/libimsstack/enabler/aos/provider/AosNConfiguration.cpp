@@ -1014,6 +1014,11 @@ PUBLIC VIRTUAL ImsVector<IMS_SINT32>& AosNConfiguration::GetKeepRegWithMmtelFeat
     return m_objAsset.objKeepRegWithMmtelFeatureTagPolicy;
 }
 
+PUBLIC VIRTUAL ImsVector<IMS_SINT32>& AosNConfiguration::GetLingerSupportedRats()
+{
+    return m_objAsset.objLingerSupportedRats;
+}
+
 PUBLIC VIRTUAL ImsVector<IMS_SINT32>&
 AosNConfiguration::GetReregRetryErrCodeForInitRegWithSamePcscf()
 {
@@ -1899,6 +1904,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             CarrierConfig::ImsWfc::KEY_SUB_CONSECUTIVE_RETRY_CNT_FOR_REG_FORBIDDEN_IN_WIFI_INT);
     m_objAsset.objKeepRegWithMmtelFeatureTagPolicy = piCc->GetIntArray(
             CarrierConfig::Ims::KEY_KEEP_REG_WITH_MMTEL_FEATURE_TAG_POLICY_INT_ARRAY);
+    m_objAsset.objLingerSupportedRats =
+            piCc->GetIntArray(CarrierConfig::Ims::KEY_LINGER_SUPPORTED_RATS_INT_ARRAY);
     m_objAsset.objRegErrCodeForPcscfDiscovery =
             piCc->GetIntArray(CarrierConfig::Ims::KEY_REG_ERR_CODE_FOR_PCSCF_DISCOVERY_INT_ARRAY);
     m_objAsset.objRegInitialOnPcscfUpdateRat =

@@ -2036,6 +2036,10 @@ PROTECTED VIRTUAL void AosApplication::ProcessRegFailed_StateConnected(IN IMS_UI
             ProcessRegFailed_NoNextPcscfOnScscfRestoration();
             break;
 
+        case IAosRegistration::REASON_FAILURE_FORBIDDEN:
+            ProcessRegAuthenticationFailed();
+            break;
+
         default:
             break;
     }
@@ -3246,6 +3250,12 @@ PROTECTED VIRTUAL void AosApplication::Init()
             piService->AddListener(DYNAMIC_CAST(IAosRegistrationControlListener*, this));
             piService->AddListener(DYNAMIC_CAST(IAosServicePhoneListener*, this));
         }
+
+        IAosRegStateManager* piRsm = AosProvider::GetInstance()->GetRegStateManager(m_nSlotId);
+        if (piRsm != IMS_NULL)
+        {
+            piRsm->SetBlock(m_piContext->GetBlock());
+        }
     }
 
     if (IsRegStateUpdatedByNrLteRatChange())
@@ -3272,6 +3282,12 @@ PROTECTED VIRTUAL void AosApplication::CleanUp()
 
     if (m_nAppType == TYPE_NORMAL)
     {
+        IAosRegStateManager* piRsm = AosProvider::GetInstance()->GetRegStateManager(m_nSlotId);
+        if (piRsm != IMS_NULL)
+        {
+            piRsm->SetBlock(IMS_NULL);
+        }
+
         IAosService* piService = AosProvider::GetInstance()->GetService(m_nSlotId);
         if (piService != IMS_NULL)
         {

@@ -55,10 +55,10 @@ public:
 protected:
     virtual void Uninitialize();
     IThread* GetThread() const;
+    IMS_BOOL OnStart(IN const IMSMSG& objMSG);
 
 private:
     IMS_BOOL Initialize();
-    IMS_BOOL OnStart(IN const IMSMSG& objMSG);
     IMS_BOOL OnTerminate(IN const IMSMSG& objMSG);
     virtual IMS_BOOL Runnable_Run(IN IMSMSG& objMSG) override;
     IMS_RESULT XMLDataTokenization(IN const ByteArray& objBytes);
@@ -80,13 +80,13 @@ public:
 protected:
     IThread* m_piThread;
     ImsQueue<IXmlTransaction*> m_objTransactionQueue;
+    IXmlTransactionProvider* m_pXMLTransactionProvider;
 
 private:
     IMS_SINT32 m_nSimSlot;
     IMS_UINT32 m_nIndex;
     AString m_strQueryName;
     AString m_strThreadName;
-    IXmlTransactionProvider* m_pXMLTransactionProvider;
     ImsList<AString> m_objRlmiCidList;
     UcePidfXmls* m_pPidfXmls;
     UceNonCapabilityUsers* m_pNonCapabilities;
