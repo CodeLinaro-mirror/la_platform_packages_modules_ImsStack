@@ -14,20 +14,35 @@
  * limitations under the License.
  */
 #include "ServiceMemory.h"
+#include "ServiceMutex.h"
 
 #include "util/CallerPreferenceManager.h"
 
 PUBLIC
 CallerPreferenceManager::CallerPreferenceManager() :
+        m_piLock(IMS_NULL),
         m_objEmptyPreferenceWrapper(PreferenceWrapper()),
         m_objPreferenceWrappers(ImsMap<AString, PreferenceWrapper>())
 {
+    m_piLock = MutexService::GetMutexService()->CreateMutex();
+}
+
+PUBLIC
+CallerPreferenceManager::~CallerPreferenceManager()
+{
+    {
+        LockGuard objLock(m_piLock);
+        m_objPreferenceWrappers.Clear();
+    }
+
+    MutexService::GetMutexService()->DestroyMutex(m_piLock);
 }
 
 PUBLIC
 void CallerPreferenceManager::CreatePreferenceWrapper(
         IN const AString& strName, IN const AString& strDialogId)
 {
+    LockGuard objLock(m_piLock);
     IMS_SLONG nIndex = m_objPreferenceWrappers.GetIndexOfKey(strName);
 
     if (nIndex >= 0)
@@ -43,13 +58,15 @@ void CallerPreferenceManager::CreatePreferenceWrapper(
 PUBLIC
 void CallerPreferenceManager::DestroyPreferenceWrapper(IN const AString& strName)
 {
+    LockGuard objLock(m_piLock);
     m_objPreferenceWrappers.Remove(strName);
 }
 
 PUBLIC
-const ImsList<AString>& CallerPreferenceManager::GetAcceptContacts(
-        IN const AString& strDialogId) const
+ImsList<AString> CallerPreferenceManager::GetAcceptContacts(IN const AString& strDialogId) const
 {
+    LockGuard objLock(m_piLock);
+
     for (IMS_UINT32 i = 0; i < m_objPreferenceWrappers.GetSize(); ++i)
     {
         const PreferenceWrapper& objPreferenceWrapper = m_objPreferenceWrappers.GetValueAt(i);
@@ -64,9 +81,9 @@ const ImsList<AString>& CallerPreferenceManager::GetAcceptContacts(
 }
 
 PUBLIC
-const ImsList<AString>& CallerPreferenceManager::GetAcceptContactsByName(
-        IN const AString& strName) const
+ImsList<AString> CallerPreferenceManager::GetAcceptContactsByName(IN const AString& strName) const
 {
+    LockGuard objLock(m_piLock);
     IMS_SLONG nIndex = m_objPreferenceWrappers.GetIndexOfKey(strName);
 
     if (nIndex < 0)
@@ -83,6 +100,7 @@ PUBLIC
 void CallerPreferenceManager::UpdateAcceptContacts(
         IN const AString& strName, IN const ImsList<AString>& objAcceptContacts)
 {
+    LockGuard objLock(m_piLock);
     IMS_SLONG nIndex = m_objPreferenceWrappers.GetIndexOfKey(strName);
 
     if (nIndex < 0)
@@ -99,6 +117,7 @@ PUBLIC
 void CallerPreferenceManager::UpdateDialogId(
         IN const AString& strName, IN const AString& strDialogId)
 {
+    LockGuard objLock(m_piLock);
     IMS_SLONG nIndex = m_objPreferenceWrappers.GetIndexOfKey(strName);
 
     if (nIndex < 0)

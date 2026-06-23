@@ -19,11 +19,13 @@
 #include "AString.h"
 #include "ImsMap.h"
 
+class IMutex;
+
 class CallerPreferenceManager
 {
 public:
     CallerPreferenceManager();
-    virtual ~CallerPreferenceManager() = default;
+    virtual ~CallerPreferenceManager();
 
     CallerPreferenceManager(IN const CallerPreferenceManager&) = delete;
     CallerPreferenceManager& operator=(IN const CallerPreferenceManager&) = delete;
@@ -31,8 +33,8 @@ public:
 public:
     void CreatePreferenceWrapper(IN const AString& strName, IN const AString& strDialogId);
     void DestroyPreferenceWrapper(IN const AString& strName);
-    const ImsList<AString>& GetAcceptContacts(IN const AString& strDialogId) const;
-    const ImsList<AString>& GetAcceptContactsByName(IN const AString& strName) const;
+    ImsList<AString> GetAcceptContacts(IN const AString& strDialogId) const;
+    ImsList<AString> GetAcceptContactsByName(IN const AString& strName) const;
     void UpdateAcceptContacts(
             IN const AString& strName, IN const ImsList<AString>& objAcceptContacts);
     void UpdateDialogId(IN const AString& strName, IN const AString& strDialogId);
@@ -82,6 +84,7 @@ private:
     };
 
 private:
+    IMutex* m_piLock;
     // Empty PreferenceWrapper
     PreferenceWrapper m_objEmptyPreferenceWrapper;
     // Name (identifier) / AcceptContactWrapper
