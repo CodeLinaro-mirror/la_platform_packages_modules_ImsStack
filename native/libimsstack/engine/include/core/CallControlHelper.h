@@ -19,6 +19,8 @@
 #include "AString.h"
 #include "ImsMap.h"
 
+class IMutex;
+
 class ISipDialog;
 class Replaces;
 
@@ -36,16 +38,17 @@ public:
 
 public:
     void AddSession(IN const AString& strSessionId, IN Replaces* pReplaces);
-    inline IMS_UINT32 GetSessionCount() const { return m_objSessions.GetSize(); }
+    IMS_UINT32 GetSessionCount() const;
     void RemoveSession(IN const AString& strSessionId);
 
     Replaces* GetReplacesFromSessionId(IN const AString& strSessionId);
-    const AString& GetSessionIdFromReplaces(IN const Replaces* pReplaces);
-    const AString CreateSessionId();
+    AString GetSessionIdFromReplaces(IN const Replaces* pReplaces);
+    AString CreateSessionId();
 
     static Replaces* CreateReplaces(IN const ISipDialog* piDialog, IN IMS_BOOL bMo);
 
 private:
+    IMutex* m_piLock;
     IMS_UINT32 m_nGlobalSessionId;
     // <session-id> , <replaces> pair
     ImsMap<AString, Replaces*> m_objSessions;
