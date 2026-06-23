@@ -2567,4 +2567,120 @@ TEST_F(MtsMessageControllerTest, ProcessMtSmsAndAcceptFailed)
     // In this test, we are not sending an ACK back, so it should be in the list.
     EXPECT_EQ(pMtsMessageController->GetMessageCount(), 1);
 }
+
+TEST_F(MtsMessageControllerTest, PageMessageDeliveredForRpAckWithNullPreviousResponseCleansUp)
+{
+    // Phase 1: Receive MT SMS (RP-DATA)
+    MtsServiceType eServiceType = MtsServiceType::NORMAL;
+    ByteArray objRpData = CreateSmsPdu(SMS_3GPP_MTI_RP_DATA_FROM_N, 0x05); // MR=5
+    SetUpForReceivingRpMessage(objRpData);
+    SipAddress objSipAddress;
+    objSipAddress.Create("sip:user@example.com");
+    ON_CALL(objMockCoreService, GetAuthorizedUserId()).WillByDefault(ReturnRef(objSipAddress));
+    ON_CALL(objMockPageMessage, Accept(_)).WillByDefault(Return(IMS_SUCCESS));
+
+    EXPECT_CALL(objJniMtsAppThread, ReportMtSms(SmsFormatType::SMSFORMAT_3GPP, _, SLOT_ID))
+            .Times(1);
+    pMtsMessageController->ProcessMtSms(&objMockPageMessage, eServiceType);
+    ASSERT_EQ(pMtsMessageController->GetMessageCount(), 1);
+
+    // Phase 2: Send RP-ACK (from MS, MR=5)
+    MockIPageMessage objMockTxPageMessage;
+    MockIMessage objMockTxMessage;
+    MockISipMessage objMockTxSipMessage;
+
+    ON_CALL(objMockCoreService, CreatePageMessage(_, _))
+            .WillByDefault(Return(&objMockTxPageMessage));
+    ON_CALL(objMockTxPageMessage, GetNextRequest()).WillByDefault(Return(&objMockTxMessage));
+    ON_CALL(objMockTxMessage, GetMessage()).WillByDefault(Return(&objMockTxSipMessage));
+    ON_CALL(objMockTxMessage, AddHeader(_, _)).WillByDefault(Return(IMS_SUCCESS));
+    ON_CALL(objMockTxPageMessage, Send(_, _)).WillByDefault(Return(IMS_SUCCESS));
+    ON_CALL(objMockTxPageMessage, SetListener(_)).WillByDefault(Return());
+
+    ByteArray* pAckContent = new ByteArray(CreateSmsPdu(SMS_3GPP_MTI_RP_ACK_FROM_MS, 0x05));
+
+    pMtsMessageController->ProcessMoSms(SmsFormatType::SMSFORMAT_3GPP, pAckContent,
+            "sip:smsgw@example.com", SEQ_ID, IMS_FALSE, eServiceType, RETRY_COUNT);
+
+    ASSERT_EQ(pMtsMessageController->GetMessageCount(), 2);
+
+    // Phase 3: RP-ACK delivery with NULL previous response
+    ON_CALL(objMockTxPageMessage, GetPreviousResponse(IMessage::PAGEMESSAGE_SEND))
+            .WillByDefault(Return(nullptr));
+
+    EXPECT_CALL(objJniMtsAppThread,
+            ReportMoStatus(MO_SUCCESS, SmsFormatType::SMSFORMAT_3GPP, SEQ_ID, SLOT_ID))
+            .Times(1);
+
+    pMtsMessageController->PageMessageDelivered(&objMockTxPageMessage);
+
+    // Verification: Both messages should be cleaned up.
+    EXPECT_EQ(pMtsMessageController->GetMessageCount(), 0);
+
+    // Phase 4: Verify m_bProcessingMsg is FALSE by receiving another MT SMS
+    ByteArray objRpData2 = CreateSmsPdu(SMS_3GPP_MTI_RP_DATA_FROM_N, 0x06);
+    SetUpForReceivingRpMessage(objRpData2);
+
+    EXPECT_CALL(objJniMtsAppThread, ReportMtSms(SmsFormatType::SMSFORMAT_3GPP, _, SLOT_ID))
+            .Times(1);
+    pMtsMessageController->ProcessMtSms(&objMockPageMessage, eServiceType);
+}
+
+TEST_F(MtsMessageControllerTest, PageMessageDeliveryFailedForRpAckWithNullPreviousResponseCleansUp)
+{
+    // Phase 1: Receive MT SMS (RP-DATA)
+    MtsServiceType eServiceType = MtsServiceType::NORMAL;
+    ByteArray objRpData = CreateSmsPdu(SMS_3GPP_MTI_RP_DATA_FROM_N, 0x05); // MR=5
+    SetUpForReceivingRpMessage(objRpData);
+    SipAddress objSipAddress;
+    objSipAddress.Create("sip:user@example.com");
+    ON_CALL(objMockCoreService, GetAuthorizedUserId()).WillByDefault(ReturnRef(objSipAddress));
+    ON_CALL(objMockPageMessage, Accept(_)).WillByDefault(Return(IMS_SUCCESS));
+
+    EXPECT_CALL(objJniMtsAppThread, ReportMtSms(SmsFormatType::SMSFORMAT_3GPP, _, SLOT_ID))
+            .Times(1);
+    pMtsMessageController->ProcessMtSms(&objMockPageMessage, eServiceType);
+    ASSERT_EQ(pMtsMessageController->GetMessageCount(), 1);
+
+    // Phase 2: Send RP-ACK (from MS, MR=5)
+    MockIPageMessage objMockTxPageMessage;
+    MockIMessage objMockTxMessage;
+    MockISipMessage objMockTxSipMessage;
+
+    ON_CALL(objMockCoreService, CreatePageMessage(_, _))
+            .WillByDefault(Return(&objMockTxPageMessage));
+    ON_CALL(objMockTxPageMessage, GetNextRequest()).WillByDefault(Return(&objMockTxMessage));
+    ON_CALL(objMockTxMessage, GetMessage()).WillByDefault(Return(&objMockTxSipMessage));
+    ON_CALL(objMockTxMessage, AddHeader(_, _)).WillByDefault(Return(IMS_SUCCESS));
+    ON_CALL(objMockTxPageMessage, Send(_, _)).WillByDefault(Return(IMS_SUCCESS));
+    ON_CALL(objMockTxPageMessage, SetListener(_)).WillByDefault(Return());
+
+    ByteArray* pAckContent = new ByteArray(CreateSmsPdu(SMS_3GPP_MTI_RP_ACK_FROM_MS, 0x05));
+
+    pMtsMessageController->ProcessMoSms(SmsFormatType::SMSFORMAT_3GPP, pAckContent,
+            "sip:smsgw@example.com", SEQ_ID, IMS_FALSE, eServiceType, RETRY_COUNT);
+
+    ASSERT_EQ(pMtsMessageController->GetMessageCount(), 2);
+
+    // Phase 3: RP-ACK delivery failure with NULL previous response
+    ON_CALL(objMockTxPageMessage, GetPreviousResponse(IMessage::PAGEMESSAGE_SEND))
+            .WillByDefault(Return(nullptr));
+
+    EXPECT_CALL(objJniMtsAppThread,
+            ReportMoStatus(MO_ERROR_RETRY, SmsFormatType::SMSFORMAT_3GPP, SEQ_ID, SLOT_ID))
+            .Times(1);
+
+    pMtsMessageController->PageMessageDeliveryFailed(&objMockTxPageMessage);
+
+    // Verification: Both messages should be cleaned up.
+    EXPECT_EQ(pMtsMessageController->GetMessageCount(), 0);
+
+    // Phase 4: Verify m_bProcessingMsg is FALSE by receiving another MT SMS
+    ByteArray objRpData2 = CreateSmsPdu(SMS_3GPP_MTI_RP_DATA_FROM_N, 0x06);
+    SetUpForReceivingRpMessage(objRpData2);
+
+    EXPECT_CALL(objJniMtsAppThread, ReportMtSms(SmsFormatType::SMSFORMAT_3GPP, _, SLOT_ID))
+            .Times(1);
+    pMtsMessageController->ProcessMtSms(&objMockPageMessage, eServiceType);
+}
 }  // namespace android
