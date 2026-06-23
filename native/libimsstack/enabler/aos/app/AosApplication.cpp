@@ -2036,6 +2036,10 @@ PROTECTED VIRTUAL void AosApplication::ProcessRegFailed_StateConnected(IN IMS_UI
             ProcessRegFailed_NoNextPcscfOnScscfRestoration();
             break;
 
+        case IAosRegistration::REASON_FAILURE_FORBIDDEN:
+            ProcessRegAuthenticationFailed();
+            break;
+
         default:
             break;
     }
