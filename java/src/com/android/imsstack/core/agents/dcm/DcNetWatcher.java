@@ -39,12 +39,15 @@ import android.util.Pair;
 import androidx.annotation.NonNull;
 
 import com.android.imsstack.base.AppContext;
+import com.android.imsstack.base.MSimUtils;
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ConfigInterface;
 import com.android.imsstack.core.agents.IPhoneStateNotifier;
 import com.android.imsstack.core.agents.ImsPhoneStateListener;
 import com.android.imsstack.core.agents.NativeStateInterface;
 import com.android.imsstack.core.agents.PhoneStateInterface;
+import com.android.imsstack.core.agents.Sim;
+import com.android.imsstack.core.agents.SimInterface;
 import com.android.imsstack.core.agents.dcmif.EApnType;
 import com.android.imsstack.core.agents.dcmif.EDataState;
 import com.android.imsstack.core.agents.dcmif.IDcNetWatcher;
@@ -124,6 +127,9 @@ public class DcNetWatcher implements IDcNetWatcher {
     private ISystem mSystem;
     private final int mSlotId;
 
+    private Sim.Listener mSimListener;
+    private int mSubId = MSimUtils.INVALID_SUB_ID;
+
     public DcNetWatcher(int slotId) {
         mSlotId = slotId;
     }
@@ -172,11 +178,26 @@ public class DcNetWatcher implements IDcNetWatcher {
             mConfigListener = new DcNetWatcherConfigListener();
             config.addListener(mConfigListener);
         }
+
+        SimInterface sim = AgentFactory.getInstance().getAgent(SimInterface.class, mSlotId);
+        if (sim != null) {
+            mSubId = sim.getSubId();
+            mSimListener = new DcNetWatcherSimListener();
+            sim.addListener(mSimListener);
+        }
     }
 
     @Override
     public void cleanup() {
         ImsLog.d(mSlotId, "");
+        if (mSimListener != null) {
+            SimInterface sim = AgentFactory.getInstance().getAgent(SimInterface.class, mSlotId);
+            if (sim != null) {
+                sim.removeListener(mSimListener);
+            }
+            mSimListener = null;
+        }
+
         ConfigInterface config = AgentFactory.getInstance().getAgent(
                 ConfigInterface.class, mSlotId);
         if (config != null && mConfigListener != null) {
@@ -952,6 +973,50 @@ public class DcNetWatcher implements IDcNetWatcher {
         }
     }
 
+    private class DcNetWatcherSimListener implements Sim.Listener {
+        @Override
+        public void onSubscriptionChanged() {
+            SimInterface sim = AgentFactory.getInstance().getAgent(SimInterface.class, mSlotId);
+            if (sim != null) {
+                int newSubId = sim.getSubId();
+                if (mSubId == newSubId) {
+                    return;
+                }
+
+                ImsLog.d(mSlotId, "onSubscriptionChanged: subId " + mSubId
+                        + " -> " + newSubId);
+
+                if (!MSimUtils.isValidSubId(mSubId) && MSimUtils.isValidSubId(newSubId)) {
+                    ImsLog.i(mSlotId, "SubId restoration detected");
+                    forceNotifyAllServiceState();
+                }
+                mSubId = newSubId;
+            }
+        }
+
+        /**
+         * Force sync all service states to the native C++ layer.
+         * This helper method includes all notifications triggered in
+         * {@link #onServiceStateChanged}.
+         */
+        private void forceNotifyAllServiceState() {
+            notifyVoiceServiceStateChanged();
+            if (!mNetworkOperator.isEmpty()
+                    && mDataServiceState == ServiceState.STATE_IN_SERVICE) {
+                notifyNetworkOperatorChanged();
+            }
+            notifyDataServiceStateChanged();
+            notifyNetworkTypeChanged();
+            notifyVoiceNetworkTypeChanged();
+            notifyRoamingState(mDataRoaming, mVoiceRoaming);
+            notifyImsNetworkVopsChanged();
+            if (is4G()) {
+                notifyLteInfoChanged();
+            }
+            notifyNetworkRegistrationStateChanged();
+        }
+    }
+
     private final class DcNetWatcherNativeStateListener implements NativeStateInterface.Listener {
         @Override
         public void onNativeServiceReady() {
@@ -1064,6 +1129,12 @@ public class DcNetWatcher implements IDcNetWatcher {
             }
         }
 
+        /**
+         * Notifies changes to registered listeners and native systems.
+         * NOTE: If any notification types are added or modified here, make sure to also update
+         * {@link #forceNotifyAllServiceState()} to maintain consistency during SubId
+         * restoration.
+         */
         private void notifyServiceStateChanged(Set<NetworkServiceState> changedStates) {
             if (changedStates.contains(NetworkServiceState.VOICE_SERVICE_STATE)) {
                 notifyVoiceServiceStateChanged();
