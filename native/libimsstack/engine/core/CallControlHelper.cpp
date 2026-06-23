@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 #include "ServiceMemory.h"
+#include "ServiceMutex.h"
 #include "TextParser.h"
 
 #include "CallControlHelper.h"
@@ -22,27 +23,34 @@
 
 PUBLIC
 CallControlHelper::CallControlHelper() :
+        m_piLock(IMS_NULL),
         m_nGlobalSessionId(0),
         m_objSessions(ImsMap<AString, Replaces*>())
 {
+    m_piLock = MutexService::GetMutexService()->CreateMutex();
 }
 
 PUBLIC VIRTUAL CallControlHelper::~CallControlHelper()
 {
-    if (!m_objSessions.IsEmpty())
     {
-        for (IMS_UINT32 i = 0; i < m_objSessions.GetSize(); ++i)
+        LockGuard objLock(m_piLock);
+
+        if (!m_objSessions.IsEmpty())
         {
-            Replaces* pReplaces = m_objSessions.GetValueAt(i);
-
-            if (pReplaces != IMS_NULL)
+            for (IMS_UINT32 i = 0; i < m_objSessions.GetSize(); ++i)
             {
-                delete pReplaces;
-            }
-        }
+                Replaces* pReplaces = m_objSessions.GetValueAt(i);
 
-        m_objSessions.Clear();
+                if (pReplaces != IMS_NULL)
+                {
+                    delete pReplaces;
+                }
+            }
+
+            m_objSessions.Clear();
+        }
     }
+    MutexService::GetMutexService()->DestroyMutex(m_piLock);
 }
 
 PUBLIC
@@ -53,13 +61,14 @@ void CallControlHelper::AddSession(IN const AString& strSessionId, IN Replaces* 
         return;
     }
 
+    LockGuard objLock(m_piLock);
     IMS_SLONG nIndex = m_objSessions.GetIndexOfKey(strSessionId);
 
     if (nIndex >= 0)
     {
         Replaces* pOldReplaces = m_objSessions.GetValueAt(nIndex);
 
-        if (pOldReplaces != IMS_NULL)
+        if (pOldReplaces != IMS_NULL && pOldReplaces != pReplaces)
         {
             delete pOldReplaces;
         }
@@ -71,8 +80,16 @@ void CallControlHelper::AddSession(IN const AString& strSessionId, IN Replaces* 
 }
 
 PUBLIC
+IMS_UINT32 CallControlHelper::GetSessionCount() const
+{
+    LockGuard objLock(m_piLock);
+    return m_objSessions.GetSize();
+}
+
+PUBLIC
 void CallControlHelper::RemoveSession(IN const AString& strSessionId)
 {
+    LockGuard objLock(m_piLock);
     IMS_SLONG nIndex = m_objSessions.GetIndexOfKey(strSessionId);
 
     if (nIndex < 0)
@@ -93,6 +110,8 @@ void CallControlHelper::RemoveSession(IN const AString& strSessionId)
 PUBLIC
 Replaces* CallControlHelper::GetReplacesFromSessionId(IN const AString& strSessionId)
 {
+    LockGuard objLock(m_piLock);
+
     if (m_objSessions.IsEmpty())
     {
         return IMS_NULL;
@@ -109,12 +128,14 @@ Replaces* CallControlHelper::GetReplacesFromSessionId(IN const AString& strSessi
 }
 
 PUBLIC
-const AString& CallControlHelper::GetSessionIdFromReplaces(IN const Replaces* pReplaces)
+AString CallControlHelper::GetSessionIdFromReplaces(IN const Replaces* pReplaces)
 {
     if (pReplaces == IMS_NULL)
     {
         return AString::ConstNull();
     }
+
+    LockGuard objLock(m_piLock);
 
     for (IMS_UINT32 i = 0; i < m_objSessions.GetSize(); ++i)
     {
@@ -135,8 +156,10 @@ const AString& CallControlHelper::GetSessionIdFromReplaces(IN const Replaces* pR
 }
 
 PUBLIC
-const AString CallControlHelper::CreateSessionId()
+AString CallControlHelper::CreateSessionId()
 {
+    LockGuard objLock(m_piLock);
+
     m_nGlobalSessionId++;
 
     AString strSessionId;
