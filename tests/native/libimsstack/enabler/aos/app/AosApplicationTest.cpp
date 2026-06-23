@@ -2727,6 +2727,21 @@ TEST_F(AosApplicationTest, NotifyAppWithRegAllPcscfFailedReasonIfNoNextPcscfOnSc
     EXPECT_EQ(m_pAosApplication->GetState(), IAosApplication::STATE_CONNECTING);
 }
 
+TEST_F(AosApplicationTest,
+        ProcessRegAuthenticationFailedWhenRegFailedWithForbiddenReasonInConnectedState)
+{
+    // GIVEN
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+
+    EXPECT_CALL(m_objMockAosCondition, SetBlock(BLOCK_AUTHENTICATION_FAILED, IMS_TRUE));
+
+    // WHEN
+    m_pAosApplication->ProcessRegFailed_StateConnected(IAosRegistration::REASON_FAILURE_FORBIDDEN);
+
+    // THEN: The GIVEN and below conditions should be met.
+    EXPECT_EQ(m_pAosApplication->GetState(), IAosApplication::STATE_NOTREADY);
+}
+
 TEST_F(AosApplicationTest, JustClearServiceConnectingBlockOnReconfigTimerExpiryIfNoEnablerAttached)
 {
     // GIVEN
