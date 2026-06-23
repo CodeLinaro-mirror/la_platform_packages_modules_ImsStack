@@ -2086,6 +2086,23 @@ TEST_F(AosERegistrationTest, RefreshIsNotRequiredByCbmWhenWhenReRegNotTried)
     EXPECT_FALSE(m_pAosERegistration->IsRefreshRequiredByCbm());
 }
 
+TEST_F(AosERegistrationTest, RefreshIsRequiredByCbmWhenReRegTriedAndExpiresIsSmall)
+{
+    m_pAosERegistration->SetRegContact(&m_objMockIRegContact);
+    m_pAosERegistration->SetEModeInfo(new EmergencyModeInfo());
+    m_pAosERegistration->GetEModeInfo()->SetReRegTryTime(IMS_SYS_GetTimeInSeconds() - 65);
+    ON_CALL(m_objMockIAosNConfiguration, IsEmergencyCallbackModeSupported())
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIRegContact, GetExpires()).WillByDefault(Return(100));
+
+    m_pAosERegistration->CallbackModeChanged(
+            EmergencyCallbackModeType::CALL, EmergencyCallbackMode::START, 300);
+
+    // In fixed code, CbmDuration(300) > (expires/2(50) - elapsed(65)) => 300 > -15 is TRUE.
+    // In original code, this would crash due to unsigned subtraction underflow.
+    EXPECT_TRUE(m_pAosERegistration->IsRefreshRequiredByCbm());
+}
+
 TEST_F(AosERegistrationTest,
         StartIfWaitEmergencyTimerIsRunningWhenServicePhone_EmergencyRegistrationStateChanged)
 {

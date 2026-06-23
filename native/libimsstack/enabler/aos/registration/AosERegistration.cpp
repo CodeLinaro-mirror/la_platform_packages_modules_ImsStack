@@ -1125,9 +1125,10 @@ PROTECTED IMS_BOOL AosERegistration::IsRefreshRequiredByCbm()
 
     if (nDiffTimeOffSec == 0 && m_pEModeInfo->GetReRegTryTime() > 0)
     {
-        return (m_pEModeInfo->GetCbmDuration() >
-                       (static_cast<IMS_UINT32>(GetRegExpires()) / 2 -
-                               (nEndTimeSec - m_pEModeInfo->GetReRegTryTime())))
+        return (static_cast<IMS_SINT32>(m_pEModeInfo->GetCbmDuration()) >
+                       (GetRegExpires() / 2 -
+                               static_cast<IMS_SINT32>(
+                                       nEndTimeSec - m_pEModeInfo->GetReRegTryTime())))
                 ? IMS_TRUE
                 : IMS_FALSE;
     }
