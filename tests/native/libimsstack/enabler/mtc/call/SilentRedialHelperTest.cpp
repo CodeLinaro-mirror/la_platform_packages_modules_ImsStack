@@ -695,3 +695,20 @@ TEST_F(SilentRedialHelperTest, TimerExpiresInvokesReStartWithMediaInfo)
 
     pRedialHelper->Timer_TimerExpired(&objTimer);
 }
+
+TEST_F(SilentRedialHelperTest, RedialCumulativeOverflow)
+{
+    ON_CALL(*pConfigurationProxy, GetInt(ConfigVoice::KEY_SILENT_REDIAL_MAX_RETRY_COUNT_INT))
+            .WillByDefault(Return(2));
+    ON_CALL(*pConfigurationProxy, GetInt(ConfigVoice::KEY_SILENT_REDIAL_MAX_DURATION_MILLIS_INT))
+            .WillByDefault(Return(30000));
+
+    const CallReasonInfo objReason(CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_BY_RETRY_AFTER, "1000");
+    pRedialHelper = new SilentRedialHelper(objContext, objReason);
+
+    EXPECT_EQ(CallReasonInfo(CODE_NONE), pRedialHelper->Redial(1000));
+
+    ON_CALL(objPreviousResponse, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_488));
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_NOT_ACCEPTABLE, SipStatusCode::SC_488),
+            pRedialHelper->Redial(2147483000));
+}
