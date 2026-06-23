@@ -34,27 +34,28 @@ using ::testing::AnyNumber;
 using ::testing::Return;
 using ::testing::ReturnRef;
 
-#define DECLARE_USING(Base)                     \
-    using Base::Init;                           \
-    using Base::InitObject;                     \
-    using Base::IsEpdgEnabled;                  \
-    using Base::UpdateNetworkStatus;            \
-    using Base::Notify;                         \
-    using Base::NotifyTimerChanged;             \
-    using Base::GetAccessPolicy;                \
-    using Base::SetDataConnected;               \
-    using Base::SetEpdgEnabled;                 \
-    using Base::SetWifiConnected;               \
-    using Base::StartTimer;                     \
-    using Base::StopTimer;                      \
-    using Base::AosConnection_StateChanged;     \
-    using Base::AosConnection_IpChanged;        \
-    using Base::AosConnection_IpcanCatChanged;  \
-    using Base::AosConnection_PcscfChanged;     \
-    using Base::AosConnection_ConnectionFailed; \
-    using Base::Timer_TimerExpired;             \
-    using Base::FeaturesToString;               \
-    using Base::RadioTypeToString;              \
+#define DECLARE_USING(Base)                         \
+    using Base::Init;                               \
+    using Base::InitObject;                         \
+    using Base::IsEpdgEnabled;                      \
+    using Base::UpdateNetworkStatus;                \
+    using Base::Notify;                             \
+    using Base::NotifyTimerChanged;                 \
+    using Base::GetAccessPolicy;                    \
+    using Base::SetDataConnected;                   \
+    using Base::SetEpdgEnabled;                     \
+    using Base::SetWifiConnected;                   \
+    using Base::StartTimer;                         \
+    using Base::StopTimer;                          \
+    using Base::AosConnection_StateChanged;         \
+    using Base::AosConnection_IpChanged;            \
+    using Base::AosConnection_IpcanCatChanged;      \
+    using Base::AosConnection_PcscfChanged;         \
+    using Base::AosConnection_ConnectionFailed;     \
+    using Base::Timer_TimerExpired;                 \
+    using Base::NConfiguration_NotifyConfigChanged; \
+    using Base::FeaturesToString;                   \
+    using Base::RadioTypeToString;                  \
     using Base::ServiceTypeToString;
 
 const IMS_SINT32 SLOT_ID = 0;
@@ -132,6 +133,7 @@ public:
     MockIWifiWatcher m_objMockIWifiWatcher;
 
     ImsVector<IMS_SINT32> objRats;
+    ImsVector<IMS_SINT32> m_objEmptyRats;
 
 protected:
     void SetUp() override
@@ -151,6 +153,8 @@ protected:
                 .WillByDefault(ReturnRef(objRats));
         ON_CALL(m_objMockIAosNConfiguration, GetSmsOverImsSupportedRats())
                 .WillByDefault(ReturnRef(objRats));
+        ON_CALL(m_objMockIAosNConfiguration, GetLingerSupportedRats())
+                .WillByDefault(ReturnRef(m_objEmptyRats));
 
         m_pAosNetTracker = new TestAosNetTracker(&m_objMockIAosAppContext);
         ASSERT_TRUE(m_pAosNetTracker != nullptr);
@@ -243,6 +247,71 @@ TEST_F(AosNetTrackerTest, IsServiceIn)
     m_pAosNetTracker->SetWifiConnected(IMS_TRUE);
     EXPECT_TRUE(m_pAosNetTracker->IsServiceIn(IAosNetTracker::TYPE_WLAN));
     EXPECT_TRUE(m_pAosNetTracker->IsServiceIn(IAosNetTracker::TYPE_DEFAULT));
+}
+
+TEST_F(AosNetTrackerTest, IsServiceIn_LingerSupportedRatsBypass)
+{
+    // Disable guard timers to change network state immediately
+    m_pAosNetTracker->SetFeature(0);
+
+    EXPECT_CALL(m_objMockIAosConnection, GetConnectionType())
+            .Times(AnyNumber())
+            .WillRepeatedly(Return(NetworkPolicy::APN_IMS));
+
+    ImsVector<IMS_SINT32> objSupportedRats;
+    objSupportedRats.Add(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_EUTRAN);
+    EXPECT_CALL(m_objMockIAosNConfiguration, GetSupportedRats())
+            .WillRepeatedly(::testing::ReturnRef(objSupportedRats));
+
+    ImsVector<IMS_SINT32> objLingerRats;
+    objLingerRats.Add(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_UTRAN);
+    EXPECT_CALL(m_objMockIAosNConfiguration, GetLingerSupportedRats())
+            .WillRepeatedly(::testing::ReturnRef(objLingerRats));
+
+    // Rebuild cnx policy bits
+    m_pAosNetTracker->NConfiguration_NotifyConfigChanged();
+
+    // Emulate In Service on UTRAN (3G)
+    EXPECT_CALL(m_objMockINetworkWatcher, GetNetServiceType(_, _))
+            .WillOnce(Return(NW_REPORT_SRV_SRV));
+    EXPECT_CALL(m_objMockINetworkWatcher, GetNetRadioTechType(_, _))
+            .WillOnce(Return(NW_REPORT_RADIO_WCDMA));
+    m_pAosNetTracker->SetNetworkWatcher(&m_objMockINetworkWatcher);
+    m_pAosNetTracker->SetWifiConnected(IMS_FALSE);
+
+    m_pAosNetTracker->UpdateNetworkStatus();
+
+    EXPECT_TRUE(m_pAosNetTracker->IsServiceIn(IAosNetTracker::TYPE_MOBILE));
+}
+
+TEST_F(AosNetTrackerTest, IsServiceIn_LingerSupportedRatsNoBypass)
+{
+    // Disable guard timers to change network state immediately
+    m_pAosNetTracker->SetFeature(0);
+
+    EXPECT_CALL(m_objMockIAosConnection, GetConnectionType())
+            .Times(AnyNumber())
+            .WillRepeatedly(Return(NetworkPolicy::APN_IMS));
+
+    ImsVector<IMS_SINT32> objLingerRats;
+    objLingerRats.Add(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_UTRAN);
+    EXPECT_CALL(m_objMockIAosNConfiguration, GetLingerSupportedRats())
+            .WillRepeatedly(::testing::ReturnRef(objLingerRats));
+
+    // Rebuild cnx policy bits
+    m_pAosNetTracker->NConfiguration_NotifyConfigChanged();
+
+    // Emulate OOS on LTE (which is not in bypass list)
+    EXPECT_CALL(m_objMockINetworkWatcher, GetNetServiceType(_, _))
+            .WillOnce(Return(NW_REPORT_SRV_NOSRV));
+    EXPECT_CALL(m_objMockINetworkWatcher, GetNetRadioTechType(_, _))
+            .WillOnce(Return(NW_REPORT_RADIO_LTE));
+    m_pAosNetTracker->SetNetworkWatcher(&m_objMockINetworkWatcher);
+    m_pAosNetTracker->SetWifiConnected(IMS_FALSE);
+
+    m_pAosNetTracker->UpdateNetworkStatus();
+
+    EXPECT_FALSE(m_pAosNetTracker->IsServiceIn(IAosNetTracker::TYPE_MOBILE));
 }
 
 TEST_F(AosNetTrackerTest, IsDataIn)

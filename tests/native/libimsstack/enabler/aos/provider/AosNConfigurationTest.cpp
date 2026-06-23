@@ -889,6 +889,13 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
                     CarrierConfig::Ims::KEY_KEEP_REG_WITH_MMTEL_FEATURE_TAG_POLICY_INT_ARRAY, _))
             .WillOnce(Return(objKeepRegWithMmtelFeatureTagPolicy));
 
+    ImsVector<IMS_SINT32> objLingerSupportedRats;
+    objLingerSupportedRats.Clear();
+    objLingerSupportedRats.Add(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_EUTRAN);
+    EXPECT_CALL(objCarrierConfig,
+            GetIntArray(CarrierConfig::Ims::KEY_LINGER_SUPPORTED_RATS_INT_ARRAY, _))
+            .WillOnce(Return(objLingerSupportedRats));
+
     ImsVector<IMS_SINT32> objRegErrCodeForPcscfDiscovery;
     objRegErrCodeForPcscfDiscovery.Clear();
     objRegErrCodeForPcscfDiscovery.Add(408);
@@ -1171,6 +1178,9 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
 
     ImsVector<IMS_SINT32> objPolicy = m_pAosNConfiguration->GetKeepRegWithMmtelFeatureTagPolicy();
     EXPECT_EQ(CarrierConfig::Ims::UNAVAILABLE_FEATURE_POLICY_3G, objPolicy.GetAt(0));
+
+    ImsVector<IMS_SINT32> objLingerRats = m_pAosNConfiguration->GetLingerSupportedRats();
+    EXPECT_EQ(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_EUTRAN, objLingerRats.GetAt(0));
     ImsVector<IMS_SINT32> objErrCode = m_pAosNConfiguration->GetRegErrCodeForPcscfDiscovery();
     EXPECT_EQ(408, objErrCode.GetAt(0));
 

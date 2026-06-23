@@ -1073,6 +1073,19 @@ public:
         };
 
         /**
+         * Specifies the list of Radio Access Technologies (RATs) that are allowed to linger
+         * IMS registration tracking without blocking under cellular Out-Of-Service (OOS) state.
+         *
+         * Possible Values:
+         *   {@code CarrierConfig::Ims::ACCESS_NETWORK_TYPE_GERAN} (1)
+         *   {@code CarrierConfig::Ims::ACCESS_NETWORK_TYPE_UTRAN} (2)
+         *   {@code CarrierConfig::Ims::ACCESS_NETWORK_TYPE_EUTRAN} (3)
+         *   {@code CarrierConfig::Ims::ACCESS_NETWORK_TYPE_IWLAN} (5)
+         *   {@code CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN} (6)
+         */
+        static const IMS_CHAR KEY_LINGER_SUPPORTED_RATS_INT_ARRAY[];
+
+        /**
          * If the PDN connection request is rejected with an operator specific error cause
          * (ex. 28 or 33), UE should treat these cause codes as permanent errors and
          * make no additional attempts to establish a PDN connection to the IMS APN

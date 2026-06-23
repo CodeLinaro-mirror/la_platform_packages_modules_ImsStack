@@ -497,11 +497,13 @@ void AosNetTracker::InitConfig()
     {
         m_nCnxPolicy |= NW_REPORT_SRV_SRV;
         InitCnxPolicy(m_piAosNConfig->GetSupportedRats());
+        InitCnxPolicy(m_piAosNConfig->GetLingerSupportedRats());
 
         if (IsRoamingAccessPolicyRequired())
         {
             m_nCnxPolicyInRoaming |= NW_REPORT_SRV_SRV;
             InitRoamingCnxPolicy(m_piAosNConfig->GetSupportedRoamingRats());
+            InitRoamingCnxPolicy(m_piAosNConfig->GetLingerSupportedRats());
 
             A_IMS_TRACE_I(
                     CNXID, "InitConfig :: m_nCnxPolicyInRoaming(%X)", m_nCnxPolicyInRoaming, 0, 0);
