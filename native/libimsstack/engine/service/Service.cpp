@@ -540,7 +540,7 @@ PUBLIC VIRTUAL ISipClientConnection* Service::CreateConnection(IN ISipDialog* pi
     if (!(SipConfigProxy::IsNoAcceptContactHeaderInBye(GetSlotId(), GetSipProfile()) &&
                 piSipMsg->GetMethod().Equals(SipMethod::BYE)))
     {
-        const ImsList<AString>& objAcceptContactsInDialog =
+        const ImsList<AString> objAcceptContactsInDialog =
                 ImsCoreContext::GetInstance()->GetCallerPreferenceManager()->GetAcceptContacts(
                         strDialogId);
 
