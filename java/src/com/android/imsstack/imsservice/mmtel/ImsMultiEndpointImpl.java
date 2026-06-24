@@ -18,6 +18,7 @@ package com.android.imsstack.imsservice.mmtel;
 
 import android.telephony.ims.ImsExternalCallState;
 import android.telephony.ims.stub.ImsMultiEndpointImplBase;
+import android.util.Log;
 
 import com.android.imsstack.imsservice.mmtel.base.ICallContext;
 
@@ -27,6 +28,8 @@ import java.util.List;
   * Implementation of ImsMultiEndpointImplBase class.
   */
 public class ImsMultiEndpointImpl extends ImsMultiEndpointImplBase {
+    private static final String TAG = "ImsMultiEndpointImpl";
+
     private List<ImsExternalCallState> mImsExternalCallStates;
 
     public ImsMultiEndpointImpl(ICallContext callContext) {
@@ -45,7 +48,12 @@ public class ImsMultiEndpointImpl extends ImsMultiEndpointImplBase {
      */
     public void updateDialogState(List<ImsExternalCallState> imsExternalCallStates) {
         mImsExternalCallStates = imsExternalCallStates;
-        onImsExternalCallStateUpdate(imsExternalCallStates);
+        try {
+            onImsExternalCallStateUpdate(imsExternalCallStates);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "updateDialogState: caught exception, size="
+                    + (imsExternalCallStates != null ? imsExternalCallStates.size() : 0), e);
+        }
     }
 
     /**
@@ -62,6 +70,11 @@ public class ImsMultiEndpointImpl extends ImsMultiEndpointImplBase {
     @Override
     public void requestImsExternalCallStateInfo() {
         final List<ImsExternalCallState> imsExternalCallState = getImsExternalCallState();
-        onImsExternalCallStateUpdate(imsExternalCallState);
+        try {
+            onImsExternalCallStateUpdate(imsExternalCallState);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "requestImsExternalCallStateInfo: caught exception, size="
+                    + (imsExternalCallState != null ? imsExternalCallState.size() : 0), e);
+        }
     }
 }
