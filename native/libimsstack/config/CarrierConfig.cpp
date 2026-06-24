@@ -1302,6 +1302,8 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_MAINTAIN_MULTIPLE_EARLY_SESSIONS_BY_
 const IMS_CHAR
         CarrierConfig::ImsVoice::KEY_DESTROY_INACTIVE_EARLY_SESSIONS_WHEN_ESTABLISHED_BOOL[] =
                 KEY_IMS_VOICE_PREFIX "destroy_inactive_early_sessions_when_established_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL[] =
+        KEY_IMS_VOICE_PREFIX "start_ringback_timer_only_on_180_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_STOP_RINGBACK_TIMER_BY_183_WITH_SDP_BODY_BOOL[] =
         KEY_IMS_VOICE_PREFIX "stop_ringback_timer_by_183_with_sdp_body_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_INFORMATION_LEVEL_OF_GEOLOCATION_PIDF_INT_ARRAY[] =
