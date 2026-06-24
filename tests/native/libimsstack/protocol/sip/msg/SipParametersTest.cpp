@@ -292,6 +292,45 @@ TEST_F(SipParametersTest, DecodeAndEncode)
 
     delete pParameters;
 
+    /* Unknown parameters (like other-param) should be passed through verbatim, success */
+    pParameters = new SipParameters();
+    ASSERT_TRUE(pParameters != nullptr);
+
+    pData = "OnlyName;other-param=$$$;headers=&&&";
+    pDataEnd = pData + SipPf_Strlen(pData) - 1;
+
+    pSipUri->SetComponentType(IParameterComponent::URI);
+
+    EXPECT_EQ(SIP_TRUE, pParameters->Decode(pData, pDataEnd, ';', pSipUri));
+
+    EXPECT_EQ(3, pParameters->GetParamCount());
+
+    pNameVal = pParameters->GetParam(1);
+    EXPECT_STREQ("other-param", pNameVal->m_pszName);
+    EXPECT_EQ(1, pNameVal->m_objValueList.GetSize());
+    EXPECT_STREQ("$$$", pNameVal->m_objValueList.GetAt(0));
+
+    pNameVal = pParameters->GetParam(2);
+    EXPECT_STREQ("headers", pNameVal->m_pszName);
+    EXPECT_EQ(1, pNameVal->m_objValueList.GetSize());
+    EXPECT_STREQ("&&&", pNameVal->m_objValueList.GetAt(0));
+
+    pCopyParameters = new SipParameters(*pParameters);
+    ASSERT_TRUE(pCopyParameters != nullptr);
+
+    delete pParameters;
+
+    objValue = AString::ConstNull();
+    EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(objValue, ';', pSipUri));
+    memset(aBuffer, 0, BUFFER_SIZE);
+    SipBuffer objSipBuffer7(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pCopyParameters->Encode(objSipBuffer7, ';', pSipUri));
+
+    EXPECT_STREQ(";OnlyName;other-param=$$$;headers=&&&", objValue.GetCharString());
+    EXPECT_STREQ(";OnlyName;other-param=$$$;headers=&&&", objSipBuffer7.GetCharBuffer());
+
+    delete pCopyParameters;
+
     /* Header parameters encode with hnv-unreserved characters, success */
     pParameters = new SipParameters();
     ASSERT_TRUE(pParameters != nullptr);
@@ -305,13 +344,13 @@ TEST_F(SipParametersTest, DecodeAndEncode)
     memset(aBuffer, 0, BUFFER_SIZE);
 
     EXPECT_EQ(SIP_TRUE, pParameters->Encode(objValue, ';', pSipUri));
-    SipBuffer objSipBuffer7(aBuffer, BUFFER_SIZE);
-    EXPECT_EQ(SIP_TRUE, pParameters->Encode(objSipBuffer7, ';', pSipUri));
+    SipBuffer objSipBuffer8(aBuffer, BUFFER_SIZE);
+    EXPECT_EQ(SIP_TRUE, pParameters->Encode(objSipBuffer8, ';', pSipUri));
 
     const SIP_CHAR* pszExpectedHeaderEncodedStr = ";headerparam=[]/?:+$";
 
     EXPECT_STREQ(pszExpectedHeaderEncodedStr, objValue.GetCharString());
-    EXPECT_STREQ(pszExpectedHeaderEncodedStr, objSipBuffer7.GetCharBuffer());
+    EXPECT_STREQ(pszExpectedHeaderEncodedStr, objSipBuffer8.GetCharBuffer());
 
     delete pParameters;
     pSipUri->SipDelete();
