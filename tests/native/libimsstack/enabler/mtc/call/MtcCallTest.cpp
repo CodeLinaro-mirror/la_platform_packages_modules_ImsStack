@@ -1115,6 +1115,8 @@ TEST_F(MtcCallTest, CreateJniCallInfoReturnsMatchingWithCallInfo)
     EXPECT_EQ(objCallInfo.bOffline, objJniCallInfo.bOffline);
     EXPECT_EQ(objCallInfo.bUssi, objJniCallInfo.bUssi);
     EXPECT_EQ(objCallInfo.bConference, objJniCallInfo.bConference);
+    EXPECT_EQ(
+            objCallInfo.strAdditionalSipInviteFields, objJniCallInfo.strAdditionalSipInviteFields);
 }
 
 TEST_F(MtcCallTest, CreateJniCallInfoReturnsConferenceSubscribeFalse)

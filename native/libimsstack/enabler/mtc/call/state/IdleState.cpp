@@ -32,6 +32,7 @@
 #include "SipAddress.h"
 #include "SipHeaderName.h"
 #include "SipStatusCode.h"
+#include "TextParser.h"
 #include "call/EpsFallbackTrigger.h"
 #include "call/IMtcCallContext.h"
 #include "call/IMtcSession.h"
@@ -72,6 +73,8 @@
 #include <memory>
 
 __IMS_TRACE_TAG_COM_MTC__;
+
+LOCAL const IMS_CHAR STR_VERSTAT[] = "verstat";
 
 PUBLIC
 IdleState::IdleState(IN IMtcCallContext& objContext) :
@@ -202,6 +205,10 @@ PUBLIC VIRTUAL CallStateName IdleState::HandleIncoming(IN ISession* piSession)
     }
 
     IMessage* piMessage = piSession->GetPreviousRequest(IMessage::SESSION_START);
+
+    m_objContext.GetCallInfo().strAdditionalSipInviteFields =
+            ExtractAdditionalSipInviteFields(piMessage);
+
     pSession->HandleRequest(RequestType::START, *piMessage);
     m_objContext.GetParticipantInfo().HandleRequest(RequestType::START, *piMessage);
     m_objContext.GetSupplementaryService().UpdateServices(piMessage);
@@ -423,6 +430,9 @@ PUBLIC VIRTUAL CallStateName IdleState::HandleIncomingUssi(IN ISession* piSessio
     m_objContext.CreateSession(piSession);
 
     const IMessage* piMessage = piSession->GetPreviousRequest(IMessage::SESSION_START);
+
+    m_objContext.GetCallInfo().strAdditionalSipInviteFields =
+            ExtractAdditionalSipInviteFields(piMessage);
 
     if (m_objContext.GetConfigurationProxy().GetBoolean(
                 ConfigVoice::KEY_REJECT_OFFERLESS_INVITE_BOOL) &&
@@ -781,4 +791,62 @@ IMS_BOOL IdleState::MaybeStopEmergencyRegistration()
     // will be invoked, prompting a new emergency registration attempt on the currently selected
     // RAT by Telephony.
     return pAosConnector->Control(ImsAosControl::REGISTER_STOP);
+}
+
+PRIVATE
+AString IdleState::ExtractAdditionalSipInviteFields(IN const IMessage* piMessage) const
+{
+    if (piMessage == IMS_NULL)
+    {
+        return AString::ConstEmpty();
+    }
+
+    AString strAdditionalSipInviteFields;
+
+    const ISipMessage* pSipMessage = piMessage->GetMessage();
+    if (pSipMessage != IMS_NULL)
+    {
+        ImsList<AString> lstSessionId = pSipMessage->GetHeaders(ISipHeader::SESSION_ID);
+        if (lstSessionId.GetSize() > 0)
+        {
+            strAdditionalSipInviteFields.Append(SipHeaderName::SESSION_ID);
+            strAdditionalSipInviteFields.Append(TextParser::STR_COLON);
+            strAdditionalSipInviteFields.Append(TextParser::STR_SP);
+            strAdditionalSipInviteFields.Append(lstSessionId.GetAt(0));
+            strAdditionalSipInviteFields.Append(TextParser::STR_CRLF);
+        }
+        ImsList<AString> lstPai = pSipMessage->GetHeaders(ISipHeader::P_ASSERTED_IDENTITY);
+        IMS_SINT32 nVerstatIndex = -1;
+        for (IMS_UINT32 i = 0; i < lstPai.GetSize(); i++)
+        {
+            if (lstPai.GetAt(i).Contains(STR_VERSTAT))
+            {
+                nVerstatIndex = i;
+                break;
+            }
+        }
+
+        if (nVerstatIndex != -1)
+        {
+            strAdditionalSipInviteFields.Append(SipHeaderName::P_ASSERTED_IDENTITY);
+            strAdditionalSipInviteFields.Append(TextParser::STR_COLON);
+            strAdditionalSipInviteFields.Append(TextParser::STR_SP);
+            strAdditionalSipInviteFields.Append(lstPai.GetAt(nVerstatIndex));
+            strAdditionalSipInviteFields.Append(TextParser::STR_CRLF);
+        }
+
+        for (IMS_UINT32 i = 0; i < lstPai.GetSize(); i++)
+        {
+            if (i == nVerstatIndex)
+            {
+                continue;
+            }
+            strAdditionalSipInviteFields.Append(SipHeaderName::P_ASSERTED_IDENTITY);
+            strAdditionalSipInviteFields.Append(TextParser::STR_COLON);
+            strAdditionalSipInviteFields.Append(TextParser::STR_SP);
+            strAdditionalSipInviteFields.Append(lstPai.GetAt(i));
+            strAdditionalSipInviteFields.Append(TextParser::STR_CRLF);
+        }
+    }
+    return strAdditionalSipInviteFields;
 }

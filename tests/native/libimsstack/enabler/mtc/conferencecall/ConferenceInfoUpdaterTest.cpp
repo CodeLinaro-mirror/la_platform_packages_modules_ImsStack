@@ -40,6 +40,12 @@ LOCAL AString EP_ENTITY1 = "sip:anyEntity1Ep@ims.google.com";
 LOCAL AString USER_ENTITY2 = "sip:anyEntity2@ims.google.com";
 LOCAL AString EP_ENTITY2 = "sip:anyEntity2Ep@ims.google.com";
 
+// Real strings under the US network
+LOCAL AString USER_ENTITY3 = "sip:+16502246405@vzims.com";
+LOCAL AString EP_ENTITY3 = "sip:lucentNGFS-081817@[2001:4888:250:31f8:500:206:0:1883]:5060";
+LOCAL AString USER_ENTITY4 = "sip:+16502246405@icscf1.sca41.volte.vzims.com";
+LOCAL AString EP_ENTITY4 = "sip:lucentNGFS-066455@[2001:4888:253:31f8:524:206:0:1804]:5060";
+
 LOCAL AString ANONYMOUS_URI = "sip:anonymous@anonymous.invalid";
 LOCAL AString ANONYMOUS1_URI = "sip:anonymous1@anonymous.invalid";
 LOCAL AString ANONYMOUS2_URI = "sip:anonymous2@anonymous.invalid";
@@ -601,6 +607,77 @@ TEST_F(ConferenceInfoUpdaterTest, UpdateDisconnectingStatusAsDisconnected)
     EXPECT_EQ(pUser1->eStatus, eStatusAfterModified1);
 }
 
+TEST_F(ConferenceInfoUpdaterTest, UpdateByUserEntityFullStringExactMatch)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(
+                    ConfigVoice::KEY_USE_MATCHING_POLICY_USER_ENTITY_FOR_PARTIAL_UPDATE_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+
+    IMS_UINT32 eStatusBefore = STATUS_IDLE;
+    IMS_UINT32 eStatusAfter = STATUS_CONNECTED;
+
+    AddUserToInfo(USER_ENTITY4, eStatusAfter);
+    const ConfUser* pUser = AddParticipant(USER_ENTITY4, USER_ENTITY4, eStatusBefore);
+
+    SetUpConferenceInfo(ConferenceInfo::STATE_FULL, 1);
+
+    EXPECT_EQ(ConferenceInfoUpdater::RESULT_UPDATED,
+            pUpdater->Update(&objParticipantList, ANY_EVENT_PACKAGE_BODY));
+    EXPECT_EQ(pUser->eStatus, eStatusAfter);
+}
+
+TEST_F(ConferenceInfoUpdaterTest, UpdateByOrderPriorityInPartialState)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(
+                    ConfigVoice::KEY_USE_MATCHING_POLICY_USER_ENTITY_FOR_PARTIAL_UPDATE_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+
+    IMS_UINT32 eStatusBefore = STATUS_IDLE;
+    IMS_UINT32 eStatusAfter = STATUS_CONNECTED;
+
+    ConfUser* pUser1 = AddParticipant("", USER_ENTITY1, eStatusBefore);
+    ConfUser* pUser2 = AddParticipant("", USER_ENTITY2, eStatusBefore);
+
+    // Use an entity that doesn't match any invited URI so it falls back to ORDER
+    AddUserToInfo(USER_ENTITY3, eStatusAfter);
+
+    SetUpConferenceInfo(ConferenceInfo::STATE_PARTIAL, 1);
+
+    EXPECT_EQ(ConferenceInfoUpdater::RESULT_UPDATED,
+            pUpdater->Update(&objParticipantList, ANY_EVENT_PACKAGE_BODY));
+
+    EXPECT_EQ(pUser1->eStatus, eStatusAfter);
+    EXPECT_STREQ(pUser1->strUserEntity.GetStr(), USER_ENTITY3.GetStr());
+    EXPECT_EQ(pUser2->eStatus, eStatusBefore);
+}
+
+TEST_F(ConferenceInfoUpdaterTest, UpdateByReferToUriPriorityInFullState)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(
+                    ConfigVoice::KEY_USE_MATCHING_POLICY_USER_ENTITY_FOR_PARTIAL_UPDATE_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+
+    IMS_UINT32 eStatusBefore = STATUS_IDLE;
+    IMS_UINT32 eStatusAfter = STATUS_CONNECTED;
+
+    ConfUser* pUser1 = AddParticipant("", USER_ENTITY1, eStatusBefore);
+    ConfUser* pUser2 = AddParticipant("", USER_ENTITY2, eStatusBefore);
+
+    AddUserToInfo(USER_ENTITY2, eStatusAfter);
+
+    SetUpConferenceInfo(ConferenceInfo::STATE_FULL, 1);
+
+    EXPECT_EQ(ConferenceInfoUpdater::RESULT_UPDATED,
+            pUpdater->Update(&objParticipantList, ANY_EVENT_PACKAGE_BODY));
+
+    EXPECT_EQ(pUser1->eStatus, eStatusBefore);
+    EXPECT_EQ(pUser2->eStatus, eStatusAfter);
+    EXPECT_STREQ(pUser2->strUserEntity.GetStr(), USER_ENTITY2.GetStr());
+}
+
 TEST_F(ConferenceInfoUpdaterTest, ConvertPolicyToStringReturnsCorrespondingString)
 {
     EXPECT_STREQ(ConferenceInfoUpdater::ConvertPolicyToString(MatchingPolicy::ORDER_LEG_ID),
@@ -608,6 +685,9 @@ TEST_F(ConferenceInfoUpdaterTest, ConvertPolicyToStringReturnsCorrespondingStrin
     EXPECT_STREQ(ConferenceInfoUpdater::ConvertPolicyToString(MatchingPolicy::ORDER), "ORDER");
     EXPECT_STREQ(ConferenceInfoUpdater::ConvertPolicyToString(MatchingPolicy::REFER_TO_URI),
             "REFER_TO_URI");
+    EXPECT_STREQ(
+            ConferenceInfoUpdater::ConvertPolicyToString(MatchingPolicy::USERENTITY_FULL_STRING),
+            "USERENTITY_FULL_STRING");
     EXPECT_STREQ(
             ConferenceInfoUpdater::ConvertPolicyToString(MatchingPolicy::USERENTITY), "USERENTITY");
 }

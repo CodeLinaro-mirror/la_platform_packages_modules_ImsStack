@@ -1261,6 +1261,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "conference_refer_to_uri_source_paid_bool";
         public static final String KEY_CONFERENCE_DROP_REFER_TO_URI_SOURCE_TYPE_INT =
                 KEY_PREFIX + "conference_drop_refer_to_uri_source_type_int";
+        public static final String KEY_USE_MATCHING_POLICY_USER_ENTITY_FOR_PARTIAL_UPDATE_BOOL =
+                KEY_PREFIX + "use_matching_policy_user_entity_for_partial_update_bool";
         public static final String KEY_MEDIA_TYPE_FOR_OFFERLESS_INVITE_INT =
                 KEY_PREFIX + "media_type_for_offerless_invite_int";
         public static final String KEY_MEDIA_TYPE_FOR_OFFERLESS_REINVITE_INT =
@@ -1293,6 +1295,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "maintain_multiple_early_sessions_by_forking_bool";
         public static final String KEY_DESTROY_INACTIVE_EARLY_SESSIONS_WHEN_ESTABLISHED_BOOL =
                 KEY_PREFIX + "destroy_inactive_early_sessions_when_established_bool";
+        public static final String KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL =
+                KEY_PREFIX + "start_ringback_timer_only_on_180_bool";
         public static final String KEY_STOP_RINGBACK_TIMER_BY_183_WITH_SDP_BODY_BOOL =
                 KEY_PREFIX + "stop_ringback_timer_by_183_with_sdp_body_bool";
         public static final String KEY_MESSAGE_TYPE_SUPPORT_GEOLOCATION_PIDF_INT_ARRAY =

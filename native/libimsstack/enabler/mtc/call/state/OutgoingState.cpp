@@ -500,7 +500,7 @@ PUBLIC VIRTUAL CallStateName OutgoingState::SessionProvisionalResponseReceived(
     StopTimer(TIMER_MO_CALL_SETUP_WATCHDOG);
     StopTimer(TIMER_MO_18X_WAIT);
     StopTimer(TIMER_MO_CALL_INITIATION_TO_18X_WAIT);
-    StartTimer(TIMER_MO_NOANSWER);
+    StartRingbackTimer(nStatusCode);
     m_objContext.GetPassiveTimerHolder().RemoveTimer(
             IPassiveTimerHolder::Type::REGISTRATION_TO_18X);
 
@@ -582,7 +582,7 @@ PUBLIC VIRTUAL CallStateName OutgoingState::SessionRprReceived(
     else
     {
         StopTimer(TIMER_MO_CALL_SETUP_WATCHDOG);
-        StartTimer(TIMER_MO_NOANSWER);
+        StartRingbackTimer(piMessage->GetStatusCode());
     }
 
     m_objContext.GetPreconditionManager().OnMessageReceived(piSession, piMessage);
@@ -1216,4 +1216,21 @@ CallStateName OutgoingState::HandleAudioPortZero(IN ISession* piSession)
     HandleCancel(piSession, objReason);
     OnStartFailed(objReason);
     return CallStateName::TERMINATING;
+}
+
+PRIVATE
+void OutgoingState::StartRingbackTimer(IN IMS_SINT32 nStatusCode)
+{
+    if (m_objContext.GetCallInfo().IsEmergency())
+    {
+        StartTimer(TIMER_MO_NOANSWER);
+        return;
+    }
+
+    if (!m_objContext.GetConfigurationProxy().GetBoolean(
+                ConfigVoice::KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL) ||
+            nStatusCode == SipStatusCode::SC_180)
+    {
+        StartTimer(TIMER_MO_NOANSWER);
+    }
 }

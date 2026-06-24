@@ -16,9 +16,12 @@
 
 package com.android.imsstack.imsservice.mmtel;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import android.os.RemoteException;
 import android.telephony.ims.ImsExternalCallState;
 
 import com.android.ims.internal.IImsExternalCallStateListener;
@@ -68,5 +71,22 @@ public class ImsMultiEndpointImplTest {
     public void test_updateDialogState() throws Exception {
         mImsMultiEndpointImpl.updateDialogState(mImsExternalCallStates);
         verify(mListener).onImsExternalCallStateUpdate(mImsExternalCallStates);
+    }
+
+    @Test
+    public void test_requestImsExternalCallStateInfo_exceptionCaught() throws Exception {
+        doThrow(new RemoteException()).when(mListener).onImsExternalCallStateUpdate(any());
+        mImsMultiEndpointImpl.updateDialogState(mImsExternalCallStates);
+        // This should not throw an exception
+        mImsMultiEndpointImpl.requestImsExternalCallStateInfo();
+        verify(mListener, times(2)).onImsExternalCallStateUpdate(any());
+    }
+
+    @Test
+    public void test_updateDialogState_exceptionCaught() throws Exception {
+        doThrow(new RemoteException()).when(mListener).onImsExternalCallStateUpdate(any());
+        // This should not throw an exception
+        mImsMultiEndpointImpl.updateDialogState(mImsExternalCallStates);
+        verify(mListener).onImsExternalCallStateUpdate(any());
     }
 }

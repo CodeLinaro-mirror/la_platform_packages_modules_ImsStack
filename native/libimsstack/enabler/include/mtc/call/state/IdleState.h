@@ -84,6 +84,7 @@ private:
     const CallReasonInfo GetInternalErrorReason() const;
     void PerformPreRadioCheckForMo();
     IMS_BOOL MaybeStopEmergencyRegistration();
+    AString ExtractAdditionalSipInviteFields(IN const IMessage* piMessage) const;
 
     std::unique_ptr<IMtcBlockChecker> m_pBlockChecker;
     std::function<CallStateName()> m_objOperationAfterBlockCheck;

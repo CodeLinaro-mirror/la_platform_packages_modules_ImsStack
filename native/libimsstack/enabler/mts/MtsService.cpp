@@ -39,6 +39,8 @@
 #include "MtsServiceState.h"
 #include "MtsStringDef.h"
 #include "MtsTraffic.h"
+#include "IReference.h"
+#include "SipStatusCode.h"
 #include "ServiceImsRadio.h"
 #include "ServicePhoneInfo.h"
 #include "TriggerPoint.h"
@@ -193,10 +195,13 @@ void MtsService::CoreService_ReferenceReceived(
         IN ICoreService* piService, IN IReference* piReference)
 {
     (void)piService;
-    (void)piReference;
 
     IMS_TRACE_I("CoreService_ReferenceReceived : Service Name[%s]", GetName().GetStr(), 0, 0);
-    return;
+    if (piReference != IMS_NULL)
+    {
+        piReference->RejectEx(SipStatusCode::SC_488);
+        piReference->Destroy();
+    }
 }
 
 PUBLIC

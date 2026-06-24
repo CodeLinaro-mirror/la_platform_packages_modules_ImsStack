@@ -785,6 +785,7 @@
     <boolean name="imsvoice.check_conference_event_package_version_bool" value="true"/>
     <boolean name="imsvoice.conference_refer_to_uri_source_paid_bool" value="true"/>
     <int name="imsvoice.conference_drop_refer_to_uri_source_type_int" value="0"/>
+    <boolean name="imsvoice.use_matching_policy_user_entity_for_partial_update_bool" value="true"/>
     <boolean name="imswfc.enable_fake_qos_call_flow_on_wifi_bool" value="false"/>
     <int name="imsvoice.media_type_for_offerless_invite_int" value="0"/>
     <int name="imsvoice.media_type_for_offerless_reinvite_int" value="2"/>
@@ -818,6 +819,7 @@
     <boolean name="imsvt.add_video_feature_tag_in_accept_contact_always_bool" value="false"/>
     <boolean name="imsvoice.maintain_multiple_early_sessions_by_forking_bool" value="true"/>
     <boolean name="imsvoice.destroy_inactive_early_sessions_when_established_bool" value="true"/>
+    <boolean name="imsvoice.start_ringback_timer_only_on_180_bool" value="false"/>
     <boolean name="imsvoice.stop_ringback_timer_by_183_with_sdp_body_bool" value="false"/>
     <!-- The index order matches the value of GeolocationPidfAllowedType -->
     <int-array name="ims.information_level_of_geolocation_pidf_int_array" num="6">

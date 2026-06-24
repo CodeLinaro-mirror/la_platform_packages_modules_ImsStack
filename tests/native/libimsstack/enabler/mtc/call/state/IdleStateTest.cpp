@@ -28,6 +28,7 @@
 #include "MockISipMessage.h"
 #include "MtcDef.h"
 #include "PlatformContext.h"
+#include "SipHeaderName.h"
 #include "SipMethod.h"
 #include "SipStatusCode.h"
 #include "TestPhoneInfoService.h"
@@ -1251,6 +1252,89 @@ TEST_F(IdleStateTest, HandleIncomingReturnsIdleStateIfBlockCheckResultIsPending)
     delete pMessage;
 }
 
+TEST_F(IdleStateTest, HandleIncomingExtractsSipInviteFields)
+{
+    ON_CALL(objCallContext, CreateSession(&objSession)).WillByDefault(Return(&objMtcSession));
+    MockIMessage* pMessage = new MockIMessage();
+    ON_CALL(objSession, GetPreviousRequest(IMessage::SESSION_START))
+            .WillByDefault(Return(pMessage));
+
+    MockISipMessage* pSipMessage = new MockISipMessage();
+    ON_CALL(*pMessage, GetMessage()).WillByDefault(Return(pSipMessage));
+
+    ImsList<AString> lstSessionId;
+    lstSessionId.Append(AString("12345"));
+    ON_CALL(*pSipMessage, GetHeaders(ISipHeader::SESSION_ID, _))
+            .WillByDefault(Return(lstSessionId));
+
+    ImsList<AString> lstPai;
+    lstPai.Append(AString("<tel:+1234567890>"));
+    ON_CALL(*pSipMessage, GetHeaders(ISipHeader::P_ASSERTED_IDENTITY, _))
+            .WillByDefault(Return(lstPai));
+
+    ON_CALL(objMessageUtils, GetHeaders(pMessage, ISipHeader::REQUIRE, _))
+            .WillByDefault(Return(ImsList<AString>()));
+    ON_CALL(*pConfigurationProxy, GetBoolean(ConfigVoice::KEY_REJECT_OFFERLESS_INVITE_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(*pBlockChecker, Check)
+            .WillByDefault(
+                    Return(IMtcBlockChecker::Result(IMtcBlockChecker::Result::Status::PENDING)));
+
+    MtcExtensionSet objMtcExtensionSet(GetTestExtensionSet(AString("supportedExtension")));
+    ON_CALL(objMtcSession, GetExtensionSet).WillByDefault(ReturnRef(objMtcExtensionSet));
+
+    pIdleState->HandleIncoming(&objSession);
+
+    EXPECT_EQ(AString("Session-ID: 12345\r\nP-Asserted-Identity: <tel:+1234567890>\r\n"),
+            objCallInfo.strAdditionalSipInviteFields);
+
+    delete pSipMessage;
+    delete pMessage;
+}
+
+TEST_F(IdleStateTest, HandleIncomingExtractsSipInviteFieldsWithMultiplePaiAndVerstat)
+{
+    ON_CALL(objCallContext, CreateSession(&objSession)).WillByDefault(Return(&objMtcSession));
+    MockIMessage* pMessage = new MockIMessage();
+    ON_CALL(objSession, GetPreviousRequest(IMessage::SESSION_START))
+            .WillByDefault(Return(pMessage));
+
+    MockISipMessage* pSipMessage = new MockISipMessage();
+    ON_CALL(*pMessage, GetMessage()).WillByDefault(Return(pSipMessage));
+
+    ImsList<AString> lstSessionId;
+    lstSessionId.Append(AString("12345"));
+    ON_CALL(*pSipMessage, GetHeaders(ISipHeader::SESSION_ID, _))
+            .WillByDefault(Return(lstSessionId));
+
+    ImsList<AString> lstPai;
+    lstPai.Append(AString("<sip:123@domain.com>"));
+    lstPai.Append(AString("<tel:+1234567890>;verstat=TN-Validation-Passed"));
+    ON_CALL(*pSipMessage, GetHeaders(ISipHeader::P_ASSERTED_IDENTITY, _))
+            .WillByDefault(Return(lstPai));
+
+    ON_CALL(objMessageUtils, GetHeaders(pMessage, ISipHeader::REQUIRE, _))
+            .WillByDefault(Return(ImsList<AString>()));
+    ON_CALL(*pConfigurationProxy, GetBoolean(ConfigVoice::KEY_REJECT_OFFERLESS_INVITE_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(*pBlockChecker, Check)
+            .WillByDefault(
+                    Return(IMtcBlockChecker::Result(IMtcBlockChecker::Result::Status::PENDING)));
+
+    MtcExtensionSet objMtcExtensionSet(GetTestExtensionSet(AString("supportedExtension")));
+    ON_CALL(objMtcSession, GetExtensionSet).WillByDefault(ReturnRef(objMtcExtensionSet));
+
+    pIdleState->HandleIncoming(&objSession);
+
+    EXPECT_EQ(AString("Session-ID: 12345\r\n"
+                      "P-Asserted-Identity: <tel:+1234567890>;verstat=TN-Validation-Passed\r\n"
+                      "P-Asserted-Identity: <sip:123@domain.com>\r\n"),
+            objCallInfo.strAdditionalSipInviteFields);
+
+    delete pSipMessage;
+    delete pMessage;
+}
+
 TEST_F(IdleStateTest, HandleIncomingRejectsIfBlockCheckResultIsBlocked)
 {
     objCallInfo.ePeerType = PeerType::MT;
@@ -1724,6 +1808,62 @@ TEST_F(IdleStateTest, HandleIncomingUssiReturnsIdleStateIfBlockCheckResultIsPend
     EXPECT_EQ(CallStateName::IDLE, pIdleState->HandleIncomingUssi(&objSession));
 
     delete pMessage;
+}
+
+TEST_F(IdleStateTest, HandleIncomingUssiExtractsSipInviteFields)
+{
+    ON_CALL(objCallContext, CreateSession(&objSession)).WillByDefault(Return(&objMtcSession));
+    MockIMessage* pMessage = new MockIMessage();
+    ON_CALL(objSession, GetPreviousRequest(IMessage::SESSION_START))
+            .WillByDefault(Return(pMessage));
+
+    MockISipMessage* pSipMessage = new MockISipMessage();
+    ON_CALL(*pMessage, GetMessage()).WillByDefault(Return(pSipMessage));
+
+    ImsList<AString> lstSessionId;
+    lstSessionId.Append(AString("12345"));
+    ON_CALL(*pSipMessage, GetHeaders(ISipHeader::SESSION_ID, _))
+            .WillByDefault(Return(lstSessionId));
+
+    ImsList<AString> lstPai;
+    lstPai.Append(AString("<tel:+1234567890>"));
+    ON_CALL(*pSipMessage, GetHeaders(ISipHeader::P_ASSERTED_IDENTITY, _))
+            .WillByDefault(Return(lstPai));
+
+    ON_CALL(*pConfigurationProxy, GetBoolean(ConfigVoice::KEY_REJECT_OFFERLESS_INVITE_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(*pUssiController, HasValidXmlBodyForNetworkInitiatedUssi(pMessage))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*pBlockChecker, Check)
+            .WillByDefault(
+                    Return(IMtcBlockChecker::Result(IMtcBlockChecker::Result::Status::PENDING)));
+
+    pIdleState->HandleIncomingUssi(&objSession);
+
+    EXPECT_EQ(AString("Session-ID: 12345\r\nP-Asserted-Identity: <tel:+1234567890>\r\n"),
+            objCallInfo.strAdditionalSipInviteFields);
+
+    delete pSipMessage;
+    delete pMessage;
+}
+
+TEST_F(IdleStateTest, HandleIncomingUssiExtractsSipInviteFieldsWhenMessageIsNull)
+{
+    ON_CALL(objCallContext, CreateSession(&objSession)).WillByDefault(Return(&objMtcSession));
+    ON_CALL(objSession, GetPreviousRequest(IMessage::SESSION_START))
+            .WillByDefault(Return(nullptr));
+
+    ON_CALL(*pConfigurationProxy, GetBoolean(ConfigVoice::KEY_REJECT_OFFERLESS_INVITE_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(*pUssiController, HasValidXmlBodyForNetworkInitiatedUssi(nullptr))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*pBlockChecker, Check)
+            .WillByDefault(
+                    Return(IMtcBlockChecker::Result(IMtcBlockChecker::Result::Status::PENDING)));
+
+    pIdleState->HandleIncomingUssi(&objSession);
+
+    EXPECT_EQ(AString::ConstEmpty(), objCallInfo.strAdditionalSipInviteFields);
 }
 
 TEST_F(IdleStateTest, HandleIncomingUssiRejectsIfBlockCheckResultIsBlocked)

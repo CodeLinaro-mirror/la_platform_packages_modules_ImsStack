@@ -166,6 +166,7 @@ using ::testing::SetArgReferee;
     using Base::ProcessTransactionTimerExpired;                     \
     using Base::ProcessUpdateFailed_Others;                         \
     using Base::ProcessUnpredictableFailure;                        \
+    using Base::RecordImpu;                                         \
     using Base::Registration_AuthenticationChallenged;              \
     using Base::Registration_NotifyAkaResponse;                     \
     using Base::Registration_RefreshTimerExpired;                   \
@@ -5126,6 +5127,28 @@ TEST_F(AosRegistrationTest, ProcessIpVersionChangeReturnsTrueIfSucceedToUpdatePc
     EXPECT_TRUE(bResult);
 }
 
+TEST_F(AosRegistrationTest, ProcessIpVersionChangeReturnsFalseIfLocalAddressIsNone)
+{
+    m_pAosRegistration->SetPcscfString("192.168.0.1");
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV6))
+            .WillByDefault(ReturnRef(IpAddress::IPv6NONE));
+
+    IMS_BOOL bResult = m_pAosRegistration->ProcessIpVersionChange();
+
+    EXPECT_FALSE(bResult);
+}
+
+TEST_F(AosRegistrationTest, ProcessIpVersionChangeReturnsFalseIfLocalAddressIsNoneIpv4)
+{
+    m_pAosRegistration->SetPcscfString("fc01:cafe::1");
+    ON_CALL(m_objMockIAosConnection, GetLocalAddress(IpAddress::IPV4))
+            .WillByDefault(ReturnRef(IpAddress::NONE));
+
+    IMS_BOOL bResult = m_pAosRegistration->ProcessIpVersionChange();
+
+    EXPECT_FALSE(bResult);
+}
+
 TEST_F(AosRegistrationTest, NotifyRegEventStateWhenRegEventChangeIfConfiguredAsConditional)
 {
     ON_CALL(m_objMockIAosNConfiguration, GetUsatRegEventDownloadPolicy())
@@ -6203,6 +6226,24 @@ TEST_F(AosRegistrationTest, ReportSuccessWhenRegistrationStarted)
     m_pAosRegistration->Registration_Started();
 
     EXPECT_EQ(m_pAosRegistration->GetState(), IAosRegistration::STATE_REGISTERED);
+}
+
+TEST_F(AosRegistrationTest, LargeAssociatedUriCountDoesNotOverflowWhenRecordImpu)
+{
+    // GIVEN: Normal registration type and associated URI count >= 1000
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+    AStringArray objLargeUris;
+    for (IMS_SINT32 i = 0; i < 1000; i++)
+    {
+        objLargeUris.AddElement(AString("sip:test@ims.mnc001.mcc001.3gppnetwork.org"));
+    }
+    EXPECT_CALL(m_objMockIRegistration, GetAssociatedUris())
+            .WillRepeatedly(ReturnRef(objLargeUris));
+
+    // WHEN: RecordImpu is called
+    m_pAosRegistration->RecordImpu();
+
+    // THEN: Verify that Impu list size preference string is stored without buffer overflow
 }
 
 TEST_F(AosRegistrationTest, DoNothingIfRegistrationIsNullWhenRegistrationStartFailed)

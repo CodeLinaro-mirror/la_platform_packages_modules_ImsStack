@@ -202,9 +202,10 @@ PUBLIC VIRTUAL IMS_BOOL MtcPreconditionManager::IsAvailableToAlertUser(IN ISessi
         return IMS_FALSE;
     }
 
+    QosTimer* pQosTimer = GetQosTimer(piSession);
     IMS_BOOL bLocalReserved = IsLocalResourceReserved(piSession, !IsConfirmedDialog(piSession)) ||
-            GetQosTimer(piSession)->IsQosTimerActivated(
-                    QosTimerType::WAIT_AVAILABLE_AFTER_W2L_HANDOVER);
+            (pQosTimer != IMS_NULL && pQosTimer->IsQosTimerActivated(
+                    QosTimerType::WAIT_AVAILABLE_AFTER_W2L_HANDOVER));
     if (!IsPreconditionSupported(piSession))
     {
         if (!bLocalReserved && IsFurtherQosBlocked(piSession))

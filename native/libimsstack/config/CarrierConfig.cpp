@@ -1229,6 +1229,9 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_CONFERENCE_REFER_TO_URI_SOURCE_PAID_
         KEY_IMS_VOICE_PREFIX "conference_refer_to_uri_source_paid_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_CONFERENCE_DROP_REFER_TO_URI_SOURCE_TYPE_INT[] =
         KEY_IMS_VOICE_PREFIX "conference_drop_refer_to_uri_source_type_int";
+const IMS_CHAR
+        CarrierConfig::ImsVoice::KEY_USE_MATCHING_POLICY_USER_ENTITY_FOR_PARTIAL_UPDATE_BOOL[] =
+                KEY_IMS_VOICE_PREFIX "use_matching_policy_user_entity_for_partial_update_bool";
 const IMS_CHAR CarrierConfig::ImsWfc::KEY_ENABLE_FAKE_QOS_CALL_FLOW_ON_WIFI_BOOL[] =
         KEY_IMS_WFC_PREFIX "enable_fake_qos_call_flow_on_wifi_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_MEDIA_TYPE_FOR_OFFERLESS_INVITE_INT[] =
@@ -1299,6 +1302,8 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_MAINTAIN_MULTIPLE_EARLY_SESSIONS_BY_
 const IMS_CHAR
         CarrierConfig::ImsVoice::KEY_DESTROY_INACTIVE_EARLY_SESSIONS_WHEN_ESTABLISHED_BOOL[] =
                 KEY_IMS_VOICE_PREFIX "destroy_inactive_early_sessions_when_established_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL[] =
+        KEY_IMS_VOICE_PREFIX "start_ringback_timer_only_on_180_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_STOP_RINGBACK_TIMER_BY_183_WITH_SDP_BODY_BOOL[] =
         KEY_IMS_VOICE_PREFIX "stop_ringback_timer_by_183_with_sdp_body_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_INFORMATION_LEVEL_OF_GEOLOCATION_PIDF_INT_ARRAY[] =

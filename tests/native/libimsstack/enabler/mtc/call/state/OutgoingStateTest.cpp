@@ -2462,6 +2462,57 @@ TEST_F(OutgoingStateTest, SessionProvisionalResponseReceivedStarts18xWaitTimerIf
     EXPECT_FALSE(pSupplementaryService->Get(SuppType::CDIV_HISTORY));
 }
 
+TEST_F(OutgoingStateTest, SessionProvisionalResponseReceivedStartsMoNoanswerTimerByConfig)
+{
+    MtcExtensionSet objMtcExtensionSet(GetTestExtensionSet(AString("supportedExtension")));
+    ON_CALL(objMtcSession, GetExtensionSet).WillByDefault(ReturnRef(objMtcExtensionSet));
+
+    MockIMessage objMessage;
+    ON_CALL(objMessageUtils, GetPreviousResponse(&objSession, IMessage::SESSION_START, 0))
+            .WillByDefault(Return(&objMessage));
+    ON_CALL(objMessage, GetMethod).WillByDefault(ReturnRef(objInviteMethod));
+
+    // KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL is false, status is 183
+    // should start TIMER_MO_NOANSWER
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objMessageUtils, GetResponseStatusCode(&objSession, IMessage::SESSION_START, 0))
+            .WillByDefault(Return(SipStatusCode::SC_183));
+
+    EXPECT_CALL(objTimer, Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, _)).Times(1);
+
+    pOutgoingState->SessionProvisionalResponseReceived(&objSession, 0);
+
+    // KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL is false, status is 180
+    // should start TIMER_MO_NOANSWER
+    ON_CALL(objMessageUtils, GetResponseStatusCode(&objSession, IMessage::SESSION_START, 0))
+            .WillByDefault(Return(SipStatusCode::SC_180));
+
+    EXPECT_CALL(objTimer, Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, _)).Times(1);
+
+    pOutgoingState->SessionProvisionalResponseReceived(&objSession, 0);
+
+    // KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL is true, status is 180,
+    // should start TIMER_MO_NOANSWER
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(objTimer, Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, _)).Times(1);
+
+    pOutgoingState->SessionProvisionalResponseReceived(&objSession, 0);
+
+    // KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL is true, status is 183
+    // should NOT start TIMER_MO_NOANSWER
+    ON_CALL(objMessageUtils, GetResponseStatusCode(&objSession, IMessage::SESSION_START, 0))
+            .WillByDefault(Return(SipStatusCode::SC_183));
+
+    EXPECT_CALL(objTimer, Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, _)).Times(0);
+
+    pOutgoingState->SessionProvisionalResponseReceived(&objSession, 0);
+}
+
 TEST_F(OutgoingStateTest, SessionProvisionalResponseReceivedStartsUdpKeepAliveSenderIfSupported)
 {
     MtcExtensionSet objMtcExtensionSet(GetTestExtensionSet(AString("supportedExtension")));
@@ -2866,6 +2917,134 @@ TEST_F(OutgoingStateTest, SessionRprReceivedStopOrStartMoNoanswerTimerByContext)
     ON_CALL(objTimer, IsActive(MtcCallState::TimerType::TIMER_MO_CALL_SETUP_WATCHDOG))
             .WillByDefault(Return(IMS_TRUE));
     EXPECT_CALL(objTimer, Stop(MtcCallState::TimerType::TIMER_MO_CALL_SETUP_WATCHDOG));
+
+    pOutgoingState->SessionRprReceived(&objSession, 0);
+}
+
+TEST_F(OutgoingStateTest, SessionRprReceivedStartsMoNoanswerTimerByConfig)
+{
+    objCallInfo.eEmergencyType = EmergencyType::NONE;
+    MtcExtensionSet objMtcExtensionSet(GetTestExtensionSet(AString("supportedExtension")));
+    ON_CALL(objMtcSession, GetExtensionSet).WillByDefault(ReturnRef(objMtcExtensionSet));
+
+    MockIMessage objMessage;
+    ON_CALL(objMessageUtils, GetPreviousResponse(&objSession, IMessage::SESSION_START, 0))
+            .WillByDefault(Return(&objMessage));
+    ON_CALL(objMessage, GetMethod).WillByDefault(ReturnRef(objInviteMethod));
+    MockISipMessage objSipMessage;
+    ON_CALL(objMessage, GetMessage).WillByDefault(Return(&objSipMessage));
+    ON_CALL(objSipMessage, GetType()).WillByDefault(Return(ISipMessage::TYPE_RESPONSE));
+    ON_CALL(objTimer, IsActive(MtcCallState::TimerType::TIMER_MO_NOANSWER))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(objTimer, IsActive(MtcCallState::TimerType::TIMER_MO_CALL_SETUP_WATCHDOG))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_STOP_RINGBACK_TIMER_BY_183_WITH_SDP_BODY_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+
+    // KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL is false, status is 183
+    // should start TIMER_MO_NOANSWER
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_183));
+
+    EXPECT_CALL(objTimer, Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, _)).Times(1);
+    EXPECT_CALL(objTimer, Stop(MtcCallState::TimerType::TIMER_MO_CALL_SETUP_WATCHDOG)).Times(1);
+
+    pOutgoingState->SessionRprReceived(&objSession, 0);
+
+    // KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL is false, status is 180
+    // should start TIMER_MO_NOANSWER
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_180));
+
+    EXPECT_CALL(objTimer, Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, _)).Times(1);
+    EXPECT_CALL(objTimer, Stop(MtcCallState::TimerType::TIMER_MO_CALL_SETUP_WATCHDOG)).Times(1);
+
+    pOutgoingState->SessionRprReceived(&objSession, 0);
+
+    // KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL is true, status is 183
+    // should NOT start TIMER_MO_NOANSWER
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_183));
+
+    EXPECT_CALL(objTimer, Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, _)).Times(0);
+    EXPECT_CALL(objTimer, Stop(MtcCallState::TimerType::TIMER_MO_CALL_SETUP_WATCHDOG)).Times(1);
+
+    pOutgoingState->SessionRprReceived(&objSession, 0);
+
+    // KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL is true, status is 180
+    // should start TIMER_MO_NOANSWER
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_180));
+
+    EXPECT_CALL(objTimer, Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, _)).Times(1);
+    EXPECT_CALL(objTimer, Stop(MtcCallState::TimerType::TIMER_MO_CALL_SETUP_WATCHDOG)).Times(1);
+
+    pOutgoingState->SessionRprReceived(&objSession, 0);
+}
+
+TEST_F(OutgoingStateTest, SessionRprReceivedStartsMoNoanswerTimerByConfigWhenEmergency)
+{
+    objCallInfo.eEmergencyType = EmergencyType::EMERGENCY_ROUTING;
+    MtcExtensionSet objMtcExtensionSet(GetTestExtensionSet(AString("supportedExtension")));
+    ON_CALL(objMtcSession, GetExtensionSet).WillByDefault(ReturnRef(objMtcExtensionSet));
+
+    MockIMessage objMessage;
+    ON_CALL(objMessageUtils, GetPreviousResponse(&objSession, IMessage::SESSION_START, 0))
+            .WillByDefault(Return(&objMessage));
+    ON_CALL(objMessage, GetMethod).WillByDefault(ReturnRef(objInviteMethod));
+    MockISipMessage objSipMessage;
+    ON_CALL(objMessage, GetMessage).WillByDefault(Return(&objSipMessage));
+    ON_CALL(objSipMessage, GetType()).WillByDefault(Return(ISipMessage::TYPE_RESPONSE));
+    ON_CALL(objTimer, IsActive(MtcCallState::TimerType::TIMER_MO_NOANSWER))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(objTimer, IsActive(MtcCallState::TimerType::TIMER_MO_CALL_SETUP_WATCHDOG))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_STOP_RINGBACK_TIMER_BY_183_WITH_SDP_BODY_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+
+    // KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL is false, status is 183
+    // should start TIMER_MO_NOANSWER
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_183));
+
+    EXPECT_CALL(objTimer, Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, _)).Times(1);
+    EXPECT_CALL(objTimer, Stop(MtcCallState::TimerType::TIMER_MO_CALL_SETUP_WATCHDOG)).Times(1);
+
+    pOutgoingState->SessionRprReceived(&objSession, 0);
+
+    // KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL is false, status is 180
+    // should start TIMER_MO_NOANSWER
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_180));
+
+    EXPECT_CALL(objTimer, Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, _)).Times(1);
+    EXPECT_CALL(objTimer, Stop(MtcCallState::TimerType::TIMER_MO_CALL_SETUP_WATCHDOG)).Times(1);
+
+    pOutgoingState->SessionRprReceived(&objSession, 0);
+
+    // KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL is true, status is 183
+    // should NOT start TIMER_MO_NOANSWER
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_183));
+
+    EXPECT_CALL(objTimer, Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, _)).Times(1);
+    EXPECT_CALL(objTimer, Stop(MtcCallState::TimerType::TIMER_MO_CALL_SETUP_WATCHDOG)).Times(1);
+
+    pOutgoingState->SessionRprReceived(&objSession, 0);
+
+    // KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL is true, status is 180
+    // should start TIMER_MO_NOANSWER
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_180));
+
+    EXPECT_CALL(objTimer, Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, _)).Times(1);
+    EXPECT_CALL(objTimer, Stop(MtcCallState::TimerType::TIMER_MO_CALL_SETUP_WATCHDOG)).Times(1);
 
     pOutgoingState->SessionRprReceived(&objSession, 0);
 }

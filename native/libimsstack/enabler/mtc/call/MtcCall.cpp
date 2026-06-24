@@ -561,6 +561,7 @@ PUBLIC VIRTUAL JniCallInfo MtcCall::CreateJniCallInfo()
     objJniCallInfo.bCrossSim = GetService().IsCrossSimConnected();
     objJniCallInfo.eRatType =
             m_eRatAtTermination.has_value() ? *m_eRatAtTermination : GetService().GetRatType();
+    objJniCallInfo.strAdditionalSipInviteFields = m_objCallInfo.strAdditionalSipInviteFields;
 
     return objJniCallInfo;
 }

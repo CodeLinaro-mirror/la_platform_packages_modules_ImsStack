@@ -262,6 +262,13 @@ public class ImsCallUtils {
             profile.setCallExtra(ImsCallProfile.EXTRA_CHILD_NUMBER, incomingCall.calleePartyNum);
         }
 
+        if (!TextUtils.isEmpty(incomingCall.callInfo.additionalSipInviteFields)) {
+            profile.setCallExtra(ImsCallProfile.EXTRA_ADDITIONAL_SIP_INVITE_FIELDS,
+                    incomingCall.callInfo.additionalSipInviteFields);
+            ImsLog.i("ImsCallUtils - Extract additionalSipInviteFields: "
+                    + ImsLog.hiddenString(incomingCall.callInfo.additionalSipInviteFields));
+        }
+
 
         profile.setCallExtra(ImsCallProfile.EXTRA_CALL_DISCONNECT_CAUSE,
                 Integer.toString(getCodeFromCallReasonInfo(incomingCall.rejectedReason)));

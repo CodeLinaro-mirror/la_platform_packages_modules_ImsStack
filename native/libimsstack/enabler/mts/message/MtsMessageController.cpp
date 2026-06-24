@@ -105,19 +105,6 @@ void MtsMessageController::PageMessageDelivered(IN IPageMessage* piPageMessage)
     }
 
     const IMessage* piMessage = piPageMessage->GetPreviousResponse(IMessage::PAGEMESSAGE_SEND);
-    if (piMessage == IMS_NULL)
-    {
-        IMS_TRACE_E(0, "No received responses in the page message", 0, 0, 0);
-        ReportTransmissionResult(
-                SipStatusCode::SC_200, piMtsMessage->GetSmsFormat(), piMtsMessage->GetSeqId());
-        CleanMtsMessage(piMtsMessage);
-        CleanRetryContent();
-        return;
-    }
-
-    // report success send results.
-    ReportTransmissionResult(
-            piMessage->GetStatusCode(), piMtsMessage->GetSmsFormat(), piMtsMessage->GetSeqId());
 
     IMS_SINT32 nMti = piMtsMessage->GetMti();
     if (nMti == SMS_3GPP_MTI_RP_ACK_FROM_MS || nMti == SMS_3GPP_MTI_RP_ERROR_FROM_MS)
@@ -125,6 +112,19 @@ void MtsMessageController::PageMessageDelivered(IN IPageMessage* piPageMessage)
         IMS_TRACE_I("PageMessageDelivered : Response recv for ACK( Del Report / Error )", 0, 0, 0);
         m_bProcessingMsg = IMS_FALSE;
         CleanMtsMessageWithRpMr(piMtsMessage->GetMessageReference());
+    }
+
+    if (piMessage == IMS_NULL)
+    {
+        IMS_TRACE_E(0, "No received responses in the page message", 0, 0, 0);
+        ReportTransmissionResult(
+                SipStatusCode::SC_200, piMtsMessage->GetSmsFormat(), piMtsMessage->GetSeqId());
+    }
+    else
+    {
+        // report success send results.
+        ReportTransmissionResult(
+                piMessage->GetStatusCode(), piMtsMessage->GetSmsFormat(), piMtsMessage->GetSeqId());
     }
 
     // remove this MtsMessage, so that MtsService send any following sms messages.
@@ -163,19 +163,17 @@ void MtsMessageController::PageMessageDeliveryFailed(IN IPageMessage* piPageMess
     m_piMtsErrorHandler->ResetRetryAfterStatus();
 
     const IMessage* piMessage = piPageMessage->GetPreviousResponse(IMessage::PAGEMESSAGE_SEND);
-    if (piMessage == IMS_NULL)
-    {
-        IMS_TRACE_E(0, "No received responses in the page message", 0, 0, 0);
-        CleanMtsMessage(piMtsMessage);
-        CleanRetryContent();
-        return;
-    }
 
     IMS_SINT32 nMti = piMtsMessage->GetMti();
     if (nMti == SMS_3GPP_MTI_RP_ACK_FROM_MS || nMti == SMS_3GPP_MTI_RP_ERROR_FROM_MS)
     {
         m_bProcessingMsg = IMS_FALSE;
         CleanMtsMessageWithRpMr(piMtsMessage->GetMessageReference());
+    }
+
+    if (piMessage == IMS_NULL)
+    {
+        IMS_TRACE_E(0, "No received responses in the page message", 0, 0, 0);
     }
 
     // remove this MtsMessage, so that MtsService send any following sms messages.

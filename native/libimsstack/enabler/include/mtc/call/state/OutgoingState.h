@@ -93,6 +93,7 @@ private:
     CallReasonInfo ConvertConnectionFailureToCallReasonInfo(
             IN IMS_UINT32 nFailureReason, IN IMS_UINT32 nWaitTimeMillis) const;
     CallStateName HandleAudioPortZero(IN ISession* piSession);
+    void StartRingbackTimer(IN IMS_SINT32 nStatusCode);
 
     std::unique_ptr<UdpKeepAliveSender> m_pUdpKeepAliveSender;
     ISilentRedialHelper* m_pSilentRedialHelper;

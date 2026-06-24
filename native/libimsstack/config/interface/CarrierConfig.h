@@ -3907,6 +3907,21 @@ public:
         };
 
         /**
+         * Specifies whether to use the 'user-entity' matching policy when finding
+         * participants in a conference call.
+         *
+         * If {@code true}, the UE attempts to match participants using the 'user-entity'
+         * SIP URI. If no match is found, it falls back to the 'refer-to' URI and the
+         * participant's order. If {@code false}, the 'user-entity' matching policy is
+         * skipped during partial conference state updates.
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_USE_MATCHING_POLICY_USER_ENTITY_FOR_PARTIAL_UPDATE_BOOL[];
+
+        /**
          * Specifies the media type to be offered when receiving an initial INVITE without an SDP
          * offer.
          *
@@ -4136,6 +4151,22 @@ public:
          *   {@code false}
          */
         static const IMS_CHAR KEY_DESTROY_INACTIVE_EARLY_SESSIONS_WHEN_ESTABLISHED_BOOL[];
+
+        /**
+         * Specifies whether to start the ringback timer (mobile originating no answer timer)
+         * only when receiving a "180 Ringing" provisional response.
+         *
+         * The duration of the ringback timer is configured by
+         * {@code KEY_RINGBACK_TIMER_MILLIS_INT}.
+         *
+         * When set to {@code true}, the ringback timer will start only when
+         * receiving a 180 Ringing.
+         * Other provisional responses (e.g., 183 Session Progress) will not start the timer.
+         *
+         * When set to {@code false}, the ringback timer will start when receiving any 18x
+         * provisional response.
+         */
+        static const IMS_CHAR KEY_START_RINGBACK_TIMER_ONLY_ON_180_BOOL[];
 
         /**
          * Specifies whether to stop the ringback timer upon receiving a 183 response with an SDP

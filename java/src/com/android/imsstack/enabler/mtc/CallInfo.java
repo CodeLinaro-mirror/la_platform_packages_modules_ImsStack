@@ -38,6 +38,7 @@ public class CallInfo implements Parcelable
     public boolean videoCapable;
     public boolean crossSim;
     public int ratType;
+    public String additionalSipInviteFields;
 
     //------------------------------------------------------------------------------------------//
 
@@ -54,6 +55,7 @@ public class CallInfo implements Parcelable
         videoCapable = false;
         crossSim = false;
         ratType = NETWORK_TYPE_UNKNOWN;
+        additionalSipInviteFields = "";
 
         logLn("init");
     }
@@ -71,6 +73,7 @@ public class CallInfo implements Parcelable
         videoCapable = callInfo.videoCapable;
         crossSim = callInfo.crossSim;
         ratType = callInfo.ratType;
+        additionalSipInviteFields = callInfo.additionalSipInviteFields;
 
         logLn("init");
     }
@@ -92,6 +95,7 @@ public class CallInfo implements Parcelable
         videoCapable = false;
         crossSim = false;
         ratType = NETWORK_TYPE_UNKNOWN;
+        additionalSipInviteFields = "";
 
         logLn("init");
     }
@@ -109,6 +113,7 @@ public class CallInfo implements Parcelable
         videoCapable = false;
         crossSim = false;
         ratType = NETWORK_TYPE_UNKNOWN;
+        additionalSipInviteFields = "";
 
         logLn("init");
     }
@@ -126,6 +131,7 @@ public class CallInfo implements Parcelable
         videoCapable = callInfo.videoCapable;
         crossSim = callInfo.crossSim;
         ratType = callInfo.ratType;
+        additionalSipInviteFields = callInfo.additionalSipInviteFields;
 
         logLn("update");
     }
@@ -142,7 +148,8 @@ public class CallInfo implements Parcelable
                 + " ussi : " + ussi
                 + " videoCapable : " + videoCapable
                 + " crossSim : " + crossSim
-                + " ratType : " + ratType);
+                + " ratType : " + ratType
+                + " additionalSipInviteFields : " + ImsLog.hiddenString(additionalSipInviteFields));
     }
 
     /**
@@ -166,6 +173,7 @@ public class CallInfo implements Parcelable
         videoCapable = source.readInt() == 1;
         crossSim = source.readInt() == 1;
         ratType = source.readInt();
+        additionalSipInviteFields = source.readString();
 
         logLn("read");
     }
@@ -187,6 +195,7 @@ public class CallInfo implements Parcelable
         dest.writeInt(videoCapable ? 1 : 0);
         dest.writeInt(crossSim ? 1 : 0);
         dest.writeInt(ratType);
+        dest.writeString(additionalSipInviteFields);
     }
 
     public int describeContents() {
