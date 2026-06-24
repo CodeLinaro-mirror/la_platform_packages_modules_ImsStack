@@ -800,6 +800,7 @@ IMS_BOOL UcePublishManager::StatePUBLISHING_Published(IN IMSMSG& objMsg)
         const IPublishResponseData* pResponseData = GetPublishResponseData(piMessage);
         SendPublishResponseInd(m_nKey, pResponseData->m_nResponseCode, pResponseData->m_strReason,
                 pResponseData->m_nReasonCause, pResponseData->m_strReasonText, m_strEtag);
+        delete pResponseData;
     }
     m_nKey = 0;
     m_nImmediatelyRetryCount = 0;
@@ -898,6 +899,7 @@ IMS_BOOL UcePublishManager::StatePUBLISHING_Failed(IN IMSMSG& objMsg)
         m_nKey = 0;
         SetPublishState(ON);
     }
+    delete pResponseData;
     return IMS_TRUE;
 }
 
@@ -1098,6 +1100,7 @@ IMS_BOOL UcePublishManager::StateREFRESHING_RefreshFailed(IN IMSMSG& objMsg)
         nResponseCode = pResponseData->m_nResponseCode;
         SendPublishResponseInd(m_nKey, pResponseData->m_nResponseCode, pResponseData->m_strReason,
                 pResponseData->m_nReasonCause, pResponseData->m_strReasonText, m_strEtag);
+        delete pResponseData;
     }
 
     if (m_bReceivedUnPublishRequest == IMS_TRUE)
@@ -1622,13 +1625,16 @@ IMS_BOOL UcePublishManager::HandleFailResponse(IMS_SINT32 nResponseCode)
         case SipStatusCode::SC_412:  // conditianal request failed - initial full
                                      // publish request
         {
+            IMS_SINT32 nRetryCount = m_nImmediatelyRetryCount;
             SetPublishState(ON);
             if (Process412Scenario() == IMS_TRUE)
             {
+                m_nImmediatelyRetryCount = nRetryCount + 1;
                 return IMS_TRUE;
             }
+
+            return IMS_FALSE;
         }
-        break;
         case SipStatusCode::SC_423:
         {
             // Interval Too Short :re attempt changing the expiration interval in the
@@ -1638,16 +1644,21 @@ IMS_BOOL UcePublishManager::HandleFailResponse(IMS_SINT32 nResponseCode)
             {
                 bIsRefresh = REFRESH;
             }
+
+            IMS_SINT32 nRetryCount = m_nImmediatelyRetryCount;
             SetPublishState(ON);
             if (Process423Scenario(bIsRefresh) == IMS_TRUE)
             {
+                m_nImmediatelyRetryCount = nRetryCount + 1;
                 return IMS_TRUE;
             }
+
+            return IMS_FALSE;
         }
-        break;
         default:
             break;
     }
+
     if (UceConfig::GetInstance()->IsImsRegistrationRequired(IMS_TRUE, nResponseCode, m_nSimSlot))
     {
         SetPublishState(ON);
@@ -1788,6 +1799,14 @@ IMS_BOOL UcePublishManager::Process403Scenario()
 IMS_BOOL UcePublishManager::Process412Scenario()
 {
     IMS_TRACE_I("Process412Scenario", 0, 0, 0);
+    if (m_nImmediatelyRetryCount >=
+            UceConfig::GetInstance()->GetIntValue(
+                    UceConfig::KEY_IMMEDIATELY_RETRY_PUBLISH_RESPONSE_MAX_COUNT, m_nSimSlot))
+    {
+        IMS_TRACE_I("Process412Scenario:over max ImmediatelyRetryMaxCount", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
     StopTimer(TIMER_ALL);
     m_strEtag = AString::ConstNull();
     DestroyPublication();
@@ -1797,8 +1816,16 @@ IMS_BOOL UcePublishManager::Process412Scenario()
 IMS_BOOL UcePublishManager::Process423Scenario(IMS_BOOL bIsRefresh)
 {
     IMS_TRACE_I("Process423Scenario", 0, 0, 0);
-    StopTimer(TIMER_ALL);
 
+    if (m_nImmediatelyRetryCount >=
+            UceConfig::GetInstance()->GetIntValue(
+                    UceConfig::KEY_IMMEDIATELY_RETRY_PUBLISH_RESPONSE_MAX_COUNT, m_nSimSlot))
+    {
+        IMS_TRACE_I("Process423Scenario:over max ImmediatelyRetryMaxCount", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
+    StopTimer(TIMER_ALL);
     const ISipMessage* piMessage = GetISIPMessage(GET_MESSAGE_FROM_RESPONSE);
     if (piMessage == IMS_NULL)
     {
