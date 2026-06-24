@@ -5518,8 +5518,8 @@ PROTECTED VIRTUAL void AosRegistration::RecordImpu()
             PhoneInfoService::GetPhoneInfoService()->GetSubscriberInfo(m_nSlotId);
     const AStringArray& objAssociatedUris = m_piRegistration->GetAssociatedUris();
 
-    IMS_CHAR strSize[4];
-    IMS_Itoa(strSize, objAssociatedUris.GetCount(), 10);
+    IMS_CHAR strSize[12];
+    IMS_Sprintf(strSize, sizeof(strSize), "%d", objAssociatedUris.GetCount());
 
     piSubsInfo->SetPreference("impu_list", "size", AString(strSize));
     A_IMS_TRACE_I(REGID, "RecordImpu :: size (%d) m_nSlotId(%d)", objAssociatedUris.GetCount(),
