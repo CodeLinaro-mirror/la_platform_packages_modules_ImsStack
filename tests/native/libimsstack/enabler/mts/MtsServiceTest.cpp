@@ -37,6 +37,7 @@
 #include "MockIMtsNetworkTracker.h"
 #include "MockIMtsServiceState.h"
 #include "MockIReference.h"
+#include "SipStatusCode.h"
 #include "MtsDef.h"
 #include "MtsService.h"
 #include "MtsServiceState.h"
@@ -284,10 +285,13 @@ TEST_F(MtsServiceTest, CoreServicePageMessageReceivedWithInvalidParameter)
     pNormalService->CoreService_PageMessageReceived(&objMockCoreService, IMS_NULL);
 }
 
-TEST_F(MtsServiceTest, CoreServiceReferenceReceivedDoesNothing)
+TEST_F(MtsServiceTest, CoreServiceReferenceReceivedRejectsAndDestroys)
 {
-    IReference* piReference = reinterpret_cast<IReference*>(FAKE_ADDRESS);
-    pNormalService->CoreService_ReferenceReceived(&objMockCoreService, piReference);
+    MockIReference objMockReference;
+    EXPECT_CALL(objMockReference, RejectEx(SipStatusCode::SC_488)).WillOnce(Return(IMS_SUCCESS));
+    EXPECT_CALL(objMockReference, Destroy()).Times(1);
+
+    pNormalService->CoreService_ReferenceReceived(&objMockCoreService, &objMockReference);
 }
 
 TEST_F(MtsServiceTest, CoreServiceServiceClosedDoesNothing)
