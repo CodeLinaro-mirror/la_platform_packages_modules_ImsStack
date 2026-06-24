@@ -1261,6 +1261,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "conference_refer_to_uri_source_paid_bool";
         public static final String KEY_CONFERENCE_DROP_REFER_TO_URI_SOURCE_TYPE_INT =
                 KEY_PREFIX + "conference_drop_refer_to_uri_source_type_int";
+        public static final String KEY_USE_MATCHING_POLICY_USER_ENTITY_FOR_PARTIAL_UPDATE_BOOL =
+                KEY_PREFIX + "use_matching_policy_user_entity_for_partial_update_bool";
         public static final String KEY_MEDIA_TYPE_FOR_OFFERLESS_INVITE_INT =
                 KEY_PREFIX + "media_type_for_offerless_invite_int";
         public static final String KEY_MEDIA_TYPE_FOR_OFFERLESS_REINVITE_INT =

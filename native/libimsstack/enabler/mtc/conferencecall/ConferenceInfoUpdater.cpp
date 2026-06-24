@@ -103,6 +103,8 @@ PUBLIC GLOBAL const IMS_CHAR* ConferenceInfoUpdater::ConvertPolicyToString(
             return "ORDER";
         case MatchingPolicy::REFER_TO_URI:
             return "REFER_TO_URI";
+        case MatchingPolicy::USERENTITY_FULL_STRING:
+            return "USERENTITY_FULL_STRING";
         default:  // MatchingPolicy::USERENTITY:
             return "USERENTITY";
     }
@@ -212,8 +214,19 @@ IMS_RESULT ConferenceInfoUpdater::UpdateParticipantList()
 
     SetParticipantsMatchingStarted();
 
-    std::vector<MatchingPolicy> objPolicies{
+    // Default matching policy
+    std::vector<MatchingPolicy> objPolicies{MatchingPolicy::USERENTITY_FULL_STRING,
             MatchingPolicy::USERENTITY, MatchingPolicy::REFER_TO_URI, MatchingPolicy::ORDER};
+
+    if (m_nInfoState == ConferenceInfo::STATE_PARTIAL)
+    {
+        if (!m_objConfigProxy.GetBoolean(
+            ConfigVoice::KEY_USE_MATCHING_POLICY_USER_ENTITY_FOR_PARTIAL_UPDATE_BOOL))
+        {
+            objPolicies = {MatchingPolicy::USERENTITY_FULL_STRING, MatchingPolicy::REFER_TO_URI,
+                    MatchingPolicy::ORDER};
+        }
+    }
 
     IMS_BOOL bFound = std::any_of(objPolicies.begin(), objPolicies.end(),
             [&](MatchingPolicy ePolicy)
@@ -402,6 +415,9 @@ IMS_SINT32 ConferenceInfoUpdater::FindParticipant(
 
         case MatchingPolicy::ORDER:
             return FindParticipantByOrder(nIndexInXml, pUser);
+
+        case MatchingPolicy::USERENTITY_FULL_STRING:
+            return FindParticipantByUserEntityFullString(pUser);
 
         case MatchingPolicy::USERENTITY:
             return FindParticipantByUserEntity(pUser);
@@ -623,6 +639,41 @@ IMS_SINT32 ConferenceInfoUpdater::FindParticipantByUserEntity(IN const Conferenc
     }
 
     return nLocalParticipantIndex;
+}
+
+PRIVATE
+IMS_SINT32 ConferenceInfoUpdater::FindParticipantByUserEntityFullString(
+        IN const ConferenceInfo::User* pUser)
+{
+    const AString& strUserEntity = pUser->GetEntity();
+    IMS_TRACE_I("FindParticipantByUserEntityFullString : user-entity=[%s]", strUserEntity.GetStr(),
+            0, 0);
+
+    for (IMS_UINT32 i = 0; i < m_pParticipantList->GetSize(); i++)
+    {
+        if (m_pParticipantList->GetAt(i)->IsMatchingCompleted() == IMS_TRUE)
+        {
+            continue;
+        }
+
+        AString strParticipantUserEntity = m_pParticipantList->GetAt(i)->GetUserEntity();
+
+        IMS_TRACE_I("FindParticipantByUserEntityFullString : comparing with [%s]",
+                strParticipantUserEntity.GetStr(), 0, 0);
+
+        if (strParticipantUserEntity.Equals(strUserEntity))
+        {
+            if (IsInvalidStatusUpdate(i, pUser))
+            {
+                continue;
+            }
+
+            IMS_TRACE_I("FindParticipantByUserEntityFullString : match found (strict)", 0, 0, 0);
+            return i;
+        }
+    }
+
+    return -1;
 }
 
 PRIVATE

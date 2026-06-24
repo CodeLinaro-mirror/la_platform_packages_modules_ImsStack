@@ -1229,6 +1229,9 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_CONFERENCE_REFER_TO_URI_SOURCE_PAID_
         KEY_IMS_VOICE_PREFIX "conference_refer_to_uri_source_paid_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_CONFERENCE_DROP_REFER_TO_URI_SOURCE_TYPE_INT[] =
         KEY_IMS_VOICE_PREFIX "conference_drop_refer_to_uri_source_type_int";
+const IMS_CHAR
+        CarrierConfig::ImsVoice::KEY_USE_MATCHING_POLICY_USER_ENTITY_FOR_PARTIAL_UPDATE_BOOL[] =
+                KEY_IMS_VOICE_PREFIX "use_matching_policy_user_entity_for_partial_update_bool";
 const IMS_CHAR CarrierConfig::ImsWfc::KEY_ENABLE_FAKE_QOS_CALL_FLOW_ON_WIFI_BOOL[] =
         KEY_IMS_WFC_PREFIX "enable_fake_qos_call_flow_on_wifi_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_MEDIA_TYPE_FOR_OFFERLESS_INVITE_INT[] =
