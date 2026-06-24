@@ -17,6 +17,7 @@
 #ifndef JNI_CALL_INFO_H_
 #define JNI_CALL_INFO_H_
 
+#include "AString.h"
 #include "IMtcService.h"
 #include "INetworkWatcher.h"
 #include "ImsTypeDef.h"
@@ -44,7 +45,8 @@ public:
             bRttCapable(IMS_FALSE),
             bVideoCapable(IMS_FALSE),
             bCrossSim(IMS_FALSE),
-            eRatType(INetworkWatcher::RADIOTECH_TYPE_INVALID)
+            eRatType(INetworkWatcher::RADIOTECH_TYPE_INVALID),
+            strAdditionalSipInviteFields("")
     {
     }
 
@@ -60,7 +62,8 @@ public:
             bRttCapable(objRhs.bRttCapable),
             bVideoCapable(objRhs.bVideoCapable),
             bCrossSim(objRhs.bCrossSim),
-            eRatType(objRhs.eRatType)
+            eRatType(objRhs.eRatType),
+            strAdditionalSipInviteFields(objRhs.strAdditionalSipInviteFields)
     {
     }
 
@@ -80,6 +83,7 @@ public:
             bVideoCapable = objRhs.bVideoCapable;
             bCrossSim = objRhs.bCrossSim;
             eRatType = objRhs.eRatType;
+            strAdditionalSipInviteFields = objRhs.strAdditionalSipInviteFields;
         }
 
         return *this;
@@ -98,7 +102,8 @@ public:
                 bConferenceEnabled == objRhs.bConferenceEnabled &&
                 bConferenceSubscriptionRequired == objRhs.bConferenceSubscriptionRequired &&
                 bRttCapable == objRhs.bRttCapable && bVideoCapable == objRhs.bVideoCapable &&
-                bCrossSim == objRhs.bCrossSim && eRatType == objRhs.eRatType;
+                bCrossSim == objRhs.bCrossSim && eRatType == objRhs.eRatType &&
+                strAdditionalSipInviteFields == objRhs.strAdditionalSipInviteFields;
     }
 
 public:
@@ -127,6 +132,8 @@ public:
     IMS_BOOL bCrossSim;
     /// The Radio Access Technology type (e.g., LTE, NR, IWLAN).
     IMS_SINT32 eRatType;
+    /// Extracted SIP INVITE headers combined into a single string.
+    AString strAdditionalSipInviteFields;
 };
 
 #endif

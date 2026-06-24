@@ -17,9 +17,9 @@
 #ifndef INTERFACE_MTC_CALL_H_
 #define INTERFACE_MTC_CALL_H_
 
+#include "AString.h"
 #include "ImsTypeDef.h"
 
-class AString;
 class ISession;
 class SuppService;
 class IMtcCallContext;
@@ -282,7 +282,8 @@ public:
             eEmergencyType(EmergencyType::NONE),
             bOffline(IMS_FALSE),
             bUssi(IMS_FALSE),
-            bConference(IMS_FALSE)
+            bConference(IMS_FALSE),
+            strAdditionalSipInviteFields("")
     {
     }
 
@@ -292,7 +293,8 @@ public:
             eEmergencyType(objRhs.eEmergencyType),
             bOffline(objRhs.bOffline),
             bUssi(objRhs.bUssi),
-            bConference(objRhs.bConference)
+            bConference(objRhs.bConference),
+            strAdditionalSipInviteFields(objRhs.strAdditionalSipInviteFields)
     {
     }
 
@@ -306,6 +308,7 @@ public:
             bOffline = objRhs.bOffline;
             bUssi = objRhs.bUssi;
             bConference = objRhs.bConference;
+            strAdditionalSipInviteFields = objRhs.strAdditionalSipInviteFields;
         }
 
         return *this;
@@ -320,7 +323,8 @@ public:
 
         return ePeerType == objRhs.ePeerType && eInitialCallType == objRhs.eInitialCallType &&
                 eEmergencyType == objRhs.eEmergencyType && bOffline == objRhs.bOffline &&
-                bUssi == objRhs.bUssi && bConference == objRhs.bConference;
+                bUssi == objRhs.bUssi && bConference == objRhs.bConference &&
+                strAdditionalSipInviteFields == objRhs.strAdditionalSipInviteFields;
     }
 
     IMS_BOOL operator!=(const CallInfo& objRhs) const { return !(*this == objRhs); }
@@ -348,6 +352,8 @@ public:
     IMS_BOOL bUssi;
     /** Indicates if the call is a conference call. */
     IMS_BOOL bConference;
+    /** Extracted SIP INVITE headers combined into a single string. */
+    AString strAdditionalSipInviteFields;
 };
 
 #endif

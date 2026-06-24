@@ -142,6 +142,7 @@ PUBLIC GLOBAL void JniMtcUtils::WriteCallInfoToParcel(
     IMS_SINT32 bCrossSim = (objCallInfo.bCrossSim) ? 1 : 0;
     objParcel.writeInt32(bCrossSim);
     objParcel.writeInt32(static_cast<IMS_SINT32>(objCallInfo.eRatType));
+    objParcel.writeString16(String16(objCallInfo.strAdditionalSipInviteFields.GetStr()));
 }
 
 PUBLIC GLOBAL void JniMtcUtils::WriteMediaInfoToParcel(
