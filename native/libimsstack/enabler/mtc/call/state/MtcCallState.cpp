@@ -294,8 +294,15 @@ PUBLIC VIRTUAL CallStateName MtcCallState::SessionEarlyMediaUpdateReceived(
 }
 
 PUBLIC VIRTUAL CallStateName MtcCallState::SessionForkedResponseReceived(
-        IN ISession* /* piSession */, IN ISession* /* piForkedSession */)
+        IN ISession* piSession, IN ISession* piForkedSession)
 {
+    if (piForkedSession != IMS_NULL && piForkedSession != piSession)
+    {
+        piForkedSession->Terminate();
+        auto& objSessionHolder = m_objContext.GetSipInterfaceFactory().GetISessionHolder();
+        objSessionHolder.AddISession(m_objContext.GetCallKey(), piForkedSession);
+        objSessionHolder.ReleaseISession(piForkedSession);
+    }
     return GetStateName();
 }
 

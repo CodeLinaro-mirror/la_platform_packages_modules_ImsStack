@@ -43,6 +43,8 @@
 #include "configuration/MtcConfigurationProxy.h"
 #include "helper/IMtcAosStateListener.h"
 #include "helper/ISrvccStateListener.h"
+#include "helper/sipinterfaceholder/MockIMtcSipInterfaceFactory.h"
+#include "helper/sipinterfaceholder/MockSessionInterfaceHolder.h"
 #include "media/MockIMtcMediaManager.h"
 #include "precondition/MockIMtcPreconditionManager.h"
 #include "precondition/QosDef.h"
@@ -321,10 +323,22 @@ TEST_F(MtcCallStateTest, SessionEarlyMediaUpdateReceivedDoesNothing)
     EXPECT_EQ(INITIAL_CALL_STATE, pState->SessionEarlyMediaUpdateReceived(&objISession));
 }
 
-TEST_F(MtcCallStateTest, SessionForkedResponseReceivedDoesNothing)
+TEST_F(MtcCallStateTest, SessionForkedResponseReceivedTerminatesAndReleasesForkedSession)
 {
-    EXPECT_EQ(
-            INITIAL_CALL_STATE, pState->SessionForkedResponseReceived(&objISession, &objISession));
+    MockIMtcSipInterfaceFactory objSipInterfaceFactory;
+    MockSessionInterfaceHolder objSessionHolder;
+    MockISession objForkedSession;
+
+    ON_CALL(objContext, GetSipInterfaceFactory).WillByDefault(ReturnRef(objSipInterfaceFactory));
+    ON_CALL(objSipInterfaceFactory, GetISessionHolder).WillByDefault(ReturnRef(objSessionHolder));
+    ON_CALL(objContext, GetCallKey).WillByDefault(Return(1));
+
+    EXPECT_CALL(objForkedSession, Terminate()).Times(1);
+    EXPECT_CALL(objSessionHolder, AddISession(1, &objForkedSession)).Times(1);
+    EXPECT_CALL(objSessionHolder, ReleaseISession(&objForkedSession)).Times(1);
+
+    EXPECT_EQ(INITIAL_CALL_STATE,
+            pState->SessionForkedResponseReceived(&objISession, &objForkedSession));
 }
 
 TEST_F(MtcCallStateTest, SessionPrackDeliveredDoesNothing)
