@@ -362,7 +362,8 @@ IMS_BOOL AudioSession::UpdateRtpConfig(IN const IMS_UINT32 nAccessNetwork,
         pEvsParams->setChannelAwareMode((int8_t)pFmtp->GetChAwRecv());
 
         // TODO Media : use the Dest HFOnly
-        pEvsParams->setUseHeaderFullOnly((IMS_BOOL)pPeerFmtp->GetHfOnly());
+        pEvsParams->setUseHeaderFullOnly(
+            (IMS_BOOL)(pPeerFmtp != IMS_NULL ? pPeerFmtp->GetHfOnly() : pFmtp->GetHfOnly()));
 
         IMS_SINT32 modeSet = AudioProfileUtil::GetModesetList("EVS", pNegoPayload);
 
