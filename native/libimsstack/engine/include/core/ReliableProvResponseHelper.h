@@ -43,6 +43,7 @@ public:
 
     void AddPendingRpr(IN ISipClientConnection* piScc);
     ISipClientConnection* RemovePendingRpr();
+    inline void RemoveAllPendingRprs() { m_objPendingRprs.Clear(); }
 
 private:
     void SetState(IN IMS_SINT32 nState);
