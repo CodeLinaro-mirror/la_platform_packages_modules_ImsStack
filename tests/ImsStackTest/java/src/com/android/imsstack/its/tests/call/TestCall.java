@@ -316,6 +316,12 @@ public class TestCall extends ServerFailureHandler {
         }
 
         @Override
+        public void holdReceived(@NonNull Predicate<ImsCallProfile> profileMatcher) {
+            waitFor(new CallEvent<ImsCallProfile, Void, Void>(
+                    CallEvent.Type.SESSION_HOLD_RECEIVED, profileMatcher));
+        }
+
+        @Override
         public void resumed(@NonNull Predicate<ImsCallProfile> profileMatcher) {
             waitFor(new CallEvent<ImsCallProfile, Void, Void>(
                     CallEvent.Type.SESSION_RESUMED, profileMatcher));
@@ -325,6 +331,12 @@ public class TestCall extends ServerFailureHandler {
         public void resumeFailed(@NonNull Predicate<ImsReasonInfo> reasonMatcher) {
             waitFor(new CallEvent<ImsReasonInfo, Void, Void>(
                     CallEvent.Type.SESSION_RESUME_FAILED, reasonMatcher));
+        }
+
+        @Override
+        public void resumeReceived(@NonNull Predicate<ImsCallProfile> profileMatcher) {
+            waitFor(new CallEvent<ImsCallProfile, Void, Void>(
+                    CallEvent.Type.SESSION_RESUME_RECEIVED, profileMatcher));
         }
 
         @Override
@@ -479,6 +491,12 @@ public class TestCall extends ServerFailureHandler {
         }
 
         @Override
+        public void holdReceived(@NonNull Predicate<ImsCallProfile> profileMatcher) {
+            assertTriggered(CallEvent.Type.SESSION_HOLD_RECEIVED,
+                    (record) -> profileMatcher.test((ImsCallProfile) record.param1));
+        }
+
+        @Override
         public void resumed(@NonNull Predicate<ImsCallProfile> profileMatcher) {
             assertTriggered(CallEvent.Type.SESSION_RESUMED,
                     (record) -> profileMatcher.test((ImsCallProfile) record.param1));
@@ -488,6 +506,12 @@ public class TestCall extends ServerFailureHandler {
         public void resumeFailed(@NonNull Predicate<ImsReasonInfo> reasonMatcher) {
             assertTriggered(CallEvent.Type.SESSION_RESUME_FAILED,
                     (record) -> reasonMatcher.test((ImsReasonInfo) record.param1));
+        }
+
+        @Override
+        public void resumeReceived(@NonNull Predicate<ImsCallProfile> profileMatcher) {
+            assertTriggered(CallEvent.Type.SESSION_RESUME_RECEIVED,
+                    (record) -> profileMatcher.test((ImsCallProfile) record.param1));
         }
 
         @Override
@@ -673,6 +697,13 @@ public class TestCall extends ServerFailureHandler {
         }
 
         @Override
+        public void callSessionHoldReceived(ImsCallProfile profile) {
+            Log.d(TestCall.this, "Received callSessionHoldReceived - profile: " + profile);
+            onCallEventReceived(
+                    CallEvent.Type.SESSION_HOLD_RECEIVED, new CallEvent.EventRecord(profile));
+        }
+
+        @Override
         public void callSessionResumed(ImsCallProfile profile) {
             Log.d(TestCall.this, "Received callSessionResumed - profile: " + profile);
             onCallEventReceived(CallEvent.Type.SESSION_RESUMED, new CallEvent.EventRecord(profile));
@@ -683,6 +714,13 @@ public class TestCall extends ServerFailureHandler {
             Log.d(TestCall.this, "Received callSessionResumeFailed - reason: " + reasonInfo);
             onCallEventReceived(CallEvent.Type.SESSION_RESUME_FAILED,
                     new CallEvent.EventRecord(reasonInfo));
+        }
+
+        @Override
+        public void callSessionResumeReceived(ImsCallProfile profile) {
+            Log.d(TestCall.this, "Received callSessionResumeReceived - profile: " + profile);
+            onCallEventReceived(
+                    CallEvent.Type.SESSION_RESUME_RECEIVED, new CallEvent.EventRecord(profile));
         }
 
         @Override

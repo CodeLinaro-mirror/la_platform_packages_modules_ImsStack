@@ -96,6 +96,14 @@ public abstract class Expectation {
         holdFailed(reason -> true);
     }
 
+    /** Expects the call receives a hold request with the specific call profile. */
+    public abstract void holdReceived(@NonNull Predicate<ImsCallProfile> profileMatcher);
+
+    /** Expects the call receives a hold request with any call profile. */
+    public final void holdReceived() {
+        holdReceived(profile -> true);
+    }
+
     /** Expects the call is resumed with the specific call profile. */
     public abstract void resumed(@NonNull Predicate<ImsCallProfile> profileMatcher);
 
@@ -110,6 +118,14 @@ public abstract class Expectation {
     /** Expects the call resume is failed with any reason. */
     public final void resumeFailed() {
         resumeFailed(reason -> true);
+    }
+
+    /** Expects the call receives a resume request with the specific call profile. */
+    public abstract void resumeReceived(@NonNull Predicate<ImsCallProfile> profileMatcher);
+
+    /** Expects the call receives a resume request with any call profile. */
+    public final void resumeReceived() {
+        resumeReceived(profile -> true);
     }
 
     /** Expects the call merge has started. */
