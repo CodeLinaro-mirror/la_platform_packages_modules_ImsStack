@@ -4670,6 +4670,23 @@ public:
         static const IMS_CHAR KEY_ENRICH_CALLREASONINFO_WITH_REASON_HEADER_BOOL[];
 
         /**
+         * Specifies whether to enrich CallReasonInfo with RTP error details
+         * when media initialization fails.
+         *
+         * If {@code true}, extracts the specific RTP error code (e.g., INVALID_PARAM,
+         * NO_RESOURCES) and includes it in the nExtraCode and strExtraMessage fields
+         * for better diagnostics. The strExtraMessage will be prefixed with "rtp;"
+         * for easier identification by consumers.
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         *
+         * Default: {@code true}
+         */
+        static const IMS_CHAR KEY_ENRICH_CALLREASONINFO_WITH_RTP_ERROR_BOOL[];
+
+        /**
          * Specifies the policy for handling multiple P-Asserted-Identity headers.
          *
          * Possible Values:
