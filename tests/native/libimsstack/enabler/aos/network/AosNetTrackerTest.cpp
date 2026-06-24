@@ -38,6 +38,7 @@ using ::testing::ReturnRef;
     using Base::Init;                               \
     using Base::InitObject;                         \
     using Base::IsEpdgEnabled;                      \
+    using Base::IsCnxTypeEqual;                     \
     using Base::UpdateNetworkStatus;                \
     using Base::Notify;                             \
     using Base::NotifyTimerChanged;                 \
@@ -221,6 +222,32 @@ TEST_F(AosNetTrackerTest, Init_WifiType)
     EXPECT_EQ(m_pAosNetTracker->GetFeature(),
             AosNetTracker::FEATURE_IN_GUARD | AosNetTracker::FEATURE_OUT_GUARD);
     EXPECT_NE(m_pAosNetTracker->GetNetworkWatcher(), nullptr);
+}
+
+TEST_F(AosNetTrackerTest, InitObject_WithNullConnection)
+{
+    MockIAosAppContext objMockIAosAppContext;
+    ON_CALL(objMockIAosAppContext, GetSlotId()).WillByDefault(Return(SLOT_ID));
+    ON_CALL(objMockIAosAppContext, GetProfileId()).WillByDefault(ReturnRef(PROFILE_ID));
+    ON_CALL(objMockIAosAppContext, GetConnection()).WillByDefault(Return(nullptr));
+
+    TestAosNetTracker* pAosNetTracker = new TestAosNetTracker(&objMockIAosAppContext);
+    // Should not crash when m_piConnection is null
+    pAosNetTracker->InitObject();
+    delete pAosNetTracker;
+}
+
+TEST_F(AosNetTrackerTest, IsCnxTypeEqual_WithNullConnection)
+{
+    MockIAosAppContext objMockIAosAppContext;
+    ON_CALL(objMockIAosAppContext, GetSlotId()).WillByDefault(Return(SLOT_ID));
+    ON_CALL(objMockIAosAppContext, GetProfileId()).WillByDefault(ReturnRef(PROFILE_ID));
+    ON_CALL(objMockIAosAppContext, GetConnection()).WillByDefault(Return(nullptr));
+
+    TestAosNetTracker* pAosNetTracker = new TestAosNetTracker(&objMockIAosAppContext);
+    // Should return false and not crash when m_piConnection is null
+    EXPECT_EQ(pAosNetTracker->IsCnxTypeEqual(NetworkPolicy::APN_IMS), IMS_FALSE);
+    delete pAosNetTracker;
 }
 
 TEST_F(AosNetTrackerTest, IsServiceIn)
