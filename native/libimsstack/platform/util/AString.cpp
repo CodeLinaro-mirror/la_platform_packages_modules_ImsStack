@@ -1572,6 +1572,24 @@ AString& AString::Append(IN const IMS_CHAR* pszValue)
 }
 
 PUBLIC
+AString& AString::Append(IN const IMS_CHAR* pszValue, IN IMS_SINT32 nSize)
+{
+    if (pszValue != IMS_NULL && nSize > 0)
+    {
+        if (m_pData->nSize + nSize > m_pData->nAlloc)
+        {
+            Realloc(astring_AllocateMore(m_pData->nSize + nSize, sizeof(Data)));
+        }
+
+        IMS_MEM_Memcpy(m_pData->pValue + m_pData->nSize, pszValue, nSize);
+        m_pData->nSize += nSize;
+        m_pData->pValue[m_pData->nSize] = '\0';
+    }
+
+    return (*this);
+}
+
+PUBLIC
 AString& AString::Append(IN const AString& objStr)
 {
     if ((m_pData == &SHARED_NULL) || (m_pData == &SHARED_EMPTY))
