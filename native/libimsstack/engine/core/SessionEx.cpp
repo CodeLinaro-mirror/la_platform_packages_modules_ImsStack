@@ -840,29 +840,37 @@ PROTECTED VIRTUAL void SessionEx::NotifySipResponse(IN ISipClientConnection* piS
 {
     IMS_SINT32 nSipMethod = piScc->GetMethod().ToInt();
 
-    if (nSipMethod == SipMethod::INVITE && m_pRprHelper != IMS_NULL &&
-            m_pRprHelper->GetState() == ReliableProvResponseHelper::STATE_PRACK_SENT)
+    if (nSipMethod == SipMethod::INVITE && m_pRprHelper != IMS_NULL)
     {
-        // If a final response to INVITE request is received, then abort PRACK transaction.
-        if (SipStatusCode::IsFinal(piScc->GetStatusCode()))
+        if (m_pRprHelper->GetState() == ReliableProvResponseHelper::STATE_PRACK_SENT)
         {
-            m_pRprHelper->UpdateOnOperationFailed();
-            CloseConnection(IMessage::SESSION_PRACK);
-
-            // A successful response is considered as PRACK is successfully delivered.
-            if (SipStatusCode::IsFinalSuccess(piScc->GetStatusCode()))
+            // If a final response to INVITE request is received, then abort PRACK transaction.
+            if (SipStatusCode::IsFinal(piScc->GetStatusCode()))
             {
-                PostMessage(AMSG_SESSIONEX_PRACK_DELIVERED, 0, 0);
+                m_pRprHelper->UpdateOnOperationFailed();
+                CloseConnection(IMessage::SESSION_PRACK);
+
+                // A successful response is considered as PRACK is successfully delivered.
+                if (SipStatusCode::IsFinalSuccess(piScc->GetStatusCode()))
+                {
+                    PostMessage(AMSG_SESSIONEX_PRACK_DELIVERED, 0, 0);
+                }
+            }
+            else if (SipStatusCode::IsProvisional(piScc->GetStatusCode()) &&
+                    piScc->GetMessage()->IsMessageRpr())
+            {
+                // Add a pending RPR and it will be processed following either a PRACK response or
+                // a transaction timeout.
+                IMS_TRACE_I("PRACK txn is in progress, next RPR is pending", 0, 0, 0);
+                m_pRprHelper->AddPendingRpr(piScc);
+                return;
             }
         }
-        else if (SipStatusCode::IsProvisional(piScc->GetStatusCode()) &&
-                piScc->GetMessage()->IsMessageRpr())
+
+        // Clear all pending RPRs to avoid a dangling pointer (e.g., 422).
+        if (SipStatusCode::IsFinalFailure(piScc->GetStatusCode()))
         {
-            // Add a pending RPR and it will be processed following either a PRACK response or
-            // a transaction timeout.
-            IMS_TRACE_I("PRACK txn is in progress, next RPR is pending", 0, 0, 0);
-            m_pRprHelper->AddPendingRpr(piScc);
-            return;
+            m_pRprHelper->RemoveAllPendingRprs();
         }
     }
 

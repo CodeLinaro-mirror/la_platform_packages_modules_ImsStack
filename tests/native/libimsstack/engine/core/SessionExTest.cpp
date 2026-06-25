@@ -115,6 +115,83 @@ protected:
     SipMethod m_objInviteMethod;
 };
 
+TEST_F(SessionExTest, NotifySipResponse_InviteFinalFailureClearsPendingRprsInPrackSent)
+{
+    SetUpClientConnection();
+    SetMethodForSipConnection(m_objInviteMethod);
+
+    MockISipClientConnection& objScc = GetScc();
+    MockISipMessage& objSipMsg = GetSipMsg();
+    SetUpMessageForRpr(objSipMsg, "1", "1 INVITE");
+
+    // Receive first RPR
+    m_pSession->NotifySipResponse(&objScc);
+
+    ReliableProvResponseHelper* pRprHelper = m_pSession->GetRprHelper();
+    ASSERT_NE(pRprHelper, IMS_NULL);
+
+    // Simulate PRACK_SENT state
+    sipcore::SipMessage objPrack(ISipMessage::TYPE_REQUEST);
+    objPrack.SetMethod(SipMethod(SipMethod::PRACK));
+    pRprHelper->UpdateOnMessageSent(&objPrack);
+    ASSERT_EQ(pRprHelper->GetState(), ReliableProvResponseHelper::STATE_PRACK_SENT);
+
+    // Add a pending RPR (RPR 2)
+    MockISipClientConnection objSccForRpr;
+    MockISipMessage objSipMsgForRpr;
+    SetUpSccForRpr(objSccForRpr, objSipMsgForRpr, "2");
+    pRprHelper->AddPendingRpr(&objSccForRpr);
+
+    // Simulate 422 response for INVITE
+    ON_CALL(objScc, GetStatusCode()).WillByDefault(Return(SipStatusCode::SC_422));
+    ON_CALL(objSipMsg, GetType()).WillByDefault(Return(ISipMessage::TYPE_RESPONSE));
+    ON_CALL(objSipMsg, IsMessageRpr()).WillByDefault(Return(IMS_FALSE));
+
+    m_pSession->NotifySipResponse(&objScc);
+
+    // Expect that the helper state is reset to IDLE and the pending RPR is cleared
+    EXPECT_EQ(pRprHelper->GetState(), ReliableProvResponseHelper::STATE_IDLE);
+    EXPECT_EQ(pRprHelper->RemovePendingRpr(), IMS_NULL);
+
+    TearDownClientConnection();
+}
+
+TEST_F(SessionExTest, NotifySipResponse_InviteFinalFailureClearsPendingRprsInRprReceived)
+{
+    SetUpClientConnection();
+    SetMethodForSipConnection(m_objInviteMethod);
+
+    // Create helper manually and set to m_pSession
+    ReliableProvResponseHelper* pRprHelper = new ReliableProvResponseHelper(IMS_TRUE);
+    m_pSession->SetRprHelper(pRprHelper);
+
+    // Simulate STATE_RPR_RECEIVED state
+    MockISipMessage objSipMsgForRpr1;
+    SetUpMessageForRpr(objSipMsgForRpr1, "1", "1 INVITE");
+    pRprHelper->UpdateOnMessageReceived(&objSipMsgForRpr1);
+    ASSERT_EQ(pRprHelper->GetState(), ReliableProvResponseHelper::STATE_RPR_RECEIVED);
+
+    // Add a pending RPR (RPR 2)
+    MockISipClientConnection objSccForRpr2;
+    MockISipMessage objSipMsgForRpr2;
+    SetUpSccForRpr(objSccForRpr2, objSipMsgForRpr2, "2");
+    pRprHelper->AddPendingRpr(&objSccForRpr2);
+
+    // Simulate 422 response for INVITE
+    MockISipClientConnection& objScc = GetScc();
+    ON_CALL(objScc, GetStatusCode()).WillByDefault(Return(SipStatusCode::SC_422));
+    MockISipMessage& objSipMsg = GetSipMsg();
+    ON_CALL(objSipMsg, GetType()).WillByDefault(Return(ISipMessage::TYPE_RESPONSE));
+    ON_CALL(objSipMsg, IsMessageRpr()).WillByDefault(Return(IMS_FALSE));
+
+    m_pSession->NotifySipResponse(&objScc);
+
+    // Expect that the pending RPR is cleared
+    EXPECT_EQ(pRprHelper->RemovePendingRpr(), IMS_NULL);
+
+    TearDownClientConnection();
+}
+
 TEST_F(SessionExTest, NotifySipResponse_AddPendingRprWhenPrackSent)
 {
     SetUpClientConnection();
