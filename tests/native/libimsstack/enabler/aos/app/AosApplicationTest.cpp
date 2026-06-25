@@ -3768,8 +3768,7 @@ TEST_F(AosApplicationTest, Callback)
     EXPECT_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
             .WillRepeatedly(Return(NW_REPORT_RADIO_HSPA));
     EXPECT_CALL(m_objMockIAosRegistration,
-            RequestCmd(
-                    IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_DISABLE))
+            RequestCmd(IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_ENABLE))
             .Times(1);
     m_pAosApplication->NetTracker_StatusChanged();
 
@@ -3796,7 +3795,7 @@ TEST_F(AosApplicationTest, Callback)
             .WillRepeatedly(Return(NW_REPORT_RADIO_NR));
     EXPECT_CALL(m_objMockIAosRegistration,
             RequestCmd(IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_ENABLE))
-            .Times(0);
+            .Times(1);
     m_pAosApplication->NetTracker_StatusChanged();
 
     // IsOn true, IsRegUpdatedByNrLteRatChange true, TIMER_RECONFIG_GUARD running
@@ -3919,6 +3918,188 @@ TEST_F(AosApplicationTest, Callback)
     m_pAosApplication->ServicePhone_LocationInfoChanged(LocationInfo::COUNTRY_CHANGED);
     // IsReregRetryWithChangedCountryOnWifi return true - eState is AVAILABLE
     m_pAosApplication->ServicePhone_LocationInfoChanged(LocationInfo::AVAILABLE);
+}
+
+TEST_F(AosApplicationTest, ShouldEnableEps5GsOnlyWhenRecoveringToNrAfterOos)
+{
+    // 1. Initial RAT is NR
+    m_pAosApplication->SetNetTrackerListener();
+    m_pAosApplication->SetRat(NW_REPORT_RADIO_NR);
+
+    // 2. Transition to OOS (NOSRV)
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_NOSRV));
+
+    m_pAosApplication->NetTracker_StatusChanged();
+
+    // 3. Transition back to NR (Recovery)
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_NR));
+
+    EXPECT_CALL(m_objMockIAosRegistration,
+            RequestCmd(
+                    IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_ENABLE));
+
+    m_pAosApplication->NetTracker_StatusChanged();
+}
+
+TEST_F(AosApplicationTest, ShouldDisableEps5GsOnlyWhenTransitioningFromNrToLteCombinedAfterOos)
+{
+    // 1. Initial RAT is NR (Flag is ENABLE)
+    m_pAosApplication->SetNetTrackerListener();
+    m_pAosApplication->SetRat(NW_REPORT_RADIO_NR);
+
+    // 2. Transition to OOS (NOSRV) - Expect NO RequestCmd call
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_NOSRV));
+
+    m_pAosApplication->NetTracker_StatusChanged();
+
+    // 3. Transition to LTE Combined - Expect RequestCmd(DISABLE)
+    m_pAosApplication->SetLteAttachState(IMS_LTE_INFO_COMBINED_ATTACHED);
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_LTE));
+
+    EXPECT_CALL(m_objMockIAosRegistration,
+            RequestCmd(
+                    IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_DISABLE));
+
+    m_pAosApplication->NetTracker_StatusChanged();
+}
+
+TEST_F(AosApplicationTest,
+        ShouldEnableEps5GsOnlyWhenTransitioningFromLteCombinedToLteEpsOnlyAfterOos)
+{
+    // 1. Initial RAT is LTE Combined (Flag is DISABLE)
+    m_pAosApplication->SetNetTrackerListener();
+    m_pAosApplication->SetRat(NW_REPORT_RADIO_LTE);
+    m_pAosApplication->SetLteAttachState(IMS_LTE_INFO_COMBINED_ATTACHED);
+
+    // 2. Transition to OOS (NOSRV) - Expect NO RequestCmd call
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_NOSRV));
+
+    m_pAosApplication->NetTracker_StatusChanged();
+
+    // 3. Transition to LTE (EPS Only) - Expect RequestCmd(ENABLE)
+    m_pAosApplication->SetLteAttachState(IMS_LTE_INFO_EPS_ONLY_ATTACHED);
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_LTE));
+
+    EXPECT_CALL(m_objMockIAosRegistration,
+            RequestCmd(
+                    IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_ENABLE));
+
+    m_pAosApplication->NetTracker_StatusChanged();
+}
+
+TEST_F(AosApplicationTest, ShouldEnableEps5GsOnlyWhenTransitioningFromLteToNr)
+{
+    m_pAosApplication->SetNetTrackerListener();
+    m_pAosApplication->SetRat(NW_REPORT_RADIO_LTE);
+    m_pAosApplication->SetLteAttachState(IMS_LTE_INFO_COMBINED_ATTACHED);
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_NR));
+
+    EXPECT_CALL(m_objMockIAosRegistration,
+            RequestCmd(
+                    IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_ENABLE));
+
+    m_pAosApplication->NetTracker_StatusChanged();
+}
+
+TEST_F(AosApplicationTest, ShouldDisableEps5GsOnlyWhenTransitioningFromNrToLteCombined)
+{
+    m_pAosApplication->SetNetTrackerListener();
+    m_pAosApplication->SetRat(NW_REPORT_RADIO_NR);
+    m_pAosApplication->SetLteAttachState(IMS_LTE_INFO_COMBINED_ATTACHED);
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_LTE));
+
+    EXPECT_CALL(m_objMockIAosRegistration,
+            RequestCmd(
+                    IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_DISABLE));
+
+    m_pAosApplication->NetTracker_StatusChanged();
+}
+
+TEST_F(AosApplicationTest,
+        ShouldEnableEps5GsOnlyWhenTransitioningFromNrToLteCombinedWithExtraSmsOnly)
+{
+    m_pAosApplication->SetNetTrackerListener();
+    m_pAosApplication->SetRat(NW_REPORT_RADIO_NR);
+    m_pAosApplication->SetLteAttachState(IMS_LTE_INFO_COMBINED_ATTACHED);
+    m_pAosApplication->SetLteExtraInfo(IMS_LTE_INFO_EXTRA_SMS_ONLY);
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_LTE));
+
+    EXPECT_CALL(m_objMockIAosRegistration,
+            RequestCmd(
+                    IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_ENABLE));
+
+    m_pAosApplication->NetTracker_StatusChanged();
+}
+
+TEST_F(AosApplicationTest, ShouldEnableEps5GsOnlyWhenTransitioningFromNrToLteEpsOnly)
+{
+    m_pAosApplication->SetNetTrackerListener();
+    m_pAosApplication->SetRat(NW_REPORT_RADIO_NR);
+    m_pAosApplication->SetLteAttachState(IMS_LTE_INFO_EPS_ONLY_ATTACHED);
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_LTE));
+
+    EXPECT_CALL(m_objMockIAosRegistration,
+            RequestCmd(
+                    IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_ENABLE));
+
+    m_pAosApplication->NetTracker_StatusChanged();
+}
+
+TEST_F(AosApplicationTest, ShouldNotUpdateEps5GsOnlyWhenAppTypeIsEmergency)
+{
+    m_pAosApplication->SetNetTrackerListener();
+    m_pAosApplication->SetAppType(AosRegistrationType::EMERGENCY);
+    m_pAosApplication->SetRat(NW_REPORT_RADIO_NR);
+    m_pAosApplication->SetLteAttachState(IMS_LTE_INFO_COMBINED_ATTACHED);
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_LTE));
+
+    EXPECT_CALL(m_objMockIAosRegistration, RequestCmd(IAosRegistration::CMD_SET_EPS_5GS_ONLY, _))
+            .Times(0);
+
+    m_pAosApplication->NetTracker_StatusChanged();
+}
+
+TEST_F(AosApplicationTest, ShouldDisableEps5GsOnlyWhenLteCombinedAttachAndNoExtraInfo)
+{
+    EXPECT_CALL(m_objMockIAosRegistration,
+            RequestCmd(
+                    IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_DISABLE));
+
+    m_pAosApplication->ProcessNetworkEvent(
+            IMS_EVENT_LTE_INFO, IMS_LTE_INFO_COMBINED_ATTACHED, IMS_LTE_INFO_EXTRA_NONE);
+}
+
+TEST_F(AosApplicationTest, ShouldEnableEps5GsOnlyWhenLteCombinedAttachAndExtraSmsOnly)
+{
+    EXPECT_CALL(m_objMockIAosRegistration,
+            RequestCmd(
+                    IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_ENABLE));
+
+    m_pAosApplication->ProcessNetworkEvent(
+            IMS_EVENT_LTE_INFO, IMS_LTE_INFO_COMBINED_ATTACHED, IMS_LTE_INFO_EXTRA_SMS_ONLY);
+}
+
+TEST_F(AosApplicationTest, ShouldEnableEps5GsOnlyWhenLteAttachStateIsUnknown)
+{
+    m_pAosApplication->SetLteAttachState(IMS_LTE_INFO_COMBINED_ATTACHED);
+
+    EXPECT_CALL(m_objMockIAosRegistration,
+            RequestCmd(
+                    IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_ENABLE));
+
+    m_pAosApplication->ProcessNetworkEvent(
+            IMS_EVENT_LTE_INFO, IMS_LTE_INFO_UNKNOWN, IMS_LTE_INFO_EXTRA_NONE);
 }
 
 TEST_F(AosApplicationTest, SetDisconnectingStateWhenControlRegistrationCalledWithStop)
