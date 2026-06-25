@@ -486,7 +486,10 @@ void UceSubscribe::SubscriptionForkedNotify(
 {
     IMS_TRACE_D("SubscriptionForkedNotify", 0, 0, 0);
     (void)piSubscription;
-    (void)piForkedSubscription;
+    if (piForkedSubscription != IMS_NULL)
+    {
+        piForkedSubscription->Destroy();
+    }
 }
 
 void UceSubscribe::SubscriptionNotify(IN ISubscription* piSubscription, IN IMessage* piNotify)

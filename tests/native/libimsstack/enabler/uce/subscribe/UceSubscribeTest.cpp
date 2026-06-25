@@ -434,6 +434,7 @@ TEST_F(UceSubscribeTest, SubscriptionForkedNotify)
     IMS_TRACE_D("SubscriptionForkedNotify", 0, 0, 0);
     IMS_UINT32 key = 10;
     pUceSubscribe->SetKey(key);
+    EXPECT_CALL(objMockISubscription, Destroy()).Times(1);
     pUceSubscribe->ForkedNotify(&objMockISubscription, &objMockISubscription);
     EXPECT_EQ(pUceSubscribe->GetKey(), key);
 }
