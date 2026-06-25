@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 #include "AString.h"
+#include "AStringBuffer.h"
 
 #include "DocumentBuilder.h"
 #include "DocumentImpl.h"
@@ -87,22 +88,37 @@ IMS_BOOL DocumentBuilderPrivate::HasSpecialCharacters(IN const AString& strXml)
         return IMS_TRUE;
     }
 
-    IMS_SINT32 nIndex = strXml.GetIndexOf('&');
+    const IMS_CHAR* pszData = strXml.GetStr();
+    IMS_SINT32 nLen = strXml.GetLength();
 
-    while (nIndex != AString::NPOS)
+    for (IMS_SINT32 i = 0; i < nLen; ++i)
     {
-        // Skip if the characters are already escaped.
-        if (strXml.GetIndexOf(ESCAPED_AMP, nIndex) == nIndex ||
-                strXml.GetIndexOf(ESCAPED_LT, nIndex) == nIndex ||
-                strXml.GetIndexOf(ESCAPED_GT, nIndex) == nIndex ||
-                strXml.GetIndexOf(ESCAPED_QUOT, nIndex) == nIndex ||
-                strXml.GetIndexOf(ESCAPED_APOS, nIndex) == nIndex)
+        if (pszData[i] == '&')
         {
-            nIndex = strXml.GetIndexOf('&', nIndex + 1);
-        }
-        else
-        {
-            return IMS_TRUE;
+            if (IMS_StrNCmp(pszData + i, ESCAPED_AMP, 5) == 0)
+            {
+                i += 4;
+            }
+            else if (IMS_StrNCmp(pszData + i, ESCAPED_LT, 4) == 0)
+            {
+                i += 3;
+            }
+            else if (IMS_StrNCmp(pszData + i, ESCAPED_GT, 4) == 0)
+            {
+                i += 3;
+            }
+            else if (IMS_StrNCmp(pszData + i, ESCAPED_QUOT, 6) == 0)
+            {
+                i += 5;
+            }
+            else if (IMS_StrNCmp(pszData + i, ESCAPED_APOS, 6) == 0)
+            {
+                i += 5;
+            }
+            else
+            {
+                return IMS_TRUE;
+            }
         }
     }
 
@@ -112,42 +128,93 @@ IMS_BOOL DocumentBuilderPrivate::HasSpecialCharacters(IN const AString& strXml)
 PUBLIC
 void DocumentBuilderPrivate::EscapeSpecialCharacters(IN_OUT AString& strXml)
 {
-    IMS_SINT32 nOriginalSize = strXml.GetLength();
+    const IMS_CHAR* pszData = strXml.GetStr();
+    IMS_SINT32 nLen = strXml.GetLength();
+    IMS_SINT32 nLastCopied = 0;
+    AStringBuffer objResult(nLen + nLen / 2);
 
-    // 2.11 End-of-Line Handling
-    // XML parsed entities are often stored in computer files which, for editing convenience,
-    // are organized into lines. These lines are typically separated by some combination of
-    // the characters CARRIAGE RETURN (#xD) and LINE FEED (#xA).
-    //
-    // To simplify the tasks of applications, the XML processor MUST behave as if it normalized
-    // all line breaks in external parsed entities (including the document entity) on input,
-    // before parsing, by translating both the two-character sequence #xD #xA and any #xD that
-    // is not followed by #xA to a single #xA character.
-    strXml.Replace("\r\n", "\n");
-    strXml.Replace('\r', '\n');
-
-    // Handle the escaped character('&').
-    IMS_SINT32 nIndex = strXml.GetIndexOf('&');
-
-    while (nIndex != AString::NPOS)
+    for (IMS_SINT32 i = 0; i < nLen; ++i)
     {
-        // Skip if the characters are already escaped.
-        if (strXml.GetIndexOf(ESCAPED_AMP, nIndex) == nIndex ||
-                strXml.GetIndexOf(ESCAPED_LT, nIndex) == nIndex ||
-                strXml.GetIndexOf(ESCAPED_GT, nIndex) == nIndex ||
-                strXml.GetIndexOf(ESCAPED_QUOT, nIndex) == nIndex ||
-                strXml.GetIndexOf(ESCAPED_APOS, nIndex) == nIndex)
+        IMS_CHAR c = pszData[i];
+
+        if (c == '\r')
         {
-            nIndex = strXml.GetIndexOf('&', nIndex + 4);
+            // 2.11 End-of-Line Handling
+            // XML parsed entities are often stored in computer files which, for editing
+            // convenience, are organized into lines. These lines are typically separated by
+            // some combination of the characters CARRIAGE RETURN (#xD) and LINE FEED (#xA).
+            //
+            // To simplify the tasks of applications, the XML processor MUST behave
+            // as if it normalized all line breaks in external parsed entities
+            // (including the document entity) on input, before parsing, by translating
+            // both the two-character sequence #xD #xA and any #xD that is not followed by
+            // #xA to a single #xA character.
+            if (i > nLastCopied)
+            {
+                objResult.Append(pszData + nLastCopied, i - nLastCopied);
+            }
+
+            objResult.Append('\n');
+
+            if (i + 1 < nLen && pszData[i + 1] == '\n')
+            {
+                i++;
+            }
+            nLastCopied = i + 1;
         }
-        else
+        else if (c == '&')
         {
-            strXml.Replace(nIndex, 1, ESCAPED_AMP);
-            nIndex = strXml.GetIndexOf('&', nIndex + 5);
+            IMS_BOOL bAlreadyEscaped = IMS_FALSE;
+            IMS_SINT32 nSkip = 0;
+
+            if (IMS_StrNCmp(pszData + i, ESCAPED_AMP, 5) == 0)
+            {
+                bAlreadyEscaped = IMS_TRUE;
+                nSkip = 4;
+            }
+            else if (IMS_StrNCmp(pszData + i, ESCAPED_LT, 4) == 0)
+            {
+                bAlreadyEscaped = IMS_TRUE;
+                nSkip = 3;
+            }
+            else if (IMS_StrNCmp(pszData + i, ESCAPED_GT, 4) == 0)
+            {
+                bAlreadyEscaped = IMS_TRUE;
+                nSkip = 3;
+            }
+            else if (IMS_StrNCmp(pszData + i, ESCAPED_QUOT, 6) == 0)
+            {
+                bAlreadyEscaped = IMS_TRUE;
+                nSkip = 5;
+            }
+            else if (IMS_StrNCmp(pszData + i, ESCAPED_APOS, 6) == 0)
+            {
+                bAlreadyEscaped = IMS_TRUE;
+                nSkip = 5;
+            }
+
+            if (bAlreadyEscaped)
+            {
+                i += nSkip;
+            }
+            else
+            {
+                if (i > nLastCopied)
+                {
+                    objResult.Append(pszData + nLastCopied, i - nLastCopied);
+                }
+                objResult.Append(ESCAPED_AMP, 5);
+                nLastCopied = i + 1;
+            }
         }
     }
 
-    IMS_TRACE_D("XML: special characters escaped (%d >> %d)", nOriginalSize, strXml.GetLength(), 0);
+    if (nLen > nLastCopied)
+    {
+        objResult.Append(pszData + nLastCopied, nLen - nLastCopied);
+    }
+
+    strXml = static_cast<const AStringBuffer&>(objResult).GetString();
 }
 
 PRIVATE
