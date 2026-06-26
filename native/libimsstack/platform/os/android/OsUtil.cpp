@@ -261,6 +261,9 @@ PRIVATE VIRTUAL IMS_BOOL OsUtil::Uncompress(IN const ByteArray& objCompData, OUT
     }
 
     IMS_SINT32 nIndex = 0;
+    IMS_SINT32 nTotalUncompSize = 0;
+    const IMS_SINT32 MAX_ALLOWED_UNCOMP_SIZE = 10 * 1024 * 1024;  // 10 MB
+    IMS_BOOL bSuccess = IMS_TRUE;
 
     for (;;)
     {
@@ -270,17 +273,39 @@ PRIVATE VIRTUAL IMS_BOOL OsUtil::Uncompress(IN const ByteArray& objCompData, OUT
 
         nError = inflate(&stream, Z_NO_FLUSH);
 
-        if (nError == Z_STREAM_END)
-            break;
-
-        if (nError == Z_OK)
+        if (nError == Z_OK || nError == Z_STREAM_END)
         {
             ++nIndex;
+            IMS_SINT32 nChunkSize = MAX_UNCOMPRESS_SIZE - stream.avail_out;
+
+            if (nTotalUncompSize > MAX_ALLOWED_UNCOMP_SIZE - nChunkSize)
+            {
+                IMS_TRACE_E(0, "ZLib: Uncompressed size exceeded limit (%d)",
+                        MAX_ALLOWED_UNCOMP_SIZE, 0, 0);
+                bSuccess = IMS_FALSE;
+                break;
+            }
+
+            IMS_SINT32 nPrevLen = objData.GetLength();
+            objData.Append(abyUncompData, nChunkSize);
+
+            if (objData.GetLength() != nPrevLen + nChunkSize)
+            {
+                IMS_TRACE_E(0, "ZLib: Append failed, likely OOM or overflow", 0, 0, 0);
+                bSuccess = IMS_FALSE;
+                break;
+            }
+
+            nTotalUncompSize += nChunkSize;
+
             IMS_TRACE_D("ZLib: intermediate uncompressed data "
                         "(index=%d, total=%d, avail_out=%d)",
                     nIndex, stream.total_out, stream.avail_out);
 
-            objData.Append(abyUncompData, MAX_UNCOMPRESS_SIZE - stream.avail_out);
+            if (nError == Z_STREAM_END)
+            {
+                break;
+            }
 
             if (stream.avail_out != 0)
             {
@@ -294,26 +319,28 @@ PRIVATE VIRTUAL IMS_BOOL OsUtil::Uncompress(IN const ByteArray& objCompData, OUT
                     "ZLib: intermediate uncompressed data (index=%d) >> "
                     "error (%d, %s)",
                     nIndex, nError, (stream.msg != IMS_NULL) ? stream.msg : "-");
+            bSuccess = IMS_FALSE;
             break;
         }
     }
 
-    if (objData.GetLength() < static_cast<IMS_SINT32>(stream.total_out))
-    {
-        IMS_TRACE_D("ZLib: last uncompressed data (uncomp=%d, total=%d, avail_out=%d)",
-                objData.GetLength(), stream.total_out, stream.avail_out);
-        // Append the last uncompressed data
-        objData.Append(abyUncompData, MAX_UNCOMPRESS_SIZE - stream.avail_out);
-    }
+    IMS_SINT32 nEndError = inflateEnd(&stream);
 
-    if ((nError = inflateEnd(&stream)) != Z_OK)
+    if (nEndError != Z_OK)
     {
-        IMS_TRACE_E(0, "ZLib: inflateEnd (%d, %s)", nError,
+        IMS_TRACE_E(0, "ZLib: inflateEnd (%d, %s)", nEndError,
                 (stream.msg != IMS_NULL) ? stream.msg : "-", 0);
     }
 
-    IMS_TRACE_D(
-            "ZLib: uncompressed data (%d >> %d)", objCompData.GetLength(), objData.GetLength(), 0);
+    if (bSuccess)
+    {
+        IMS_TRACE_D("ZLib: uncompressed data (%d >> %d)", objCompData.GetLength(),
+                objData.GetLength(), 0);
+    }
+    else
+    {
+        objData.Resize(0);
+    }
 
-    return IMS_TRUE;
+    return bSuccess;
 }

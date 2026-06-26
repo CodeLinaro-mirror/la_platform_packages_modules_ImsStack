@@ -17,6 +17,7 @@
 #include <gtest/gtest.h>
 
 #include "ByteArray.h"
+#include "ImsLib.h"
 #include "ImsNew.h"
 #include "ImsStrLib.h"
 
@@ -411,6 +412,24 @@ TEST_F(ByteArrayTest, ByteRef)
     ByteArray::ByteRef objByteRef3(objBa, objBa.GetLength() + 1);
 
     EXPECT_EQ(static_cast<IMS_BYTE>(objByteRef3), 0);
+}
+
+TEST_F(ByteArrayTest, Append_OverflowAndAllocationFailureProtection)
+{
+    ByteArray objBa;
+    objBa.Append('A');  // size = 1
+
+    const IMS_BYTE* pTempPtr = reinterpret_cast<const IMS_BYTE*>(0x1234);
+
+    // Case 1: Overflow. 1 + IMS_INT_MAX overflows.
+    // Should trigger overflow check and return early without crashing.
+    objBa.Append(pTempPtr, IMS_INT_MAX);
+    EXPECT_EQ(objBa.GetLength(), 1);
+
+    // Case 2: Allocation failure. 1 + 0x7ffffff0 does not overflow, but allocation should fail.
+    // Should trigger Realloc failure check and return early without crashing.
+    objBa.Append(pTempPtr, 0x7ffffff0);
+    EXPECT_EQ(objBa.GetLength(), 1);
 }
 
 }  // namespace android
