@@ -86,6 +86,8 @@ public class SscServiceImpl implements IUtInterface {
             SscConfig.SERVICE_TYPE_BAIC,
             SscConfig.SERVICE_TYPE_BIC_ROAM,
             SscConfig.SERVICE_TYPE_ACR,
+            SscConfig.SERVICE_TYPE_OBS,
+            SscConfig.SERVICE_TYPE_IBS,
             SscConfig.SERVICE_TYPE_OIP,
             SscConfig.SERVICE_TYPE_OIR,
             SscConfig.SERVICE_TYPE_TIP,
@@ -996,12 +998,12 @@ public class SscServiceImpl implements IUtInterface {
         }
 
         ImsSsInfo[] cbInfo;
-        if (condition == SscConstant.CONDITION_CBA) {
+        List<Integer> targetConditions = CB_GROUP_MAPPINGS.get(condition);
+        if (targetConditions != null) {
             SparseIntArray states = new SparseIntArray();
-            for (int cond : SscConstant.CB_CONDITIONS_ALL) {
-                final ESsType ssType = (cond == SscConstant.CONDITION_BAOC
-                        || cond == SscConstant.CONDITION_BOIC
-                        || cond == SscConstant.CONDITION_BOIC_EXHC) ? ESsType.OCB : ESsType.ICB;
+            for (int cond : targetConditions) {
+                final ESsType ssType = SscConstant.CB_CONDITIONS_OCB.contains(cond)
+                        ? ESsType.OCB : ESsType.ICB;
                 if (isTerminalBasedService(ssType, cond)) {
                     int status = mSscPreferenceHelper.queryCb(cond, serviceClass);
                     if (status == SscConstant.STATUS_NOT_REGISTERED) {
@@ -1010,7 +1012,7 @@ public class SscServiceImpl implements IUtInterface {
                     states.put(cond, status);
                 }
             }
-            cbInfo = createCombinedCallBarringInfo(states, SscConstant.CB_CONDITIONS_ALL);
+            cbInfo = createCombinedCallBarringInfo(states, targetConditions);
         } else {
             int status = mSscPreferenceHelper.queryCb(condition, serviceClass);
             if (status == SscConstant.STATUS_NOT_REGISTERED) {
@@ -1119,11 +1121,11 @@ public class SscServiceImpl implements IUtInterface {
         boolean result = true;
         List<SupplementaryServiceConfiguration> cbInfoList = new ArrayList<>();
 
-        if (condition == SscConstant.CONDITION_CBA) {
-            for (int cond : SscConstant.CB_CONDITIONS_ALL) {
-                final ESsType ssType = (cond == SscConstant.CONDITION_BAOC
-                        || cond == SscConstant.CONDITION_BOIC
-                        || cond == SscConstant.CONDITION_BOIC_EXHC) ? ESsType.OCB : ESsType.ICB;
+        List<Integer> targetConditions = CB_GROUP_MAPPINGS.get(condition);
+        if (targetConditions != null) {
+            for (int cond : targetConditions) {
+                final ESsType ssType = SscConstant.CB_CONDITIONS_OCB.contains(cond)
+                        ? ESsType.OCB : ESsType.ICB;
                 if (isTerminalBasedService(ssType, cond)) {
                     result &= mSscPreferenceHelper.updateCb(cond, serviceClass, status);
                     cbInfoList.add(new CbData(cond, serviceClass, status));
