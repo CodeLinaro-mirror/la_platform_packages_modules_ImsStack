@@ -60,12 +60,15 @@ import android.util.Pair;
 
 import com.android.imsstack.ImsStackTest;
 import com.android.imsstack.base.ContentProviderProxy.SettingsProxy;
+import com.android.imsstack.base.MSimUtils;
 import com.android.imsstack.base.TestAppContext;
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ConfigInterface;
 import com.android.imsstack.core.agents.ImsPhoneStateListener;
 import com.android.imsstack.core.agents.NativeStateInterface;
 import com.android.imsstack.core.agents.PhoneStateInterface;
+import com.android.imsstack.core.agents.Sim;
+import com.android.imsstack.core.agents.SimInterface;
 import com.android.imsstack.core.agents.TelephonyInterface;
 import com.android.imsstack.core.agents.dcmif.EApnType;
 import com.android.imsstack.core.agents.dcmif.EDataState;
@@ -103,6 +106,7 @@ public class DcNetWatcherTest extends ImsStackTest {
     @Mock SystemInterface mMockSystemInterface;
     @Mock NativeStateInterface mMockNativeStateInterface;
     @Mock IDcNetWatcher.Listener mNetWatherListener;
+    @Mock SimInterface mMockSimInterface;
 
     @Before
     public void setup() throws Exception {
@@ -127,6 +131,9 @@ public class DcNetWatcherTest extends ImsStackTest {
                 NativeStateInterface.class, mMockNativeStateInterface, SLOT0);
         AgentFactory.getInstance().setAgent(
                 ConfigInterface.class, mMockConfigInterface, SLOT0);
+        AgentFactory.getInstance().setAgent(
+                SimInterface.class, mMockSimInterface, SLOT0);
+        when(mMockSimInterface.getSubId()).thenReturn(MSimUtils.INVALID_SUB_ID);
         DcFactory.setDcAgent(IDcSettings.class, mMockDcSetting, SLOT0);
 
         when(mMockPhoneStateInterface.createNotifier(any(), any(Looper.class)))
@@ -144,6 +151,7 @@ public class DcNetWatcherTest extends ImsStackTest {
         mDcNetWatcher.cleanup();
 
         AgentFactory.getInstance().setAgent(ConfigInterface.class, null, SLOT0);
+        AgentFactory.getInstance().setAgent(SimInterface.class, null, SLOT0);
         AgentFactory.getInstance().setAgent(TelephonyInterface.class, null, SLOT0);
         AgentFactory.getInstance().setAgent(NativeStateInterface.class, null, SLOT0);
         AgentFactory.getInstance().setAgent(PhoneStateInterface.class, null, SLOT0);
@@ -168,6 +176,7 @@ public class DcNetWatcherTest extends ImsStackTest {
                 | ImsPhoneStateListener.LISTEN_PRECISE_CALL_STATE);
         verify(mMockPhoneStateInterface).addNotifier(mMockPhoneStateNotifier);
         verify(mMockConfigInterface).addListener(any(ConfigInterface.Listener.class));
+        verify(mMockSimInterface).addListener(any(Sim.Listener.class));
     }
 
     @Test
@@ -179,6 +188,7 @@ public class DcNetWatcherTest extends ImsStackTest {
         verify(mMockPhoneStateNotifier).setListener(null);
         verify(mTestAppContext.getBroadcastReceiverProxy()).unregisterReceiver(any());
         verify(mMockNativeStateInterface).removeListener(any(NativeStateInterface.Listener.class));
+        verify(mMockSimInterface).removeListener(any(Sim.Listener.class));
     }
 
     @Test
@@ -983,5 +993,201 @@ public class DcNetWatcherTest extends ImsStackTest {
                             Collections.emptyList());
             default -> null;
         };
+    }
+
+    @Test
+    public void testSubIdRestorationDetectedForceNotifyAll() {
+        ArgumentCaptor<Sim.Listener> simListenerCaptor =
+                ArgumentCaptor.forClass(Sim.Listener.class);
+        verify(mMockSimInterface).addListener(simListenerCaptor.capture());
+        Sim.Listener capturedSimListener = simListenerCaptor.getValue();
+
+        // 1. Simulate service camp-on (IN_SERVICE) to pass the new guard check
+        when(mServiceState.getState()).thenReturn(ServiceState.STATE_IN_SERVICE);
+        NetworkRegistrationInfo wwanInfo = createNetworkRegistrationInfo(
+                AccessNetworkConstants.TRANSPORT_TYPE_WWAN,
+                NetworkRegistrationInfo.REGISTRATION_STATE_HOME,
+                TelephonyManager.NETWORK_TYPE_LTE, false);
+        when(mServiceState.getNetworkRegistrationInfo(NetworkRegistrationInfo.DOMAIN_PS,
+                AccessNetworkConstants.TRANSPORT_TYPE_WWAN)).thenReturn(wwanInfo);
+
+        invokeMethod(mDcNetWatcher.mPhoneStateListener, "onServiceStateChanged",
+                new Class[] {ServiceState.class}, new Object[] {mServiceState});
+
+        // 2. Mock SIM load completion with valid SubId
+        when(mMockSimInterface.getSubId()).thenReturn(1);
+        when(mMockSimInterface.isSimLoadCompleted()).thenReturn(true);
+
+        // 3. Trigger subscription changed callback
+        capturedSimListener.onSubscriptionChanged();
+
+        // 4. Verify notify updates (RAT/ServiceState 2 times, Roaming/LTE 1 time)
+        verify(mMockSystem, times(2)).notifyNetworkTypeChanged(anyInt());
+        verify(mMockSystem, times(2)).notifyVoiceNetworkTypeChanged(anyInt());
+        verify(mMockSystem, times(2)).notifyServiceStateChanged(anyInt());
+        verify(mMockSystem, times(2))
+                .notifyEvent(eq(ImsEventDef.IMS_EVENT_VOICE_SERVICE_STATE), anyInt(), anyInt());
+        verify(mMockSystem, times(1))
+                .notifyEvent(eq(ImsEventDef.IMS_EVENT_ROAMING_STATE), anyInt(), anyInt());
+        verify(mMockSystem, times(1))
+                .notifyEvent(eq(ImsEventDef.IMS_EVENT_LTE_INFO), anyInt(), anyInt());
+    }
+
+    @Test
+    public void testSubIdRestorationDetectedForceNotifyAll_whenOos() {
+        ArgumentCaptor<Sim.Listener> simListenerCaptor =
+                ArgumentCaptor.forClass(Sim.Listener.class);
+        verify(mMockSimInterface).addListener(simListenerCaptor.capture());
+        Sim.Listener capturedSimListener = simListenerCaptor.getValue();
+
+        // 1. Simulate Out of Service (OOS) state
+        when(mServiceState.getState()).thenReturn(ServiceState.STATE_OUT_OF_SERVICE);
+        when(mServiceState.getNetworkRegistrationInfo(NetworkRegistrationInfo.DOMAIN_PS,
+                AccessNetworkConstants.TRANSPORT_TYPE_WWAN)).thenReturn(null);
+        when(mServiceState.getNetworkRegistrationInfo(NetworkRegistrationInfo.DOMAIN_CS,
+                AccessNetworkConstants.TRANSPORT_TYPE_WWAN)).thenReturn(null);
+
+        invokeMethod(mDcNetWatcher.mPhoneStateListener, "onServiceStateChanged",
+                new Class[] {ServiceState.class}, new Object[] {mServiceState});
+
+        // 2. Mock SIM load completion with valid SubId
+        when(mMockSimInterface.getSubId()).thenReturn(1);
+        when(mMockSimInterface.isSimLoadCompleted()).thenReturn(true);
+
+        // 3. Trigger subscription changed callback
+        capturedSimListener.onSubscriptionChanged();
+
+        // 4. Verify RAT sync calls are forced to execute during restore even under OOS
+        verify(mMockSystem, times(1)).notifyNetworkTypeChanged(anyInt());
+        verify(mMockSystem, times(1)).notifyVoiceNetworkTypeChanged(anyInt());
+        verify(mMockSystem, times(0))
+                .notifyEvent(eq(ImsEventDef.IMS_EVENT_LTE_INFO), anyInt(), anyInt());
+
+        // 5. Verify roaming update is still force pushed (executed 1 time from force sync)
+        // regardless of OOS
+        verify(mMockSystem, times(1))
+                .notifyEvent(eq(ImsEventDef.IMS_EVENT_ROAMING_STATE), anyInt(), anyInt());
+        verify(mMockSystem, times(1)).notifyServiceStateChanged(anyInt());
+        verify(mMockSystem, times(1))
+                .notifyEvent(eq(ImsEventDef.IMS_EVENT_VOICE_SERVICE_STATE), anyInt(), anyInt());
+    }
+
+    @Test
+    public void testSubIdLostDoesNotTriggerForceNotify() {
+        ArgumentCaptor<Sim.Listener> simListenerCaptor =
+                ArgumentCaptor.forClass(Sim.Listener.class);
+        verify(mMockSimInterface).addListener(simListenerCaptor.capture());
+        Sim.Listener capturedSimListener = simListenerCaptor.getValue();
+
+        // 1. Setup initially with a VALID SubId (1)
+        when(mMockSimInterface.getSubId()).thenReturn(1);
+        when(mMockSimInterface.isSimLoadCompleted()).thenReturn(true);
+        capturedSimListener.onSubscriptionChanged();
+
+        // 2. Mock SIM load changes to INVALID SubId (representing SIM removal)
+        when(mMockSimInterface.getSubId()).thenReturn(MSimUtils.INVALID_SUB_ID);
+        capturedSimListener.onSubscriptionChanged();
+
+        // 3. Verify that force sync is NOT triggered
+        // (calls remain at 1 time from the initial setup)
+        verify(mMockSystem, times(1)).notifyNetworkTypeChanged(anyInt());
+        verify(mMockSystem, times(1)).notifyVoiceNetworkTypeChanged(anyInt());
+    }
+
+    @Test
+    public void testSubIdRestoration_whenOperatorEmpty_doesNotNotifyOperator() {
+        ArgumentCaptor<Sim.Listener> simListenerCaptor =
+                ArgumentCaptor.forClass(Sim.Listener.class);
+        verify(mMockSimInterface).addListener(simListenerCaptor.capture());
+        Sim.Listener capturedSimListener = simListenerCaptor.getValue();
+
+        // 1. Simulate IN_SERVICE but with empty network operator (null)
+        when(mServiceState.getState()).thenReturn(ServiceState.STATE_IN_SERVICE);
+        when(mServiceState.getOperatorNumeric()).thenReturn(null);
+        NetworkRegistrationInfo wwanInfo = createNetworkRegistrationInfo(
+                AccessNetworkConstants.TRANSPORT_TYPE_WWAN,
+                NetworkRegistrationInfo.REGISTRATION_STATE_HOME,
+                TelephonyManager.NETWORK_TYPE_LTE, false);
+        when(mServiceState.getNetworkRegistrationInfo(NetworkRegistrationInfo.DOMAIN_PS,
+                AccessNetworkConstants.TRANSPORT_TYPE_WWAN)).thenReturn(wwanInfo);
+
+        invokeMethod(mDcNetWatcher.mPhoneStateListener, "onServiceStateChanged",
+                new Class[] {ServiceState.class}, new Object[] {mServiceState});
+
+        // 2. Mock SIM load completion
+        when(mMockSimInterface.getSubId()).thenReturn(1);
+        when(mMockSimInterface.isSimLoadCompleted()).thenReturn(true);
+
+        // 3. Trigger subscription changed callback
+        capturedSimListener.onSubscriptionChanged();
+
+        // 4. Verify notifyNetworkOperatorChanged is NOT executed (0 times)
+        verify(mNetWatherListener, times(0)).onNetworkOperatorChanged(anyString());
+    }
+
+    @Test
+    public void testSubIdRestoration_whenOos_doesNotNotifyOperator() {
+        ArgumentCaptor<Sim.Listener> simListenerCaptor =
+                ArgumentCaptor.forClass(Sim.Listener.class);
+        verify(mMockSimInterface).addListener(simListenerCaptor.capture());
+        Sim.Listener capturedSimListener = simListenerCaptor.getValue();
+
+        // 1. Simulate Out of Service (OOS) state
+        when(mServiceState.getState()).thenReturn(ServiceState.STATE_OUT_OF_SERVICE);
+        when(mServiceState.getNetworkRegistrationInfo(NetworkRegistrationInfo.DOMAIN_PS,
+                AccessNetworkConstants.TRANSPORT_TYPE_WWAN)).thenReturn(null);
+
+        // Force set private field mNetworkOperator via reflection helper
+        setField(mDcNetWatcher, "mNetworkOperator", "123456");
+
+        invokeMethod(mDcNetWatcher.mPhoneStateListener, "onServiceStateChanged",
+                new Class[] {ServiceState.class}, new Object[] {mServiceState});
+
+        // 2. Mock SIM load completion
+        when(mMockSimInterface.getSubId()).thenReturn(1);
+        when(mMockSimInterface.isSimLoadCompleted()).thenReturn(true);
+
+        // 3. Trigger subscription changed callback
+        capturedSimListener.onSubscriptionChanged();
+
+        // 4. Verify notifyNetworkOperatorChanged is NOT executed (0 times) due to OOS guard
+        verify(mNetWatherListener, times(0)).onNetworkOperatorChanged(anyString());
+    }
+
+    @Test
+    public void testSubIdRestoration_whenSimLoadCompletedFalse_stillTriggersForceNotify() {
+        ArgumentCaptor<Sim.Listener> simListenerCaptor =
+                ArgumentCaptor.forClass(Sim.Listener.class);
+        verify(mMockSimInterface).addListener(simListenerCaptor.capture());
+        Sim.Listener capturedSimListener = simListenerCaptor.getValue();
+
+        when(mServiceState.getState()).thenReturn(ServiceState.STATE_IN_SERVICE);
+        NetworkRegistrationInfo wwanInfo = createNetworkRegistrationInfo(
+                AccessNetworkConstants.TRANSPORT_TYPE_WWAN,
+                NetworkRegistrationInfo.REGISTRATION_STATE_HOME,
+                TelephonyManager.NETWORK_TYPE_LTE, false);
+        when(mServiceState.getNetworkRegistrationInfo(NetworkRegistrationInfo.DOMAIN_PS,
+                AccessNetworkConstants.TRANSPORT_TYPE_WWAN)).thenReturn(wwanInfo);
+
+        invokeMethod(mDcNetWatcher.mPhoneStateListener, "onServiceStateChanged",
+                new Class[] {ServiceState.class}, new Object[] {mServiceState});
+
+        when(mMockSimInterface.getSubId()).thenReturn(1);
+        when(mMockSimInterface.isSimLoadCompleted()).thenReturn(false);
+
+        capturedSimListener.onSubscriptionChanged();
+
+        verify(mMockSystem, times(2)).notifyNetworkTypeChanged(anyInt());
+        verify(mMockSystem, times(2)).notifyVoiceNetworkTypeChanged(anyInt());
+    }
+
+    private void setField(Object target, String fieldName, Object value) {
+        try {
+            java.lang.reflect.Field field = target.getClass().getDeclaredField(fieldName);
+            field.setAccessible(true);
+            field.set(target, value);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 }

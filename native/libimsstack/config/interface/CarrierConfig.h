@@ -550,6 +550,15 @@ public:
         static const IMS_CHAR KEY_SIP_OVER_IPSEC_ENABLED_IN_ROAMING_BOOL[];
 
         /**
+         * Specifies whether to provide P-CSCF address during IMS registration.
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_SUPPORT_PCSCF_ADDRESS_ON_REGISTRATION_BOOL[];
+
+        /**
          * Specifies if sms is supported only when +g.3gpp.smsip feature tag is present in
          * the 200 OK response to REGISTER message.
          *

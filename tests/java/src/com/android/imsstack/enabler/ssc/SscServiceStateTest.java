@@ -1006,7 +1006,7 @@ public class SscServiceStateTest {
         mSscServiceState.mRegiStateListener.mImsRegistrationState = false;
 
         mSscServiceState.mRegiStateListener.notifyRegistered(
-                RegistrationType.NORMAL, NetworkType.LTE, 0, null);
+                RegistrationType.NORMAL, NetworkType.LTE, 0, null, null);
         processAllMessages();
 
         verify(mMockUtInterface, times(2)).onServiceStateChanged();
@@ -1023,7 +1023,7 @@ public class SscServiceStateTest {
         mSscServiceState.mUtAvailability = true;
 
         mSscServiceState.mRegiStateListener.notifyRegistered(
-                RegistrationType.NORMAL, NetworkType.LTE, 0, null);
+                RegistrationType.NORMAL, NetworkType.LTE, 0, null, null);
         processAllMessages();
 
         verifyNoMoreInteractions(mMockUtInterface);
@@ -1040,7 +1040,7 @@ public class SscServiceStateTest {
         mSscServiceState.mUtAvailability = false;
 
         mSscServiceState.mRegiStateListener.notifyRegistering(
-                RegistrationType.NORMAL, NetworkType.LTE, 0, null);
+                RegistrationType.NORMAL, NetworkType.LTE, 0, null, null);
         processAllMessages();
 
         verifyNoMoreInteractions(mMockUtInterface);
@@ -1165,7 +1165,7 @@ public class SscServiceStateTest {
 
         // Call notifyRegistered with a non-NORMAL registration type (e.g., EMERGENCY)
         mSscServiceState.mRegiStateListener.notifyRegistered(
-                RegistrationType.EMERGENCY, NetworkType.LTE, 0, null);
+                RegistrationType.EMERGENCY, NetworkType.LTE, 0, null, null);
         processAllMessages();
 
         // Verify that no state change or notification occurs

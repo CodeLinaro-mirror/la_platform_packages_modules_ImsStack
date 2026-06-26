@@ -89,11 +89,11 @@ public:
 
     MOCK_METHOD(IMS_BOOL, NotifyRegistered,
             (IN IMS_SINT32 nRegType, IN AosNetworkType eNetworkType, IN IMS_UINT32 nFeatureTagBits,
-                    IN const ImsList<AString>& objFeatureTags),
+                    IN const ImsList<AString>& objFeatureTags, IN const AString& strPcscfAddress),
             (override));
     MOCK_METHOD(IMS_BOOL, NotifyRegistering,
             (IN IMS_SINT32 nRegType, IN AosNetworkType eNetworkType, IN IMS_UINT32 nFeatureTagBits,
-                    IN const ImsList<AString>& objFeatureTags),
+                    IN const ImsList<AString>& objFeatureTags, IN const AString& strPcscfAddress),
             (override));
     MOCK_METHOD(IMS_BOOL, NotifyDeregistered,
             (IN IMS_SINT32 nRegType, IN AosNetworkType eNetworkType, IN AosReasonCode eReason,

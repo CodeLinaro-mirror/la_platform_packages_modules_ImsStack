@@ -1145,15 +1145,15 @@ TEST_F(AosServiceTest, ShouldNotNotifyInvalidPreciseDataConnectionState)
 TEST_F(AosServiceTest, NotifyRegistered)
 {
     const ImsList<AString> objFeatureTags;
-    EXPECT_TRUE(m_pAosService->NotifyRegistered(
-            IAosRegistration::IMS_REG_TYPE_NORMAL, AosNetworkType::LTE, 1, objFeatureTags));
+    EXPECT_TRUE(m_pAosService->NotifyRegistered(IAosRegistration::IMS_REG_TYPE_NORMAL,
+            AosNetworkType::LTE, 1, objFeatureTags, AString("")));
 }
 
 TEST_F(AosServiceTest, NotifyRegistering)
 {
     const ImsList<AString> objFeatureTags;
-    EXPECT_TRUE(m_pAosService->NotifyRegistering(
-            IAosRegistration::IMS_REG_TYPE_NORMAL, AosNetworkType::LTE, 1, objFeatureTags));
+    EXPECT_TRUE(m_pAosService->NotifyRegistering(IAosRegistration::IMS_REG_TYPE_NORMAL,
+            AosNetworkType::LTE, 1, objFeatureTags, AString("")));
 }
 
 TEST_F(AosServiceTest, NotifyDeregistered)

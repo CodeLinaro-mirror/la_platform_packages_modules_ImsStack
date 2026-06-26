@@ -108,6 +108,7 @@ public:
     MOCK_METHOD(IMS_BOOL, IsReleaseEPdnUponECallEndInFakeMode, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsRegRequiredAfterImsCallEndOnRegHeld, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsRegRequiredAfterImsECallEndOnRegHeld, (), (const, override));
+    MOCK_METHOD(IMS_BOOL, IsPcscfAddressOnRegistrationSupported, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsVerstatForRegistrationSupported, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsVerstatSupportedBasedOnNetworkForReg, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsPlmnBlockWithTimeoutOnVoiceCallUnavailable, (), (const, override));

@@ -25,9 +25,13 @@ class IJniAosServiceThread : public IJniEnablerThread
 {
 public:
     virtual IMS_BOOL NotifyRegistered(IN IMS_SINT32 nRegType, IN IMS_SINT32 nNetworkType,
-            IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags) = 0;
+            IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags,
+            IN const AString& strPcscfAddress) = 0;
+
     virtual IMS_BOOL NotifyRegistering(IN IMS_SINT32 nRegType, IN IMS_SINT32 nNetworkType,
-            IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags) = 0;
+            IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags,
+            IN const AString& strPcscfAddress) = 0;
+
     virtual IMS_BOOL NotifyDeregistered(IN IMS_SINT32 nRegType, IN IMS_SINT32 nNetworkType,
             IN IMS_SINT32 nReason, IN IMS_SINT32 nDataFailureReason) = 0;
     virtual IMS_BOOL NotifyDeregistering(IN IMS_SINT32 nRegType) = 0;
