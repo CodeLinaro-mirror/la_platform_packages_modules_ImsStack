@@ -18,6 +18,7 @@ package com.android.imsstack.enabler.aos;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.net.Uri;
 import android.telephony.ims.ImsReasonInfo;
 import android.util.Pair;
@@ -40,10 +41,11 @@ public interface IAosRegistrationListener {
      * @param networkType The radio access technology. See {@link NetworkType}.
      * @param featureTagBits Type of bits an integer. See {@link FeatureTagMask}.
      * @param featureTags Type of {@code Set<String>}.
+     * @param pcscfAddress The P-CSCF address used for registration.
      */
     void notifyRegistered(@RegistrationType.RegistrationTypeDef int regType,
             NetworkType networkType, @FeatureTagMask.FeatureTagMaskDef int featureTagBits,
-            Set<String> featureTags);
+            Set<String> featureTags, @Nullable String pcscfAddress);
 
     /**
      * Notify the application that the device is trying to connect to the IMS network.
@@ -52,10 +54,11 @@ public interface IAosRegistrationListener {
      * @param networkType The radio access technology. See {@link NetworkType}.
      * @param featureTagBits Type of bits an integer. See {@link FeatureTagMask}.
      * @param featureTags Type of {@code Set<String>}.
+     * @param pcscfAddress The P-CSCF address being used for registration.
      */
     void notifyRegistering(@RegistrationType.RegistrationTypeDef int regType,
             NetworkType networkType, @FeatureTagMask.FeatureTagMaskDef int featureTagBits,
-            Set<String> featureTags);
+            Set<String> featureTags, @Nullable String pcscfAddress);
 
     /**
      * Notify the application that the device is disconnected from the IMS network.

@@ -131,12 +131,14 @@ public:
      * @param eNetworkType The radio access technology.
      * @param nFeatureTagBits Type of bits an integer.
      * @param objFeatureTags Type of ImsList<AString>&.
+     * @param strPcscfAddress The P-CSCF address used for registration.
      * @see IAosRegistration::IMS_REG_TYPE_XXX
      * @see class AosNetworkType
      * @see class ImsAosFeature
      */
     virtual IMS_BOOL NotifyRegistered(IN IMS_SINT32 nRegType, IN AosNetworkType eNetworkType,
-            IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags) = 0;
+            IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags,
+            IN const AString& strPcscfAddress) = 0;
 
     /**
      * Notify the application that the device is trying to connect to the IMS network.
@@ -145,12 +147,14 @@ public:
      * @param eNetworkType The radio access technology.
      * @param nFeatureTagBits Type of bits an integer.
      * @param objFeatureTags Type of ImsList<AString>&.
+     * @param strPcscfAddress The P-CSCF address being used for registration.
      * @see IAosRegistration::IMS_REG_TYPE_XXX
      * @see class NetworkType
      * @see class ImsAosFeature
      */
     virtual IMS_BOOL NotifyRegistering(IN IMS_SINT32 nRegType, IN AosNetworkType eNetworkType,
-            IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags) = 0;
+            IN IMS_UINT32 nFeatureTagBits, IN const ImsList<AString>& objFeatureTags,
+            IN const AString& strPcscfAddress) = 0;
 
     /**
      * Notify the application that the device is disconnected from the IMS network.

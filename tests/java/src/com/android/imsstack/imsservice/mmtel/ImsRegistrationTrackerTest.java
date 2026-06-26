@@ -218,7 +218,7 @@ public class ImsRegistrationTrackerTest {
         tags.add("video");
 
         mAosRegListener.notifyRegistering(IAosRegistrationListener.RegistrationType.NORMAL,
-                IAosRegistrationListener.NetworkType.LTE, features, tags);
+                IAosRegistrationListener.NetworkType.LTE, features, tags, null);
 
         assertEquals(IAosRegistrationListener.NetworkType.LTE,
                 mRegTracker.getRegisteredNetworkType());
@@ -227,7 +227,7 @@ public class ImsRegistrationTrackerTest {
                 mRegTracker.getRegisteredFeatures());
 
         mAosRegListener.notifyRegistering(IAosRegistrationListener.RegistrationType.NORMAL,
-                IAosRegistrationListener.NetworkType.IWLAN, features, new ArraySet<String>());
+                IAosRegistrationListener.NetworkType.IWLAN, features, new ArraySet<String>(), null);
 
         assertEquals(IAosRegistrationListener.NetworkType.LTE,
                 mRegTracker.getRegisteredNetworkType());
@@ -243,7 +243,7 @@ public class ImsRegistrationTrackerTest {
                 | IAosRegistrationListener.FeatureTagMask.SMSIP);
 
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
-                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>());
+                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>(), null);
 
         assertEquals(true, mRegTracker.isRegistered());
         assertEquals(IAosRegistrationListener.NetworkType.LTE,
@@ -274,7 +274,7 @@ public class ImsRegistrationTrackerTest {
         tags.add("+g.3gpp.smsip");
 
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
-                IAosRegistrationListener.NetworkType.IWLAN, features, tags);
+                IAosRegistrationListener.NetworkType.IWLAN, features, tags, null);
 
         assertEquals(true, mRegTracker.isRegistered());
         assertEquals(IAosRegistrationListener.NetworkType.IWLAN,
@@ -403,7 +403,7 @@ public class ImsRegistrationTrackerTest {
                 | IAosRegistrationListener.FeatureTagMask.VIDEO
                 | IAosRegistrationListener.FeatureTagMask.SMSIP);
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
-                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>());
+                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>(), null);
 
         // notify de-registering
         mAosRegListener.notifyDeregistering(IAosRegistrationListener.RegistrationType.NORMAL);
@@ -520,7 +520,7 @@ public class ImsRegistrationTrackerTest {
         int features = (IAosRegistrationListener.FeatureTagMask.MMTEL
                 | IAosRegistrationListener.FeatureTagMask.SMSIP);
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
-                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>());
+                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>(), null);
 
         // notify IMS feature changes
         int updatedFeatures = (IAosRegistrationListener.FeatureTagMask.MMTEL
@@ -541,7 +541,7 @@ public class ImsRegistrationTrackerTest {
                 | IAosRegistrationListener.FeatureTagMask.VIDEO
                 | IAosRegistrationListener.FeatureTagMask.SMSIP);
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
-                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>());
+                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>(), null);
 
         // notify IMS feature changes
         int updatedFeatures = IAosRegistrationListener.FeatureTagMask.NONE;
@@ -562,7 +562,7 @@ public class ImsRegistrationTrackerTest {
                 | IAosRegistrationListener.FeatureTagMask.SMSIP
                 | IAosRegistrationListener.FeatureTagMask.USSI);
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
-                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>());
+                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>(), null);
 
         // notify IMS feature changes
         int updatedFeatures = (IAosRegistrationListener.FeatureTagMask.MMTEL
@@ -587,7 +587,7 @@ public class ImsRegistrationTrackerTest {
                 | IAosRegistrationListener.FeatureTagMask.VIDEO
                 | IAosRegistrationListener.FeatureTagMask.SMSIP);
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
-                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>());
+                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>(), null);
 
         // notify IMS feature changes
         int updatedFeatures = IAosRegistrationListener.FeatureTagMask.MMTEL;
@@ -607,7 +607,7 @@ public class ImsRegistrationTrackerTest {
                 | IAosRegistrationListener.FeatureTagMask.VIDEO
                 | IAosRegistrationListener.FeatureTagMask.SMSIP);
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
-                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>());
+                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>(), null);
 
         // notify IMS feature changes
         int updatedFeatures = IAosRegistrationListener.FeatureTagMask.MMTEL;
@@ -627,7 +627,7 @@ public class ImsRegistrationTrackerTest {
                 | IAosRegistrationListener.FeatureTagMask.VIDEO
                 | IAosRegistrationListener.FeatureTagMask.SMSIP);
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
-                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>());
+                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>(), null);
 
         // notify IMS feature changes
         mAosRegListener.notifyImsFeatureChanged(IAosRegistrationListener.RegistrationType.NORMAL,
@@ -647,7 +647,7 @@ public class ImsRegistrationTrackerTest {
         // update registered features
         int features = IAosRegistrationListener.FeatureTagMask.USSI;
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
-                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>());
+                IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>(), null);
 
         // notify IMS feature changes
         int updatedFeatures = IAosRegistrationListener.FeatureTagMask.MMTEL
@@ -1223,7 +1223,7 @@ public class ImsRegistrationTrackerTest {
         tags.add("+g.3gpp.smsip");
 
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
-                IAosRegistrationListener.NetworkType.IWLAN, features, tags);
+                IAosRegistrationListener.NetworkType.IWLAN, features, tags, null);
         assertEquals(IAosRegistrationListener.NetworkType.IWLAN,
                 mRegTracker.getRegisteredNetworkType());
         mRegTracker.refreshCallRegistrationState();
@@ -1647,7 +1647,7 @@ public class ImsRegistrationTrackerTest {
 
         mAosRegListener.notifyRegistered(
                 IAosRegistrationListener.RegistrationType.NORMAL,
-                network, features, new ArraySet<>());
+                network, features, new ArraySet<>(), null);
 
         // GIVEN: An event occurs to populate the LocalLog
 

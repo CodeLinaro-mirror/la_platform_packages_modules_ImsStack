@@ -761,14 +761,14 @@ PUBLIC VIRTUAL void AosService::NotifyPreciseDataConnectionState(IN IMS_SINT32 n
 
 PUBLIC VIRTUAL IMS_BOOL AosService::NotifyRegistered(IN IMS_SINT32 nRegType,
         IN AosNetworkType eNetworkType, IN IMS_UINT32 nFeatureTagBits,
-        IN const ImsList<AString>& objFeatureTags)
+        IN const ImsList<AString>& objFeatureTags, IN const AString& strPcscfAddress)
 {
     A_IMS_TRACE_I(AOSTAG, "NotifyRegistered", 0, 0, 0);
     IJniAosServiceThread* piJniThread = GetJniThread();
     if (piJniThread)
     {
-        piJniThread->NotifyRegistered(
-                nRegType, static_cast<IMS_SINT32>(eNetworkType), nFeatureTagBits, objFeatureTags);
+        piJniThread->NotifyRegistered(nRegType, static_cast<IMS_SINT32>(eNetworkType),
+                nFeatureTagBits, objFeatureTags, strPcscfAddress);
     }
 
     return IMS_TRUE;
@@ -776,14 +776,14 @@ PUBLIC VIRTUAL IMS_BOOL AosService::NotifyRegistered(IN IMS_SINT32 nRegType,
 
 PUBLIC VIRTUAL IMS_BOOL AosService::NotifyRegistering(IN IMS_SINT32 nRegType,
         IN AosNetworkType eNetworkType, IN IMS_UINT32 nFeatureTagBits,
-        IN const ImsList<AString>& objFeatureTags)
+        IN const ImsList<AString>& objFeatureTags, IN const AString& strPcscfAddress)
 {
     A_IMS_TRACE_I(AOSTAG, "NotifyRegistering", 0, 0, 0);
     IJniAosServiceThread* piJniThread = GetJniThread();
     if (piJniThread)
     {
-        piJniThread->NotifyRegistering(
-                nRegType, static_cast<IMS_SINT32>(eNetworkType), nFeatureTagBits, objFeatureTags);
+        piJniThread->NotifyRegistering(nRegType, static_cast<IMS_SINT32>(eNetworkType),
+                nFeatureTagBits, objFeatureTags, strPcscfAddress);
     }
 
     return IMS_TRUE;

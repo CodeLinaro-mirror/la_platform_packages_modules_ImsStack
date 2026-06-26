@@ -976,15 +976,16 @@ public class ImsRegistrationTracker {
         @Override
         public void notifyRegistered(@RegistrationType.RegistrationTypeDef int regType,
                 NetworkType networkType, @FeatureTagMask.FeatureTagMaskDef int featureTagBits,
-                Set<String> featureTags) {
+                Set<String> featureTags, @Nullable String pcscfAddress) {
             logi("ImsRegistrationTracker notifyRegistered");
 
             int radioTech = convertToTelephonyNetworkType(networkType);
 
             if (featureTags.isEmpty()) {
-                mRegImpl.notifyRegistered(regType, radioTech, makeFeatureTags(featureTagBits));
+                mRegImpl.notifyRegistered(regType, radioTech, makeFeatureTags(featureTagBits),
+                        pcscfAddress);
             } else {
-                mRegImpl.notifyRegistered(regType, radioTech, featureTags);
+                mRegImpl.notifyRegistered(regType, radioTech, featureTags, pcscfAddress);
             }
 
             if (regType == RegistrationType.NORMAL) {
@@ -1000,15 +1001,16 @@ public class ImsRegistrationTracker {
         @Override
         public void notifyRegistering(@RegistrationType.RegistrationTypeDef int regType,
                 NetworkType networkType, @FeatureTagMask.FeatureTagMaskDef int featureTagBits,
-                Set<String> featureTags) {
+                Set<String> featureTags, @Nullable String pcscfAddress) {
             logi("ImsRegistrationTracker notifyRegistering");
 
             int radioTech = convertToTelephonyNetworkType(networkType);
 
             if (featureTags.isEmpty()) {
-                mRegImpl.notifyRegistering(regType, radioTech, makeFeatureTags(featureTagBits));
+                mRegImpl.notifyRegistering(regType, radioTech, makeFeatureTags(featureTagBits),
+                        pcscfAddress);
             } else {
-                mRegImpl.notifyRegistering(regType, radioTech, featureTags);
+                mRegImpl.notifyRegistering(regType, radioTech, featureTags, pcscfAddress);
             }
         }
 

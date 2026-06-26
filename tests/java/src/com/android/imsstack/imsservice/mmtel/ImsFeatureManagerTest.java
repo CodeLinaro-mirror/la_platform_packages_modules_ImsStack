@@ -108,7 +108,7 @@ public class ImsFeatureManagerTest {
 
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
                 IAosRegistrationListener.NetworkType.LTE,
-                features, new ArraySet<String>());
+                features, new ArraySet<String>(), null);
 
         when(mMockUt.isUtAvailable()).thenReturn(false);
 
@@ -130,7 +130,7 @@ public class ImsFeatureManagerTest {
 
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
                 IAosRegistrationListener.NetworkType.IWLAN,
-                features, new ArraySet<String>());
+                features, new ArraySet<String>(), null);
         when(mMockUt.isUtAvailable()).thenReturn(true);
 
         int capabilities = MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE
@@ -171,7 +171,7 @@ public class ImsFeatureManagerTest {
 
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
                 IAosRegistrationListener.NetworkType.LTE,
-                features, new ArraySet<String>());
+                features, new ArraySet<String>(), null);
         when(mMockUt.isUtAvailable()).thenReturn(true);
 
         mFeatureManager.updateFeaturesOnServiceUpDown(true);
@@ -209,7 +209,7 @@ public class ImsFeatureManagerTest {
                 | IAosRegistrationListener.FeatureTagMask.VIDEO);
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
                 IAosRegistrationListener.NetworkType.LTE,
-                features, new ArraySet<String>());
+                features, new ArraySet<String>(), null);
 
         // VIDEO capability is disabled
         int addedCapabilities = MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_NONE;
@@ -230,7 +230,7 @@ public class ImsFeatureManagerTest {
                 | IAosRegistrationListener.FeatureTagMask.SMSIP);
         mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
                 IAosRegistrationListener.NetworkType.LTE,
-                features, new ArraySet<String>());
+                features, new ArraySet<String>(), null);
         when(mMockUt.isUtAvailable()).thenReturn(false);
 
         ArgumentCaptor<IDcNetWatcher.Listener> listenerCaptor =

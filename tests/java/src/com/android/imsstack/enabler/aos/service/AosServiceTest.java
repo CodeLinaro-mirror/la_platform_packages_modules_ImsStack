@@ -1011,7 +1011,8 @@ public class AosServiceTest extends ImsStackTest {
 
         assertEquals(NetworkType.IWLAN, mAosService.getRegisteredNetworkType());
         verify(mMockAosRegistrationListener).notifyRegistered(RegistrationType.NORMAL,
-                NetworkType.IWLAN, mAosService.getFeatureTagBits(), mAosService.getFeatureTags());
+                NetworkType.IWLAN, mAosService.getFeatureTagBits(), mAosService.getFeatureTags(),
+                null);
         verify(mMockJniIms).sendData(mNativeObject, crossSimInfo);
     }
 
@@ -1029,7 +1030,8 @@ public class AosServiceTest extends ImsStackTest {
         assertEquals(NetworkType.CROSS_SIM, mAosService.getRegisteredNetworkType());
         verify(mMockAosRegistrationListener).notifyRegistered(RegistrationType.NORMAL,
                 NetworkType.CROSS_SIM, mAosService.getFeatureTagBits(),
-                mAosService.getFeatureTags());
+                mAosService.getFeatureTags(), null);
+
         verify(mMockJniIms).sendData(mNativeObject, crossSimInfo);
     }
 
@@ -1295,6 +1297,8 @@ public class AosServiceTest extends ImsStackTest {
         parcel.writeInt(FeatureTagMask.MMTEL);
         parcel.writeInt(featureTags.size()); // count
         parcel.writeString(featureTags.valueAt(0));
+        String pcscfAddress = "1.2.3.4";
+        parcel.writeString(pcscfAddress);
         parcel.setDataPosition(0);
         JniImsListener jniImsListener = mAosService.getJniImsListenerProxy();
         jniImsListener.onMessage(parcel);
@@ -1303,7 +1307,7 @@ public class AosServiceTest extends ImsStackTest {
         assertEquals(NetworkType.LTE, mAosService.getRegisteredNetworkType());
         assertEquals(RegistrationState.REGISTERED, mAosService.getRegistrationState());
         verify(mMockAosRegistrationListener).notifyRegistered(RegistrationType.NORMAL,
-                NetworkType.LTE, FeatureTagMask.MMTEL, featureTags);
+                NetworkType.LTE, FeatureTagMask.MMTEL, featureTags, pcscfAddress);
     }
 
     @Test
@@ -1319,6 +1323,8 @@ public class AosServiceTest extends ImsStackTest {
         parcel.writeInt(FeatureTagMask.MMTEL);
         parcel.writeInt(featureTags.size()); // count
         parcel.writeString(featureTags.valueAt(0));
+        String pcscfAddress = "1.2.3.4";
+        parcel.writeString(pcscfAddress);
         parcel.setDataPosition(0);
         JniImsListener jniImsListener = mAosService.getJniImsListenerProxy();
         jniImsListener.onMessage(parcel);
@@ -1327,7 +1333,7 @@ public class AosServiceTest extends ImsStackTest {
         assertEquals(NetworkType.NONE, mAosService.getRegisteredNetworkType());
         assertEquals(RegistrationState.REGISTERING, mAosService.getRegistrationState());
         verify(mMockAosRegistrationListener).notifyRegistering(RegistrationType.NORMAL,
-                NetworkType.LTE, FeatureTagMask.MMTEL, featureTags);
+                NetworkType.LTE, FeatureTagMask.MMTEL, featureTags, pcscfAddress);
     }
 
     @Test
