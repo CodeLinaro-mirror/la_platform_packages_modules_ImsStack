@@ -574,9 +574,9 @@ TEST_F(AStringBufferTest, AdditionOfAStringBufferAndAStringBuffer)
 TEST_F(AStringBufferTest, AdditionOfAStringBufferAndCharPointer)
 {
     AStringBuffer objAStringBuffer1(AString("hello "));
-    const char* pBuffer2 = "world";
+    const IMS_CHAR* pszBuffer2 = "world";
 
-    const AStringBuffer objCombinedStringBuffer = objAStringBuffer1 + pBuffer2;
+    const AStringBuffer objCombinedStringBuffer = objAStringBuffer1 + pszBuffer2;
 
     EXPECT_STREQ(objCombinedStringBuffer.GetCharString(), "hello world");
 }
@@ -592,10 +592,10 @@ TEST_F(AStringBufferTest, AdditionOfAStringBufferAndChar)
 
 TEST_F(AStringBufferTest, AdditionOfCharPointerAndAStringBuffer)
 {
-    const char* pBuffer1 = "hello ";
+    const IMS_CHAR* pszBuffer1 = "hello ";
     AStringBuffer objAStringBuffer2(AString("world"));
 
-    const AStringBuffer objCombinedStringBuffer = pBuffer1 + objAStringBuffer2;
+    const AStringBuffer objCombinedStringBuffer = pszBuffer1 + objAStringBuffer2;
 
     EXPECT_STREQ(objCombinedStringBuffer.GetCharString(), "hello world");
 }
@@ -607,6 +607,14 @@ TEST_F(AStringBufferTest, AdditionOfCharAndAStringBuffer)
     const AStringBuffer objCombinedStringBuffer = 'f' + objAStringBuffer;
 
     EXPECT_STREQ(objCombinedStringBuffer.GetCharString(), "fox");
+}
+
+TEST_F(AStringBufferTest, AppendWithLength)
+{
+    AStringBuffer objBuffer("Hello");
+    objBuffer.Append(" World!!!", 6);
+    EXPECT_STREQ(objBuffer.GetCharString(), "Hello World");
+    EXPECT_EQ(objBuffer.GetLength(), 11);
 }
 
 }  // namespace android

@@ -151,6 +151,7 @@ public:
 
     AString& Append(IN const IMS_CHAR c);
     AString& Append(IN const IMS_CHAR* pszValue);
+    AString& Append(IN const IMS_CHAR* pszValue, IN IMS_SINT32 nSize);
     AString& Append(IN const AString& objStr);
     AString& Erase(IN IMS_SINT32 nOffset, IN IMS_SINT32 nCount);
     AString& Fill(IN IMS_CHAR c, IN IMS_SINT32 nSize = -1);
