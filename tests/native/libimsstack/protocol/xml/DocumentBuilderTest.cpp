@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#include <chrono>
 #include <gtest/gtest.h>
 
 #include "AString.h"
@@ -106,10 +107,38 @@ TEST_F(DocumentBuilderTest, ParseWithUssdXmlBody)
         }
     }
 
-    if (piDocument != IMS_NULL)
+    piDocument->DestroyDocument();
+}
+
+TEST_F(DocumentBuilderTest, ParseWithManyAmpersands)
+{
+    AString strXml("<?xml version=\"1.0\"?>\n<ussd-data>\n  <ussd-string>\n");
+    for (IMS_SINT32 i = 0; i < 5000; ++i)
     {
-        piDocument->DestroyDocument();
+        strXml.Append(" &amp; ");
+        strXml.Append(" & ");
     }
+    strXml.Append("\n</ussd-string>\n</ussd-data>\n");
+
+    auto start = std::chrono::high_resolution_clock::now();
+
+    IDocument* piDocument = m_pBuilder->Parse(strXml);
+
+    auto end = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double, std::milli> elapsed = end - start;
+
+    IMS_TRACE_D("Parsing took %f ms", elapsed.count(), 0, 0);
+
+    ASSERT_NE(piDocument, nullptr);
+
+    const IElement* piElement = piDocument->GetDocumentElement();
+    ASSERT_NE(piElement, nullptr);
+
+    // O(N) should easily take less than 100ms even on slow emulation.
+    // O(N^2) would take several seconds.
+    EXPECT_LT(elapsed.count(), 500.0);
+
+    piDocument->DestroyDocument();
 }
 
 }  // namespace android
