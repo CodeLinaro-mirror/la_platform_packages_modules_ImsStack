@@ -49,7 +49,9 @@ static IMS_SINT32 byteArray_AllocateMore(IN IMS_SIZE_T nAlloc, IN IMS_SIZE_T nEx
         }
     }
 
-    return LONG_TO_INT(nNumAlloc - nExtra);
+    IMS_SIZE_T nNewAlloc = nNumAlloc - nExtra;
+
+    return (nNewAlloc > IMS_INT_MAX) ? -1 : LONG_TO_INT(nNewAlloc);
 }
 
 PUBLIC
@@ -232,6 +234,11 @@ ByteArray& ByteArray::operator=(IN const ByteArray& other)
                     ((nLen < m_pData->nSize) && (nLen < (m_pData->nAlloc >> 1))))
             {
                 Realloc(nLen);
+
+                if (m_pData->nAlloc < nLen)
+                {
+                    return (*this);
+                }
             }
 
             IMS_MEM_Memcpy(m_pData->pValue, other.m_pData->pValue, nLen);
@@ -249,6 +256,11 @@ ByteArray& ByteArray::operator=(IN IMS_BYTE byte)
     if ((1 > m_pData->nAlloc) || ((1 < m_pData->nSize) && (1 < (m_pData->nAlloc >> 1))))
     {
         Realloc(1);
+
+        if (m_pData->nAlloc < 1)
+        {
+            return (*this);
+        }
     }
 
     m_pData->pValue[0] = byte;
@@ -293,9 +305,21 @@ ByteArray::ByteRef ByteArray::operator[](IN IMS_UINT32 nIndex)
 PUBLIC
 ByteArray& ByteArray::Append(IN IMS_BYTE byte)
 {
-    if (m_pData->nSize + 1 > m_pData->nAlloc)
+    IMS_SINT32 nNewSize;
+
+    if (__builtin_add_overflow(m_pData->nSize, 1, &nNewSize))
     {
-        Realloc(byteArray_AllocateMore(m_pData->nSize + 1, sizeof(Data)));
+        return (*this);
+    }
+
+    if (nNewSize > m_pData->nAlloc)
+    {
+        Realloc(byteArray_AllocateMore(nNewSize, sizeof(Data)));
+
+        if (m_pData->nAlloc < nNewSize)
+        {
+            return (*this);
+        }
     }
 
     m_pData->pValue[m_pData->nSize++] = byte;
@@ -312,13 +336,25 @@ ByteArray& ByteArray::Append(IN const IMS_BYTE* pValue, IN IMS_SINT32 nSize)
         return (*this);
     }
 
-    if (m_pData->nSize + nSize > m_pData->nAlloc)
+    IMS_SINT32 nNewSize;
+
+    if (__builtin_add_overflow(m_pData->nSize, nSize, &nNewSize))
     {
-        Realloc(byteArray_AllocateMore(m_pData->nSize + nSize, sizeof(Data)));
+        return (*this);
+    }
+
+    if (nNewSize > m_pData->nAlloc)
+    {
+        Realloc(byteArray_AllocateMore(nNewSize, sizeof(Data)));
+
+        if (m_pData->nAlloc < nNewSize)
+        {
+            return (*this);
+        }
     }
 
     IMS_MEM_Memcpy(m_pData->pValue + m_pData->nSize, pValue, nSize);
-    m_pData->nSize += nSize;
+    m_pData->nSize = nNewSize;
     m_pData->pValue[m_pData->nSize] = '\0';
 
     return (*this);
@@ -333,14 +369,26 @@ ByteArray& ByteArray::Append(IN const ByteArray& objBa)
     }
     else if (objBa.m_pData != &SHARED_NULL)
     {
-        if (m_pData->nSize + objBa.m_pData->nSize > m_pData->nAlloc)
+        IMS_SINT32 nNewSize;
+
+        if (__builtin_add_overflow(m_pData->nSize, objBa.m_pData->nSize, &nNewSize))
         {
-            Realloc(byteArray_AllocateMore(m_pData->nSize + objBa.m_pData->nSize, sizeof(Data)));
+            return (*this);
+        }
+
+        if (nNewSize > m_pData->nAlloc)
+        {
+            Realloc(byteArray_AllocateMore(nNewSize, sizeof(Data)));
+
+            if (m_pData->nAlloc < nNewSize)
+            {
+                return (*this);
+            }
         }
 
         IMS_MEM_Memcpy(
                 m_pData->pValue + m_pData->nSize, objBa.m_pData->pValue, objBa.m_pData->nSize);
-        m_pData->nSize += objBa.m_pData->nSize;
+        m_pData->nSize = nNewSize;
         m_pData->pValue[m_pData->nSize] = '\0';
     }
 
@@ -372,14 +420,26 @@ ByteArray& ByteArray::Erase(IN IMS_SINT32 nOffset, IN IMS_SINT32 nCount)
 PUBLIC
 ByteArray& ByteArray::Prepend(IN IMS_BYTE byte)
 {
-    if (m_pData->nSize + 1 > m_pData->nAlloc)
+    IMS_SINT32 nNewSize;
+
+    if (__builtin_add_overflow(m_pData->nSize, 1, &nNewSize))
     {
-        Realloc(byteArray_AllocateMore(m_pData->nSize + 1, sizeof(Data)));
+        return (*this);
+    }
+
+    if (nNewSize > m_pData->nAlloc)
+    {
+        Realloc(byteArray_AllocateMore(nNewSize, sizeof(Data)));
+
+        if (m_pData->nAlloc < nNewSize)
+        {
+            return (*this);
+        }
     }
 
     IMS_MEM_Memmove(m_pData->pValue + 1, m_pData->pValue, m_pData->nSize);
     m_pData->pValue[0] = byte;
-    ++(m_pData->nSize);
+    m_pData->nSize = nNewSize;
     m_pData->pValue[m_pData->nSize] = '\0';
 
     return (*this);
@@ -393,14 +453,26 @@ ByteArray& ByteArray::Prepend(IN const IMS_BYTE* pValue, IN IMS_SINT32 nSize)
         return (*this);
     }
 
-    if (m_pData->nSize + nSize > m_pData->nAlloc)
+    IMS_SINT32 nNewSize;
+
+    if (__builtin_add_overflow(m_pData->nSize, nSize, &nNewSize))
     {
-        Realloc(byteArray_AllocateMore(m_pData->nSize + nSize, sizeof(Data)));
+        return (*this);
+    }
+
+    if (nNewSize > m_pData->nAlloc)
+    {
+        Realloc(byteArray_AllocateMore(nNewSize, sizeof(Data)));
+
+        if (m_pData->nAlloc < nNewSize)
+        {
+            return (*this);
+        }
     }
 
     IMS_MEM_Memmove(m_pData->pValue + nSize, m_pData->pValue, m_pData->nSize);
     IMS_MEM_Memcpy(m_pData->pValue, pValue, nSize);
-    m_pData->nSize += nSize;
+    m_pData->nSize = nNewSize;
     m_pData->pValue[m_pData->nSize] = '\0';
 
     return (*this);
@@ -626,6 +698,12 @@ void ByteArray::Clear()
 PRIVATE
 void ByteArray::Realloc(IN IMS_SINT32 nAlloc)
 {
+    if (nAlloc < 0)
+    {
+        // Overflow: do not alloc/realloc if the size is provided as a minus value.
+        return;
+    }
+
     Data* pNewData;
 
     if ((m_pData == &SHARED_NULL) || (m_pData->pValue != m_pData->byValue))
