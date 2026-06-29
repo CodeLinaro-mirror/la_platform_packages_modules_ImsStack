@@ -15,8 +15,13 @@
  */
 
 #include "MtsDef.h"
+#include "MockIMessage.h"
+#include "SipHeaderName.h"
 #include "utility/MtsSipFormUtils.h"
 #include <gtest/gtest.h>
+
+using ::testing::_;
+using ::testing::Return;
 
 namespace android
 {
@@ -131,4 +136,70 @@ TEST_F(MtsSipFormUtilsTest, CheckScheme)
     EXPECT_TRUE(pMtsSipFormUtils->CheckScheme(strTestScheme) == URI_SCHEME_UNKNOWN);
 }
 
+TEST_F(MtsSipFormUtilsTest, GetRetryAfterValue_Normal)
+{
+    MockIMessage objMockMessage;
+    ImsList<AString> objHeaders;
+    objHeaders.Append("120");
+
+    EXPECT_CALL(objMockMessage, GetHeaders(AString(SipHeaderName::RETRY_AFTER)))
+            .WillOnce(Return(objHeaders));
+
+    IMS_SINT32 nValue = pMtsSipFormUtils->GetRetryAfterValue(&objMockMessage);
+    EXPECT_EQ(nValue, 120);
+}
+
+TEST_F(MtsSipFormUtilsTest, GetRetryAfterValue_Large_Clamped)
+{
+    MockIMessage objMockMessage;
+    ImsList<AString> objHeaders;
+    objHeaders.Append("7200"); // > 3600
+
+    EXPECT_CALL(objMockMessage, GetHeaders(AString(SipHeaderName::RETRY_AFTER)))
+            .WillOnce(Return(objHeaders));
+
+    IMS_SINT32 nValue = pMtsSipFormUtils->GetRetryAfterValue(&objMockMessage);
+    EXPECT_EQ(nValue, 3600); // Should be clamped to 3600
+}
+
+TEST_F(MtsSipFormUtilsTest, GetRetryAfterValue_NotPresent)
+{
+    MockIMessage objMockMessage;
+    ImsList<AString> objHeaders; // Empty
+
+    EXPECT_CALL(objMockMessage, GetHeaders(AString(SipHeaderName::RETRY_AFTER)))
+            .WillOnce(Return(objHeaders));
+
+    IMS_SINT32 nValue = pMtsSipFormUtils->GetRetryAfterValue(&objMockMessage);
+    EXPECT_EQ(nValue, -1);
+}
+
+TEST_F(MtsSipFormUtilsTest, GetRetryAfterValue_Negative_Clamped)
+{
+    MockIMessage objMockMessage;
+    ImsList<AString> objHeaders;
+    // Exceeds INT_MAX, GetValueInt returns -1(INVALID_INT), should be clamped to 3600
+    objHeaders.Append("2147483648");
+
+    EXPECT_CALL(objMockMessage, GetHeaders(AString(SipHeaderName::RETRY_AFTER)))
+            .WillOnce(Return(objHeaders));
+
+    IMS_SINT32 nValue = pMtsSipFormUtils->GetRetryAfterValue(&objMockMessage);
+    EXPECT_EQ(nValue, 3600);
+}
+
+TEST_F(MtsSipFormUtilsTest, GetRetryAfterValue_Negative_String)
+{
+    MockIMessage objMockMessage;
+    ImsList<AString> objHeaders;
+    objHeaders.Append("-10"); // Parsed as 10 due to SipPf_Atoi_Unsigned behavior
+
+    EXPECT_CALL(objMockMessage, GetHeaders(AString(SipHeaderName::RETRY_AFTER)))
+            .WillOnce(Return(objHeaders));
+
+    IMS_SINT32 nValue = pMtsSipFormUtils->GetRetryAfterValue(&objMockMessage);
+    EXPECT_EQ(nValue, 10);
+}
+
 }  // namespace android
+
