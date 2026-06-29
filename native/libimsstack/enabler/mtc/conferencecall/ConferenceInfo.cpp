@@ -189,7 +189,17 @@ void ConferenceInfo::CreateUsers(IN const INode& objNode)
 
         CreateEndPointEntity(*piUserElement, *pUser);
 
-        m_objUsers.Append(pUser);
+        if (pUser->GetEndPoints().IsEmpty())
+        {
+            IMS_TRACE_I("CreateUsers : Skip adding user because there are "
+                        "no endpoints, entity=[%s]",
+                    pUser->strEntity.GetStr(), 0, 0);
+            delete pUser;
+        }
+        else
+        {
+            m_objUsers.Append(pUser);
+        }
     }
 }
 
