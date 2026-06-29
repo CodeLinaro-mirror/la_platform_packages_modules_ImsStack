@@ -77,6 +77,11 @@ public:
         m_strValue.Append(pszValue);
         return (*this);
     }
+    inline AStringBuffer& Append(IN const IMS_CHAR* pszValue, IN IMS_SINT32 nSize)
+    {
+        m_strValue.Append(pszValue, nSize);
+        return (*this);
+    }
     inline AStringBuffer& Append(IN const AString& strValue)
     {
         m_strValue.Append(strValue);

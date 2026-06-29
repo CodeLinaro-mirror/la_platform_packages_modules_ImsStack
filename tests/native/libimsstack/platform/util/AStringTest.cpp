@@ -103,4 +103,12 @@ TEST_F(AStringTest, ToUInt64)
     EXPECT_FALSE(bOk);
 }
 
+TEST_F(AStringTest, AppendWithLength)
+{
+    AString str("Hello");
+    str.Append(" World!!!", 6);
+    EXPECT_STREQ(str.GetStr(), "Hello World");
+    EXPECT_EQ(str.GetLength(), 11);
+}
+
 }  // namespace android
