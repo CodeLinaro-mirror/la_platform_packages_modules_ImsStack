@@ -940,13 +940,22 @@ SIP_BOOL SipMsgBodyList::DecodeMIMEBody(
     }
 
     /*Remove CRLF before boundary*/
-    pStartPt = SipAbnfUtil::SkipConsecutiveCrlf(pStartPt);
+    pStartPt = SipAbnfUtil::SkipConsecutiveCrlf(pStartPt, pEndPt);
 
     /*Get the boundrary (Find start of Transport -padding)*/
     /*Update start pt aftr  "--" */
     /*Get the boundrary (In case of No Transport -padding)*/
     /*Update the start point to the sart of boundary*/
-    pStartPt = pStartPt + SIP_TWO;
+    if (pEndPt - pStartPt >= SIP_TWO)
+    {
+        pStartPt = pStartPt + SIP_TWO;
+    }
+    else
+    {
+        SIP_DEBUG_WARNING(
+                ESIPTRACE_MODDECODER, "Buffer too short for boundary", SIP_ZERO, SIP_ZERO);
+        return SIP_FALSE;
+    }
     SIP_CHAR* pszTempBoundary = SIP_NULL;
     const SIP_CHAR* pTempPos = SIP_NULL;
 
@@ -977,7 +986,10 @@ SIP_BOOL SipMsgBodyList::DecodeMIMEBody(
     /*Update the start point till the start of boundary*/
     pStartPt = pStartPt + nBoundaryLen + SIP_ONE;
     /*Update the Start point to the Start Of headers*/
-    pStartPt = SipAbnfUtil::SkipWhiteSpaceFromLeft(pStartPt, pEndPt);
+    if (pStartPt < pEndPt)
+    {
+        pStartPt = SipAbnfUtil::SkipWhiteSpaceFromLeft(pStartPt, pEndPt - SIP_ONE);
+    }
 
     SIP_BOOL bBodyEnd = SIP_FALSE;
     while ((pStartPt <= pEndPt) && (bBodyEnd == SIP_FALSE))
