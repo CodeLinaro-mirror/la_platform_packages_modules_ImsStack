@@ -17,6 +17,7 @@
 #ifndef CONFERENCE_SUBSCRIPTION_H_
 #define CONFERENCE_SUBSCRIPTION_H_
 
+#include "ISubscription.h"
 #include "ISubscriptionListener.h"
 #include "ImsTypeDef.h"
 #include "call/IMtcCall.h"
@@ -24,7 +25,6 @@
 class ConferenceFactory;
 class ConferenceParticipantList;
 class IConferenceSubscriptionListener;
-class ISubscription;
 class IMtcContext;
 enum class SubscriptionState;
 
@@ -40,7 +40,14 @@ public:
 
 public:
     // ISubscriptionListener implementation
-    inline void SubscriptionForkedNotify(IN ISubscription*, IN ISubscription*) override {}
+    inline void SubscriptionForkedNotify(
+            IN ISubscription*, IN ISubscription* piForkedSubscription) override
+    {
+        if (piForkedSubscription != IMS_NULL)
+        {
+            piForkedSubscription->Destroy();
+        }
+    }
     void SubscriptionNotify(IN ISubscription* piSubscription, IN IMessage* piNotify) override;
     void SubscriptionStarted(IN ISubscription* piSubscription) override;
     void SubscriptionStartFailed(IN ISubscription* piSubscription) override;

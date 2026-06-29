@@ -17,6 +17,7 @@
 #ifndef SUBSCRIPTION_INTERFACE_HOLDER_H_
 #define SUBSCRIPTION_INTERFACE_HOLDER_H_
 
+#include "ISubscription.h"
 #include "ISubscriptionListener.h"
 #include "ImsList.h"
 #include "ImsMap.h"
@@ -24,7 +25,6 @@
 
 class ISession;
 class ICoreService;
-class ISubscription;
 class IInterfaceHolderListener;
 
 class SubscriptionInterfaceHolder : public ISubscriptionListener, public ITimerListener
@@ -37,7 +37,14 @@ public:
 
 public:
     // ISubscriptionListener interface implementation
-    inline void SubscriptionForkedNotify(IN ISubscription*, IN ISubscription*) override {}
+    inline void SubscriptionForkedNotify(
+            IN ISubscription*, IN ISubscription* piForkedSubscription) override
+    {
+        if (piForkedSubscription != IMS_NULL)
+        {
+            piForkedSubscription->Destroy();
+        }
+    }
     inline void SubscriptionNotify(IN ISubscription*, IN IMessage*) override {}
     inline void SubscriptionStarted(IN ISubscription*) override {}
     inline void SubscriptionStartFailed(IN ISubscription*) override {}

@@ -62,10 +62,16 @@ protected:
     }
 };
 
+TEST_F(SubscriptionInterfaceHolderTest, HolderDestroysForkedSubscription)
+{
+    EXPECT_CALL(objMockISubscription, Destroy()).Times(1);
+    pHolder->SubscriptionForkedNotify(&objMockISubscription, &objMockISubscription);
+}
+
 TEST_F(SubscriptionInterfaceHolderTest, HolderDoesNothingForSubscriptionListenerExceptTerminated)
 {
     MockIMessage objIMessage;
-
+    EXPECT_CALL(objMockISubscription, Destroy()).Times(1);
     pHolder->SubscriptionForkedNotify(&objMockISubscription, &objMockISubscription);
     pHolder->SubscriptionNotify(&objMockISubscription, &objIMessage);
     pHolder->SubscriptionStarted(&objMockISubscription);
