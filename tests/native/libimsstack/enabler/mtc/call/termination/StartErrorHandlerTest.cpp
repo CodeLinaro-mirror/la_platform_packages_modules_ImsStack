@@ -42,6 +42,7 @@
 #include "call/MockISilentRedialHelper.h"
 #include "call/radio/MockIMtcRadioChecker.h"
 #include "call/termination/StartErrorHandler.h"
+#include "com_android_imsstack_flags.h"
 #include "configuration/MockMtcConfigurationProxy.h"
 #include "configuration/MtcConfigurationProxy.h"
 #include "helper/MockIMtcAosConnector.h"
@@ -58,6 +59,8 @@ using ::testing::ReturnRef;
 
 static const IMS_UINT32 REGISTRATION_THROTTLING_TIME_MILLIS = 5000;
 static const IMS_UINT32 REGISTRATION_THROTTLING_TIME_SECONDS = 5;
+
+static const AString REASON_TEXT_VOLTE_BARRED = "VoLTE barred";
 
 namespace android
 {
@@ -1584,6 +1587,84 @@ TEST_F(StartErrorHandlerTest, HandleSilentReinviteWithAudioForVoipReturnsNone)
     // The handler should return CODE_NONE, and the call should fall back to default handling for
     // 488.
     EXPECT_TRUE(CheckHandleResult(CODE_SIP_NOT_ACCEPTABLE, ANY_REJECT_CODE));
+}
+
+TEST_F(StartErrorHandlerTest, HandleCsfbInRoaming)
+{
+    const IMS_SINT32 ANY_REJECT_CODE = SipStatusCode::SC_503;
+    SetMessageCode(ANY_REJECT_CODE);
+    SetActionConfig(ANY_REJECT_CODE, ConfigVoice::START_ERROR_ACTION_CSFB_IN_ROAMING);
+
+    if (com::android::imsstack::flags::mtc_tele2_se_full_csfb())
+    {
+        // Case 1: Roaming, CSFB available -> should trigger CSFB
+        ON_CALL(objMtcService, IsRoaming()).WillByDefault(Return(IMS_TRUE));
+        EXPECT_CALL(objCallContext, IsCsfbAvailable()).WillOnce(Return(IMS_TRUE));
+        EXPECT_TRUE(CheckHandleResult(
+                CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_SILENT_REDIAL));
+
+        // Case 2: Home -> should NOT trigger (returns default for 503,
+        // which is CODE_SIP_SERVICE_UNAVAILABLE)
+        ON_CALL(objMtcService, IsRoaming()).WillByDefault(Return(IMS_FALSE));
+        EXPECT_TRUE(CheckHandleResult(CODE_SIP_SERVICE_UNAVAILABLE, ANY_REJECT_CODE));
+
+        // Case 3: Roaming, CSFB NOT available -> should NOT trigger
+        ON_CALL(objMtcService, IsRoaming()).WillByDefault(Return(IMS_TRUE));
+        EXPECT_CALL(objCallContext, IsCsfbAvailable()).WillOnce(Return(IMS_FALSE));
+        EXPECT_TRUE(CheckHandleResult(CODE_SIP_SERVICE_UNAVAILABLE, ANY_REJECT_CODE));
+    }
+    else
+    {
+        EXPECT_TRUE(CheckHandleResult(CODE_SIP_SERVICE_UNAVAILABLE, ANY_REJECT_CODE));
+    }
+}
+
+TEST_F(StartErrorHandlerTest, HandleCsfbInRoamingByReasonWithVolteBarred)
+{
+    const IMS_SINT32 ANY_REJECT_CODE = SipStatusCode::SC_403;
+    SetMessageCode(ANY_REJECT_CODE);
+    SetActionConfig(ANY_REJECT_CODE,
+            ConfigVoice::START_ERROR_ACTION_CSFB_IN_ROAMING_BY_REASON_WITH_VOLTE_BARRED);
+
+    ReasonHeaderValue objReason;
+    objReason.strText = REASON_TEXT_VOLTE_BARRED;
+    ReasonHeaderValue objReasonOther;
+    objReasonOther.strText = "Some other reason";
+
+    if (com::android::imsstack::flags::mtc_tele2_se_full_csfb())
+    {
+        // Case 1: Roaming, CSFB available, Reason matches -> should trigger CSFB
+        ON_CALL(objMtcService, IsRoaming()).WillByDefault(Return(IMS_TRUE));
+        EXPECT_CALL(objMessageUtils, GetCauseAndTextFromReasonHeader(pMessage, _))
+                .WillOnce(Return(objReason));
+        EXPECT_CALL(objCallContext, IsCsfbAvailable()).WillOnce(Return(IMS_TRUE));
+        EXPECT_TRUE(CheckHandleResult(
+                CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_SILENT_REDIAL));
+
+        // Case 2: Home -> should NOT trigger (returns default for 403, which is CODE_SIP_FORBIDDEN)
+        ON_CALL(objMtcService, IsRoaming()).WillByDefault(Return(IMS_FALSE));
+        EXPECT_CALL(objMessageUtils, GetCauseAndTextFromReasonHeader(_, _)).Times(0);
+        EXPECT_CALL(objCallContext, IsCsfbAvailable()).Times(0);
+        EXPECT_TRUE(CheckHandleResult(CODE_SIP_FORBIDDEN, ANY_REJECT_CODE));
+
+        // Case 3: Roaming, but Reason does not contain "VoLTE barred" -> should NOT trigger
+        ON_CALL(objMtcService, IsRoaming()).WillByDefault(Return(IMS_TRUE));
+        EXPECT_CALL(objMessageUtils, GetCauseAndTextFromReasonHeader(pMessage, _))
+                .WillOnce(Return(objReasonOther));
+        EXPECT_CALL(objCallContext, IsCsfbAvailable()).Times(0);
+        EXPECT_TRUE(CheckHandleResult(CODE_SIP_FORBIDDEN, ANY_REJECT_CODE));
+
+        // Case 4: Roaming, Reason matches, CSFB NOT available -> should NOT trigger
+        ON_CALL(objMtcService, IsRoaming()).WillByDefault(Return(IMS_TRUE));
+        EXPECT_CALL(objMessageUtils, GetCauseAndTextFromReasonHeader(pMessage, _))
+                .WillOnce(Return(objReason));
+        EXPECT_CALL(objCallContext, IsCsfbAvailable()).WillOnce(Return(IMS_FALSE));
+        EXPECT_TRUE(CheckHandleResult(CODE_SIP_FORBIDDEN, ANY_REJECT_CODE));
+    }
+    else
+    {
+        EXPECT_TRUE(CheckHandleResult(CODE_SIP_FORBIDDEN, ANY_REJECT_CODE));
+    }
 }
 
 }  // namespace android
