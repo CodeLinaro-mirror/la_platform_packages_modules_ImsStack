@@ -89,17 +89,19 @@ public abstract class ImsDiagnosticServiceBase extends Service {
      * @param action The action to perform on each callback.
      */
     protected final void broadcastToCallbacks(String eventName, CallbackAction action) {
-        int n = mCallbacks.beginBroadcast();
-        try {
-            for (int i = 0; i < n; i++) {
-                try {
-                    action.accept(mCallbacks.getBroadcastItem(i));
-                } catch (RemoteException e) {
-                    Log.e(TAG, "Error broadcasting " + eventName + ": " + e.getMessage());
+        synchronized (mCallbacks) {
+            int n = mCallbacks.beginBroadcast();
+            try {
+                for (int i = 0; i < n; i++) {
+                    try {
+                        action.accept(mCallbacks.getBroadcastItem(i));
+                    } catch (RemoteException e) {
+                        Log.e(TAG, "Error broadcasting " + eventName + ": " + e.getMessage());
+                    }
                 }
+            } finally {
+                mCallbacks.finishBroadcast();
             }
-        } finally {
-            mCallbacks.finishBroadcast();
         }
     }
 }
