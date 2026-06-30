@@ -167,8 +167,9 @@ TEST_F(DialogSubscriptionTest, UnsubscribeDoesNotInvokeUnsubscribeIfNotSubscribe
     objSubscription.Unsubscribe();
 }
 
-TEST_F(DialogSubscriptionTest, SubscriptionForkedNotifyDoesNothing)
+TEST_F(DialogSubscriptionTest, SubscriptionForkedNotifyDestroysForkedSubscription)
 {
+    EXPECT_CALL(objISubscription, Destroy()).Times(1);
     objSubscription.SubscriptionForkedNotify(&objISubscription, &objISubscription);
 }
 

@@ -18,13 +18,13 @@
 #define DIALOG_SUBSCRIPTION_H_
 
 #include "AString.h"
+#include "ISubscription.h"
 #include "ISubscriptionListener.h"
 #include "ImsTypeDef.h"
 #include "dialogevent/IDialogSubscription.h"
 
 class IMessage;
 class IMtcContext;
-class ISubscription;
 
 /**
  * @brief Manages a SIP subscription for the 'dialog' event package.
@@ -57,7 +57,14 @@ public:
     void Unsubscribe() override;
 
     /** This is not used. */
-    inline void SubscriptionForkedNotify(IN ISubscription*, IN ISubscription*) override {}
+    inline void SubscriptionForkedNotify(
+            IN ISubscription*, IN ISubscription* piForkedSubscription) override
+    {
+        if (piForkedSubscription != IMS_NULL)
+        {
+            piForkedSubscription->Destroy();
+        }
+    }
 
     /** Handles incoming NOTIFY requests for the subscription. */
     void SubscriptionNotify(IN ISubscription* piSubscription, IN IMessage* piNotify) override;
