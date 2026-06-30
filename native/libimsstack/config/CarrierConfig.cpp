@@ -283,6 +283,8 @@ const IMS_CHAR CarrierConfig::Ims::KEY_DISABLE_N1_MODE_ON_IMS_PDU_ESTABLISH_FAIL
         KEY_IMS_PREFIX "disable_n1_mode_on_ims_pdu_establish_failure_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_HOLD_REG_WITH_IPCAN_CHANGED_DURING_IMS_CALL_BOOL[] =
         KEY_IMS_PREFIX "hold_reg_with_ipcan_changed_during_ims_call_bool";
+const IMS_CHAR CarrierConfig::Ims::KEY_IGNORE_RETRY_TIMER_ON_IPCAN_CHANGE_BOOL[] =
+        KEY_IMS_PREFIX "ignore_retry_timer_on_ipcan_change_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_IMS_DEREG_ON_3G_NETWORK_BOOL[] =
         KEY_IMS_PREFIX "ims_dereg_on_3g_network_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_IMSI_BASED_URI_PRIORITIZED_BOOL[] =
