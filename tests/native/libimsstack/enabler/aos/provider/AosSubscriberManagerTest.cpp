@@ -1454,6 +1454,18 @@ TEST_F(AosSubscriberManagerTest, ReturnsFalseWhenProcessSimStateChangeWithReady)
     EXPECT_FALSE(bResult);
 }
 
+TEST_F(AosSubscriberManagerTest, UpdatesSimLoadedStateInAosProviderWhenProcessSimStateChange)
+{
+    // GIVEN
+    AosProvider::GetInstance()->SetSimLoaded(IMS_FALSE, IMS_SLOT_0);
+
+    // WHEN
+    m_pSubscriberManager->ProcessSimStateChange(SimState::LOADED);
+
+    // THEN
+    EXPECT_FALSE(AosProvider::GetInstance()->IsMultiSimActive(IMS_SLOT_0));
+}
+
 TEST_F(AosSubscriberManagerTest, StartRestartTimerWhenProcessPhoneRestarted)
 {
     // GIVEN

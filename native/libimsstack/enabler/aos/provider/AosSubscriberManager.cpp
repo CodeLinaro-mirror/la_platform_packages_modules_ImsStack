@@ -878,6 +878,7 @@ PROTECTED
 IMS_BOOL AosSubscriberManager::ProcessSimStateChange(IN SimState eState)
 {
     m_eSimState = eState;
+    AosProvider::GetInstance()->SetSimLoaded(eState == SimState::LOADED, m_nSlotId);
     // If m_bIsim, SubscriberConfig will trigger ISIM state change events.
     // Handles ABSENT for PSIM, NOT_READY for ESIM.
     if (m_bUsim && (eState == SimState::ABSENT || eState == SimState::NOT_READY))

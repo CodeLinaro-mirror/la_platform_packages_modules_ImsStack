@@ -1220,6 +1220,7 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
                         + Sim.isimStateToString(isimState);
 
                 notifyIsimState(isimState);
+                notifySimStateChanged(sim.getSimState());
             } else {
                 ImsLog.e(mSlotId, "SimInterface is null for slot: " + mSlotId);
                 simStatusLog = "Sim Interface is null";

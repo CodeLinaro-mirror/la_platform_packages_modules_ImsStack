@@ -99,6 +99,7 @@ protected:
     IMS_BOOL IsStartUpdated() const;
     IMS_BOOL IsTimerRunning(IN IMS_UINT32 nType) const;
     IMS_BOOL IsTrafficResponseWaiting() const;
+    IMS_BOOL IsStartTimerRequired() const;
 
     IMS_UINT32 GetAccessNetworkType(IN IMS_UINT32 nRadioType);
 
