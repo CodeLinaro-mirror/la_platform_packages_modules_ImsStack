@@ -41,11 +41,11 @@ UceXmlDocumentHelperThread::UceXmlDocumentHelperThread(
         IN const AString& strQueryName, IN IMS_SINT32 nSimSlot) :
         m_piThread(IMS_NULL),
         m_pXMLTransactionProvider(IMS_NULL),
+        m_pPidfXmls(IMS_NULL),
         m_nSimSlot(nSimSlot),
         m_nIndex(10),
         m_strQueryName(strQueryName),
         m_strThreadName(AString::ConstNull()),
-        m_pPidfXmls(IMS_NULL),
         m_pNonCapabilities(IMS_NULL),
         m_pUceNotifyMessageBody(IMS_NULL)
 {
@@ -145,47 +145,44 @@ PUBLIC VIRTUAL IMS_RESULT UceXmlDocumentHelperThread::XmlTransaction_NotifyParsi
     if (piResponse == IMS_NULL)
     {
         IMS_TRACE_E(0, "[ERROR]NotifyParsingCompleted - IXmlResponse is null", 0, 0, 0);
-        return eResult;
     }
-
-    if (piResponse->GetResponseCode() == IXmlResponse::RESPONSE_CODE_SUCCESS)
+    else if (piResponse->GetResponseCode() == IXmlResponse::RESPONSE_CODE_SUCCESS)
     {
         IDocument* piDocument = piResponse->GetDocument();
-        if (piDocument == IMS_NULL)
+        if (piDocument != IMS_NULL)
         {
-            m_pXMLTransactionProvider->DestroyTransaction(piXMLTransaction);
-            return eResult;
-        }
-        AString strRootName(AString::ConstNull());
-        const IElement* piRootElement = piDocument->GetDocumentElement();
-        if (piRootElement == IMS_NULL)
-        {
-            m_pXMLTransactionProvider->DestroyTransaction(piXMLTransaction);
-            piDocument->DestroyDocument();
-            return eResult;
-        }
-        strRootName = piRootElement->GetTagName();
-        if (strRootName.GetLength() == 0)
-        {
-            IMS_TRACE_E(0, "[ERROR]NotifyParsingCompleted - strRootName is empty.", 0, 0, 0);
-            m_pXMLTransactionProvider->DestroyTransaction(piXMLTransaction);
-            piDocument->DestroyDocument();
-            return eResult;
-        }
-        IMS_TRACE_D("NotifyParsingCompleted:strRootName [%s]", strRootName.GetStr(), 0, 0);
-        if (strRootName.Contains("list"))
-        {
-            if (ParseRLMIList(piDocument) != IMS_SUCCESS)
+            AString strRootName(AString::ConstNull());
+            const IElement* piRootElement = piDocument->GetDocumentElement();
+            if (piRootElement != IMS_NULL)
             {
-                m_pXMLTransactionProvider->DestroyTransaction(piXMLTransaction);
-                piDocument->DestroyDocument();
-                return eResult;
+                strRootName = piRootElement->GetTagName();
+                if (strRootName.GetLength() > 0)
+                {
+                    IMS_TRACE_D(
+                            "NotifyParsingCompleted:strRootName [%s]", strRootName.GetStr(), 0, 0);
+                    if (strRootName.Contains("list"))
+                    {
+                        if (ParseRLMIList(piDocument) == IMS_SUCCESS)
+                        {
+                            eXMLInfoType = XMLINFO_RLMI_LIST;
+                            eResult = IMS_SUCCESS;
+                        }
+                    }
+                }
+                else
+                {
+                    IMS_TRACE_E(
+                            0, "[ERROR]NotifyParsingCompleted - strRootName is empty.", 0, 0, 0);
+                }
             }
-            eXMLInfoType = XMLINFO_RLMI_LIST;
-            eResult = IMS_SUCCESS;
+            piDocument->DestroyDocument();
         }
     }
-    m_pXMLTransactionProvider->DestroyTransaction(piXMLTransaction);
+
+    if (m_pXMLTransactionProvider != IMS_NULL)
+    {
+        m_pXMLTransactionProvider->DestroyTransaction(piXMLTransaction);
+    }
     SendParseCompletedMsg(eXMLInfoType);
     return eResult;
 }
@@ -294,6 +291,16 @@ VIRTUAL void UceXmlDocumentHelperThread::Uninitialize()
         delete m_pUceNotifyMessageBody;
         m_pUceNotifyMessageBody = IMS_NULL;
     }
+
+    while (!m_objPendingRlmiNotifyQueue.IsEmpty())
+    {
+        UceNotifyMessageBody* pNotify = m_objPendingRlmiNotifyQueue.GetFront();
+        m_objPendingRlmiNotifyQueue.Pop();
+        if (pNotify != IMS_NULL)
+        {
+            delete pNotify;
+        }
+    }
 }
 
 IMS_RESULT UceXmlDocumentHelperThread::XMLDataTokenization(IN const ByteArray& objBytes)
@@ -328,8 +335,31 @@ IMS_BOOL UceXmlDocumentHelperThread::TerminateMessageHandler(const IMSMSG& objMs
     return IMS_TRUE;
 }
 
-IMS_BOOL UceXmlDocumentHelperThread::ReceivedRlmiNotifyMessageHandler(const IMSMSG& objMsg)
+void UceXmlDocumentHelperThread::ReceivedRlmiNotifyMessageHandler(const IMSMSG& objMsg)
 {
+    UceNotifyMessageBody* pNotify = reinterpret_cast<UceNotifyMessageBody*>(objMsg.nLparam);
+    m_objPendingRlmiNotifyQueue.Push(pNotify);
+
+    if (m_objPendingRlmiNotifyQueue.GetSize() == 1)
+    {
+        ProcessNextRlmiNotify();
+    }
+}
+
+void UceXmlDocumentHelperThread::ProcessNextRlmiNotify()
+{
+    m_pUceNotifyMessageBody = m_objPendingRlmiNotifyQueue.GetFront();
+    if (m_pUceNotifyMessageBody == IMS_NULL)
+    {
+        IMS_TRACE_I("ProcessNextRlmiNotify:UceNotifyMessageBody is null", 0, 0, 0);
+        IMS_MSG_CreateNPostActivityMessageByName(m_strQueryName,
+                IUUceService::UCE_XML_PARSE_COMPLETED_IND,
+                reinterpret_cast<IMS_UINTP>(new UceNonCapabilityUsers()),
+                reinterpret_cast<IMS_UINTP>(new UcePidfXmls()));
+        FinishCurrentRlmiNotifyAndProcessNext();
+        return;
+    }
+
     // Per-NOTIFY reset: m_pNonCapabilities/m_pPidfXmls are long-lived members posted by pointer to
     // UceSubscribe. They MUST be cleared before re-populating or the consumer will iterate stale
     // (already-freed) elements on the next NOTIFY.
@@ -350,20 +380,6 @@ IMS_BOOL UceXmlDocumentHelperThread::ReceivedRlmiNotifyMessageHandler(const IMSM
         m_pPidfXmls->Clear();
     }
 
-    m_pUceNotifyMessageBody = reinterpret_cast<UceNotifyMessageBody*>(objMsg.nLparam);
-    if (m_pUceNotifyMessageBody == IMS_NULL)
-    {
-        IMS_TRACE_I("ReceivedRlmiNotifyMessageHandler:UceNotifyMessageBody is null", 0, 0, 0);
-        IMS_MSG_CreateNPostActivityMessageByName(m_strQueryName,
-                IUUceService::UCE_XML_PARSE_COMPLETED_IND,
-                reinterpret_cast<IMS_UINTP>(m_pNonCapabilities),
-                reinterpret_cast<IMS_UINTP>(m_pPidfXmls));
-        m_pNonCapabilities = IMS_NULL;
-        m_pPidfXmls = IMS_NULL;
-        return IMS_TRUE;
-    }
-
-    IMS_BOOL bMatchingTheResult = IMS_FALSE;
     IMS_BOOL bFoundStartParameter = IMS_FALSE;
     AString strContentType = m_pUceNotifyMessageBody->GetContentType();
     AString strStart;
@@ -391,6 +407,7 @@ IMS_BOOL UceXmlDocumentHelperThread::ReceivedRlmiNotifyMessageHandler(const IMSM
         piHeader->Destroy();
     }
 
+    m_objBodyParts.Clear();
     m_objBodyParts = m_pUceNotifyMessageBody->GetNotifyBodyPartDatas();
     for (IMS_UINT32 i = 0; i < m_objBodyParts.GetSize(); i++)
     {
@@ -413,7 +430,7 @@ IMS_BOOL UceXmlDocumentHelperThread::ReceivedRlmiNotifyMessageHandler(const IMSM
             {
                 XMLDataTokenization(objContent);
                 m_objBodyParts.RemoveAt(i);
-                return IMS_TRUE;
+                return;
             }
         }
         else
@@ -424,21 +441,37 @@ IMS_BOOL UceXmlDocumentHelperThread::ReceivedRlmiNotifyMessageHandler(const IMSM
             {
                 XMLDataTokenization(objContent);
                 m_objBodyParts.RemoveAt(i);
-                return IMS_TRUE;
+                return;
             }
         }
     }
-    if (bMatchingTheResult == IMS_FALSE)
+
+    IMS_TRACE_I("ReceivedRlmiNotifyMessageHandler:Don`t match Any content type or id", 0, 0, 0);
+    IMS_MSG_CreateNPostActivityMessageByName(m_strQueryName,
+            IUUceService::UCE_XML_PARSE_COMPLETED_IND,
+            reinterpret_cast<IMS_UINTP>(m_pNonCapabilities),
+            reinterpret_cast<IMS_UINTP>(m_pPidfXmls));
+    m_pNonCapabilities = IMS_NULL;
+    m_pPidfXmls = IMS_NULL;
+
+    FinishCurrentRlmiNotifyAndProcessNext();
+}
+
+void UceXmlDocumentHelperThread::FinishCurrentRlmiNotifyAndProcessNext()
+{
+    if (!m_objPendingRlmiNotifyQueue.IsEmpty())
     {
-        IMS_TRACE_I("ReceivedRlmiNotifyMessageHandler:Don`t match Any content type or id", 0, 0, 0);
-        IMS_MSG_CreateNPostActivityMessageByName(m_strQueryName,
-                IUUceService::UCE_XML_PARSE_COMPLETED_IND,
-                reinterpret_cast<IMS_UINTP>(m_pNonCapabilities),
-                reinterpret_cast<IMS_UINTP>(m_pPidfXmls));
-        m_pNonCapabilities = IMS_NULL;
-        m_pPidfXmls = IMS_NULL;
+        UceNotifyMessageBody* pNotify = m_objPendingRlmiNotifyQueue.GetFront();
+        m_objPendingRlmiNotifyQueue.Pop();
+        delete pNotify;
+        m_pUceNotifyMessageBody = IMS_NULL;
+        m_objBodyParts.Clear();
     }
-    return IMS_TRUE;
+
+    if (!m_objPendingRlmiNotifyQueue.IsEmpty())
+    {
+        ProcessNextRlmiNotify();
+    }
 }
 
 IMS_BOOL UceXmlDocumentHelperThread::ParsedRlmiXmlMessageHandler(const IMSMSG& objMsg)
@@ -463,6 +496,7 @@ IMS_BOOL UceXmlDocumentHelperThread::ParsedRlmiXmlMessageHandler(const IMSMSG& o
                 IMS_TRACE_D("ParsedRlmiXmlMessageHandler:find content id.index[%d]", j, 0, 0);
                 const ByteArray& objContent = piBodyPart->GetBodyContent();
                 m_pPidfXmls->SetPidfXml(objContent.ToString());
+                XMLDataTokenization(objContent);
                 m_objBodyParts.RemoveAt(j);
                 m_objRlmiCidList.RemoveAt(i);
                 IMS_TRACE_D("ParsedRlmiXmlMessageHandler:current remain bodyPart`s size[%d]",
@@ -471,6 +505,7 @@ IMS_BOOL UceXmlDocumentHelperThread::ParsedRlmiXmlMessageHandler(const IMSMSG& o
             }
         }
     }
+
     IMS_TRACE_I("ParsedRlmiXmlMessageHandler:RLMI parsing completed", 0, 0, 0);
     IMS_MSG_CreateNPostActivityMessageByName(m_strQueryName,
             IUUceService::UCE_XML_PARSE_COMPLETED_IND,
@@ -478,19 +513,23 @@ IMS_BOOL UceXmlDocumentHelperThread::ParsedRlmiXmlMessageHandler(const IMSMSG& o
             reinterpret_cast<IMS_UINTP>(m_pPidfXmls));
     m_pNonCapabilities = IMS_NULL;
     m_pPidfXmls = IMS_NULL;
+
+    FinishCurrentRlmiNotifyAndProcessNext();
+
     return IMS_TRUE;
 }
 
 void UceXmlDocumentHelperThread::SendParseCompletedMsg(IMS_SINT32 eXMLInfoType)
 {
     IMS_TRACE_I("SendParseCompletedMsg:eXMLInfoType [%d]", eXMLInfoType, 0, 0);
-    if (eXMLInfoType == XMLINFO_RLMI_LIST)
-    {
-        m_piThread->PostMessageI(MSG_THREAD_PARSERED_XML_RLMI, 0, 0);
-    }
-    else
+    if (eXMLInfoType != XMLINFO_RLMI_LIST)
     {
         IMS_TRACE_D("SendParseCompletedMsg - unknown XMLInfoType", 0, 0, 0);
+    }
+
+    if (m_piThread != IMS_NULL)
+    {
+        m_piThread->PostMessageI(MSG_THREAD_PARSERED_XML_RLMI, 0, 0);
     }
 }
 
