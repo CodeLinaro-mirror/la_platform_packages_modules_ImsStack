@@ -629,12 +629,6 @@ public class SscServiceImpl implements IUtInterface {
                 handleInvalidRequest(tId, REQUEST_TYPE_UPDATE);
                 return;
             }
-
-            if (SscConfig.getCfnrTimerUpdateMethod(mSlotId)
-                    == SscConfig.CFNR_TIMER_UPDATE_METHOD_NOT_SUPPORT) {
-                ImsLog.d(mSlotId, "CFNR Timer is not supported");
-                timeSeconds = 0;
-            }
         }
 
         SscRequestData requestData = new SscRequestData(tId);

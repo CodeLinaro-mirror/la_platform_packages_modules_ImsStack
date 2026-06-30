@@ -2422,24 +2422,6 @@ public class SscServiceImplTest {
         verifyNoMoreInteractions(mMockSscTransaction);
     }
 
-    @Test
-    public void testUpdateCallForward_Cfnr_CfnrTimerNotSupported() {
-        mIsTimerInCfnr = false;
-        int tId = 1;
-        when(mMockCarrierConfig.getInt(eq(CarrierConfig.ImsSs.KEY_UT_CFNR_TIMER_UPDATE_METHOD_INT)))
-                .thenReturn(SscConfig.CFNR_TIMER_UPDATE_METHOD_NOT_SUPPORT);
-
-        mSscServiceImpl.updateCallForward(tId, SscConstant.ACTION_ACTIVATION,
-                SscConstant.CONDITION_CFNR, null, 0, 20);
-        processEntireXmlDocQueryAsSuccess();
-        processPutTransactionAsSuccess(ESsType.CF, SscConstant.EVENT_SSC_UPDATE_CF,
-                SscConstant.CONDITION_CFNR);
-
-        mLooper.processAllMessages();
-        verify(mMockUtListener).utConfigurationUpdated(eq(tId));
-        verify(mMockSscTransaction).close();
-        verifyNoMoreInteractions(mMockSscTransaction);
-    }
 
     @Test
     public void testUpdateCallForward_CfnrWithTimer() {
@@ -2458,24 +2440,6 @@ public class SscServiceImplTest {
         verifyNoMoreInteractions(mMockSscTransaction);
     }
 
-    @Test
-    public void testUpdateCallForward_CfnrWithTimer_CfnrTimerNotSupported() {
-        mIsTimerInCfnr = true;
-        int tId = 1;
-        when(mMockCarrierConfig.getInt(eq(CarrierConfig.ImsSs.KEY_UT_CFNR_TIMER_UPDATE_METHOD_INT)))
-                .thenReturn(SscConfig.CFNR_TIMER_UPDATE_METHOD_NOT_SUPPORT);
-
-        mSscServiceImpl.updateCallForward(tId, SscConstant.ACTION_ACTIVATION,
-                SscConstant.CONDITION_CFNR, null, 0, 20);
-        processEntireXmlDocQueryAsSuccess();
-        processPutTransactionAsSuccess(ESsType.CF, SscConstant.EVENT_SSC_UPDATE_CF,
-                SscConstant.CONDITION_CFNR);
-
-        mLooper.processAllMessages();
-        verify(mMockUtListener).utConfigurationUpdated(eq(tId));
-        verify(mMockSscTransaction).close();
-        verifyNoMoreInteractions(mMockSscTransaction);
-    }
 
     @Test
     public void testUpdateCallForward_CfAll() {
