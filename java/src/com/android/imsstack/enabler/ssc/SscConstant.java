@@ -82,6 +82,8 @@ public class SscConstant {
             = ImsUtImplBase.CALL_BLOCKING_INCOMING_WHEN_ROAMING; // 5
     public static final int CONDITION_ACR = ImsUtImplBase.CALL_BARRING_ANONYMOUS_INCOMING; // 6
     public static final int CONDITION_CBA = ImsUtImplBase.CALL_BARRING_ALL; // 7
+    public static final int CONDITION_OBS = ImsUtImplBase.CALL_BARRING_OUTGOING_ALL_SERVICES; //8
+    public static final int CONDITION_IBS = ImsUtImplBase.CALL_BARRING_INCOMING_ALL_SERVICES; //9
 
     public static final List<Integer> CB_CONDITIONS_ICB = List.of(
             CONDITION_BIC_WR, CONDITION_BAIC

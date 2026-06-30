@@ -967,6 +967,14 @@ public class SscXmlParser {
             if (queryCondition == SscConstant.CONDITION_CBA) {
                 return true;
             }
+            if (queryCondition == SscConstant.CONDITION_OBS
+                    && SscConstant.CB_CONDITIONS_OCB.contains(responseCondition)) {
+                return true;
+            }
+            if (queryCondition == SscConstant.CONDITION_IBS
+                    && SscConstant.CB_CONDITIONS_ICB.contains(responseCondition)) {
+                return true;
+            }
         }
 
         if (queryCondition == responseCondition) {
