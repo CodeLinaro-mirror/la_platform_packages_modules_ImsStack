@@ -360,7 +360,7 @@ PRIVATE VIRTUAL IMS_BOOL PageMessage::NotifySipRequest(IN ISipServerConnection* 
     // Create a response and send it to the remote user.
     if (piSsc->InitResponse(SipStatusCode::SC_200) != IMS_SUCCESS)
     {
-        CloseConnection(IMessage::PAGEMESSAGE_SEND);
+        ClearConnection(IMessage::PAGEMESSAGE_SEND);
 
         IMS_TRACE_E(0, "Initializing 200-MESSAGE failed", 0, 0, 0);
         return IMS_FALSE;
@@ -368,7 +368,7 @@ PRIVATE VIRTUAL IMS_BOOL PageMessage::NotifySipRequest(IN ISipServerConnection* 
 
     if (!SendNUpdateResponse(IMessage::PAGEMESSAGE_SEND, piSsc))
     {
-        CloseConnection(IMessage::PAGEMESSAGE_SEND);
+        ClearConnection(IMessage::PAGEMESSAGE_SEND);
 
         IMS_TRACE_E(0, "Sending 200-MESSAGE failed!", 0, 0, 0);
         return IMS_FALSE;
