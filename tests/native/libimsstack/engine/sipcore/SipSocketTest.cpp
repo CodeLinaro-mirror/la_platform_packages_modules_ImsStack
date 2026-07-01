@@ -29,6 +29,7 @@
 #include "MockINetworkConnection.h"
 #include "MockISocket.h"
 #include "TestConfigService.h"
+#include "TestNetworkService.h"
 
 using ::testing::_;
 using ::testing::Eq;
@@ -64,12 +65,15 @@ protected:
         m_piConfigService = new TestConfigService();
         PlatformContext::GetInstance()->SetService(
                 PlatformContext::SERVICE_CONFIG, m_piConfigService);
+        PlatformContext::GetInstance()->SetService(
+                PlatformContext::SERVICE_NETWORK, &m_objNetworkService);
 
         ConfigurationManager::GetInstance()->Initialize();
     }
 
     void TearDown() override
     {
+        PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_NETWORK, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_CONFIG, IMS_NULL);
 
         if (m_piConfigService != IMS_NULL)
@@ -80,6 +84,7 @@ protected:
 
 protected:
     TestConfigService* m_piConfigService;
+    TestNetworkService m_objNetworkService;
 };
 
 TEST_F(SipSocketTest, SetSocketOptionForTcpMaxSeg_IPv6_WfcEnabled)
@@ -170,6 +175,21 @@ TEST_F(SipSocketTest, SetSocketOptionForTcpMaxSeg_WithMaxAllowedNetworkMtu)
             .WillOnce(Return(IMS_TRUE));
 
     objSipSocket.SetSocketOptionForTcpMaxSegEx(&objMockConnection, objLocalIp);
+    objSipSocket.SetSocket(IMS_NULL);
+}
+
+TEST_F(SipSocketTest, RemoveIpSec_CallsRemoveIpSecTransforms)
+{
+    TestSipSocket objSipSocket(IMS_SLOT_0, SipSocketAddress::SOCKET_TCP_CLIENT);
+    MockISocket objMockSocket;
+    objSipSocket.SetSocket(&objMockSocket);
+
+    MockINetworkIpSec& objMockIpSec = m_objNetworkService.GetMockIpSec();
+    IMS_SINT32 nSocketId = 111;
+    EXPECT_CALL(objMockSocket, GetSocketId()).WillRepeatedly(Return(nSocketId));
+    EXPECT_CALL(objMockIpSec, RemoveIpSecTransforms(nSocketId)).Times(1);
+
+    objSipSocket.RemoveIpSec();
     objSipSocket.SetSocket(IMS_NULL);
 }
 

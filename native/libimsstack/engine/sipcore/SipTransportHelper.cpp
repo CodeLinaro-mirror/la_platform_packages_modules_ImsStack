@@ -484,6 +484,20 @@ IMS_BOOL SipTransportHelper::GetHostByName(
     return m_piDnsQueryListener->LocalDnsQuery_GetHostByName(objLocalIp, strHostname, objHostIp);
 }
 
+PUBLIC
+void SipTransportHelper::RemoveIpSecFromClosingStreamSockets()
+{
+    for (IMS_UINT32 i = 0; i < m_objSockets.GetSize(); ++i)
+    {
+        SipSocket* pSocket = m_objSockets.GetAt(i);
+
+        if (pSocket->GetType() == SipSocket::TYPE_TCP_CLIENT && pSocket->IsClosedOrBeingClosed())
+        {
+            pSocket->RemoveIpSec();
+        }
+    }
+}
+
 PROTECTED VIRTUAL void SipTransportHelper::ApplyIpSecForServerSockets()
 {
     for (IMS_UINT32 i = 0; i < m_objSockets.GetSize(); ++i)
