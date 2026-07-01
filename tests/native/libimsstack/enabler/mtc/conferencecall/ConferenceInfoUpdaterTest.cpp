@@ -24,6 +24,7 @@
 #include "configuration/MtcConfigurationProxy.h"
 #include "utility/MessageUtils.h"
 #include <gtest/gtest.h>
+#include <limits>
 
 using ::testing::Return;
 using ::testing::ReturnRef;
@@ -192,6 +193,16 @@ TEST_F(ConferenceInfoUpdaterTest, UpdateFailsByInvalidVersionInPartialState)
     SetUpDefaultUsers();
     SetUpConferenceInfo(ConferenceInfo::STATE_PARTIAL, 12);
     objParticipantList.SetXmlVersion(10);
+
+    EXPECT_EQ(ConferenceInfoUpdater::RESULT_INVALID_VERSION,
+            pUpdater->Update(&objParticipantList, ANY_EVENT_PACKAGE_BODY));
+}
+
+TEST_F(ConferenceInfoUpdaterTest, UpdateFailsByOverflowVersionInPartialState)
+{
+    SetUpDefaultUsers();
+    SetUpConferenceInfo(ConferenceInfo::STATE_PARTIAL, 1);
+    objParticipantList.SetXmlVersion(std::numeric_limits<IMS_SINT32>::max());
 
     EXPECT_EQ(ConferenceInfoUpdater::RESULT_INVALID_VERSION,
             pUpdater->Update(&objParticipantList, ANY_EVENT_PACKAGE_BODY));
