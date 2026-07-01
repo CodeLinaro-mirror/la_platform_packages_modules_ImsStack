@@ -53,18 +53,21 @@ public:
     virtual void XmlState_NotifyStateChanged() override;
 
 protected:
+    // Visible for testings.
+    IMS_BOOL Initialize();
     virtual void Uninitialize();
     IThread* GetThread() const;
     IMS_BOOL OnStart(IN const IMSMSG& objMSG);
 
 private:
-    IMS_BOOL Initialize();
     IMS_BOOL OnTerminate(IN const IMSMSG& objMSG);
     virtual IMS_BOOL Runnable_Run(IN IMSMSG& objMSG) override;
     IMS_RESULT XMLDataTokenization(IN const ByteArray& objBytes);
     IMS_BOOL StartMessageHandler(const IMSMSG& objMsg);
     IMS_BOOL TerminateMessageHandler(const IMSMSG& objMsg);
-    IMS_BOOL ReceivedRlmiNotifyMessageHandler(const IMSMSG& objMsg);
+    void ReceivedRlmiNotifyMessageHandler(const IMSMSG& objMsg);
+    void ProcessNextRlmiNotify();
+    void FinishCurrentRlmiNotifyAndProcessNext();
     IMS_BOOL ParsedRlmiXmlMessageHandler(const IMSMSG& objMsg);
     void SendParseCompletedMsg(IMS_SINT32 eXMLInfoType);
     IMS_RESULT ParseRLMIList(IN const IDocument* piDocument);
@@ -81,17 +84,21 @@ protected:
     IThread* m_piThread;
     ImsQueue<IXmlTransaction*> m_objTransactionQueue;
     IXmlTransactionProvider* m_pXMLTransactionProvider;
+    // Visible for testings.
+    UcePidfXmls* m_pPidfXmls;
+    // Visible for testings.
+    ImsList<AString> m_objRlmiCidList;
+    // Visible for testings.
+    ImsList<UceNotifyBodyPartData*> m_objBodyParts;
 
 private:
     IMS_SINT32 m_nSimSlot;
     IMS_UINT32 m_nIndex;
     AString m_strQueryName;
     AString m_strThreadName;
-    ImsList<AString> m_objRlmiCidList;
-    UcePidfXmls* m_pPidfXmls;
     UceNonCapabilityUsers* m_pNonCapabilities;
     UceNotifyMessageBody* m_pUceNotifyMessageBody;
-    ImsList<UceNotifyBodyPartData*> m_objBodyParts;
+    ImsQueue<UceNotifyMessageBody*> m_objPendingRlmiNotifyQueue;
 };
 
 #endif  // _UCE_XML_DOCUMENT_HELPER_THREAD_H_

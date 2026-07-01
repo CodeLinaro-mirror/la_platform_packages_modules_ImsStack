@@ -466,43 +466,43 @@ void MessageFormatter::AddSrvccFeature()
         return;
     }
 
-    if (m_eFormType == FormType::START)
+    const IMessage* piPreviousMessage = IMS_NULL;
+
+    if (m_eFormType != FormType::START)
     {
-        piFeatureCaps->AddFeature(MessageUtil::STR_SRVCC_FEATURE_A, AString::ConstEmpty(),
-                SipMethod::INVITE, ISipMessage::TYPE_REQUEST);
-        piFeatureCaps->AddFeature(MessageUtil::STR_SRVCC_FEATURE_B, AString::ConstEmpty(),
-                SipMethod::INVITE, ISipMessage::TYPE_REQUEST);
-        piFeatureCaps->AddFeature(MessageUtil::STR_SRVCC_FEATURE_M, AString::ConstEmpty(),
-                SipMethod::INVITE, ISipMessage::TYPE_REQUEST);
-        return;
+        piPreviousMessage = m_objSession.GetPreviousRequest(IMessage::SESSION_START);
+        if (piPreviousMessage == IMS_NULL)
+        {
+            return;
+        }
     }
 
-    const IMessage* piPreviousMessage = m_objSession.GetPreviousRequest(IMessage::SESSION_START);
-    if (piPreviousMessage == IMS_NULL)
+    auto fnAddFeatureIfSupported = [&](auto nSrvccType, const AString& strFeature)
     {
-        return;
-    }
+        if (!m_objContext.GetConfigurationProxy().Contains(
+                    ConfigVoice::KEY_SRVCC_TYPE_INT_ARRAY, nSrvccType))
+        {
+            return;
+        }
 
-    if (m_objContext.GetMessageUtils().ContainsValue(
-                piPreviousMessage, MessageUtil::STR_SRVCC_FEATURE_A, ISipHeader::FEATURE_CAPS))
-    {
-        piFeatureCaps->AddFeature(MessageUtil::STR_SRVCC_FEATURE_A, AString::ConstEmpty(),
-                SipMethod::INVITE, ISipMessage::TYPE_RESPONSE);
-    }
+        if (m_eFormType == FormType::START)
+        {
+            piFeatureCaps->AddFeature(strFeature, AString::ConstEmpty(), SipMethod::INVITE,
+                    ISipMessage::TYPE_REQUEST);
+        }
+        else if (m_objContext.GetMessageUtils().ContainsValue(
+                         piPreviousMessage, strFeature, ISipHeader::FEATURE_CAPS))
+        {
+            // Provisional Response Case.
+            piFeatureCaps->AddFeature(strFeature, AString::ConstEmpty(), SipMethod::INVITE,
+                    ISipMessage::TYPE_RESPONSE);
+        }
+    };
 
-    if (m_objContext.GetMessageUtils().ContainsValue(
-                piPreviousMessage, MessageUtil::STR_SRVCC_FEATURE_B, ISipHeader::FEATURE_CAPS))
-    {
-        piFeatureCaps->AddFeature(MessageUtil::STR_SRVCC_FEATURE_B, AString::ConstEmpty(),
-                SipMethod::INVITE, ISipMessage::TYPE_RESPONSE);
-    }
-
-    if (m_objContext.GetMessageUtils().ContainsValue(
-                piPreviousMessage, MessageUtil::STR_SRVCC_FEATURE_M, ISipHeader::FEATURE_CAPS))
-    {
-        piFeatureCaps->AddFeature(MessageUtil::STR_SRVCC_FEATURE_M, AString::ConstEmpty(),
-                SipMethod::INVITE, ISipMessage::TYPE_RESPONSE);
-    }
+    fnAddFeatureIfSupported(ConfigVoice::ALERTING_SRVCC_SUPPORT, MessageUtil::STR_SRVCC_FEATURE_A);
+    fnAddFeatureIfSupported(
+            ConfigVoice::PREALERTING_SRVCC_SUPPORT, MessageUtil::STR_SRVCC_FEATURE_B);
+    fnAddFeatureIfSupported(ConfigVoice::MIDCALL_SRVCC_SUPPORT, MessageUtil::STR_SRVCC_FEATURE_M);
 }
 
 PRIVATE
@@ -514,23 +514,27 @@ void MessageFormatter::SetSrvccContactParameter()
         return;
     }
 
-    if (m_objContext.GetMessageUtils().ContainsValue(
-                piPreviousMessage, MessageUtil::STR_SRVCC_FEATURE_A, ISipHeader::FEATURE_CAPS))
+    auto fnSetContactParamIfSupported = [&](auto nSrvccType, const AString& strFeature)
     {
-        m_objSession.SetContactParameter(MessageUtil::STR_SRVCC_FEATURE_A, 0);
-    }
+        if (!m_objContext.GetConfigurationProxy().Contains(
+                    ConfigVoice::KEY_SRVCC_TYPE_INT_ARRAY, nSrvccType))
+        {
+            return;
+        }
 
-    if (m_objContext.GetMessageUtils().ContainsValue(
-                piPreviousMessage, MessageUtil::STR_SRVCC_FEATURE_B, ISipHeader::FEATURE_CAPS))
-    {
-        m_objSession.SetContactParameter(MessageUtil::STR_SRVCC_FEATURE_B, 0);
-    }
+        if (m_objContext.GetMessageUtils().ContainsValue(
+                    piPreviousMessage, strFeature, ISipHeader::FEATURE_CAPS))
+        {
+            m_objSession.SetContactParameter(strFeature, 0);
+        }
+    };
 
-    if (m_objContext.GetMessageUtils().ContainsValue(
-                piPreviousMessage, MessageUtil::STR_SRVCC_FEATURE_M, ISipHeader::FEATURE_CAPS))
-    {
-        m_objSession.SetContactParameter(MessageUtil::STR_SRVCC_FEATURE_M, 0);
-    }
+    fnSetContactParamIfSupported(
+            ConfigVoice::ALERTING_SRVCC_SUPPORT, MessageUtil::STR_SRVCC_FEATURE_A);
+    fnSetContactParamIfSupported(
+            ConfigVoice::PREALERTING_SRVCC_SUPPORT, MessageUtil::STR_SRVCC_FEATURE_B);
+    fnSetContactParamIfSupported(
+            ConfigVoice::MIDCALL_SRVCC_SUPPORT, MessageUtil::STR_SRVCC_FEATURE_M);
 }
 
 PRIVATE

@@ -761,6 +761,9 @@ public class SscUtilsTest {
         assertEquals(SscConfig.SERVICE_TYPE_BOIC_EXHC,
                 SscUtils.getSupplementaryServiceTypeForCarrierConfig(ESsType.OCB,
                         SscConstant.CONDITION_BOIC_EXHC));
+        assertEquals(SscConfig.SERVICE_TYPE_OBS,
+                SscUtils.getSupplementaryServiceTypeForCarrierConfig(ESsType.OCB,
+                        SscConstant.CONDITION_OBS));
         assertEquals(SscConfig.SERVICE_TYPE_INVALID,
                 SscUtils.getSupplementaryServiceTypeForCarrierConfig(ESsType.OCB,
                         SscConstant.CONDITION_INVALID));
@@ -774,6 +777,9 @@ public class SscUtilsTest {
         assertEquals(SscConfig.SERVICE_TYPE_ACR,
                 SscUtils.getSupplementaryServiceTypeForCarrierConfig(ESsType.ICB,
                         SscConstant.CONDITION_ACR));
+        assertEquals(SscConfig.SERVICE_TYPE_IBS,
+                SscUtils.getSupplementaryServiceTypeForCarrierConfig(ESsType.ICB,
+                        SscConstant.CONDITION_IBS));
         assertEquals(SscConfig.SERVICE_TYPE_INVALID,
                 SscUtils.getSupplementaryServiceTypeForCarrierConfig(ESsType.ICB,
                         SscConstant.CONDITION_INVALID));
@@ -817,6 +823,10 @@ public class SscUtilsTest {
                 SscUtils.getConditionFromSsType(SscConfig.SERVICE_TYPE_ACR));
 
         // Test other service types (should return CONDITION_INVALID).
+        assertEquals(SscConstant.CONDITION_INVALID,
+                SscUtils.getConditionFromSsType(SscConfig.SERVICE_TYPE_OBS));
+        assertEquals(SscConstant.CONDITION_INVALID,
+                SscUtils.getConditionFromSsType(SscConfig.SERVICE_TYPE_IBS));
         assertEquals(SscConstant.CONDITION_INVALID,
                 SscUtils.getConditionFromSsType(SscConfig.SERVICE_TYPE_CW));
         assertEquals(SscConstant.CONDITION_INVALID,

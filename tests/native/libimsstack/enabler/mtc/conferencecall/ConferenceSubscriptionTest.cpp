@@ -698,4 +698,11 @@ TEST_F(ConferenceSubscriptionTest, SubscriptionTerminatedNotifiesTerminated)
     EXPECT_EQ(pConferenceSubscription->GetState(), SubscriptionState::IDLE);
 }
 
+TEST_F(ConferenceSubscriptionTest, SubscriptionForkedNotifyDestroysForkedSubscription)
+{
+    SetConferenceSubscription(IMS_TRUE);
+    EXPECT_CALL(objSubscription, Destroy()).Times(1);
+    pConferenceSubscription->SubscriptionForkedNotify(&objSubscription, &objSubscription);
+}
+
 }  // namespace android

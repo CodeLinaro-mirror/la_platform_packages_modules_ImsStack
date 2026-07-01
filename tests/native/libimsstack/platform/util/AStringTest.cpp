@@ -111,4 +111,72 @@ TEST_F(AStringTest, AppendWithLength)
     EXPECT_EQ(str.GetLength(), 11);
 }
 
+TEST_F(AStringTest, Replace_Overflow)
+{
+    // Create a string of 1023 'a's to fill the match buffer in one iteration
+    AString str(1023, 'a');
+    AString strOld("a");
+    // Create a 2.1MB string of 'b's
+    AString strNew(2100000, 'b');
+
+    // nNumOfMatch = 1023
+    // nNewSize - nOldSize = 2100000 - 1 = 2099999
+    // 1023 * 2099999 = 2,148,298,977 (overflows IMS_SINT32)
+
+    AString strCopy = str;
+    str.Replace(strOld, strNew);
+
+    // Should return unchanged due to overflow detection
+    EXPECT_EQ(str, strCopy);
+}
+
+TEST_F(AStringTest, Insert_Overflow)
+{
+    AString str("Hello");
+    AString strInsert("World");
+
+    // nOffset = IMS_INT_MAX - 2
+    // nCount = 5 (length of "World")
+    // IMS_MAX(nOffset, nOldLen) + nCount = (IMS_INT_MAX - 2) + 5 = IMS_INT_MAX + 3 (overflow)
+
+    AString strCopy = str;
+    str.Insert(IMS_INT_MAX - 2, strInsert);
+
+    // Should return unchanged due to overflow detection
+    EXPECT_EQ(str, strCopy);
+}
+
+TEST_F(AStringTest, ToBase64_Basic)
+{
+    AString str("Hello World");
+    AString strBase64 = str.ToBase64();
+    EXPECT_STREQ(strBase64.GetStr(), "SGVsbG8gV29ybGQ=");
+}
+
+TEST_F(AStringTest, FromBase64_Basic)
+{
+    AString strBase64("SGVsbG8gV29ybGQ=");
+    AString str = AString::FromBase64(strBase64);
+    EXPECT_STREQ(str.GetStr(), "Hello World");
+}
+
+TEST_F(AStringTest, ToUtf8_Basic)
+{
+    AString str("Hello World");
+    AString strUtf8 = str.ToUtf8();
+    EXPECT_STREQ(strUtf8.GetStr(), "Hello World");
+}
+
+TEST_F(AStringTest, ToUtf8_Extended)
+{
+    // Char 0x80 (128) -> UTF-8: 0xC2 0x80
+    const IMS_CHAR acInput[] = {static_cast<IMS_CHAR>(0x80), '\0'};
+    AString str(acInput);
+    AString strUtf8 = str.ToUtf8();
+
+    EXPECT_EQ(strUtf8.GetLength(), 2);
+    EXPECT_EQ(static_cast<IMS_UCHAR>(strUtf8[0]), 0xC2);
+    EXPECT_EQ(static_cast<IMS_UCHAR>(strUtf8[1]), 0x80);
+}
+
 }  // namespace android

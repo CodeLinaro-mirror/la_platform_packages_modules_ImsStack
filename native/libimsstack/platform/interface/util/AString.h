@@ -323,6 +323,10 @@ public:
     inline IMS_SINT32 GetLength() const { return m_nSize; }
 
 private:
+    IMS_SINT32 GetAllocSize() const;
+    void SetEmptyValue();
+
+private:
     IMS_SINT32 m_nSize;
     IMS_WCHAR* m_pwszData;
 };
