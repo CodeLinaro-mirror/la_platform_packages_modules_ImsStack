@@ -17,6 +17,8 @@
 
 #include "PlatformContext.h"
 
+#include "private/ConfigurationManager.h"
+
 #include "CallControlHelper.h"
 #include "ImsCoreContext.h"
 #include "Reference.h"
@@ -24,8 +26,26 @@
 
 #include "TestCoreBase.h"
 
+using ::testing::Return;
+using ::testing::ReturnRef;
+
 namespace android
 {
+
+class TestReference : public Reference
+{
+public:
+    TestReference(IN Service* pService, IN const AString& strReferToUri,
+            IN const AString& strReferMethod, IN const Replaces& objReplaces) :
+            Reference(pService, strReferToUri, strReferMethod, objReplaces)
+    {
+    }
+
+    inline IMS_BOOL NotifySipRequestForTest(IN ISipServerConnection* piSsc)
+    {
+        return NotifySipRequest(piSsc);
+    }
+};
 
 class ReferenceTest : public TestCoreBase
 {
@@ -90,6 +110,42 @@ TEST_F(ReferenceTest, SetReplacesUpdatesCache)
 
     // Verify GetReplaces() now returns the new session ID
     EXPECT_TRUE(objReference.GetReplaces().Equals(strSessionId));
+}
+
+TEST_F(ReferenceTest, NotifySipRequest_SendFails_DoesNotCloseConnection)
+{
+    SetUpServerConnection();
+
+    // Make sure the Reference is handled by the Engine
+    ConfigurationManager::GetInstance()->DestroyConfigs();
+
+    SipMethod objReferMethod(SipMethod::REFER);
+    SetMethodForSipConnection(objReferMethod);
+    ON_CALL(GetSsc(), GetMethod()).WillByDefault(ReturnRef(objReferMethod));
+    ON_CALL(GetSipMsg(), GetMethod()).WillByDefault(ReturnRef(objReferMethod));
+    ON_CALL(GetSipMsg(), GetType()).WillByDefault(Return(ISipMessage::TYPE_REQUEST));
+
+    // Construct TestReference
+    Replaces objReplaces(AString("call_123"), AString("local_123"), AString("remote_123"));
+    const AString strReferToUri("sip:1234@test.ims.com");
+    const AString strReferMethod("INVITE");
+    TestReference objReference(m_pCoreService, strReferToUri, strReferMethod, objReplaces);
+    InitMethod(&objReference);
+
+    ON_CALL(GetSsc(), Send()).WillByDefault(Return(IMS_FAILURE));
+
+    // Expect that Close() is NOT called on the SIP connection during NotifySipRequest
+    EXPECT_CALL(GetSsc(), Close()).Times(0);
+
+    // NotifySipRequest, which should fail (return IMS_FALSE)
+    IMS_BOOL bResult = objReference.NotifySipRequestForTest(&GetSsc());
+    EXPECT_FALSE(bResult);
+
+    // Destroy, which should also NOT close the connection because it was cleared
+    objReference.Destroy();
+
+    // Re-initialize ConfigurationManager for subsequent tests
+    ConfigurationManager::GetInstance()->Initialize();
 }
 
 }  // namespace android

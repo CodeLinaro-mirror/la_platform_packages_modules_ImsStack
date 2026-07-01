@@ -119,6 +119,11 @@ public:
         NotifySipForkedResponse(piScc, piForkedScc);
     }
 
+    inline IMS_BOOL NotifySipRequestForTest(IN ISipServerConnection* piSsc)
+    {
+        return NotifySipRequest(piSsc);
+    }
+
     inline IMS_SINT32 GetOfferAnswerStateForTest() const
     {
         return GetOfferAnswerState();
@@ -435,6 +440,37 @@ TEST_F(SessionTest, UpdateMediaOnOfferReceived_InconsistentStateTest)
     // Do not call HandleSdpOfferAnswer (this step is supposed to create the ProposalView)
     // Expected no crash
     EXPECT_FALSE(m_pSession->UpdateMediaForTest(0));
+}
+
+TEST_F(SessionTest, NotifySipRequest_HandleRequestToInvite_SdpFails_DoesNotCloseConnection)
+{
+    SetUpServerConnection();
+
+    SipMethod objInviteMethod(SipMethod::INVITE);
+    SetMethodForSipConnection(objInviteMethod);
+    ON_CALL(GetSsc(), GetMethod()).WillByDefault(ReturnRef(objInviteMethod));
+    ON_CALL(GetSipMsg(), GetMethod()).WillByDefault(ReturnRef(objInviteMethod));
+    ON_CALL(GetSipMsg(), GetType()).WillByDefault(Return(ISipMessage::TYPE_REQUEST));
+
+    // Mock body par
+    ON_CALL(GetSipMsg(), GetSdpBodyPart()).WillByDefault(Return(&GetSipMsgBodyPart()));
+
+    // Invalid SDP to trigger SdpOfferAnswer failure
+    ByteArray objInvalidSdp("invalid sdp");
+    ON_CALL(GetSipMsgBodyPart(), GetContent()).WillByDefault(ReturnRef(objInvalidSdp));
+
+    // Send failure to trigger the second failure block in HandleRequestToInvite
+    ON_CALL(GetSsc(), Send()).WillByDefault(Return(IMS_FAILURE));
+
+    // Expect that Close() is NOT called on the SIP connection during NotifySipRequest
+    EXPECT_CALL(GetSsc(), Close()).Times(0);
+
+    // NotifySipRequest, which should fail (return IMS_FALSE)
+    IMS_BOOL bResult = m_pSession->NotifySipRequestForTest(&GetSsc());
+    EXPECT_FALSE(bResult);
+
+    // Destroy, which should also NOT close the SIP connection because it was cleared
+    m_pSession->Destroy();
 }
 
 }  // namespace android

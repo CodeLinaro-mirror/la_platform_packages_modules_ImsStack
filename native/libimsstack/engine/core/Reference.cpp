@@ -856,7 +856,7 @@ PROTECTED VIRTUAL IMS_BOOL Reference::NotifySipRequest(IN ISipServerConnection* 
     {
         IMS_TRACE_E(0, "Initializing 202-REFER failed", 0, 0, 0);
 
-        CloseConnection(IMessage::REFERENCE_REFER);
+        ClearConnection(IMessage::REFERENCE_REFER);
         return IMS_FALSE;
     }
 
@@ -865,7 +865,7 @@ PROTECTED VIRTUAL IMS_BOOL Reference::NotifySipRequest(IN ISipServerConnection* 
     {
         IMS_TRACE_E(0, "Sending 202-REFER failed", 0, 0, 0);
 
-        CloseConnection(IMessage::REFERENCE_REFER);
+        ClearConnection(IMessage::REFERENCE_REFER);
         return IMS_FALSE;
     }
 

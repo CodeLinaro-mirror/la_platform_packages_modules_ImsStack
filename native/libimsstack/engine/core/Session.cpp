@@ -5553,12 +5553,14 @@ IMS_RESULT Session::HandleRequestToInvite(IN ISipServerConnection* piSsc)
         if (CreateResponse(piSsc, SipStatusCode::SC_400) == IMS_FALSE)
         {
             IMS_TRACE_E(0, "Rejecting SDP OA failed", 0, 0, 0);
+            ClearConnection(IMessage::SESSION_START);
             return IMS_FAILURE;
         }
 
         if (!SendNUpdateResponse(IMessage::SESSION_START, piSsc))
         {
             IMS_TRACE_E(0, "Sending a response message failed", 0, 0, 0);
+            ClearConnection(IMessage::SESSION_START);
             return IMS_FAILURE;
         }
 
@@ -5574,6 +5576,7 @@ IMS_RESULT Session::HandleRequestToInvite(IN ISipServerConnection* piSsc)
         if (CreateResponse(piSsc, SipStatusCode::SC_400) == IMS_FALSE)
         {
             IMS_TRACE_E(0, "Rejecting SDP OA failed", 0, 0, 0);
+            ClearConnection(IMessage::SESSION_START);
             return IMS_FAILURE;
         }
 
@@ -5582,6 +5585,7 @@ IMS_RESULT Session::HandleRequestToInvite(IN ISipServerConnection* piSsc)
         if (!SendNUpdateResponse(IMessage::SESSION_START, piSsc))
         {
             IMS_TRACE_E(0, "Sending a response message failed", 0, 0, 0);
+            ClearConnection(IMessage::SESSION_START);
             return IMS_FAILURE;
         }
 
