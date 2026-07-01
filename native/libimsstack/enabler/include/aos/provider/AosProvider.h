@@ -60,6 +60,7 @@ public:
     IAosSubscriberManager* GetSubscriberManager(IN IMS_SINT32 nSlotId = IMS_SLOT_0);
     IAosTracer* GetTracer(IN IMS_SINT32 nSlotId = IMS_SLOT_0);
     IAosTransaction* GetTransaction(IN IMS_SINT32 nSlotId = IMS_SLOT_0);
+    IMS_BOOL IsMultiSimActive(IN IMS_SINT32 nSlotId = IMS_SLOT_0);
 
     void SetCallTracker(IN IAosCallTracker* piCt, IN IMS_SINT32 nSlotId = IMS_SLOT_0);
     void SetLocationStarter(IN IAosLocationStarter* piLs, IN IMS_SINT32 nSlotId = IMS_SLOT_0);
@@ -72,6 +73,7 @@ public:
             IN IAosSubscriberManager* piSubscriberManager, IN IMS_SINT32 nSlotId = IMS_SLOT_0);
     void SetTracer(IN IAosTracer* piTracer, IN IMS_SINT32 nSlotId = IMS_SLOT_0);
     void SetTransaction(IN IAosTransaction* piTransaction, IN IMS_SINT32 nSlotId = IMS_SLOT_0);
+    void SetSimLoaded(IN IMS_BOOL bSimLoaded, IN IMS_SINT32 nSlotId = IMS_SLOT_0);
 
 private:
     class ProviderParam
@@ -86,7 +88,8 @@ private:
                 m_piService(IMS_NULL),
                 m_piSubscriberManager(IMS_NULL),
                 m_piTracer(IMS_NULL),
-                m_piTransaction(IMS_NULL)
+                m_piTransaction(IMS_NULL),
+                m_bSimLoaded(IMS_FALSE)
         {
         }
         inline ~ProviderParam() {}
@@ -101,6 +104,7 @@ private:
         IAosSubscriberManager* m_piSubscriberManager;
         IAosTracer* m_piTracer;
         IAosTransaction* m_piTransaction;
+        IMS_BOOL m_bSimLoaded;
     };
 
     IMutex* m_piLock;

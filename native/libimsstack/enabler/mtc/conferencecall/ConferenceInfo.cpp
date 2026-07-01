@@ -128,7 +128,8 @@ void ConferenceInfo::CreateConferenceInfo(IN const IElement& objElement)
     m_nState = ConvertState(objElement.GetAttribute(ATTR_STATE));
 
     // "version" attribute
-    m_nVersion = objElement.GetAttribute(ATTR_VERSION).ToInt32();
+    IMS_SINT32 nParsedVersion = objElement.GetAttribute(ATTR_VERSION).ToInt32();
+    m_nVersion = (nParsedVersion < 0) ? 0 : nParsedVersion;
 
     const INode* piNode = objElement.GetFirstChild();
     while (piNode != IMS_NULL)

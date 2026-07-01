@@ -177,7 +177,7 @@ IMS_RESULT ConferenceInfoUpdater::CheckValidVersion() const
     IMS_SINT32 nVersion = m_pConferenceInfo->GetVersion();
     if (m_nInfoState == ConferenceInfo::STATE_PARTIAL)
     {
-        if (nPreviousXmlVersion + 1 == nVersion)
+        if (nVersion - nPreviousXmlVersion == 1)
         {
             return IMS_SUCCESS;
         }

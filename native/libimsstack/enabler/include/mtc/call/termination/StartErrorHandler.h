@@ -76,6 +76,8 @@ private:
     CallReasonInfo HandleSilentReinviteToAlternatePcscf(IN const IMessage& objMessage) const;
     CallReasonInfo HandleSilentReinviteToAlternatePcscfOnce(IN const IMessage& objMessage) const;
     CallReasonInfo HandleSilentReinviteWithAudio(IN const IMessage& objMessage) const;
+    CallReasonInfo HandleCsfbInRoaming(IN const IMessage& objMessage) const;
+    CallReasonInfo HandleCsfbInRoamingByReasonWithVolteBarred(IN const IMessage& objMessage) const;
 
     CallReasonInfo RegisterAfterMayPerformCsfb() const;
 

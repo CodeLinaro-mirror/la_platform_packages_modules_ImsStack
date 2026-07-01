@@ -191,6 +191,14 @@ SipSocket* SipTransport::CreateTcpClientSocket()
                 objSockAddr.SetSecure(IMS_TRUE);
             }
 
+            if (IsIpSecRequired())
+            {
+                // If a socket close is in progress by the peer, TCP socket re-use may occur.
+                // In this case, the socket managed by the IPSec SA should be detached first
+                // so that the newly created socket can successfully attach to the IPSec SA.
+                pTransportHelper->RemoveIpSecFromClosingStreamSockets();
+            }
+
             pSocket = pTransportHelper->CreateStreamSocket(objSockAddr, objSockAddrFarEnd);
 
             if (pSocket == IMS_NULL)

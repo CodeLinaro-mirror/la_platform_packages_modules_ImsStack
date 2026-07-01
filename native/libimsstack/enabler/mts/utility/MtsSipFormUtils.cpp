@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 #include "AString.h"
 #include "CarrierConfig.h"
 #include "IMessage.h"
@@ -273,6 +272,11 @@ IMS_SINT32 MtsSipFormUtils::GetRetryAfterValue(IN const IMessage* piMessage) con
 
     IMS_SINT32 nValue = piHeader->GetValueInt();
     piHeader->Destroy();
+
+    if (nValue < 0 || nValue > 3600)
+    {
+        nValue = 3600;
+    }
 
     IMS_TRACE_I("GetRetryAfterValue : Retry-After[%d]", nValue, 0, 0);
 

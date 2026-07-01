@@ -146,6 +146,30 @@ IAosTransaction* AosProvider::GetTransaction(IN IMS_SINT32 nSlotId /* = IMS_SLOT
 }
 
 PUBLIC
+IMS_BOOL AosProvider::IsMultiSimActive(IN IMS_SINT32 nSlotId /* = IMS_SLOT_0 */)
+{
+    if (m_objParam.GetSize() == 1)
+    {
+        return IMS_FALSE;
+    }
+
+    for (IMS_UINT32 i = 0; i < m_objParam.GetSize(); i++)
+    {
+        if (i == nSlotId)
+        {
+            continue;
+        }
+
+        if (m_objParam.GetValue(i)->m_bSimLoaded)
+        {
+            return IMS_TRUE;
+        }
+    }
+
+    return IMS_FALSE;
+}
+
+PUBLIC
 void AosProvider::SetCallTracker(IN IAosCallTracker* piCt, IN IMS_SINT32 nSlotId /* = IMS_SLOT_0 */)
 {
     LockGuard objLock(m_piLock);
@@ -264,5 +288,17 @@ void AosProvider::SetTransaction(
     if (pParam != IMS_NULL)
     {
         pParam->m_piTransaction = piTransaction;
+    }
+}
+
+PUBLIC
+void AosProvider::SetSimLoaded(IN IMS_BOOL bSimLoaded, IN IMS_SINT32 nSlotId /* = IMS_SLOT_0 */)
+{
+    LockGuard objLock(m_piLock);
+
+    ProviderParam* pParam = m_objParam.GetValue(nSlotId);
+    if (pParam != IMS_NULL)
+    {
+        pParam->m_bSimLoaded = bSimLoaded;
     }
 }

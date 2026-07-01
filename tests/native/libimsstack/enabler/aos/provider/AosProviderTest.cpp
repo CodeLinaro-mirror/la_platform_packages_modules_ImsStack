@@ -179,3 +179,12 @@ TEST_F(AosProviderTest, SucceedsGetRetryRepository)
     // THEN
     EXPECT_TRUE(piAosRetryRepository != nullptr);
 }
+
+TEST_F(AosProviderTest, ReturnsFalseInIsMultiSimActiveWhenOneSimLoaded)
+{
+    // GIVEN
+    m_pProvider->SetSimLoaded(IMS_TRUE, IMS_SLOT_0);
+
+    // WHEN & THEN
+    EXPECT_FALSE(m_pProvider->IsMultiSimActive(IMS_SLOT_0));
+}

@@ -1158,10 +1158,13 @@ public class AosServiceTest extends ImsStackTest {
                 IAosRegistration.Cause.IMS_SERVICE.getValue());
         byte[] isimStateData = createBytes(IIAosService.J2N_NOTIFY_ISIM_STATE,
                 Sim.ISIM_STATE_NOT_PRESENT);
+        byte[] simStateData = createBytes(IIAosService.J2N_NOTIFY_SIM_STATE_CHANGED,
+                Sim.STATE_ABSENT);
         byte[] aosStartData = createBytes(IIAosService.J2N_NOTIFY_AOS_START);
         when(mMockImsServiceRegistry.isImsEnabled()).thenReturn(true);
         when(mMockSimInterface.isSimLoaded()).thenReturn(false);
         when(mMockSimInterface.getIsimState()).thenReturn(Sim.ISIM_STATE_NOT_PRESENT);
+        when(mMockSimInterface.getSimState()).thenReturn(Sim.STATE_ABSENT);
         ArgumentCaptor<NativeStateInterface.Listener> listenerCaptor =
                 ArgumentCaptor.forClass(NativeStateInterface.Listener.class);
         verify(mMockNativeStateInterface).addListener(listenerCaptor.capture());
@@ -1170,9 +1173,10 @@ public class AosServiceTest extends ImsStackTest {
         listener.onNativeServiceReady();
         processAllMessages();
 
-        verify(mMockJniIms, times(3)).sendData(eq(mNativeObject), any());
+        verify(mMockJniIms, times(4)).sendData(eq(mNativeObject), any());
         verify(mMockJniIms).sendData(mNativeObject, registrationData);
         verify(mMockJniIms).sendData(mNativeObject, isimStateData);
+        verify(mMockJniIms).sendData(mNativeObject, simStateData);
         verify(mMockJniIms).sendData(mNativeObject, aosStartData);
     }
 
@@ -1184,10 +1188,13 @@ public class AosServiceTest extends ImsStackTest {
                 IAosRegistration.Cause.IMS_SERVICE.getValue());
         byte[] isimStateData = createBytes(IIAosService.J2N_NOTIFY_ISIM_STATE,
                 Sim.ISIM_STATE_NOT_READY);
+        byte[] simStateData = createBytes(IIAosService.J2N_NOTIFY_SIM_STATE_CHANGED,
+                Sim.STATE_NOT_READY);
         byte[] aosStartData = createBytes(IIAosService.J2N_NOTIFY_AOS_START);
         when(mMockImsServiceRegistry.isImsEnabled()).thenReturn(true);
         when(mMockSimInterface.isSimLoaded()).thenReturn(false);
         when(mMockSimInterface.getIsimState()).thenReturn(Sim.ISIM_STATE_NOT_READY);
+        when(mMockSimInterface.getSimState()).thenReturn(Sim.STATE_NOT_READY);
         ArgumentCaptor<NativeStateInterface.Listener> listenerCaptor =
                 ArgumentCaptor.forClass(NativeStateInterface.Listener.class);
         verify(mMockNativeStateInterface).addListener(listenerCaptor.capture());
@@ -1196,9 +1203,10 @@ public class AosServiceTest extends ImsStackTest {
         listener.onNativeServiceReady();
         processAllMessages();
 
-        verify(mMockJniIms, times(3)).sendData(eq(mNativeObject), any());
+        verify(mMockJniIms, times(4)).sendData(eq(mNativeObject), any());
         verify(mMockJniIms).sendData(mNativeObject, registrationData);
         verify(mMockJniIms).sendData(mNativeObject, isimStateData);
+        verify(mMockJniIms).sendData(mNativeObject, simStateData);
         verify(mMockJniIms).sendData(mNativeObject, aosStartData);
     }
 
@@ -1215,12 +1223,15 @@ public class AosServiceTest extends ImsStackTest {
                 PhoneNumberState.SIM_LOADED.getValue());
         byte[] isimStateData = createBytes(IIAosService.J2N_NOTIFY_ISIM_STATE,
                 Sim.ISIM_STATE_LOADED);
+        byte[] simStateData = createBytes(IIAosService.J2N_NOTIFY_SIM_STATE_CHANGED,
+                Sim.STATE_LOADED);
         byte[] aosStartData = createBytes(IIAosService.J2N_NOTIFY_AOS_START);
         mAosService.setCapabilityPairs(new CapabilityPairs(IAosRegistrationListener.NetworkType.LTE,
                 IAosRegistrationListener.Capability.UT));
         when(mMockImsServiceRegistry.isImsEnabled()).thenReturn(true);
         when(mMockSimInterface.isSimLoaded()).thenReturn(true);
         when(mMockSimInterface.getIsimState()).thenReturn(Sim.ISIM_STATE_LOADED);
+        when(mMockSimInterface.getSimState()).thenReturn(Sim.STATE_LOADED);
         ArgumentCaptor<NativeStateInterface.Listener> listenerCaptor =
                 ArgumentCaptor.forClass(NativeStateInterface.Listener.class);
         verify(mMockNativeStateInterface).addListener(listenerCaptor.capture());
@@ -1229,11 +1240,12 @@ public class AosServiceTest extends ImsStackTest {
         listener.onNativeServiceReady();
         processAllMessages();
 
-        verify(mMockJniIms, times(5)).sendData(eq(mNativeObject), any());
+        verify(mMockJniIms, times(6)).sendData(eq(mNativeObject), any());
         verify(mMockJniIms).sendData(mNativeObject, capabilityData);
         verify(mMockJniIms).sendData(mNativeObject, registrationData);
         verify(mMockJniIms).sendData(mNativeObject, phoneNumberStateData);
         verify(mMockJniIms).sendData(mNativeObject, isimStateData);
+        verify(mMockJniIms).sendData(mNativeObject, simStateData);
         verify(mMockJniIms).sendData(mNativeObject, aosStartData);
     }
 
@@ -1248,12 +1260,15 @@ public class AosServiceTest extends ImsStackTest {
                 IAosRegistration.Cause.IMS_SERVICE.getValue());
         byte[] isimStateData = createBytes(IIAosService.J2N_NOTIFY_ISIM_STATE,
                 Sim.ISIM_STATE_REFRESH_STARTED);
+        byte[] simStateData = createBytes(IIAosService.J2N_NOTIFY_SIM_STATE_CHANGED,
+                Sim.STATE_NOT_READY);
         byte[] aosStartData = createBytes(IIAosService.J2N_NOTIFY_AOS_START);
         mAosService.setCapabilityPairs(new CapabilityPairs(IAosRegistrationListener.NetworkType.LTE,
                 IAosRegistrationListener.Capability.UT));
         when(mMockImsServiceRegistry.isImsEnabled()).thenReturn(true);
         when(mMockSimInterface.isSimLoaded()).thenReturn(false);
         when(mMockSimInterface.getIsimState()).thenReturn(Sim.ISIM_STATE_REFRESH_STARTED);
+        when(mMockSimInterface.getSimState()).thenReturn(Sim.STATE_NOT_READY);
         ArgumentCaptor<NativeStateInterface.Listener> listenerCaptor =
                 ArgumentCaptor.forClass(NativeStateInterface.Listener.class);
         verify(mMockNativeStateInterface).addListener(listenerCaptor.capture());
@@ -1262,10 +1277,11 @@ public class AosServiceTest extends ImsStackTest {
         listener.onNativeServiceReady();
         processAllMessages();
 
-        verify(mMockJniIms, times(4)).sendData(eq(mNativeObject), any());
+        verify(mMockJniIms, times(5)).sendData(eq(mNativeObject), any());
         verify(mMockJniIms).sendData(mNativeObject, capabilityData);
         verify(mMockJniIms).sendData(mNativeObject, registrationData);
         verify(mMockJniIms).sendData(mNativeObject, isimStateData);
+        verify(mMockJniIms).sendData(mNativeObject, simStateData);
         verify(mMockJniIms).sendData(mNativeObject, aosStartData);
     }
 

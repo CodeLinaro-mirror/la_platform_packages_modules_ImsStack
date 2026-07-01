@@ -21,8 +21,10 @@
 #include "ServiceTrace.h"
 
 #include "interface/IAosAppContext.h"
+#include "interface/IAosNConfiguration.h"
 #include "interface/IAosNetTracker.h"
 #include "provider/AosUtil.h"
+#include "provider/AosProvider.h"
 #include "provider/AosTransaction.h"
 
 __IMS_TRACE_TAG_AOS__;
@@ -233,7 +235,10 @@ PUBLIC VIRTUAL IMS_BOOL AosTransaction::StartTraffic(IN IMS_UINT32 nType, IN IMS
                 GetAccessNetworkType(nRadioType), IImsRadio::DIRECTION_MO,
                 m_objTraffics.GetValueAt(nIndex));
 
-        StartTimer(TIMER_START, TIME_START_TIMEOUT);
+        if (IsStartTimerRequired())
+        {
+            StartTimer(TIMER_START, TIME_START_TIMEOUT);
+        }
     }
 
     return IMS_FALSE;
@@ -352,6 +357,16 @@ PROTECTED IMS_BOOL AosTransaction::IsTimerRunning(IN IMS_UINT32 nType) const
 PROTECTED IMS_BOOL AosTransaction::IsTrafficResponseWaiting() const
 {
     return m_bIsTrafficResponseWaiting;
+}
+
+PROTECTED IMS_BOOL AosTransaction::IsStartTimerRequired() const
+{
+    if (!GET_N_CONFIG(m_nSlotId)->IsCdmalessFeatureTagRequired())
+    {
+        return IMS_TRUE;
+    }
+
+    return AosProvider::GetInstance()->IsMultiSimActive(m_nSlotId);
 }
 
 PROTECTED IMS_UINT32 AosTransaction::GetAccessNetworkType(IN IMS_UINT32 nRadioType)
