@@ -9,3 +9,14 @@ flag {
     description: "Example flag for mtc feature"
     bug: "472395458"
 }
+
+# OWNER=jdyou TARGET=26Q4
+flag {
+    name: "mtc_tele2_se_full_csfb"
+    namespace: "imsstack"
+    description: "Flag for implementing full CSFB logic for SIP 380 and 403 for TELE2_SE"
+    bug: "512158126"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

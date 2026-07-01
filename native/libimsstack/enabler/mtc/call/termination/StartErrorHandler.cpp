@@ -42,6 +42,7 @@
 #include "call/termination/DefaultStatusCodeAndReasonCodeSets.h"
 #include "call/termination/EmergencyStartErrorHandler.h"
 #include "call/termination/StartErrorHandler.h"
+#include "com_android_imsstack_flags.h"
 #include "configuration/MtcConfigurationProxy.h"
 #include "configuration/MtcConfigurationResolver.h"
 #include "helper/IMtcAosConnector.h"
@@ -58,6 +59,7 @@ LOCAL const AString REASON_PHRASE_ORIGINATING_USER_NOT_REGISTERED_LOWERCASE =
         "originating user not registered";
 LOCAL const AString REASON_TEXT_MAX_CALL_LIMIT_REACHED_LOWERCASE =
         "simultaneous call limit has already been reached";
+LOCAL const AString REASON_TEXT_VOLTE_BARRED_LOWERCASE = "volte barred";
 
 // clang-format off
 const std::unordered_map<IMS_SINT32, StartErrorHandler::ActionFunc>
@@ -98,6 +100,10 @@ const std::unordered_map<IMS_SINT32, StartErrorHandler::ActionFunc>
             &StartErrorHandler::HandleSilentReinviteToAlternatePcscfOnce},
     {ConfigVoice::START_ERROR_ACTION_SILENT_REINVITE_WITH_AUDIO,
             &StartErrorHandler::HandleSilentReinviteWithAudio},
+    {ConfigVoice::START_ERROR_ACTION_CSFB_IN_ROAMING,
+            &StartErrorHandler::HandleCsfbInRoaming},
+    {ConfigVoice::START_ERROR_ACTION_CSFB_IN_ROAMING_BY_REASON_WITH_VOLTE_BARRED,
+            &StartErrorHandler::HandleCsfbInRoamingByReasonWithVolteBarred},
 };
 // clang-format on
 
@@ -860,4 +866,45 @@ void StartErrorHandler::SetTimerForImsCallBlocking(IN IMS_SINT32 nRetryAfterInMi
         m_objContext.GetPassiveTimerHolder().AddTimer(
                 IPassiveTimerHolder::Type::CALL_BLOCKED_BY_RETRY_AFTER, nRetryAfterInMillis);
     }
+}
+
+PRIVATE
+CallReasonInfo StartErrorHandler::HandleCsfbInRoaming(IN const IMessage& /*objMessage*/) const
+{
+    IMS_TRACE_D("HandleCsfbInRoaming", 0, 0, 0);
+    if (!com::android::imsstack::flags::mtc_tele2_se_full_csfb())
+    {
+        return CallReasonInfo(CODE_NONE);
+    }
+
+    if (m_objContext.GetService().IsRoaming() && m_objContext.IsCsfbAvailable())
+    {
+        return CallReasonInfo(
+                CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_SILENT_REDIAL);
+    }
+    return CallReasonInfo(CODE_NONE);
+}
+
+PRIVATE
+CallReasonInfo StartErrorHandler::HandleCsfbInRoamingByReasonWithVolteBarred(
+        IN const IMessage& objMessage) const
+{
+    IMS_TRACE_D("HandleCsfbInRoamingByReasonWithVolteBarred", 0, 0, 0);
+    if (!com::android::imsstack::flags::mtc_tele2_se_full_csfb())
+    {
+        return CallReasonInfo(CODE_NONE);
+    }
+
+    if (m_objContext.GetService().IsRoaming())
+    {
+        ReasonHeaderValue objReason =
+                m_objContext.GetMessageUtils().GetCauseAndTextFromReasonHeader(&objMessage);
+        if (objReason.strText.MakeLower().Contains(REASON_TEXT_VOLTE_BARRED_LOWERCASE)
+                && m_objContext.IsCsfbAvailable())
+        {
+            return CallReasonInfo(
+                    CODE_LOCAL_CALL_CS_RETRY_REQUIRED, EXTRA_CODE_CALL_RETRY_SILENT_REDIAL);
+        }
+    }
+    return CallReasonInfo(CODE_NONE);
 }
