@@ -792,6 +792,56 @@ TEST_F(AosUtilTest, ReturnFalseWhenCheckingUnsupportedNetworkTypeForCellular)
     EXPECT_FALSE(m_pAosUtil->IsSupportedNetworkTypeForCellular(NW_REPORT_RADIO_GSM));
 }
 
+TEST_F(AosUtilTest, ReturnTrueForAllRatWhileAddingConfigList)
+{
+    struct RatMapping
+    {
+        IMS_UINT32 nRadioRat;
+        IMS_SINT32 nExpectedType;
+    };
+
+    RatMapping objRadioMap[] = {
+            {NW_REPORT_RADIO_NR,    CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN },
+            {NW_REPORT_RADIO_LTE,   CarrierConfig::Ims::ACCESS_NETWORK_TYPE_EUTRAN},
+            {NW_REPORT_RADIO_WCDMA, CarrierConfig::Ims::ACCESS_NETWORK_TYPE_UTRAN },
+            {NW_REPORT_RADIO_HSPA,  CarrierConfig::Ims::ACCESS_NETWORK_TYPE_UTRAN },
+            {NW_REPORT_RADIO_EHRPD, CarrierConfig::Ims::ACCESS_NETWORK_TYPE_UTRAN },
+            {NW_REPORT_RADIO_GSM,   CarrierConfig::Ims::ACCESS_NETWORK_TYPE_GERAN },
+            {NW_REPORT_RADIO_EDGE,  CarrierConfig::Ims::ACCESS_NETWORK_TYPE_GERAN },
+            {NW_REPORT_RADIO_WLAN,  CarrierConfig::Ims::ACCESS_NETWORK_TYPE_IWLAN }
+    };
+
+    for (const auto& it : objRadioMap)
+    {
+        ImsVector<IMS_SINT32> objConfigRats;
+        objConfigRats.Add(it.nExpectedType);
+
+        EXPECT_TRUE(m_pAosUtil->IsRatMatched(objConfigRats, it.nRadioRat));
+    }
+}
+
+TEST_F(AosUtilTest, ReturnFalseWhenRatDoesNotMatchAnyInList)
+{
+    ImsVector<IMS_SINT32> objConfigRats;
+    objConfigRats.Add(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_EUTRAN);
+
+    IMS_UINT32 nMismatchedRats[] = {
+            NW_REPORT_RADIO_NR, NW_REPORT_RADIO_WCDMA, NW_REPORT_RADIO_GSM, NW_REPORT_RADIO_WLAN};
+
+    for (IMS_UINT32 nRat : nMismatchedRats)
+    {
+        EXPECT_FALSE(m_pAosUtil->IsRatMatched(objConfigRats, nRat));
+    }
+}
+
+TEST_F(AosUtilTest, ReturnFalseWhenConfigListIsEmpty)
+{
+    ImsVector<IMS_SINT32> objConfigRats;
+
+    EXPECT_FALSE(m_pAosUtil->IsRatMatched(objConfigRats, NW_REPORT_RADIO_NR));
+    EXPECT_FALSE(m_pAosUtil->IsRatMatched(objConfigRats, NW_REPORT_RADIO_LTE));
+}
+
 TEST_F(AosUtilTest, WifiTestIsTrueWhenTurningOnWifiTest)
 {
     m_pAosUtil->SetWifiTest(IMS_TRUE);
