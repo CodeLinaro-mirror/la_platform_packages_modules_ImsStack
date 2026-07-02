@@ -2066,3 +2066,55 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateEvsIR92Table2_4AllCombinations)
         }
     }
 }
+
+TEST_F(AudioProfileNegotiatorTest, NegotiateAmrNbMoOpenOfferRestrictedAnswer)
+{
+    // Arrange
+    // Local profile (our offer):
+    // PT 102: AMR, mode-set=7 (128), visible
+    m_pLocalProfile->AddPayload(CreateAmrPayload(102, 128, 0));
+    std::static_pointer_cast<AudioProfile::AmrFmtp>(m_pLocalProfile->GetPayloadAt(0)->GetFmtp())
+            ->SetVisibleModeSet(IMS_TRUE);
+
+    // PT 108: AMR, mode-set=7 (128), octet-align=1, visible
+    m_pLocalProfile->AddPayload(CreateAmrPayload(108, 128, 1));
+    std::static_pointer_cast<AudioProfile::AmrFmtp>(m_pLocalProfile->GetPayloadAt(1)->GetFmtp())
+            ->SetVisibleModeSet(IMS_TRUE);
+
+    // PT 106: AMR, full mode-set, invisible (open offer)
+    m_pLocalProfile->AddPayload(CreateAmrPayload(106, CodecAudioConfig::FULL_MODESET_AMRNB, 0));
+    std::static_pointer_cast<AudioProfile::AmrFmtp>(m_pLocalProfile->GetPayloadAt(2)->GetFmtp())
+            ->SetVisibleModeSet(IMS_FALSE);
+
+    // Peer profile (the answer):
+    // PT 106: AMR, mode-set=0,2,4,7 (149), visible
+    m_pPeerProfile->AddPayload(CreateAmrPayload(106, 149, 0));
+    std::static_pointer_cast<AudioProfile::AmrFmtp>(m_pPeerProfile->GetPayloadAt(0)->GetFmtp())
+            ->SetVisibleModeSet(IMS_TRUE);
+
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+    m_pPeerProfile->SetDataPort(6004);
+
+    // Act
+    // MO Case: bIsOfferReceived is IMS_FALSE
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_FALSE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    // Assert
+    EXPECT_TRUE(bResult);
+
+    // Check local negotiated payload index is 2 (PT 106)
+    EXPECT_EQ(m_pLocalProfile->GetNegotiatedPayloadIndex(), 2);
+
+    // Check negotiated payload is indeed PT 106
+    ASSERT_EQ(m_pNegotiatedProfile->GetPayloadListSize(), 1);
+    AudioProfile::Payload* pNegoPayload = m_pNegotiatedProfile->GetPayloadAt(0);
+    ASSERT_NE(pNegoPayload, nullptr);
+    EXPECT_EQ(pNegoPayload->GetRtpMap().GetPayloadNumber(), 106);
+
+    auto pNegoFmtp = std::static_pointer_cast<AudioProfile::AmrFmtp>(pNegoPayload->GetFmtp());
+    ASSERT_NE(pNegoFmtp, nullptr);
+
+    // Negotiated mode-set list should be 149 (mode-set=0,2,4,7)
+    EXPECT_EQ(pNegoFmtp->GetModeSetList(), 149);
+}
