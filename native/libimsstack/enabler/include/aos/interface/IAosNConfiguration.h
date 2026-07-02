@@ -2145,6 +2145,20 @@ public:
     virtual ImsVector<IMS_SINT32>& GetReregErrCodeForInitRegWithAvailablePcscf() = 0;
 
     /**
+     * @brief Indicate the list of Radio Access Technology (RAT) types for which IMS re-registration
+     *        is initiated upon detecting a Public Land Mobile Network (PLMN) change.
+     *        Possible values are,
+     *        CarrierConfig::Ims::ACCESS_NETWORK_TYPE_GERAN
+     *        CarrierConfig::Ims::ACCESS_NETWORK_TYPE_UTRAN
+     *        CarrierConfig::Ims::ACCESS_NETWORK_TYPE_EUTRAN
+     *        CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN
+     *
+     * @return vector rat list
+     * @see {@code ims.rereg_on_plmn_change_rat_int_array}
+     */
+    virtual ImsVector<IMS_SINT32>& GetReregOnPlmnChangeRat() = 0;
+
+    /**
      * @brief Indicate the error codes of the reregistration followed by IMS PDN reactivation
      *        Negative value elements are used for exclusion purposes.
      *

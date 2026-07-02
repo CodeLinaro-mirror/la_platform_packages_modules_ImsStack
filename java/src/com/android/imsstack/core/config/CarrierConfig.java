@@ -596,6 +596,8 @@ public class CarrierConfig {
                 KEY_REREG_ERR_CODE_FOR_INIT_REG_WITH_AVAILABLE_PCSCF_INT_ARRAY =
                 KEY_PREFIX
                         + "rereg_err_code_for_init_reg_with_available_pcscf_int_array";
+        public static final String KEY_REREG_ON_PLMN_CHANGE_RAT_INT_ARRAY =
+                KEY_PREFIX + "rereg_on_plmn_change_rat_int_array";
         public static final String KEY_REREG_RETRY_ERR_CODE_FOR_INIT_REG_WITH_SAME_PCSCF_INT_ARRAY =
                 KEY_PREFIX + "rereg_retry_err_code_for_init_reg_with_same_pcscf_int_array";
         public static final String KEY_SUB_ERR_CODE_FOR_INIT_REG_WITH_NEXT_PCSCF_INT_ARRAY =

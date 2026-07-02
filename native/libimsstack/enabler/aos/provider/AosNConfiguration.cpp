@@ -1081,6 +1081,11 @@ AosNConfiguration::GetReregErrCodeForInitRegWithAvailablePcscf()
     return m_objAsset.objReregErrCodeForInitRegWithAvailablePcscf;
 }
 
+PUBLIC VIRTUAL ImsVector<IMS_SINT32>& AosNConfiguration::GetReregOnPlmnChangeRat()
+{
+    return m_objAsset.objReregOnPlmnChangeRat;
+}
+
 PUBLIC VIRTUAL ImsVector<IMS_SINT32>& AosNConfiguration::GetReregErrCodeForImsPdnReactivation()
 {
     return m_objAsset.objReregErrCodeForImsPdnReactivation;
@@ -1929,6 +1934,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             CarrierConfig::Ims::KEY_REREG_ERR_CODE_FOR_IMS_PDN_REACTIVATION_INT_ARRAY);
     m_objAsset.objReregErrCodeForInitRegWithAvailablePcscf = piCc->GetIntArray(
             CarrierConfig::Ims::KEY_REREG_ERR_CODE_FOR_INIT_REG_WITH_AVAILABLE_PCSCF_INT_ARRAY);
+    m_objAsset.objReregOnPlmnChangeRat =
+            piCc->GetIntArray(CarrierConfig::Ims::KEY_REREG_ON_PLMN_CHANGE_RAT_INT_ARRAY);
     m_objAsset.objReregRetryErrCodeForInitRegWithSamePcscf = piCc->GetIntArray(
             CarrierConfig::Ims::KEY_REREG_RETRY_ERR_CODE_FOR_INIT_REG_WITH_SAME_PCSCF_INT_ARRAY);
     m_objAsset.objSubErrorCodeForInitRegWithNextPcscf = piCc->GetIntArray(
