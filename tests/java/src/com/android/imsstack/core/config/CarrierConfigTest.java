@@ -235,6 +235,54 @@ public class CarrierConfigTest {
             assertNotNull(userAgent);
             assertFalse(userAgent.contains("#"));
             assertTrue(userAgent.endsWith("device-type/smart-phone mno-custom/001011"));
+
+            // MCCMNC: length 4 (edge case, should return emptyMccMnc "000000")
+            when(tmp.getSimOperator()).thenReturn("1234");
+            mCarrierConfig.setConfig(b, TestAppContext.SLOT0);
+            userAgent = mCarrierConfig.getString(
+                    CarrierConfigManager.Ims.KEY_IMS_USER_AGENT_STRING);
+            assertNotNull(userAgent);
+            assertTrue(userAgent.endsWith("device-type/smart-phone mno-custom/000000"));
+
+            // MCCMNC: empty string (edge case, should return emptyMccMnc "000000")
+            when(tmp.getSimOperator()).thenReturn("");
+            mCarrierConfig.setConfig(b, TestAppContext.SLOT0);
+            userAgent = mCarrierConfig.getString(
+                    CarrierConfigManager.Ims.KEY_IMS_USER_AGENT_STRING);
+            assertNotNull(userAgent);
+            assertTrue(userAgent.endsWith("device-type/smart-phone mno-custom/000000"));
+
+            // IMEISV: empty
+            b.putString(CarrierConfigManager.Ims.KEY_IMS_USER_AGENT_STRING, "#IMEISV#");
+            when(tmp.getDeviceSoftwareVersion(eq(TestAppContext.SLOT0))).thenReturn("");
+            mCarrierConfig.setConfig(b, TestAppContext.SLOT0);
+            assertEquals("0000000000000000", mCarrierConfig.getString(
+                    CarrierConfigManager.Ims.KEY_IMS_USER_AGENT_STRING));
+
+            // IMEISV: null
+            when(tmp.getDeviceSoftwareVersion(eq(TestAppContext.SLOT0))).thenReturn(null);
+            mCarrierConfig.setConfig(b, TestAppContext.SLOT0);
+            assertEquals("0000000000000000", mCarrierConfig.getString(
+                    CarrierConfigManager.Ims.KEY_IMS_USER_AGENT_STRING));
+
+            // IMEISV: 1 digit
+            when(tmp.getDeviceSoftwareVersion(eq(TestAppContext.SLOT0))).thenReturn("5");
+            mCarrierConfig.setConfig(b, TestAppContext.SLOT0);
+            assertEquals("0000000000000005", mCarrierConfig.getString(
+                    CarrierConfigManager.Ims.KEY_IMS_USER_AGENT_STRING));
+
+            // IMEISV: 2 digits
+            when(tmp.getDeviceSoftwareVersion(eq(TestAppContext.SLOT0))).thenReturn("12");
+            mCarrierConfig.setConfig(b, TestAppContext.SLOT0);
+            assertEquals("0000000000000012", mCarrierConfig.getString(
+                    CarrierConfigManager.Ims.KEY_IMS_USER_AGENT_STRING));
+
+            // IMEISV: imei is null
+            when(tmp.getImei(eq(TestAppContext.SLOT0))).thenReturn(null);
+            when(tmp.getDeviceSoftwareVersion(eq(TestAppContext.SLOT0))).thenReturn("12");
+            mCarrierConfig.setConfig(b, TestAppContext.SLOT0);
+            assertEquals("0000000000000012", mCarrierConfig.getString(
+                    CarrierConfigManager.Ims.KEY_IMS_USER_AGENT_STRING));
         } finally {
             testAppContext.tearDown();
             testAppContext = null;
@@ -269,28 +317,40 @@ public class CarrierConfigTest {
 
         config = createBundle();
 
-        assertNotEquals("false", CarrierConfig.getValue(config,
+        assertEquals("true", CarrierConfig.getValue(config,
                 CarrierConfig.Ims.KEY_SIP_COMPACT_FORM_ENABLED_BOOL));
-        assertNotEquals("false", CarrierConfig.getValue(config,
+        assertEquals("true", CarrierConfig.getValue(config,
                 CarrierConfig.ImsVoice.KEY_AMR_CODEC_PAYLOAD_FORMAT_RELAXED_MATCHING_BOOL));
-        assertNotEquals("null", CarrierConfig.getValue(config, KEY_TEST_BOOL_ARRAY));
-        assertNotEquals("-1", CarrierConfig.getValue(config,
+        assertEquals("[true, false]", CarrierConfig.getValue(config, KEY_TEST_BOOL_ARRAY));
+        assertEquals(String.valueOf(SIP_18X_TIMER_MILLIS), CarrierConfig.getValue(config,
                 CarrierConfig.ImsVoice.KEY_18X_TIMER_MILLIS_INT));
-        assertNotEquals("null", CarrierConfig.getValue(config,
+        assertEquals("[0, 1]", CarrierConfig.getValue(config,
                 CarrierConfig.Ims.KEY_PCSCF_DISCOVERY_METHOD_INT_ARRAY));
-        assertNotEquals(null, CarrierConfig.getValue(config,
+        assertEquals(CALL_TERMINATE_REASON_HEADER_USER_ENDS_CALL_STRING,
+                CarrierConfig.getValue(config,
                 CarrierConfig.ImsVoice.KEY_CALL_TERMINATE_REASON_HEADER_USER_ENDS_CALL_STRING));
-        assertNotEquals("null", CarrierConfig.getValue(config,
+        assertEquals("[P-Header1, P-Header2]", CarrierConfig.getValue(config,
                 CarrierConfig.ImsVoice.KEY_CARRIER_SPECIFIC_SIP_HEADERS_STRING_ARRAY));
-        assertNotEquals("-1", CarrierConfig.getValue(config, KEY_TEST_LONG));
-        assertNotEquals("null", CarrierConfig.getValue(config, KEY_TEST_LONG_ARRAY));
-        assertNotEquals("0.0", CarrierConfig.getValue(config, KEY_TEST_DOUBLE));
-        assertNotEquals("null", CarrierConfig.getValue(config, KEY_TEST_DOUBLE_ARRAY));
+        assertEquals(String.valueOf(TEST_LONG), CarrierConfig.getValue(config, KEY_TEST_LONG));
+        assertEquals("[10000, 20000]", CarrierConfig.getValue(config, KEY_TEST_LONG_ARRAY));
+        assertEquals(String.valueOf(TEST_DOUBLE), CarrierConfig.getValue(config, KEY_TEST_DOUBLE));
+        assertEquals("[3.14, 3.15]", CarrierConfig.getValue(config, KEY_TEST_DOUBLE_ARRAY));
         assertNotEquals("null", CarrierConfig.getValue(config,
                 CarrierConfigManager.ImsVoice.KEY_AUDIO_CODEC_CAPABILITY_PAYLOAD_TYPES_BUNDLE));
-        assertNotNull(CarrierConfig.getValue(config, "test"));
-        assertNotEquals("null", CarrierConfig.getValue(config,
+        assertEquals("UnknownKeyType", CarrierConfig.getValue(config, "test"));
+        assertEquals("false", CarrierConfig.getValue(config,
                 CarrierConfigManager.KEY_IGNORE_DATA_ENABLED_CHANGED_FOR_VIDEO_CALLS));
+
+        PersistableBundle nested = new PersistableBundle();
+        nested.putBoolean("enabled_bool", true);
+        nested.putInt("timeout_int", 500);
+        config.putPersistableBundle("test_bundle", nested);
+
+        String bundleStr = CarrierConfig.getValue(config, "test_bundle");
+        assertTrue(bundleStr.startsWith("{ "));
+        assertTrue(bundleStr.contains("enabled_bool=true,"));
+        assertTrue(bundleStr.contains("timeout_int=500,"));
+        assertTrue(bundleStr.endsWith(" }"));
 
         // Digit keys
         PersistableBundle codecConfig = createNestedBundle(
