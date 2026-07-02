@@ -235,6 +235,7 @@ public:
     ImsVector<IMS_SINT32>& GetRegErrCodeForPcscfDiscovery() override;
     ImsVector<IMS_SINT32>& GetReregErrCodeForCallEnd() override;
     ImsVector<IMS_SINT32>& GetReregErrCodeForInitRegWithAvailablePcscf() override;
+    ImsVector<IMS_SINT32>& GetReregOnPlmnChangeRat() override;
     ImsVector<IMS_SINT32>& GetReregErrCodeForImsPdnReactivation() override;
     ImsVector<IMS_SINT32>& GetUnavailableFeaturesInLimitedReg() override;
     ImsVector<IMS_SINT32>& GetERegErrCodeNotSupportedCommonPolicy() override;

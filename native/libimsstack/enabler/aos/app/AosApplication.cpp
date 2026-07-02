@@ -3693,6 +3693,22 @@ PROTECTED VIRTUAL void AosApplication::Timer_TimerExpired(IN ITimer* piTimer)
 PROTECTED VIRTUAL void AosApplication::ServicePhone_PlmnChanged(IN const AString& /* strPlmn */)
 {
     m_bClearIpsecBlockOnPdnDisconnect = IMS_TRUE;
+
+    if (IsOn() && !m_piContext->GetConnection()->IsEpdgEnabled() &&
+            m_pUtil->IsRatMatched(GET_N_CONFIG(m_nSlotId)->GetReregOnPlmnChangeRat(), m_nRat))
+    {
+        A_IMS_TRACE_I(APPID, "ServicePhone_PlmnChanged :: reg update due to plmn change, RAT: %d",
+                m_nRat, 0, 0);
+        if (IsTimerRunning(TIMER_RECONFIG_GUARD))
+        {
+            m_pUtil->RemoveFeature(PENDING_IPCAN_HELD, m_nRegPending);
+            m_pUtil->AddFeature(PENDING_REG_UPDATE_HELD, m_nRegPending);
+        }
+        else
+        {
+            PostMessage(MSG_REG_UPDATE, 0, 0);
+        }
+    }
 }
 
 PROTECTED VIRTUAL void AosApplication::RegistrationControl_ControlRegistration(

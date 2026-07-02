@@ -225,6 +225,7 @@ public:
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetReregErrCodeForCallEnd, (), (override));
     MOCK_METHOD(
             ImsVector<IMS_SINT32>&, GetReregErrCodeForInitRegWithAvailablePcscf, (), (override));
+    MOCK_METHOD(ImsVector<IMS_SINT32>&, GetReregOnPlmnChangeRat, (), (override));
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetReregErrCodeForImsPdnReactivation, (), (override));
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetUnavailableFeaturesInLimitedReg, (), (override));
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetERegErrCodeNotSupportedCommonPolicy, (), (override));

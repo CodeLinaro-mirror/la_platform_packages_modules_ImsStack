@@ -1610,7 +1610,8 @@ IMS_SINT32 AudioProfileNegotiator::CompareModeSet(
         {
             *nNegoModeSet = pLocalFmtp->GetModeSetList() & pPeerFmtp->GetModeSetList();
 
-            if (pLocalFmtp->GetModeSetList() != pPeerFmtp->GetModeSetList())
+            if (pLocalFmtp->GetModeSetList() != pPeerFmtp->GetModeSetList() &&
+                    pLocalFmtp->IsModeSetVisible())
             {
                 nResult = 0;
             }

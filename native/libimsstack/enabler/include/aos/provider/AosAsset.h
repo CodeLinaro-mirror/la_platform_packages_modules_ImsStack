@@ -137,6 +137,7 @@ public:
             objReregErrCodeForCallEnd(ImsVector<IMS_SINT32>()),
             objReregErrCodeForImsPdnReactivation(ImsVector<IMS_SINT32>()),
             objReregErrCodeForInitRegWithAvailablePcscf(ImsVector<IMS_SINT32>()),
+            objReregOnPlmnChangeRat(ImsVector<IMS_SINT32>()),
             objReregRetryErrCodeForInitRegWithSamePcscf(ImsVector<IMS_SINT32>()),
             objSubErrorCodeForInitRegWithNextPcscf(ImsVector<IMS_SINT32>()),
             objSubErrorCodeForStoppingByExpirationTime(ImsVector<IMS_SINT32>()),
@@ -265,6 +266,7 @@ public:
     ImsVector<IMS_SINT32> objReregErrCodeForCallEnd;
     ImsVector<IMS_SINT32> objReregErrCodeForImsPdnReactivation;
     ImsVector<IMS_SINT32> objReregErrCodeForInitRegWithAvailablePcscf;
+    ImsVector<IMS_SINT32> objReregOnPlmnChangeRat;
     ImsVector<IMS_SINT32> objReregRetryErrCodeForInitRegWithSamePcscf;
     ImsVector<IMS_SINT32> objSubErrorCodeForInitRegWithNextPcscf;
     ImsVector<IMS_SINT32> objSubErrorCodeForStoppingByExpirationTime;

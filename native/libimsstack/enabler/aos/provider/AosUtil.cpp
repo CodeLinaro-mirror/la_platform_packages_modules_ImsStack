@@ -730,6 +730,32 @@ IMS_BOOL AosUtil::IsSupportedNetworkTypeForCellular(IN IMS_UINT32 nType) const
 }
 
 PUBLIC
+IMS_BOOL AosUtil::IsRatMatched(
+        IN const ImsVector<IMS_SINT32>& objConfigRats, IN IMS_UINT32 nRat) const
+{
+    if (objConfigRats.IsEmpty())
+    {
+        return IMS_FALSE;
+    }
+
+    IMS_SINT32 nAccessNetworkType = GetAccessNetworkType(nRat);
+    if (nAccessNetworkType == -1)
+    {
+        return IMS_FALSE;
+    }
+
+    for (IMS_UINT32 i = 0; i < objConfigRats.GetSize(); i++)
+    {
+        if (nAccessNetworkType == objConfigRats.GetAt(i))
+        {
+            return IMS_TRUE;
+        }
+    }
+
+    return IMS_FALSE;
+}
+
+PUBLIC
 IMS_BOOL AosUtil::IsWifiTest() const
 {
     return m_bIsWifiTest;

@@ -1194,6 +1194,18 @@ public:
         static const IMS_CHAR KEY_REREG_ERR_CODE_FOR_INIT_REG_WITH_AVAILABLE_PCSCF_INT_ARRAY[];
 
         /**
+         * Specifies the list of Radio Access Technology (RAT) types for which IMS re-registration
+         * is initiated upon detecting a Public Land Mobile Network (PLMN) change.
+         *
+         * Possible Values:
+         *   {@code ACCESS_NETWORK_TYPE_GERAN} (1)
+         *   {@code ACCESS_NETWORK_TYPE_UTRAN} (2)
+         *   {@code ACCESS_NETWORK_TYPE_EUTRAN} (3)
+         *   {@code ACCESS_NETWORK_TYPE_NGRAN} (6)
+         */
+        static const IMS_CHAR KEY_REREG_ON_PLMN_CHANGE_RAT_INT_ARRAY[];
+
+        /**
          * Specifies the list of error cause that results in new registration
          * with same PCSCF when reregistration is failed.
          *
