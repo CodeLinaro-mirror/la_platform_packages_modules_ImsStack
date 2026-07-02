@@ -19,9 +19,10 @@
 #include "TestConfigService.h"
 
 #include "CoreService.h"
+#include "SessionRefreshHelper.h"
+
 #include "MockISipMessage.h"
 #include "MockISipServerConnection.h"
-#include "SessionRefreshHelper.h"
 #include "TestCoreBase.h"
 #include "util/MockIRefreshable.h"
 
@@ -34,6 +35,30 @@ using ::testing::Unused;
 
 namespace android
 {
+
+class TestRefreshHelper : public RefreshHelper
+{
+public:
+    TestRefreshHelper(IN IRefreshable* piRefreshable) :
+            RefreshHelper(piRefreshable, IMS_FALSE)
+    {
+    }
+    using RefreshHelper::GetConnection;
+    using RefreshHelper::SetConnection;
+
+    IMS_BOOL AddSpecificHeader(IN ISipConnection*) override { return IMS_FALSE; }
+    IMS_RESULT UpdateOnMessageReceived(IN const ISipConnection*) override { return IMS_FAILURE; }
+    IMS_RESULT UpdateOnMessageSent(IN const ISipConnection*) override { return IMS_FAILURE; }
+    void RefreshCompleted(IN ISipClientConnection*, IN IMS_SINT32) override {}
+    void RefreshStarted() override {}
+    void RefreshTerminated() override {}
+};
+
+class RefreshHelperTest : public TestCoreBase
+{
+protected:
+    MockIRefreshable m_objRefreshable;
+};
 
 class SessionRefreshHelperTest : public TestCoreBase
 {
@@ -130,6 +155,22 @@ TEST_F(SessionRefreshHelperTest, GetRefreshMethod)
     m_pSessionRefreshHelper->UpdateOnMessageReceived(&objSsc);
 
     EXPECT_EQ(m_pSessionRefreshHelper->GetRefreshMethod(), SipMethod::UPDATE);
+}
+
+TEST_F(RefreshHelperTest, SetConnection_SelfAssignmentGuard)
+{
+    MockISipClientConnection objScc;
+    {
+        TestRefreshHelper objRefreshHelper(&m_objRefreshable);
+
+        objRefreshHelper.SetConnection(&objScc);
+
+        // Should NOT trigger Close()
+        objRefreshHelper.SetConnection(&objScc);
+
+        // Call SetConnection(IMS_NULL), which triggers Close()
+        EXPECT_CALL(objScc, Close()).Times(1);
+    }
 }
 
 }  // namespace android

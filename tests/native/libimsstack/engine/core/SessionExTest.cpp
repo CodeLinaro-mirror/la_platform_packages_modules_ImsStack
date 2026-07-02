@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include "CoreService.h"
 #include "ISipMessage.h"
 #include "ReliableProvResponseHelper.h"
 #include "SessionEx.h"
+#include "SessionRefreshHelper.h"
 #include "SipError.h"
 #include "SipMessage.h"
 #include "SipMethod.h"
@@ -37,12 +39,35 @@ using ::testing::ReturnRef;
 namespace android
 {
 
+class MockSessionRefreshHelper : public SessionRefreshHelper
+{
+public:
+    MockSessionRefreshHelper(IN Service* pService, IN IRefreshable* piRefreshable) :
+            SessionRefreshHelper(pService, piRefreshable)
+    {
+    }
+    MOCK_METHOD(IMS_RESULT, SendRefreshRequest, (IN ISipClientConnection * piScc), (override));
+
+    void SetConnectionForTest(ISipClientConnection* piScc) { SetConnection(piScc); }
+};
+
 class TestSessionEx : public SessionEx
 {
 public:
     inline explicit TestSessionEx(IN Service* pService) :
-            SessionEx(pService)
+            SessionEx(pService),
+            m_pMockRefreshHelper(IMS_NULL)
     {
+        m_pMockRefreshHelper = new MockSessionRefreshHelper(pService, this);
+    }
+
+    SessionRefreshHelper* CreateRefreshHelper() override
+    {
+        if (m_pMockRefreshHelper != IMS_NULL)
+        {
+            return m_pMockRefreshHelper;
+        }
+        return SessionEx::CreateRefreshHelper();
     }
 
     // Expose protected members for testing
@@ -50,8 +75,12 @@ public:
     using SessionEx::HandlePendingRpr;
     using SessionEx::NotifySipError;
     using SessionEx::NotifySipResponse;
+    using SessionEx::SendRequestToChallenge;
     using SessionEx::SetRprHelper;
     using SessionEx::SetState;
+
+public:
+    MockSessionRefreshHelper* m_pMockRefreshHelper;
 };
 
 class SessionExTest : public TestCoreBase
@@ -282,6 +311,30 @@ TEST_F(SessionExTest, NotifySipError_PrackErrorAndHandlePendingRpr)
     // PRACK state should be reset, and then the pending RPR is processed (RPR_RECEIVED)
     EXPECT_EQ(pRprHelper->GetState(), ReliableProvResponseHelper::STATE_RPR_RECEIVED);
     EXPECT_EQ(pRprHelper->RemovePendingRpr(), IMS_NULL);
+
+    TearDownClientConnection();
+}
+
+TEST_F(SessionExTest, SendRequestToChallenge_UpdateInEarlyStateIdle_RoutesToSessionRefresh)
+{
+    SetUpClientConnection();
+    MockISipClientConnection& objScc = GetScc();
+
+    SipMethod objUpdateMethod(SipMethod::UPDATE);
+    ON_CALL(objScc, GetMethod()).WillByDefault(ReturnRef(objUpdateMethod));
+
+    // Set the SIP client connection for the refresh helper
+    m_pSession->m_pMockRefreshHelper->SetConnectionForTest(&objScc);
+
+    // Expect that the refresh helper is called
+    EXPECT_CALL(*(m_pSession->m_pMockRefreshHelper), SendRefreshRequest(&objScc))
+            .WillOnce(Return(IMS_SUCCESS));
+
+    // Expect Send() on connection NOT to be called directly from SessionEx
+    EXPECT_CALL(objScc, Send()).Times(0);
+
+    IMS_BOOL bResult = m_pSession->SendRequestToChallenge(&objScc);
+    EXPECT_TRUE(bResult);
 
     TearDownClientConnection();
 }
