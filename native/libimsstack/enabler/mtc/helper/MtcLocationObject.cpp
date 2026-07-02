@@ -59,6 +59,8 @@ LOCAL const IMS_CHAR CONTENT_DISPOSITION_RENDER[] = "render";
 LOCAL const IMS_CHAR CONTENT_DISPOSITION_HANDLING_OPTIONAL[] = "handling=optional";
 LOCAL const IMS_CHAR ANONYMOUS_DOMAIN[] = "anonymous.invalid";
 LOCAL const IMS_CHAR ANONYMOUS_PRES_URI[] = "pres:anonymous@anonymous.invalid";
+LOCAL const IMS_UINT32 MCC_LEN = 3;
+LOCAL const IMS_UINT32 MNC_START_INDEX = MCC_LEN;
 
 PUBLIC
 MtcLocationObject::MtcLocationObject(IN IMtcCallContext& objContext) :
@@ -77,11 +79,22 @@ PUBLIC GLOBAL IMS_BOOL MtcLocationObject::IsGeolocationInfoRequired(IN IMtcCallC
         // Information level will follow ims.information_level_of_geolocation_pidf_int_array.
         // If we need different information levels for each PLMN later, we can extend
         // imsemergency.plmn_allowing_geolocation_pidf_in_sip_invite_no_uicc_string_array.
-        return !IsGeolocationBlockedByPlmn(objContext);
+        return !IsGeolocationBlockedByPlmn(objContext,
+                ConfigEmergency::
+                        KEY_PLMN_ALLOWING_GEOLOCATION_PIDF_IN_SIP_INVITE_NO_UICC_STRING_ARRAY);
     }
 
-    return !IsGeolocationBlockedByConfig(objContext) &&
-            !IsGeolocationBlockedBySuppService(objContext);
+    IMS_BOOL bGeolocationBlockedByConfig = IsGeolocationBlockedByConfig(objContext);
+
+    // If blocked by the Home PLMN config, check if the Serving PLMN overrides it.
+    if (bGeolocationBlockedByConfig)
+    {
+        bGeolocationBlockedByConfig = IsGeolocationBlockedByPlmn(objContext,
+                ConfigEmergency::
+                        KEY_PLMN_ALLOWING_PIDF_IN_SIP_INVITE_SERVING_NETWORK_OVERRIDE_STRING_ARRAY);
+    }
+
+    return !bGeolocationBlockedByConfig && !IsGeolocationBlockedBySuppService(objContext);
 }
 
 PUBLIC GLOBAL MtcLocationProperties* MtcLocationObject::GetLocationFromMessage(
@@ -371,19 +384,52 @@ IMS_BOOL MtcLocationObject::IsGeolocationBlockedByConfig(IN IMtcCallContext& obj
 }
 
 PRIVATE
-IMS_BOOL MtcLocationObject::IsGeolocationBlockedByPlmn(IN IMtcCallContext& objContext)
+IMS_BOOL MtcLocationObject::IsGeolocationBlockedByPlmn(
+        IN IMtcCallContext& objContext, IN const IMS_CHAR* szConfigKey)
 {
     const INetworkWatcher* pNetworkWatcher =
             PhoneInfoService::GetPhoneInfoService()->GetNetworkWatcher(objContext.GetSlotId());
     const AString strPlmn = pNetworkWatcher->GetAccessNetworkPlmn();
 
-    if (!strPlmn.IsEmpty() &&
-            objContext.GetConfigurationProxy().Contains(
-                    ConfigEmergency::
-                            KEY_PLMN_ALLOWING_GEOLOCATION_PIDF_IN_SIP_INVITE_NO_UICC_STRING_ARRAY,
-                    strPlmn.GetStr()))
+    if (strPlmn.GetLength() >= MCC_LEN)
     {
-        return IMS_FALSE;
+        const ImsVector<AString> objAllowedPlmnArray =
+                objContext.GetConfigurationProxy().GetStringArray(szConfigKey);
+
+        const AString strCurrentMcc = strPlmn.GetSubStr(0, MCC_LEN);
+        const AString strCurrentMnc = strPlmn.GetSubStr(MNC_START_INDEX);
+
+        for (IMS_UINT32 i = 0; i < objAllowedPlmnArray.GetSize(); ++i)
+        {
+            const AString strAllowedPlmn = objAllowedPlmnArray.GetAt(i);
+
+            if (strAllowedPlmn.Equals(strPlmn))
+            {
+                return IMS_FALSE;
+            }
+
+            AString strMcc;
+            AString strMncList;
+            if (strAllowedPlmn.SplitF(TextParser::CHAR_COLON, strMcc, strMncList))
+            {
+                if (strMcc.Equals(strCurrentMcc))
+                {
+                    if (strMncList.GetLength() == 0)
+                    {
+                        return IMS_FALSE;
+                    }
+
+                    const ImsList<AString> lstMnc = strMncList.Split(TextParser::CHAR_COMMA);
+                    for (IMS_UINT32 j = 0; j < lstMnc.GetSize(); ++j)
+                    {
+                        if (lstMnc.GetAt(j).Equals(strCurrentMnc))
+                        {
+                            return IMS_FALSE;
+                        }
+                    }
+                }
+            }
+        }
     }
     IMS_TRACE_D("IsGeolocationBlockedByPlmn : Blocked by PLMN [%s]", strPlmn.GetStr(), 0, 0);
     return IMS_TRUE;
