@@ -387,6 +387,7 @@ PUBLIC VIRTUAL CallStateName OutgoingState::SessionForkedResponseReceived(
 
 PUBLIC VIRTUAL CallStateName OutgoingState::SessionPrackDelivered(IN ISession* piSession)
 {
+    m_objContext.GetTimer().Stop(TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK);
     RestartTimerIfActive(TIMER_MO_CONFERENCE_CALL_SETUP_WATCHDOG);
 
     const IMessage* piMessage = piSession->GetPreviousResponse(IMessage::SESSION_PRACK);
@@ -888,6 +889,16 @@ PUBLIC VIRTUAL CallStateName OutgoingState::OnTimerExpired(IN IMS_SINT32 nType)
         case TIMER_MO_RESPONSE_TIMEOUT_FOR_REASON:
             m_bMoResponseTimeoutForReasonTimerExpired = IMS_TRUE;
             return GetStateName();
+        case TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK:
+        {
+            const IMtcAosConnector* pAosConnector = m_objContext.GetService().GetAosConnector();
+            if (pAosConnector)
+            {
+                pAosConnector->Control(ImsAosControl::PCSCF_NEXT_WITH_DISCOVERY);
+            }
+            CallReasonInfo objReason(CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_WITH_NEXT_PCSCF);
+            return HandleSilentRedialReason(objReason);
+        }
         default:
             return GetStateName();
     }
@@ -1060,11 +1071,13 @@ CallStateName OutgoingState::HandleSilentRedialReason(IN const CallReasonInfo& o
     switch (objReason.nExtraCode)
     {
         case EXTRA_CODE_REDIAL_WITH_NEXT_PCSCF:
+            m_bWaitingServiceConnectedForRedial = IMS_TRUE;
+            StartTimer(TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK);
+            StartTimer(TIMER_MO_REGISTRATION_FOR_SILENT_REDIAL);
+            break;
         case EXTRA_CODE_REDIAL_WITH_NEXT_PCSCF_ONCE:
             m_bWaitingServiceConnectedForRedial = IMS_TRUE;
-            m_objContext.GetTimer().Start(TIMER_MO_REGISTRATION_FOR_SILENT_REDIAL,
-                    m_objContext.GetConfigurationProxy().GetInt(
-                            ConfigVoice::KEY_SILENT_REDIAL_REGISTRATION_WAIT_TIME_MILLIS_INT));
+            StartTimer(TIMER_MO_REGISTRATION_FOR_SILENT_REDIAL);
             break;
         case EXTRA_CODE_REDIAL_EMERGENCY_WITH_NEXT_PCSCF:
         case EXTRA_CODE_REDIAL_EMERGENCY_WITH_ANONYMOUS:

@@ -237,7 +237,8 @@ void SilentRedialHelper::StopCallTimers()
         return;
     }
 
-    m_objContext.GetTimer().StopAll();
+    m_objContext.GetTimer().StopAllExcept(
+            {MtcCallState::TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK});
 }
 
 PRIVATE

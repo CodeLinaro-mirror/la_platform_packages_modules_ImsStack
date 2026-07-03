@@ -33,6 +33,7 @@ public:
     MOCK_METHOD(void, Start, (IN IMS_UINT32, IN IMS_SINT32), (override));
     MOCK_METHOD(void, Stop, (IN IMS_UINT32), (override));
     MOCK_METHOD(void, StopAll, (), (override));
+    MOCK_METHOD(void, StopAllExcept, (IN const std::initializer_list<IMS_UINT32>&), (override));
     MOCK_METHOD(IMS_BOOL, IsActive, (IN IMS_UINT32), (override));
 };
 

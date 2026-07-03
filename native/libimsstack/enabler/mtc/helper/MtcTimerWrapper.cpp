@@ -18,6 +18,7 @@
 #include "ServiceTrace.h"
 #include "helper/IMtcTimerListener.h"
 #include "helper/MtcTimerWrapper.h"
+#include <algorithm>
 
 __IMS_TRACE_TAG_COM_MTC__;
 
@@ -103,6 +104,28 @@ PUBLIC
 void MtcTimerWrapper::StopAll()
 {
     Clear();
+}
+
+PUBLIC
+void MtcTimerWrapper::StopAllExcept(IN const std::initializer_list<IMS_UINT32>& lstTypes)
+{
+    IMS_TRACE_I("StopAllExcept : Count[%zu] Size[%d]", lstTypes.size(), m_lstTimers.GetSize(), 0);
+    for (IMS_UINT32 i = 0; i < m_lstTimers.GetSize();)
+    {
+        MtcTimer* pTimer = m_lstTimers.GetAt(i);
+        IMS_BOOL bKeep =
+                std::find(lstTypes.begin(), lstTypes.end(), pTimer->eType) != lstTypes.end();
+
+        if (!bKeep)
+        {
+            delete pTimer;
+            m_lstTimers.RemoveAt(i);
+        }
+        else
+        {
+            i++;
+        }
+    }
 }
 
 PUBLIC

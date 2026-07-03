@@ -18,21 +18,22 @@
 #include "CarrierConfig.h"
 #include "IMtcService.h"
 #include "ImsAosParameter.h"
-#include "MockIMtcCallController.h"
 #include "MockIMessage.h"
+#include "MockIMtcCallController.h"
 #include "MockIMtcService.h"
 #include "MockISession.h"
 #include "MockITimer.h"
 #include "MtcDef.h"
 #include "PlatformContext.h"
-#include "TestTimerService.h"
 #include "SipStatusCode.h"
+#include "TestTimerService.h"
 #include "call/MockIMtcCall.h"
 #include "call/MockIMtcCallContext.h"
 #include "call/MockIMtcCallManager.h"
 #include "call/MockIMtcSession.h"
 #include "call/ParticipantInfo.h"
 #include "call/SilentRedialHelper.h"
+#include "call/state/MtcCallState.h"
 #include "configuration/MockMtcConfigurationProxy.h"
 #include "configuration/MtcConfigurationProxy.h"
 #include "helper/MockICallStateProxy.h"
@@ -362,7 +363,9 @@ TEST_F(SilentRedialHelperTest, RedialReleasesSessionResources)
     EXPECT_CALL(objPreconditionManager, InitializeMobileRatInformation());
     EXPECT_CALL(objMediaManager, DestroyMediaSession());
     EXPECT_CALL(objContext, RemoveAllSessions());
-    EXPECT_CALL(objTimerWrapper, StopAll());
+    EXPECT_CALL(objTimerWrapper,
+            StopAllExcept(testing::ElementsAre(
+                    MtcCallState::TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK)));
 
     const CallReasonInfo objAnyReason(CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_FOR_REDIRECTION);
     pRedialHelper = new SilentRedialHelper(objContext, objAnyReason);

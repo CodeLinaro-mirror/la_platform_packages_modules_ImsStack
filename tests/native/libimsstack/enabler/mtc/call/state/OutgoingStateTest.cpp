@@ -423,6 +423,17 @@ TEST_F(OutgoingStateTest, RegistrationTimerExpiredTerminatesCall)
             pOutgoingState->OnTimerExpired(MtcCallState::TIMER_MO_REGISTRATION_FOR_SILENT_REDIAL));
 }
 
+TEST_F(OutgoingStateTest, OnTimerExpiredSilentRedialGuardTimerControlsAosConnectorAndRedials)
+{
+    MockIMtcAosConnector objAosConnector;
+    ON_CALL(objService, GetAosConnector).WillByDefault(Return(&objAosConnector));
+    EXPECT_CALL(objAosConnector, Control(ImsAosControl::PCSCF_NEXT_WITH_DISCOVERY));
+
+    EXPECT_EQ(CallStateName::OUTGOING,
+            pOutgoingState->OnTimerExpired(
+                    MtcCallState::TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK));
+}
+
 TEST_F(OutgoingStateTest, 18xTimerExpiredTerminatesCall)
 {
     EXPECT_CALL(objMtcSession, Terminate(_, CallReasonInfo(CODE_TIMEOUT_1XX_WAITING)));
@@ -1471,8 +1482,12 @@ TEST_F(OutgoingStateTest, SessionStartFailedIfWaitingForSilentNormalRedial)
     ON_CALL(objTimer, IsActive(MtcCallState::TimerType::TIMER_MO_CALL_INITIATION_TO_18X_WAIT))
             .WillByDefault(Return(IMS_TRUE));
     ON_CALL(*pConfigurationProxy,
-            GetInt(ConfigVoice::KEY_SILENT_REDIAL_REGISTRATION_WAIT_TIME_MILLIS_INT))
+            GetInt(ConfigVoice::
+                            KEY_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK_TIMER_MILLIS_INT))
             .WillByDefault(Return(1000));
+    ON_CALL(*pConfigurationProxy,
+            GetInt(ConfigVoice::KEY_SILENT_REDIAL_REGISTRATION_WAIT_TIME_MILLIS_INT))
+            .WillByDefault(Return(2000));
 
     MockIMessage objMessage;
     ON_CALL(objMessageUtils, GetPreviousResponse(&objSession, IMessage::SESSION_START, -1))
@@ -1489,7 +1504,10 @@ TEST_F(OutgoingStateTest, SessionStartFailedIfWaitingForSilentNormalRedial)
     EXPECT_CALL(objTimer, Stop(MtcCallState::TimerType::TIMER_MO_CALL_INITIATION_TO_18X_WAIT))
             .Times(0);
     EXPECT_CALL(objTimer,
-            Start(MtcCallState::TimerType::TIMER_MO_REGISTRATION_FOR_SILENT_REDIAL, 1000));
+            Start(MtcCallState::TimerType::TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK,
+                    1000));
+    EXPECT_CALL(objTimer,
+            Start(MtcCallState::TimerType::TIMER_MO_REGISTRATION_FOR_SILENT_REDIAL, 2000));
     EXPECT_CALL(objAosConnector, RegisterWithNextPcscf(0)).Times(1);
     EXPECT_EQ(CallStateName::OUTGOING, pOutgoingState->SessionStartFailed(&objSession));
     EXPECT_CALL(objMessageUtils, GetPreviousResponse(&objSession, IMessage::SESSION_START, -1))
@@ -2252,6 +2270,16 @@ TEST_F(OutgoingStateTest,
     EXPECT_CALL(
             objTimer, Start(MtcCallState::TimerType::TIMER_MO_CONFERENCE_CALL_SETUP_WATCHDOG, _))
             .Times(0);
+    EXPECT_EQ(CallStateName::OUTGOING, pOutgoingState->SessionPrackDelivered(&objSession));
+}
+
+TEST_F(OutgoingStateTest, SessionPrackDeliveredStopsSilentRedialGuardTimer)
+{
+    ON_CALL(objSession, GetPreviousResponse(IMessage::SESSION_PRACK))
+            .WillByDefault(Return(nullptr));
+
+    EXPECT_CALL(objTimer,
+            Stop(MtcCallState::TimerType::TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK));
     EXPECT_EQ(CallStateName::OUTGOING, pOutgoingState->SessionPrackDelivered(&objSession));
 }
 
@@ -3852,6 +3880,34 @@ TEST_F(OutgoingStateTest, SessionStartFailedIfWaitingForSilentRedialWithNextPcsc
             .WillOnce(Return(CallReasonInfo(CODE_NONE)));
     EXPECT_CALL(objTimer, Stop(MtcCallState::TimerType::TIMER_MO_REGISTRATION_FOR_SILENT_REDIAL));
     EXPECT_EQ(CallStateName::IDLE, pOutgoingState->OnAosStateChanged(MtcAosState::CONNECTED, 0, 0));
+}
+
+TEST_F(OutgoingStateTest, SessionStartFailedSilentReinviteToAlternatePcscfStartsGuardTimer)
+{
+    ON_CALL(objService, GetSrvccState()).WillByDefault(Return(SrvccState::IDLE));
+    ON_CALL(*pConfigurationProxy,
+            GetInt(ConfigVoice::
+                            KEY_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK_TIMER_MILLIS_INT))
+            .WillByDefault(Return(8000));
+    ON_CALL(*pConfigurationProxy,
+            GetInt(ConfigVoice::KEY_SILENT_REDIAL_REGISTRATION_WAIT_TIME_MILLIS_INT))
+            .WillByDefault(Return(1000));
+    MockIMessage objMessage;
+    ON_CALL(objMessageUtils, GetPreviousResponse(&objSession, IMessage::SESSION_START, -1))
+            .WillByDefault(Return(&objMessage));
+    ON_CALL(objMessage, GetStatusCode()).WillByDefault(Return(SipStatusCode::SC_503));
+    SetActionConfigs(ConfigVoice::KEY_REJECT_CODE_AND_ACTION_SET_STRING_ARRAY,
+            SipStatusCode::SC_503,
+            {ConfigVoice::START_ERROR_ACTION_SILENT_REINVITE_TO_ALTERNATE_PCSCF});
+
+    CallReasonInfo expectedReason(CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_WITH_NEXT_PCSCF);
+    EXPECT_CALL(objController, GetRedialHelper(Ref(objCallContext), expectedReason)).Times(1);
+    EXPECT_CALL(objTimer,
+            Start(MtcCallState::TimerType::TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK,
+                    8000));
+    EXPECT_CALL(objTimer,
+            Start(MtcCallState::TimerType::TIMER_MO_REGISTRATION_FOR_SILENT_REDIAL, 1000));
+    EXPECT_EQ(CallStateName::OUTGOING, pOutgoingState->SessionStartFailed(&objSession));
 }
 
 TEST_F(OutgoingStateTest, HandleAosDisconnectedByAllPcscfFailedForEmergency)
