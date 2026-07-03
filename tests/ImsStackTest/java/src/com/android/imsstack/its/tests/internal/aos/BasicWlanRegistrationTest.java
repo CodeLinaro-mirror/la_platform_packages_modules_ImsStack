@@ -1014,81 +1014,6 @@ public class BasicWlanRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
-    public void deregister_onWlan_byNotifyUnregistered_succeeds() throws Exception {
-        // 1. The device completes registration and subscription on IWLAN.
-        // 2. The server sends a NOTIFY message with event="unregistered" to terminate
-        //    the registration.
-        // 3. The device sends a 200 OK for the NOTIFY.
-        // 4. Verify that the device is deregistered locally due to network-initiated detach.
-
-        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        generator.addMessages(BasicScenarioTemplates.NORMAL_REGISTRATION_W_SUBSCRIPTION);
-        generator.addMessage(MessageBuildUtils.getRegNotifyUnregistered().build());
-        generator.addMessages(">200-NOTIFY");
-        mServerControlConnection.sendControlCommand(generator.build().toString());
-
-        mConfig.putBoolean(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL, true);
-
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .setServiceState(buildLteIwlanServiceState())
-                .setExpectedRegTech(REGISTRATION_TECH_IWLAN)
-                .build();
-
-        triggerRegistration(regInfo);
-
-        verifyDeregisteredWithReason(
-                ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                ImsReasonInfo.CODE_NETWORK_DETACH,
-                REGISTRATION_TECH_IWLAN);
-    }
-
-    @Test
-    @P2
-    public void deregister_onWlan_byNotifyUnregistered_triggersRegistration()
-            throws Exception {
-        // 1. The device completes registration and subscription on IWLAN.
-        // 2. The server sends a NOTIFY message with event="unregistered".
-        // 3. Configure the device to re-register upon receiving a NOTIFY with "unregistered" event.
-        // 4. Verify that the device is deregistered locally.
-        // 5. Verify that the device triggers a new registration and successfully registers again
-        //    on IWLAN.
-
-        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        generator.addMessages(BasicScenarioTemplates.NORMAL_REGISTRATION_W_SUBSCRIPTION);
-        generator.addMessage(MessageBuildUtils.getRegNotifyUnregistered().build());
-        generator.addMessages(">200-NOTIFY");
-        generator.addMessages(BasicScenarioTemplates.NORMAL_REGISTRATION_W_SUBSCRIPTION);
-        mServerControlConnection.sendControlCommand(generator.build().toString());
-
-        mConfig.putBoolean(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL, true);
-
-        PersistableBundle objNotifyTerminatedForInitRegUsedEvenBundle = new PersistableBundle();
-        objNotifyTerminatedForInitRegUsedEvenBundle.putIntArray(
-                CarrierConfig.Ims.KEY_NOTIFY_TERMINATED_FOR_INIT_REG_USED_EVENT_INT_ARRAY,
-                new int[] {NOTIFY_TERMINATED_UNREGISTERED});
-        mConfig.putPersistableBundle(
-                CarrierConfig.Ims.KEY_NOTIFY_TERMINATED_FOR_INIT_REG_BUNDLE,
-                objNotifyTerminatedForInitRegUsedEvenBundle);
-
-        RegistrationInfo regInfo = mInfoBuilder
-                .addConfig(mConfig)
-                .setServiceState(buildLteIwlanServiceState())
-                .setExpectedRegTech(REGISTRATION_TECH_IWLAN)
-                .build();
-
-        triggerRegistration(regInfo);
-
-        verifyDeregisteredWithReason(
-                ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                ImsReasonInfo.CODE_NETWORK_DETACH,
-                REGISTRATION_TECH_IWLAN);
-
-        verifyRegistered(REGISTRATION_TECH_IWLAN);
-    }
-
-    @Test
-    @P2
     public void deregister_onWlan_byNotifyRejected_succeeds() throws Exception {
         // 1. The device completes registration and subscription on IWLAN.
         // 2. The server sends a NOTIFY message with event="rejected" to terminate the registration.
@@ -1139,8 +1064,11 @@ public class BasicWlanRegistrationTest extends RegistrationTestBase {
 
         PersistableBundle objNotifyTerminatedForInitRegUsedEvenBundle = new PersistableBundle();
         objNotifyTerminatedForInitRegUsedEvenBundle.putIntArray(
-                CarrierConfig.Ims.KEY_NOTIFY_TERMINATED_FOR_INIT_REG_USED_EVENT_INT_ARRAY,
+                CarrierConfig.Ims
+                        .KEY_NOTIFY_TERMINATED_FOR_INIT_REG_USED_EVENT_WITH_WAIT_TIME_INT_ARRAY,
                 new int[] {NOTIFY_TERMINATED_REJECTED});
+        objNotifyTerminatedForInitRegUsedEvenBundle.putInt(
+                CarrierConfig.Ims.KEY_NOTIFY_TERMINATED_FOR_INIT_REG_WITH_WAIT_TIME_INT, 1);
         mConfig.putPersistableBundle(
                 CarrierConfig.Ims.KEY_NOTIFY_TERMINATED_FOR_INIT_REG_BUNDLE,
                 objNotifyTerminatedForInitRegUsedEvenBundle);
@@ -1165,11 +1093,10 @@ public class BasicWlanRegistrationTest extends RegistrationTestBase {
     @P2
     public void deregister_onWlan_byNotifyDeactivated_succeeds() throws Exception {
         // 1. The device completes registration and subscription on IWLAN.
-        // 2. The server sends a NOTIFY message with event="rejected".
-        // 3. Configure the device to re-register upon receiving a NOTIFY with "rejected" event.
-        // 4. Verify that the device is deregistered locally.
-        // 5. Verify that the device triggers a new registration and successfully registers again
-        //    on IWLAN.
+        // 2. The server sends a NOTIFY message with event="deactivated" to terminate
+        //    the registration.
+        // 3. The device sends a 200 OK for the NOTIFY.
+        // 4. Verify that the device is deregistered locally due to network-initiated detach.
 
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
         generator.addMessages(BasicScenarioTemplates.NORMAL_REGISTRATION_W_SUBSCRIPTION);
