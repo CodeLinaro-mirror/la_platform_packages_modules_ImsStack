@@ -179,6 +179,7 @@ public class SimProvisioningTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void provisioning_supportIncompIsimAndUsim_priorityIsim_fails()
             throws Exception {
         // 1. Configure the IMS identity priority to support only ISIM.
@@ -249,6 +250,7 @@ public class SimProvisioningTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void provisioning_supportUsim_priorityIsim_fails()
             throws Exception {
         // 1. Configure the IMS identity priority to support only ISIM.

@@ -249,6 +249,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P1
+    @Presubmit
     public void register_onNr_byDisablingVideoCapability_succeeds() throws Exception {
         // 1. Initially, the device registers successfully on NR with video capability enabled.
         // 2. The server verifies that the first REGISTER request's Contact header includes
@@ -302,6 +303,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P1
+    @Presubmit
     public void register_onNr_byEnablingVideoCapability_succeeds() throws Exception {
         // 1. Initially, the device registers on NR with video capability disabled.
         // 2. The server verifies the first REGISTER request's Contact header does not
@@ -364,6 +366,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_withAccessTypeDisabled_verifiesTagNotPresent() throws Exception {
         // 1. Set up the server to expect a REGISTER request and verify its Contact header
         //    does not include the '+g.3gpp.accesstype' feature tag.
@@ -400,6 +403,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P1
+    @Presubmit
     public void register_onNr_withAccessTypeEnabled_verifiesNumericalTag() throws Exception {
         // 1. Set up the server to expect a REGISTER request and verify its Contact header
         //    includes the '+g.3gpp.accesstype="cellular2"' feature tag.
@@ -436,6 +440,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_withAccessTypeWithoutNumericalValue_verifiesTag()
             throws Exception {
         // 1. Set up the server to expect a REGISTER request and verify its Contact header
@@ -473,6 +478,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_with305AsPolicy3gpp_triggersDeregistered() throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 305 Use Proxy response.
         // 2. This test simulates a scenario where only a single P-CSCF is available, so the
@@ -498,6 +504,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P1
+    @Presubmit
     public void register_onNr_with423Response_retriesAndSucceeds() throws Exception {
         // 1. Set up the server to respond to the first REGISTER request with a 423 Interval Too
         //    Brief.
@@ -524,6 +531,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_with403AsRepeatedError_triggersDeregistered()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 403 Forbidden.
@@ -560,6 +568,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_with403AsCriticalError_triggersPlmnBlock() throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 403 Forbidden.
         // 2. Configure the device via CarrierConfig to define the 403 response as a 'critical'
@@ -597,6 +606,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_with403AsRatBlockError_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 403 Forbidden.
@@ -635,6 +645,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_with404AsCriticalError_triggersPlmnBlock() throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 404 Not Found.
         // 2. Configure the device via CarrierConfig to define the 404 response as a 'critical'
@@ -672,6 +683,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_with500AsRepeatedError_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 500 Server Internal Error.
@@ -710,6 +722,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_with500AsRepeatedOnlyAttachedNetwork_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 500 Server Internal Error.
@@ -748,6 +761,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_with503AsRepeatedError_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 503 Service Unavailable.
@@ -789,6 +803,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_with503RetryAfter_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 503 Service Unavailable
@@ -831,6 +846,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_with503AndTempPlmnBlockRats_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 503 Service Unavailable.
@@ -872,6 +888,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_with504AsRepeatedError_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 504 Server Time-out.
@@ -910,6 +927,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onNr_with504RetryAfter_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 504 Server Time-out
@@ -952,6 +970,7 @@ public class BasicNrRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P1
+    @Presubmit
     public void handover_fromNr_toWlan_succeeds() throws Exception {
         // 1. Set up the server to complete a normal registration and subscription flow, and then
         //    expect a re-REGISTER.
