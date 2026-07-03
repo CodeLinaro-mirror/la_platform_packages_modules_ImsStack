@@ -86,6 +86,15 @@ public class ControlProtocolConstants {
     public static final String CONFIG_AVCHANGE = "useavchange";
     public static final String CONFIG_COMPACT_FORM = "usecompactform";
 
+    /**
+     * Automatically determines the server's direction based on the client's direction.
+     * client sendrecv -> server sendrecv
+     * client sendonly -> server recvonly
+     * client recvonly -> server sendonly
+     * client inactive -> server inactive
+     */
+    public static final String CONFIG_VALUE_DIRECTION_AUTO = "auto";
+
     // rule sets
     public static final String MESSAGE_RULESET = "message-ruleset=";
     public static final String RULE_NAME = "name:";
