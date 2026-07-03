@@ -963,6 +963,9 @@ IMS_SINT32 MtcCallState::GetTimeInMilliseconds(IN IMS_UINT32 nType) const
             return m_objContext.GetConfigurationProxy().GetInt(
                     ConfigVoice::KEY_CONFERENCE_CALL_SETUP_WATCHDOG_TIMER_MILLIS_INT);
         }
+        case TIMER_MO_REGISTRATION_FOR_SILENT_REDIAL:
+            pszKey = ConfigVoice::KEY_SILENT_REDIAL_REGISTRATION_WAIT_TIME_MILLIS_INT;
+            break;
         case TIMER_MO_18X_WAIT:
             if (bNormal)
             {
@@ -997,6 +1000,10 @@ IMS_SINT32 MtcCallState::GetTimeInMilliseconds(IN IMS_UINT32 nType) const
             break;
         case TIMER_CONVERT_REMOTE_RESPONSE:
             pszKey = ConfigVt::KEY_CONVERT_REMOTE_RESPONSE_TIMER_MILLIS_INT;
+            break;
+        case TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK:
+            pszKey = ConfigVoice::
+                    KEY_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK_TIMER_MILLIS_INT;
             break;
         default:
             return -1;

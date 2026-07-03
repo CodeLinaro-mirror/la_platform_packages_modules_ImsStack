@@ -20,6 +20,7 @@
 #include "ITimer.h"
 #include "ImsList.h"
 #include "ServiceTimer.h"
+#include <initializer_list>
 
 class IMtcTimerListener;
 
@@ -38,6 +39,7 @@ public:
     virtual void Start(IN IMS_UINT32 eType, IN IMS_SINT32 nDuration);
     virtual void Stop(IN IMS_UINT32 eType);
     virtual void StopAll();
+    virtual void StopAllExcept(IN const std::initializer_list<IMS_UINT32>& lstTypes);
     virtual IMS_BOOL IsActive(IN IMS_UINT32 eType);
 
     struct MtcTimer

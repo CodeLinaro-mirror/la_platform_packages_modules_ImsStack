@@ -996,7 +996,7 @@ PROTECTED VIRTUAL IMS_BOOL SessionEx::SendRequestToChallenge(IN ISipClientConnec
 
         return IMS_TRUE;
     }
-    else if (objMethod.Equals(SipMethod::UPDATE) && (m_nEarlyState != EARLY_STATE_UPDATE_SENT))
+    else if (objMethod.Equals(SipMethod::UPDATE) && (m_nEarlyState == EARLY_STATE_UPDATE_SENT))
     {
         // Clear the connection to preserve the SIP connection
         ClearConnection(IMessage::SESSION_EARLY_UPDATE);

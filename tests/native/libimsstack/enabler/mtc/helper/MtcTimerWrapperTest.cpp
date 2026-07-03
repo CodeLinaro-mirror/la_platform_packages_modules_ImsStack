@@ -137,6 +137,61 @@ TEST_F(MtcTimerWrapperTest, StopAllRemovesAllTimer)
     EXPECT_FALSE(pMtcTimerWrapper->IsActive(MtcCallState::TimerType::TIMER_MO_18X_WAIT));
 }
 
+TEST_F(MtcTimerWrapperTest, StopAllExceptSingleTypeRemovesOtherTimers)
+{
+    pMtcTimerWrapper->Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, nAnyDuration);
+    pMtcTimerWrapper->Start(MtcCallState::TimerType::TIMER_MO_18X_WAIT, nAnyDuration);
+    pMtcTimerWrapper->Start(
+            MtcCallState::TimerType::TIMER_MO_RESPONSE_TIMEOUT_FOR_REASON, nAnyDuration);
+
+    EXPECT_TRUE(pMtcTimerWrapper->IsActive(MtcCallState::TimerType::TIMER_MO_NOANSWER));
+    EXPECT_TRUE(pMtcTimerWrapper->IsActive(MtcCallState::TimerType::TIMER_MO_18X_WAIT));
+    EXPECT_TRUE(pMtcTimerWrapper->IsActive(
+            MtcCallState::TimerType::TIMER_MO_RESPONSE_TIMEOUT_FOR_REASON));
+
+    pMtcTimerWrapper->StopAllExcept({MtcCallState::TimerType::TIMER_MO_NOANSWER});
+
+    EXPECT_TRUE(pMtcTimerWrapper->IsActive(MtcCallState::TimerType::TIMER_MO_NOANSWER));
+    EXPECT_FALSE(pMtcTimerWrapper->IsActive(MtcCallState::TimerType::TIMER_MO_18X_WAIT));
+    EXPECT_FALSE(pMtcTimerWrapper->IsActive(
+            MtcCallState::TimerType::TIMER_MO_RESPONSE_TIMEOUT_FOR_REASON));
+}
+
+TEST_F(MtcTimerWrapperTest, StopAllExceptMultipleTypesRemovesOtherTimers)
+{
+    pMtcTimerWrapper->Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, nAnyDuration);
+    pMtcTimerWrapper->Start(MtcCallState::TimerType::TIMER_MO_18X_WAIT, nAnyDuration);
+    pMtcTimerWrapper->Start(
+            MtcCallState::TimerType::TIMER_MO_RESPONSE_TIMEOUT_FOR_REASON, nAnyDuration);
+
+    EXPECT_TRUE(pMtcTimerWrapper->IsActive(MtcCallState::TimerType::TIMER_MO_NOANSWER));
+    EXPECT_TRUE(pMtcTimerWrapper->IsActive(MtcCallState::TimerType::TIMER_MO_18X_WAIT));
+    EXPECT_TRUE(pMtcTimerWrapper->IsActive(
+            MtcCallState::TimerType::TIMER_MO_RESPONSE_TIMEOUT_FOR_REASON));
+
+    pMtcTimerWrapper->StopAllExcept({MtcCallState::TimerType::TIMER_MO_NOANSWER,
+            MtcCallState::TimerType::TIMER_MO_18X_WAIT});
+
+    EXPECT_TRUE(pMtcTimerWrapper->IsActive(MtcCallState::TimerType::TIMER_MO_NOANSWER));
+    EXPECT_TRUE(pMtcTimerWrapper->IsActive(MtcCallState::TimerType::TIMER_MO_18X_WAIT));
+    EXPECT_FALSE(pMtcTimerWrapper->IsActive(
+            MtcCallState::TimerType::TIMER_MO_RESPONSE_TIMEOUT_FOR_REASON));
+}
+
+TEST_F(MtcTimerWrapperTest, StopAllExceptEmptyListRemovesAllTimers)
+{
+    pMtcTimerWrapper->Start(MtcCallState::TimerType::TIMER_MO_NOANSWER, nAnyDuration);
+    pMtcTimerWrapper->Start(MtcCallState::TimerType::TIMER_MO_18X_WAIT, nAnyDuration);
+
+    EXPECT_TRUE(pMtcTimerWrapper->IsActive(MtcCallState::TimerType::TIMER_MO_NOANSWER));
+    EXPECT_TRUE(pMtcTimerWrapper->IsActive(MtcCallState::TimerType::TIMER_MO_18X_WAIT));
+
+    pMtcTimerWrapper->StopAllExcept({});
+
+    EXPECT_FALSE(pMtcTimerWrapper->IsActive(MtcCallState::TimerType::TIMER_MO_NOANSWER));
+    EXPECT_FALSE(pMtcTimerWrapper->IsActive(MtcCallState::TimerType::TIMER_MO_18X_WAIT));
+}
+
 TEST_F(MtcTimerWrapperTest, TimerTimerExpiredRemovesTimerAndNotifies)
 {
     EXPECT_CALL(objTimerService.GetMockTimer(), SetTimer(nAnyDuration, pMtcTimerWrapper));

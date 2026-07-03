@@ -122,6 +122,7 @@
     <int name="imsvoice.silent_redial_max_retry_count_int" value="1"/>
     <int name="imsvoice.silent_redial_ultimate_failure_action_int" value="0"/>
     <int name="imsvoice.silent_redial_registration_wait_time_millis_int" value="20000"/>
+    <int name="imsvoice.silent_redial_with_next_pcscf_to_200_for_prack_timer_millis_int" value="-1"/>
     <int name="imsvoice.call_type_after_audio_and_video_call_merged_int" value="1"/>
     <string-array name="imsvoice.caller_id_service_codes_for_restriction_string_array" num="1">
         <item value="*67"/>
@@ -880,6 +881,10 @@
     <int name="imsvoice.qos_forced_acquisition_timer_millis_int" value="500"/>
     <string-array name="imsemergency.plmn_allowing_geolocation_pidf_in_sip_invite_no_uicc_string_array" num="1">
         <item value="311480"/>
+    </string-array>
+    <string-array name="imsemergency.plmn_allowing_pidf_in_sip_invite_serving_network_override_string_array" num="2">
+        <item value="240:"/>
+        <item value="206:01,05,20"/>
     </string-array>
     <int name="imsvoice.session_refresh_sdp_session_version_increment_int" value="0"/>
     <boolean name="imsvoice.csfb_when_all_pcscf_unavailable_bool" value="false"/>

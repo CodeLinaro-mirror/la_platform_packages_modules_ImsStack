@@ -206,6 +206,11 @@ IMS_BOOL RefreshHelper::ConsumeRemainedTime()
 PROTECTED
 void RefreshHelper::SetConnection(IN ISipClientConnection* piScc)
 {
+    if (m_piRefreshSc == piScc)
+    {
+        return;
+    }
+
     if (m_piRefreshSc != IMS_NULL)
     {
         m_piRefreshSc->Close();

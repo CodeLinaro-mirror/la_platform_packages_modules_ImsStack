@@ -647,6 +647,10 @@ const IMS_CHAR CarrierConfig::ImsEmergency::
         KEY_PLMN_ALLOWING_GEOLOCATION_PIDF_IN_SIP_INVITE_NO_UICC_STRING_ARRAY[] =
                 KEY_IMS_EMERGENCY_PREFIX
         "plmn_allowing_geolocation_pidf_in_sip_invite_no_uicc_string_array";
+const IMS_CHAR CarrierConfig::ImsEmergency::
+        KEY_PLMN_ALLOWING_PIDF_IN_SIP_INVITE_SERVING_NETWORK_OVERRIDE_STRING_ARRAY[] =
+                KEY_IMS_EMERGENCY_PREFIX
+        "plmn_allowing_pidf_in_sip_invite_serving_network_override_string_array";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_DYNAMIC_ROUTING_NUMBER_PER_PLMN_STRING_ARRAY[] =
         KEY_IMS_EMERGENCY_PREFIX "dynamic_routing_number_per_plmn_string_array";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_EMERGENCY_SERVICE_CATEGORY_PER_PLMN_STRING_ARRAY[] =
@@ -958,6 +962,9 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_SILENT_REDIAL_ULTIMATE_FAILURE_ACTIO
         KEY_IMS_VOICE_PREFIX "silent_redial_ultimate_failure_action_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_SILENT_REDIAL_REGISTRATION_WAIT_TIME_MILLIS_INT[] =
         KEY_IMS_VOICE_PREFIX "silent_redial_registration_wait_time_millis_int";
+const IMS_CHAR CarrierConfig::ImsVoice::
+        KEY_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK_TIMER_MILLIS_INT[] = KEY_IMS_VOICE_PREFIX
+        "silent_redial_with_next_pcscf_to_200_for_prack_timer_millis_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_CALL_TYPE_AFTER_AUDIO_AND_VIDEO_CALL_MERGED_INT[] =
         KEY_IMS_VOICE_PREFIX "call_type_after_audio_and_video_call_merged_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_CALLER_ID_SERVICE_CODES_FOR_RESTRICTION_STRING_ARRAY[] =

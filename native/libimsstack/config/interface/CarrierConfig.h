@@ -2489,6 +2489,16 @@ public:
                 KEY_PLMN_ALLOWING_GEOLOCATION_PIDF_IN_SIP_INVITE_NO_UICC_STRING_ARRAY[];
 
         /**
+         * Specifies the list of Serving PLMNs where Geolocation PIDF-LO is required in the SIP
+         * INVITE for emergency calls.
+         *
+         * Possible Values:
+         *   String array of PLMNs (MCC:) or (MCC:MNC1,MNC2).
+         */
+        static const IMS_CHAR
+                KEY_PLMN_ALLOWING_PIDF_IN_SIP_INVITE_SERVING_NETWORK_OVERRIDE_STRING_ARRAY[];
+
+        /**
          * Specifies the dynamic routing numbers associated with specific PLMNs.
          *
          * Format: "Country,MNC,Number1,Number2..."
@@ -3342,6 +3352,10 @@ public:
          * If silent redial requires a new registration (e.g., to a different P-CSCF), the UE
          * waits for this duration for the registration to complete before retrying the call.
          *
+         * The following timers start simultaneously:
+         *   {@code KEY_SILENT_REDIAL_REGISTRATION_WAIT_TIME_MILLIS_INT}
+         *   {@code KEY_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK_TIMER_MILLIS_INT}
+         *
          * Start: Silent redial with next P-CSCF is triggered.
          * End: IMS registration is connected or fails.
          * Expiry: The call fails with {@code CODE_SIP_SERVER_ERROR}.
@@ -3350,6 +3364,23 @@ public:
          *   Positive integer (e.g., {@code 2000})
          */
         static const IMS_CHAR KEY_SILENT_REDIAL_REGISTRATION_WAIT_TIME_MILLIS_INT[];
+
+        /**
+         * Specifies the guard timer duration to wait for the 200 OK response to PRACK during silent
+         * redial to alternate P-CSCF.
+         *
+         *The following timers start simultaneously:
+         *   {@code KEY_SILENT_REDIAL_REGISTRATION_WAIT_TIME_MILLIS_INT}
+         *   {@code KEY_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK_TIMER_MILLIS_INT}
+         *
+         * Start: Silent redial with next P-CSCF is triggered.
+         * End: 200 OK response to PRACK is received.
+         * Expiry: The call setup is retried again with the next P-CSCF.
+         *
+         * Possible Values:
+         *   Positive integer (e.g., {@code 8000})
+         */
+        static const IMS_CHAR KEY_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK_TIMER_MILLIS_INT[];
 
         /**
          * Specifies the resulting call type when an audio call and a video call are merged.
