@@ -237,6 +237,8 @@ public class BasicWlanRegistrationTest extends RegistrationTestBase {
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         mConfig.putBoolean(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL, true);
+        mConfig.putIntArray(CarrierConfigManager.ImsSms.KEY_SMS_OVER_IMS_SUPPORTED_RATS_INT_ARRAY,
+                new int[] {android.telephony.AccessNetworkConstants.AccessNetworkType.IWLAN});
 
         RegistrationInfo regInfo = mInfoBuilder
                 .addConfig(mConfig)
@@ -352,6 +354,8 @@ public class BasicWlanRegistrationTest extends RegistrationTestBase {
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         mConfig.putBoolean(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL, true);
+        mConfig.putIntArray(CarrierConfigManager.ImsSms.KEY_SMS_OVER_IMS_SUPPORTED_RATS_INT_ARRAY,
+                new int[] {android.telephony.AccessNetworkConstants.AccessNetworkType.IWLAN});
 
         RegistrationInfo regInfo = mInfoBuilder
                 .addConfig(mConfig)
