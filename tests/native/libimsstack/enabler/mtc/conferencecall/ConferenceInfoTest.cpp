@@ -314,4 +314,12 @@ TEST_F(ConferenceInfoTest, ConvertStatusForAllCases)
     }
 }
 
+TEST_F(ConferenceInfoTest, GetUsersSkipUserWithoutEndpoint)
+{
+    AString strXml = GetConferenceEventPackageWithInvalidElement("endpoint");
+    EXPECT_TRUE(objConferenceInfo.Parse(strXml));
+    const ImsList<ConferenceInfo::User*>& objUsers = objConferenceInfo.GetUsers();
+    EXPECT_EQ(objUsers.GetSize(), 0);
+}
+
 }  // namespace android
