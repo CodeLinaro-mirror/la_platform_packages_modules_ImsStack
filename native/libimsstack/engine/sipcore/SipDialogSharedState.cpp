@@ -87,7 +87,7 @@ void SipDialogSharedState::RemoveDialog(IN SipDialogEx* pDialogEx)
     {
         const SipDialogEx* pTempDialogEx = m_objDialogExs.GetAt(i);
 
-        if (pTempDialogEx->Equals(pDialogEx))
+        if (pTempDialogEx == pDialogEx)
         {
             m_objDialogExs.RemoveAt(i);
 
