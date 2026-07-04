@@ -2934,6 +2934,20 @@ public:
         static const IMS_CHAR KEY_ENABLE_CONFERENCE_SUBSCRIBE_BY_PARTICIPANT_BOOL[];
 
         /**
+         * When set to {@code true}, the IMS Stack will generate a local conference event package
+         * (CEP) to supply participant information on conference merge, even if network conference
+         * subscription is unsupported or not active. This is useful for carriers that reject
+         * SUBSCRIBE requests (e.g., 403 Forbidden) to prevent the Android Telecom framework from
+         * skipping the call log for the conference call and its merged participants
+         * (b/527086140).
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_ENABLE_LOCAL_CONFERENCE_EVENT_PACKAGE_BOOL[];
+
+        /**
          * Specifies the timer value for waiting for the conference session setup.
          *
          * Start: When sending an INVITE for a conference call.

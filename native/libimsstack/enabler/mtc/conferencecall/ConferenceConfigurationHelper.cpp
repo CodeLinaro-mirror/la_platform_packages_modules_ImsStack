@@ -94,6 +94,12 @@ PUBLIC GLOBAL IMS_BOOL ConferenceConfigurationHelper::IsSubscriptionForParticipa
             ConfigVoice::CONFERENCE_SUBSCRIBE_NOT_SUPPORT;
 }
 
+PUBLIC GLOBAL IMS_BOOL ConferenceConfigurationHelper::IsLocalCepEnabled(
+        IN const MtcConfigurationProxy& objProxy)
+{
+    return objProxy.GetBoolean(ConfigVoice::KEY_ENABLE_LOCAL_CONFERENCE_EVENT_PACKAGE_BOOL);
+}
+
 PUBLIC GLOBAL IMS_SINT32 ConferenceConfigurationHelper::GetWaitTimeNotifyTerminated(
         IN MtcConfigurationProxy& /*objProxy*/)
 {
