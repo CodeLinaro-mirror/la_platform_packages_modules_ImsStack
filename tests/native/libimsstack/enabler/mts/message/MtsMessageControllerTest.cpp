@@ -2683,4 +2683,84 @@ TEST_F(MtsMessageControllerTest, PageMessageDeliveryFailedForRpAckWithNullPrevio
             .Times(1);
     pMtsMessageController->ProcessMtSms(&objMockPageMessage, eServiceType);
 }
+
+TEST_F(MtsMessageControllerTest, ProcessMoSmsRetryFailedDoubleFree)
+{
+    IMS_BOOL bEmergencyNumber = IMS_FALSE;
+    MtsServiceType eServiceType = MtsServiceType::NORMAL;
+    AString strContentType = "application/vnd.3gpp.sms";
+    AString strTargetAddress = "sip:+12345678901@ims.google.com";
+    SipAddress objSipAddress;
+    objSipAddress.Create(strTargetAddress);
+    AString strHeaders = "<sip:+12345678901@ims.google.com>";
+    ImsList<AString> objHeaders = strHeaders.Split(TextParser::CHAR_COMMA);
+    ImsList<AString> objRetryAfterHeaders;
+    objRetryAfterHeaders.Append("5");
+    ImsList<IMessageBodyPart*> objMessageBodies;
+    objMessageBodies.Append(&objMockMessageBodyPart);
+    const AString strCallId(SipHeaderName::CALL_ID);
+    const AString strRetryAfter(SipHeaderName::RETRY_AFTER);
+    const AString strTo(SipHeaderName::TO);
+    const AString strFrom(SipHeaderName::FROM);
+
+    ByteArray* pContent = new ByteArray((IMS_BYTE)0x00);
+    pContent->Append((IMS_BYTE)0x02);
+    pContent->Append((IMS_BYTE)0x0F);
+
+    ByteArray objRpAck((IMS_BYTE)0x03);
+    objRpAck.Append((IMS_BYTE)0x02);
+    objRpAck.Append((IMS_BYTE)0x0F);
+
+    ON_CALL(objConfigService.GetMockCarrierConfig(),
+            GetBoolean(CarrierConfig::KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL, _))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objConfigService.GetMockCarrierConfig(),
+            GetInt(CarrierConfig::ImsSms::KEY_SMS_RETRY_AFTER_MAX_COUNT_INT, _))
+            .WillByDefault(Return(5));
+    ON_CALL(objConfigService.GetMockCarrierConfig(),
+            GetInt(CarrierConfig::ImsSms::KEY_SMS_RETRY_AFTER_MAX_TIME_SEC_INT, _))
+            .WillByDefault(Return(45));
+    ON_CALL(objMockMtsServiceState, IsMtServiceBlocked()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objMockCoreService, GetAuthorizedUserId()).WillByDefault(ReturnRef(objSipAddress));
+
+    // Force failure on retry by returning nullptr for the second CreatePageMessage call
+    EXPECT_CALL(objMockCoreService, CreatePageMessage(_, _))
+            .WillOnce(Return(&objMockPageMessage))
+            .WillOnce(Return(nullptr));
+
+    ON_CALL(objMockPageMessage, GetNextRequest()).WillByDefault(Return(&objMockMessage));
+    ON_CALL(objMockPageMessage, Send(_, _)).WillByDefault(Return(IMS_SUCCESS));
+    ON_CALL(objMockPageMessage, SetListener(_)).WillByDefault(Return());
+    ON_CALL(objMockPageMessage, GetPreviousRequest(IMessage::PAGEMESSAGE_SEND))
+            .WillByDefault(Return(&objMockMessage));
+    ON_CALL(objMockPageMessage, GetPreviousResponse(IMessage::PAGEMESSAGE_SEND))
+            .WillByDefault(Return(&objMockMessage));
+    ON_CALL(objMockMessage, AddHeader(_, _)).WillByDefault(Return(IMS_SUCCESS));
+    ON_CALL(objMockMessage, GetHeaders(strCallId)).WillByDefault(Return(objHeaders));
+    ON_CALL(objMockMessage, GetHeaders(strRetryAfter))
+            .WillByDefault(Return(objRetryAfterHeaders));
+    ON_CALL(objMockMessage, GetHeaders(strTo)).WillByDefault(Return(objHeaders));
+    ON_CALL(objMockMessage, GetHeaders(strFrom)).WillByDefault(Return(objHeaders));
+    ON_CALL(objMockMessage, GetBodyParts()).WillByDefault(Return(objMessageBodies));
+    ON_CALL(objMockMessageBodyPart, GetHeader(_)).WillByDefault(Return(strContentType));
+    ON_CALL(objMockMessageBodyPart, GetContent()).WillByDefault(ReturnRef(objRpAck));
+
+    EXPECT_CALL(objMockMessage, GetStatusCode()).WillRepeatedly(Return(SipStatusCode::SC_407));
+    EXPECT_CALL(objJniMtsAppThread, ReportMoStatus(_, _, _, _)).Times(AnyNumber());
+
+    // 1. Initial Send
+    pMtsMessageController->ProcessMoSms(SmsFormatType::SMSFORMAT_3GPP, pContent, strTargetAddress,
+            SEQ_ID, bEmergencyNumber, eServiceType, RETRY_COUNT);
+
+    // Trigger Retry-After
+    pMtsMessageController->PageMessageDeliveryFailed(&objMockPageMessage);
+
+    // 2. Execute Retry (Timer Expired)
+    // This fails in SendMtsMessage and triggers ProcessMoSms to delete pContent.
+    pMtsMessageController->Timer_TimerExpired(&objTimer);
+
+    // 3. Clean up
+    // If the fix is absent, this will double-free pContent and crash the test.
+    pMtsMessageController->PageMessageDelivered(&objMockPageMessage);
+}
 }  // namespace android

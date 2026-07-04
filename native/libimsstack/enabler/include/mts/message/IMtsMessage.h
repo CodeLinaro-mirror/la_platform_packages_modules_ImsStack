@@ -18,8 +18,11 @@
 #define INTERFACE_MTS_MESSAGE_H_
 
 #include "MtsDef.h"
+#include <functional>
 
 class IPageMessage;
+class ITimer;
+class ByteArray;
 
 class IMtsMessage
 {
@@ -185,6 +188,41 @@ public:
      * @brief Prints the information of the message.
      */
     virtual void PrintInfo() = 0;
+
+    /**
+     * @brief Gets the retry payload content.
+     */
+    virtual ByteArray* GetRetryContent() const = 0;
+
+    /**
+     * @brief Sets the retry payload content.
+     */
+    virtual void SetRetryContent(IN ByteArray* pContent) = 0;
+
+    /**
+     * @brief Gets the retry function callback.
+     */
+    virtual const std::function<void()>& GetRetryFunction() const = 0;
+
+    /**
+     * @brief Sets the retry function callback.
+     */
+    virtual void SetRetryFunction(IN const std::function<void()>& objRetryFunction) = 0;
+
+    /**
+     * @brief Gets the retry timer.
+     */
+    virtual ITimer* GetRetryTimer() const = 0;
+
+    /**
+     * @brief Sets the retry timer.
+     */
+    virtual void SetRetryTimer(IN ITimer* piTimer) = 0;
+
+    /**
+     * @brief Releases ownership of the retry payload content and returns it.
+     */
+    virtual ByteArray* ReleaseRetryContent() = 0;
 };
 
 #endif

@@ -60,6 +60,25 @@ public:
 
     void PrintInfo() override;
 
+    inline ByteArray* GetRetryContent() const override { return m_pRetryContent; }
+    inline void SetRetryContent(IN ByteArray* pContent) override { m_pRetryContent = pContent; }
+    inline const std::function<void()>& GetRetryFunction() const override
+    {
+        return m_objRetryFunction;
+    }
+    inline void SetRetryFunction(IN const std::function<void()>& objRetryFunction) override
+    {
+        m_objRetryFunction = objRetryFunction;
+    }
+    inline ITimer* GetRetryTimer() const override { return m_piRetryAfterTimer; }
+    inline void SetRetryTimer(IN ITimer* piTimer) override { m_piRetryAfterTimer = piTimer; }
+    inline ByteArray* ReleaseRetryContent() override
+    {
+        ByteArray* pTmp = m_pRetryContent;
+        m_pRetryContent = IMS_NULL;
+        return pTmp;
+    }
+
 private:
     IPageMessage* m_piPageMessage;
     AString m_strDestination;
@@ -72,6 +91,9 @@ private:
     IMS_SINT32 m_nSmSize;
     SmsFormatType m_eSmsFormat;
     MtsTransactionType m_eTransactionType;
+    ByteArray* m_pRetryContent;
+    std::function<void()> m_objRetryFunction;
+    ITimer* m_piRetryAfterTimer;
 };
 
 #endif
