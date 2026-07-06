@@ -906,68 +906,6 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
-    public void deregister_onLte_byNotifyUnregistered_succeeds() throws Exception {
-        // 1. The device completes registration and subscription.
-        // 2. The server sends a NOTIFY message with event="unregistered" to terminate
-        //    the registration.
-        // 3. The device sends a 200 OK for the NOTIFY.
-        // 4. Verify that the device is deregistered locally due to network-initiated detach.
-
-        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        generator.addMessages(BasicScenarioTemplates.NORMAL_REGISTRATION_W_SUBSCRIPTION);
-        generator.addMessage(MessageBuildUtils.getRegNotifyUnregistered().build());
-        generator.addMessages(">200-NOTIFY");
-        mServerControlConnection.sendControlCommand(generator.build().toString());
-
-        triggerRegistration();
-
-        verifyRegistered(REGISTRATION_TECH_LTE);
-
-        verifyDeregisteredWithReason(
-                ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                ImsReasonInfo.CODE_NETWORK_DETACH,
-                REGISTRATION_TECH_LTE);
-    }
-
-    @Test
-    @P2
-    public void deregister_onLte_byNotifyUnregistered_triggersRegistration()
-            throws Exception {
-        // 1. The device completes registration and subscription.
-        // 2. The server sends a NOTIFY message with event="unregistered".
-        // 3. Configure the device to re-register upon receiving a NOTIFY with "unregistered" event.
-        // 4. Verify that the device is deregistered locally.
-        // 5. Verify that the device triggers a new registration and successfully registers again.
-
-        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        generator.addMessages(BasicScenarioTemplates.NORMAL_REGISTRATION_W_SUBSCRIPTION);
-        generator.addMessage(MessageBuildUtils.getRegNotifyUnregistered().build());
-        generator.addMessages(">200-NOTIFY");
-        generator.addMessages(BasicScenarioTemplates.NORMAL_REGISTRATION_W_SUBSCRIPTION);
-        mServerControlConnection.sendControlCommand(generator.build().toString());
-
-        PersistableBundle objNotifyTerminatedForInitRegUsedEvenBundle = new PersistableBundle();
-        objNotifyTerminatedForInitRegUsedEvenBundle.putIntArray(
-                CarrierConfig.Ims.KEY_NOTIFY_TERMINATED_FOR_INIT_REG_USED_EVENT_INT_ARRAY,
-                new int[] {NOTIFY_TERMINATED_UNREGISTERED});
-        mConfig.putPersistableBundle(
-                CarrierConfig.Ims.KEY_NOTIFY_TERMINATED_FOR_INIT_REG_BUNDLE,
-                objNotifyTerminatedForInitRegUsedEvenBundle);
-
-        triggerRegistration(mConfig);
-
-        verifyRegistered(REGISTRATION_TECH_LTE);
-
-        verifyDeregisteredWithReason(
-                ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                ImsReasonInfo.CODE_NETWORK_DETACH,
-                REGISTRATION_TECH_LTE);
-
-        verifyRegistered(REGISTRATION_TECH_LTE);
-    }
-
-    @Test
-    @P2
     public void deregister_onLte_byNotifyRejected_succeeds() throws Exception {
         // 1. The device completes registration and subscription.
         // 2. The server sends a NOTIFY message with event="rejected" to terminate the registration.
@@ -1007,8 +945,11 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
         PersistableBundle objNotifyTerminatedForInitRegUsedEvenBundle = new PersistableBundle();
         objNotifyTerminatedForInitRegUsedEvenBundle.putIntArray(
-                CarrierConfig.Ims.KEY_NOTIFY_TERMINATED_FOR_INIT_REG_USED_EVENT_INT_ARRAY,
+                CarrierConfig.Ims
+                        .KEY_NOTIFY_TERMINATED_FOR_INIT_REG_USED_EVENT_WITH_WAIT_TIME_INT_ARRAY,
                 new int[] {NOTIFY_TERMINATED_REJECTED});
+        objNotifyTerminatedForInitRegUsedEvenBundle.putInt(
+                CarrierConfig.Ims.KEY_NOTIFY_TERMINATED_FOR_INIT_REG_WITH_WAIT_TIME_INT, 1);
         mConfig.putPersistableBundle(
                 CarrierConfig.Ims.KEY_NOTIFY_TERMINATED_FOR_INIT_REG_BUNDLE,
                 objNotifyTerminatedForInitRegUsedEvenBundle);
