@@ -805,7 +805,7 @@ GLOBAL IMS_BOOL DecodeMessageBody(IN ::SipMessage* pMessage)
         }
 
         IMS_CHAR* pszCompBodyStart = reinterpret_cast<IMS_CHAR*>(objBodyPart.GetData());
-        const IMS_CHAR* pszCompBodyEnd = pszCompBodyStart + objBodyPart.GetLength() - 1;
+        const IMS_CHAR* pszCompBodyEnd = pszCompBodyStart + objBodyPart.GetLength();
         IMS_UINT32 nCompLength = objBodyPart.GetLength();
 
         if (pMessage->DecodeMultiPartBody(pszCompBodyStart, pszCompBodyEnd, nCompLength) ==
