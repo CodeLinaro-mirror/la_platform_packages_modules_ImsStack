@@ -51,6 +51,7 @@ import com.android.imsstack.core.carrier.SimCarrierId;
 import com.android.imsstack.internal.ImsStackRegistry;
 import com.android.imsstack.jni.JniIms;
 import com.android.imsstack.jni.JniImsProxy;
+import com.android.imsstack.jni.NativeCommands;
 import com.android.imsstack.system.SystemInterface;
 
 import org.junit.After;
@@ -186,6 +187,14 @@ public class ServiceLoaderTest {
         ServiceLoader.updateCarrierConfig(SLOT0);
 
         verifyNoMoreInteractions(configAgent);
+    }
+
+    @Test
+    @SmallTest
+    public void testSetNativeDeviceConfig() {
+        mServiceLoader.setNativeDeviceConfig();
+
+        verify(mJniIms).sendCommand(eq(NativeCommands.CMD_SET_DEVICE_CONFIG), eq(-1), any());
     }
 
     private void setUpSharedPreferences(Context context) {
