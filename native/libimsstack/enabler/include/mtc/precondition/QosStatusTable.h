@@ -24,6 +24,7 @@
 
 class IMedia;
 class IMediaDescriptor;
+class SdpSegmentedPrecondition;
 
 class QosStatusRecord
 {
@@ -229,6 +230,9 @@ private:
             IN const IMediaDescriptor* piMediaDescriptor, IN IMS_SINT32 eSdpMediaType);
     void UpdateDesiredStatus(
             IN const IMediaDescriptor* piMediaDescriptor, IN IMS_SINT32 eSdpMediaType);
+
+    const SdpSegmentedPrecondition* GetSegmentedPrecondition(
+            IN const IMediaDescriptor* piMediaDescriptor, IN IMS_SINT32 eAttribute) const;
 
 private:
     ImsList<QosStatusRecord*> m_lstAudioRecords;
