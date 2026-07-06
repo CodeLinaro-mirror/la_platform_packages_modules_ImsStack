@@ -77,6 +77,7 @@ private:
     IMtsMessage* Search(IN const AString& strDestination, IN IMS_SINT32 nMti);
     IMtsMessage* Search(IN IMS_SINT32 nMessageReference,
             IN MtsTransactionType eMessageType = MtsTransactionType::MESSAGE_TYPE_RECEIVE);
+    IMtsMessage* SearchByTimer(IN const ITimer* piTimer);
 
     void ReceiveMtsMessage(IN IPageMessage* piPageMessage, IN MtsServiceType eServiceType);
     IMS_RESULT SendMtsMessage(IN SmsFormatType eSmsFormat, IN ByteArray* pContent,
@@ -105,7 +106,6 @@ private:
     void CleanMtsMessage(IN IMtsMessage* piMtsMessage);
     void CleanMtsMessageWithRpMr(IN IMS_SINT32 nMrOfRp);
     void CleanMtsMessageWithMessageReference(IN const IPageMessage* piPageMessage);
-    void CleanRetryContent();
     void TerminateAllMessages();
     void TerminateMessage(IN IMtsMessage* piMtsMessage);
 
@@ -125,8 +125,6 @@ private:
             IN SmsFormatType eSmsFormat, IN const AString& strDestination,
             IN MtsTransactionType eMessageType, OUT IMtsMessage* piMtsMessage);
 
-    void StartRetryAfterTimer(IN IMS_SINT32 nRetryAfterValue);
-    void StopRetryAfterTimer();
     IMS_RESULT ValidateInReplyToHeader(IN const IPageMessage& objPageMessage) const;
 
 protected:
@@ -138,9 +136,6 @@ private:
     AString m_strLastRcvIpsmgwAddr;
     AString m_strPreviousCallId;
     IMtsErrorHandler* m_piMtsErrorHandler;
-    ITimer* m_piRetryAfterTimer;
-    std::function<void()> m_objRetryFunction;
-    ByteArray* m_pRetryContent;
     MtsTransactionTimerUpdateHelper m_objTimerUpdateHelper;
     IMS_SINT32 m_nLastEmergencyMessageReference;
 };

@@ -22,7 +22,6 @@
 #include "GeolocationPidfCreator.h"
 #include "ImsTypeDef.h"
 #include "ServiceConfig.h"
-#include "ServiceMessage.h"
 #include "ServiceTimer.h"
 #include "ServiceTrace.h"
 #include "SipAddress.h"
@@ -67,9 +66,6 @@ MtsMessageController::MtsMessageController(IN IMtsContext& objContext) :
         m_strLastRcvIpsmgwAddr(AString::ConstNull()),
         m_strPreviousCallId(AString::ConstNull()),
         m_piMtsErrorHandler(IMS_NULL),
-        m_piRetryAfterTimer(IMS_NULL),
-        m_objRetryFunction(),
-        m_pRetryContent(IMS_NULL),
         m_objTimerUpdateHelper(
                 ConfigService::GetConfigService()->GetCarrierConfig(m_objContext.GetSlotId()),
                 Engine::GetConfiguration()->GetSipConfig(m_objContext.GetSlotId())),
@@ -85,8 +81,6 @@ PUBLIC MtsMessageController::~MtsMessageController()
     IMS_TRACE_I("~MtsMessageController [slot_%d]", m_objContext.GetSlotId(), 0, 0);
 
     DestroyMtsMessage();
-    StopRetryAfterTimer();
-    m_objRetryFunction = {};
     delete m_piMtsErrorHandler;
 }
 
@@ -100,7 +94,6 @@ void MtsMessageController::PageMessageDelivered(IN IPageMessage* piPageMessage)
     {
         IMS_TRACE_E(0, "No IMtsMessage matching IPageMessage in the Message list", 0, 0, 0);
         TerminateAllMessages();
-        CleanRetryContent();
         return;
     }
 
@@ -129,7 +122,6 @@ void MtsMessageController::PageMessageDelivered(IN IPageMessage* piPageMessage)
 
     // remove this MtsMessage, so that MtsService send any following sms messages.
     CleanMtsMessage(piMtsMessage);
-    CleanRetryContent();
     return;
 }
 
@@ -142,7 +134,6 @@ void MtsMessageController::PageMessageDeliveryFailed(IN IPageMessage* piPageMess
     {
         IMS_TRACE_E(0, "No IMtsMessage matching IPageMessage in the Message list", 0, 0, 0);
         TerminateAllMessages();
-        CleanRetryContent();
         return;
     }
 
@@ -153,8 +144,17 @@ void MtsMessageController::PageMessageDeliveryFailed(IN IPageMessage* piPageMess
             m_objContext.GetService(MtsServiceType::NORMAL), piMtsMessage);
     if (nResult == MO_ERROR_BY_RETRY_AFTER)
     {
-        StartRetryAfterTimer(m_piMtsErrorHandler->GetRetryAfterValue());
-        CleanMtsMessage(piMtsMessage);
+        ITimer* piTimer = TimerService::GetTimerService()->CreateTimer();
+        piMtsMessage->SetRetryTimer(piTimer);
+        piTimer->SetTimer(m_piMtsErrorHandler->GetRetryAfterValue() * 1000, this);
+
+        // Release the SIP transaction since it failed
+        IPageMessage* piPageMessage = piMtsMessage->GetPageMessage();
+        if (piPageMessage != IMS_NULL)
+        {
+            piPageMessage->Destroy();
+            piMtsMessage->SetPageMessage(IMS_NULL);
+        }
         return;
     }
 
@@ -178,7 +178,6 @@ void MtsMessageController::PageMessageDeliveryFailed(IN IPageMessage* piPageMess
 
     // remove this MtsMessage, so that MtsService send any following sms messages.
     CleanMtsMessage(piMtsMessage);
-    CleanRetryContent();
     return;
 }
 
@@ -234,21 +233,25 @@ void MtsMessageController::Timer_TimerExpired(IN ITimer* piTimer)
     {
         return;
     }
-    else if (piTimer == m_piRetryAfterTimer)
-    {
-        if (m_objRetryFunction != IMS_NULL && m_pRetryContent != IMS_NULL)
-        {
-            m_objRetryFunction();
-        }
 
-        piTimer->KillTimer();
-        TimerService::GetTimerService()->DestroyTimer(piTimer);
-        m_piRetryAfterTimer = IMS_NULL;
+    IMtsMessage* piMtsMessage = SearchByTimer(piTimer);
+    if (piMtsMessage != IMS_NULL)
+    {
+        ByteArray* pRetryContent = piMtsMessage->ReleaseRetryContent();
+        std::function<void()> objRetryFunction = piMtsMessage->GetRetryFunction();
+        CleanMtsMessage(piMtsMessage);
+        if (objRetryFunction)
+        {
+            objRetryFunction();
+        }
+        else
+        {
+            delete pRetryContent;
+        }
     }
     else
     {
-        IMS_TRACE_I("Timer_TimerExpired : can't find the expired timer", 0, 0, 0);
-        return;
+        IMS_TRACE_E(0, "Timer_TimerExpired : can't find the expired timer", 0, 0, 0);
     }
 }
 
@@ -603,12 +606,12 @@ PRIVATE IMS_RESULT MtsMessageController::SendMtsMessage(IN SmsFormatType eSmsFor
      */
     Add(piMtsMessage);
 
-    m_pRetryContent = pContent;
-    m_objRetryFunction = [=, this]()
+    piMtsMessage->SetRetryContent(pContent);
+    piMtsMessage->SetRetryFunction([=]()
     {
         ProcessMoSms(eSmsFormat, pContent, strAddress, nSeqId, bEmergencyNumber, eServiceType,
                 nRetryCount);
-    };
+    });
 
     SetMessageInfo(piPageMessage, *pContent, eSmsFormat, strDestination,
             MtsTransactionType::MESSAGE_TYPE_SEND, piMtsMessage);
@@ -1134,10 +1137,17 @@ void MtsMessageController::CleanMtsMessageWithMessageReference(
 }
 
 PRIVATE
-void MtsMessageController::CleanRetryContent()
+IMtsMessage* MtsMessageController::SearchByTimer(IN const ITimer* piTimer)
 {
-    delete m_pRetryContent;
-    m_pRetryContent = IMS_NULL;
+    for (IMS_UINT32 i = 0; i < m_objMsgList.GetSize(); i++)
+    {
+        IMtsMessage* piMtsMessage = m_objMsgList.GetAt(i);
+        if (piMtsMessage != IMS_NULL && piMtsMessage->GetRetryTimer() == piTimer)
+        {
+            return piMtsMessage;
+        }
+    }
+    return IMS_NULL;
 }
 
 PRIVATE
@@ -1448,33 +1458,7 @@ void MtsMessageController::SetMessageInfo(IN IPageMessage* piPageMessage,
     }
 }
 
-PRIVATE
-void MtsMessageController::StartRetryAfterTimer(IN IMS_SINT32 nRetryAfterValue)
-{
-    IMS_TRACE_I("StartRetryAfterTimer : Duration[%d]", nRetryAfterValue, 0, 0);
 
-    if (m_piRetryAfterTimer != IMS_NULL)
-    {
-        m_piRetryAfterTimer->KillTimer();
-        TimerService::GetTimerService()->DestroyTimer(m_piRetryAfterTimer);
-    }
-
-    m_piRetryAfterTimer = TimerService::GetTimerService()->CreateTimer();
-    m_piRetryAfterTimer->SetTimer(nRetryAfterValue * 1000, this);
-}
-
-PRIVATE
-void MtsMessageController::StopRetryAfterTimer()
-{
-    IMS_TRACE_I("StopRetryAfterTimer", 0, 0, 0);
-
-    if (m_piRetryAfterTimer != IMS_NULL)
-    {
-        m_piRetryAfterTimer->KillTimer();
-        TimerService::GetTimerService()->DestroyTimer(m_piRetryAfterTimer);
-        m_piRetryAfterTimer = IMS_NULL;
-    }
-}
 
 PRIVATE
 IMS_RESULT MtsMessageController::ValidateInReplyToHeader(
