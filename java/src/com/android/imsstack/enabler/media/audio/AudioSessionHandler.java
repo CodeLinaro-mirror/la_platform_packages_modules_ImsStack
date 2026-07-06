@@ -1083,6 +1083,15 @@ public class AudioSessionHandler extends MediaState {
     }
 
     private void handleModifySessionResponse(final AudioConfig audioConfig, final int result) {
+        if (result != ImsMediaSession.RESULT_SUCCESS && mMediaConfig.getRtpConfig() != null) {
+            int latestAccessNetwork = mMediaConfig.getRtpConfig().getAccessNetwork();
+            if (audioConfig.getAccessNetwork() != latestAccessNetwork) {
+                ImsLog.i("Cancelling obsolete modifySession response for accessNetwork: "
+                        + audioConfig.getAccessNetwork()
+                        + " (latest is " + latestAccessNetwork + ")");
+                return;
+            }
+        }
         if (mAudioSessionCallbackHandler != null) {
             mAudioSessionCallbackHandler.modifySessionResponse(audioConfig, result);
         }

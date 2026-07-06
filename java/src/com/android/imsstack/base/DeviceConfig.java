@@ -24,7 +24,7 @@ import com.android.imsstack.util.Log;
  * A utility class that provides the device configuration.
  */
 public class DeviceConfig {
-    private static int sActiveSimCount = 1;
+    private static volatile int sActiveSimCount = 1;
     private static int sSupportedSimCount = 1;
 
     /**
@@ -66,6 +66,15 @@ public class DeviceConfig {
     }
 
     /**
+     * Sets the active SIM count.
+     *
+     * @param activeSimCount The active SIM count.
+     */
+    public static void setActiveSimCount(int activeSimCount) {
+        sActiveSimCount = activeSimCount;
+    }
+
+    /**
      * Sets the SIM count of the device for testing.
      *
      * @param activeSimCount The active modem count.
@@ -73,7 +82,7 @@ public class DeviceConfig {
      */
     @VisibleForTesting
     public static void setSimCount(int activeSimCount, int supportedSimCount) {
-        sActiveSimCount = activeSimCount;
+        setActiveSimCount(activeSimCount);
         sSupportedSimCount = supportedSimCount;
     }
 

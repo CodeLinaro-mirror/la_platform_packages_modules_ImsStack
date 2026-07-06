@@ -16,6 +16,8 @@
 #ifndef DEVICE_CONFIG_H_
 #define DEVICE_CONFIG_H_
 
+#include <atomic>
+
 #include "AString.h"
 
 struct __DeviceConfig
@@ -24,7 +26,7 @@ struct __DeviceConfig
     // in terms of hardware capability.
     IMS_SINT32 nSupportedSimCount;
     // Number of logical SIMs currently configured to be activated.
-    IMS_SINT32 nActiveSimCount;
+    std::atomic<IMS_SINT32> nActiveSimCount;
 
     // 0: disabled, 1: enabled
     IMS_SINT32 nImsEmergencyEnabled;
@@ -46,14 +48,41 @@ struct __DeviceConfig
     __DeviceConfig(IN IMS_SINT32 nSupportedSimCount_, IN IMS_SINT32 nActiveSimCount_,
             IN IMS_SINT32 nImsEmergencyEnabled_, IN IMS_SINT32 nVoLteEnabled_,
             IN IMS_SINT32 nVtEnabled_, IN IMS_SINT32 nWfcEnabled_) :
-            nSupportedSimCount(nSupportedSimCount_),
-            nActiveSimCount(nActiveSimCount_),
+            nSupportedSimCount(ValidateConfig(nSupportedSimCount_)),
+            nActiveSimCount(ValidateConfig(nActiveSimCount_)),
             nImsEmergencyEnabled(nImsEmergencyEnabled_),
             nVoLteEnabled(nVoLteEnabled_),
             nVtEnabled(nVtEnabled_),
             nWfcEnabled(nWfcEnabled_)
     {
     }
+
+    __DeviceConfig(IN const __DeviceConfig& other) :
+            nSupportedSimCount(ValidateConfig(other.nSupportedSimCount)),
+            nActiveSimCount(ValidateConfig(other.nActiveSimCount)),
+            nImsEmergencyEnabled(other.nImsEmergencyEnabled),
+            nVoLteEnabled(other.nVoLteEnabled),
+            nVtEnabled(other.nVtEnabled),
+            nWfcEnabled(other.nWfcEnabled)
+    {
+    }
+
+    __DeviceConfig& operator=(IN const __DeviceConfig& other)
+    {
+        if (this != &other)
+        {
+            this->nSupportedSimCount = ValidateConfig(other.nSupportedSimCount);
+            this->nActiveSimCount = ValidateConfig(other.nActiveSimCount);
+            this->nImsEmergencyEnabled = other.nImsEmergencyEnabled;
+            this->nVoLteEnabled = other.nVoLteEnabled;
+            this->nVtEnabled = other.nVtEnabled;
+            this->nWfcEnabled = other.nWfcEnabled;
+        }
+
+        return *this;
+    }
+
+    IMS_SINT32 ValidateConfig(IN IMS_SINT32 nValue) { return (nValue <= 0) ? 1 : nValue; }
 };
 
 class DeviceConfig

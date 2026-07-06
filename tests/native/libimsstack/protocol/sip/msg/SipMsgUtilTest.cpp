@@ -18,6 +18,7 @@
 
 #include "msg/SipAddrSpec.h"
 #include "msg/SipMsgUtil.h"
+#include "platform/SipString.h"
 
 namespace android
 {
@@ -42,6 +43,51 @@ TEST(SipMsgUtilTest, GetUriType_CaseInsensitive)
 
     const SIP_CHAR* pszSipsMixed = "Sips";
     EXPECT_EQ(SipUri::SCHEME_SIPS, SipMsgUtil::GetUriType(pszSipsMixed, pszSipsMixed + 3));
+}
+
+TEST(SipMsgUtilTest, FindMsgBodyEnd_BoundarySafety)
+{
+    SIP_BOOL bBodyEnd = SIP_FALSE;
+    const SIP_CHAR* pszBoundary = "boundary";
+    const SIP_CHAR* pMsg = SIP_NULL;
+    const SIP_CHAR* pResult = SIP_NULL;
+
+    // Case 1: Valid next part boundary
+    pMsg = "\r\n--boundary\r\nNextPart";
+    bBodyEnd = SIP_FALSE;
+    pResult = SipMsgUtil::FindMsgBodyEnd(pMsg, pMsg + SipPf_Strlen(pMsg), pszBoundary, bBodyEnd);
+    EXPECT_EQ(pMsg, pResult);
+    EXPECT_EQ(SIP_FALSE, bBodyEnd);
+
+    // Case 2: Valid closing boundary
+    pMsg = "\r\n--boundary--\r\n";
+    bBodyEnd = SIP_FALSE;
+    pResult = SipMsgUtil::FindMsgBodyEnd(pMsg, pMsg + SipPf_Strlen(pMsg), pszBoundary, bBodyEnd);
+    EXPECT_EQ(pMsg, pResult);
+    EXPECT_EQ(SIP_TRUE, bBodyEnd);
+
+    // Case 3: Truncated closing boundary (ends with single hyphen)
+    pMsg = "\r\n--boundary-";
+    bBodyEnd = SIP_FALSE;
+    pResult = SipMsgUtil::FindMsgBodyEnd(pMsg, pMsg + SipPf_Strlen(pMsg), pszBoundary, bBodyEnd);
+    EXPECT_EQ(SIP_NULL, pResult);
+
+    // Case 4: Truncated boundary (ends exactly at boundary name)
+    pMsg = "\r\n--boundary";
+    bBodyEnd = SIP_FALSE;
+    pResult = SipMsgUtil::FindMsgBodyEnd(pMsg, pMsg + SipPf_Strlen(pMsg), pszBoundary, bBodyEnd);
+    EXPECT_EQ(SIP_NULL, pResult);
+
+    // Case 5: Short input
+    pMsg = "\r\n--";
+    bBodyEnd = SIP_FALSE;
+    pResult = SipMsgUtil::FindMsgBodyEnd(pMsg, pMsg + SipPf_Strlen(pMsg), pszBoundary, bBodyEnd);
+    EXPECT_EQ(SIP_NULL, pResult);
+
+    // Case 6: pStartPt >= pEndPt
+    bBodyEnd = SIP_FALSE;
+    pResult = SipMsgUtil::FindMsgBodyEnd(pMsg, pMsg, pszBoundary, bBodyEnd);
+    EXPECT_EQ(SIP_NULL, pResult);
 }
 
 }  // namespace android

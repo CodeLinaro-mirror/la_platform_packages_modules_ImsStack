@@ -18,6 +18,7 @@
 #include "MtsStringDef.h"
 #include "ServiceTrace.h"
 #include "message/MtsMessage.h"
+#include "ServiceTimer.h"
 
 __IMS_TRACE_TAG_COM_MTS__;
 
@@ -33,7 +34,10 @@ MtsMessage::MtsMessage(IN IMS_SINT32 nSlotId) :
         m_nSlotId(nSlotId),
         m_nSmSize(0),
         m_eSmsFormat(SmsFormatType::SMSFORMAT_INVALID),
-        m_eTransactionType(MtsTransactionType::MESSAGE_TYPE_INVALID)
+        m_eTransactionType(MtsTransactionType::MESSAGE_TYPE_INVALID),
+        m_pRetryContent(IMS_NULL),
+        m_objRetryFunction(),
+        m_piRetryAfterTimer(IMS_NULL)
 {
 }
 
@@ -49,6 +53,13 @@ MtsMessage::~MtsMessage()
     {
         IMS_TRACE_E(0, "IPageMessage is null", 0, 0, 0);
     }
+
+    if (m_piRetryAfterTimer != IMS_NULL)
+    {
+        m_piRetryAfterTimer->KillTimer();
+        TimerService::GetTimerService()->DestroyTimer(m_piRetryAfterTimer);
+    }
+    delete m_pRetryContent;
 }
 
 PUBLIC

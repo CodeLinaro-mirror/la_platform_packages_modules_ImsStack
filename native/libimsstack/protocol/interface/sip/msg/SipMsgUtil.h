@@ -108,7 +108,7 @@ public:
 
     static SIP_VOID SetValue(const SIP_CHAR* pszSrc, SIP_CHAR*& pszDst);
     static SIP_INT32 GetMsgType(const SIP_CHAR* pStartPt);
-    static SipUri::UriType GetUriType(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt);
+    static SipUri::UriType GetUriType(const SIP_CHAR* pStartPt, const SIP_CHAR* pLastPt);
     static SIP_INT32 CheckAndGetHeaderType(SIP_INT32 nType);
 #ifdef SIP_STRICT_PARSING
     static SIP_BOOL IsValidAddress(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen);

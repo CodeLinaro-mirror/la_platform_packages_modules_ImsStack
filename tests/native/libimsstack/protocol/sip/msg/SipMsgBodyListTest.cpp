@@ -254,4 +254,50 @@ Test body 2\r\n\
     pList->SipDelete();
 }
 
+TEST_F(SipMsgBodyListTest, DecodeMIMEBody_BoundarySafety)
+{
+    SipMsgBodyList* pList = new SipMsgBodyList();
+    ASSERT_TRUE(pList != nullptr);
+    const SIP_CHAR* pszBoundary = "boundary";
+    const SIP_CHAR* pMsg = SIP_NULL;
+
+    // Case 1: Input ends immediately after CRLF (length 2)
+    pMsg = "\r\n";
+    EXPECT_EQ(SIP_FALSE, pList->DecodeMIMEBody(pMsg, pMsg + 2, pszBoundary));
+
+    // Case 2: Input has only partial boundary marker (length 3)
+    pMsg = "\r\n-";
+    EXPECT_EQ(SIP_FALSE, pList->DecodeMIMEBody(pMsg, pMsg + 3, pszBoundary));
+
+    // Case 3: Input has consecutive CRLFs but ends before boundary (length 4)
+    pMsg = "\r\n\r\n";
+    EXPECT_EQ(SIP_FALSE, pList->DecodeMIMEBody(pMsg, pMsg + 4, pszBoundary));
+
+    // Case 4: Incomplete CRLF at the end of SkipConsecutiveCrlf
+    pMsg = "\r\n\r";
+    EXPECT_EQ(SIP_FALSE, pList->DecodeMIMEBody(pMsg, pMsg + 3, pszBoundary));
+
+    // Case 5: Incomplete CRLF after boundary
+    pMsg = "\r\n--boundary\r";
+    EXPECT_EQ(SIP_FALSE, pList->DecodeMIMEBody(pMsg, pMsg + 13, pszBoundary));
+
+    // Case 6: No CRLF after boundary
+    pMsg = "\r\n--boundary";
+    EXPECT_EQ(SIP_FALSE, pList->DecodeMIMEBody(pMsg, pMsg + 12, pszBoundary));
+
+    // Case 7: Incomplete CRLF in headers
+    pMsg = "\r\n--boundary\r\nHeader: value\r--boundary--\r\n";
+    EXPECT_EQ(SIP_FALSE, pList->DecodeMIMEBody(pMsg, pMsg + SipPf_Strlen(pMsg), pszBoundary));
+
+    // Case 8: Empty input
+    pMsg = "";
+    EXPECT_EQ(SIP_FALSE, pList->DecodeMIMEBody(pMsg, pMsg, pszBoundary));
+
+    // Case 9: 1 byte input
+    pMsg = "-";
+    EXPECT_EQ(SIP_FALSE, pList->DecodeMIMEBody(pMsg, pMsg + 1, pszBoundary));
+
+    pList->SipDelete();
+}
+
 }  // namespace android

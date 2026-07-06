@@ -196,9 +196,9 @@ SIP_INT32 SipMsgUtil::GetMsgType(const SIP_CHAR* pszStartPt)
                                                                   : SipMessage::REQ_TYPE;
 }
 
-SipUri::UriType SipMsgUtil::GetUriType(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt)
+SipUri::UriType SipMsgUtil::GetUriType(const SIP_CHAR* pStartPt, const SIP_CHAR* pLastPt)
 {
-    SIP_UINT32 nSize = (pEndPt - pStartPt) + SIP_ONE;
+    SIP_UINT32 nSize = (pLastPt - pStartPt) + SIP_ONE;
     if ((nSize == SIP_THREE) && SipPf_Strnicmp(SIP_SIP, pStartPt, nSize) == 0)
     {
         return SipUri::SCHEME_SIP;
@@ -256,7 +256,7 @@ SIP_BOOL SipMsgUtil::IsValidAddress(const SIP_CHAR* pStartPt, SIP_UINT32 nDecLen
 const SIP_CHAR* SipMsgUtil::FindMsgBodyEnd(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt,
         const SIP_CHAR* pszBoundary, SIP_BOOL& bBodyEnd)
 {
-    if (pStartPt == SIP_NULL)
+    if (pStartPt == SIP_NULL || pEndPt == SIP_NULL || pStartPt >= pEndPt)
     {
         return SIP_NULL;
     }
@@ -266,7 +266,7 @@ const SIP_CHAR* SipMsgUtil::FindMsgBodyEnd(const SIP_CHAR* pStartPt, const SIP_C
     const SIP_CHAR* pTempEndPt = pStartPt + nBoundaryLen + SIP_TWO;
     const SIP_CHAR* pEndNext = pTempEndPt + SIP_ONE;
 
-    while (pEndNext <= pEndPt)
+    while (pEndNext < pEndPt)
     {
         if (IS_HYPHEN(*pStartPt) && IS_HYPHEN(*pNextPt))
         {

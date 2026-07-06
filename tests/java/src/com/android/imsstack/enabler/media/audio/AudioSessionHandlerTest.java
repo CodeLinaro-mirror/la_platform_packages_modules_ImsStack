@@ -45,6 +45,7 @@ import android.telephony.imsmedia.AudioSessionCallback;
 import android.telephony.imsmedia.EvsParams;
 import android.telephony.imsmedia.ImsAudioSession;
 import android.telephony.imsmedia.ImsMediaSession;
+import android.telephony.imsmedia.RtpConfig;
 import android.telephony.imsmedia.MediaQualityStatus;
 import android.telephony.imsmedia.MediaQualityThreshold;
 import android.telephony.imsmedia.RtpReceptionStats;
@@ -1258,5 +1259,78 @@ public class AudioSessionHandlerTest extends MediaSessionHandlerTest {
 
         // Verify that the ImsAudioSession method was called with the correct interval
         verify(mMockAudioSession).requestRtpReceptionStats(eq(testInterval));
+    }
+
+    @Test
+    public void testModifySessionResponseFailureDuringHandoverIsCancelled() {
+        // 1. Set the session state to live
+        mAudioSessionHandler.setMediaState(MediaState.MEDIA_STATE_LIVE);
+
+        // Create LTE config (EUTRAN)
+        AudioConfig audioConfigLTE = new AudioConfig.Builder()
+                .setMediaDirection(RtpConfig.MEDIA_DIRECTION_SEND_RECEIVE)
+                .setAccessNetwork(AccessNetworkType.EUTRAN)
+                .setCodecType(AudioConfig.CODEC_EVS)
+                .build();
+
+        // Create Wi-Fi config (IWLAN)
+        AudioConfig audioConfigWiFi = new AudioConfig.Builder()
+                .setMediaDirection(RtpConfig.MEDIA_DIRECTION_SEND_RECEIVE)
+                .setAccessNetwork(AccessNetworkType.IWLAN)
+                .setCodecType(AudioConfig.CODEC_EVS)
+                .build();
+
+        // Stub the mock config to return LTE initially
+        when(mMockMediaConfig.getRtpConfig()).thenReturn(audioConfigLTE);
+
+        // 2. Simulate modifySession request for LTE
+        Parcel testParcelLTE = Parcel.obtain();
+        audioConfigLTE.writeToParcel(
+                testParcelLTE, Parcelable.PARCELABLE_WRITE_RETURN_VALUE);
+        testParcelLTE.setDataPosition(0);
+        mAudioSessionHandler.onImsMediaAudioMessage(
+                MediaConstants.REQUEST_MODIFY_SESSION, testParcelLTE);
+        processAllMessages();
+
+        // Verify that modifySession is called on MockAudioSession for LTE
+        verify(mMockAudioSession, times(1)).modifySession(eq(audioConfigLTE));
+
+        // 3. Simulate a handover: stub the mock config to return Wi-Fi
+        when(mMockMediaConfig.getRtpConfig()).thenReturn(audioConfigWiFi);
+
+        // Simulate modifySession request for Wi-Fi
+        Parcel testParcelWiFi = Parcel.obtain();
+        audioConfigWiFi.writeToParcel(
+                testParcelWiFi, Parcelable.PARCELABLE_WRITE_RETURN_VALUE);
+        testParcelWiFi.setDataPosition(0);
+        mAudioSessionHandler.onImsMediaAudioMessage(
+                MediaConstants.REQUEST_MODIFY_SESSION, testParcelWiFi);
+        processAllMessages();
+
+        // Verify that modifySession is called on MockAudioSession for Wi-Fi
+        verify(mMockAudioSession, times(1)).modifySession(eq(audioConfigWiFi));
+
+        // 4. Now, the response for the first (LTE) request arrives as a FAILURE (e.g. 21)
+        // Since mMockMediaConfig.getRtpConfig() returns Wi-Fi, the EUTRAN failure
+        // should be cancelled/dropped and NOT reported to the client!
+        mAudioSessionCallback.onModifySessionResponse(audioConfigLTE, 21 /* RESULT_FAILURE */);
+        processAllMessages();
+
+        // Verify that the callback handler NEVER receives any response
+        // for the obsolete LTE request!
+        verify(mMockAudioSessionCallbackHandler, never()).modifySessionResponse(eq(audioConfigLTE),
+                anyInt());
+
+        // 5. Finally, the response for the second (Wi-Fi) request arrives as a SUCCESS
+        mAudioSessionCallback.onModifySessionResponse(
+                audioConfigWiFi, ImsMediaSession.RESULT_SUCCESS);
+        processAllMessages();
+
+        // Verify that the callback handler receives SUCCESS for Wi-Fi
+        verify(mMockAudioSessionCallbackHandler).modifySessionResponse(eq(audioConfigWiFi),
+                eq(ImsMediaSession.RESULT_SUCCESS));
+
+        testParcelLTE.recycle();
+        testParcelWiFi.recycle();
     }
 }

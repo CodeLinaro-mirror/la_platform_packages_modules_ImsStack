@@ -49,6 +49,14 @@ public:
     MOCK_METHOD(MtsTransactionType, GetTransactionType, (), (override));
     MOCK_METHOD(void, SetTransactionType, (IN MtsTransactionType eTransactionType), (override));
     MOCK_METHOD(void, PrintInfo, (), (override));
+    MOCK_METHOD(ByteArray*, GetRetryContent, (), (const, override));
+    MOCK_METHOD(void, SetRetryContent, (IN ByteArray* pContent), (override));
+    MOCK_METHOD(const std::function<void()>&, GetRetryFunction, (), (const, override));
+    MOCK_METHOD(void, SetRetryFunction,
+            (IN const std::function<void()>& objRetryFunction), (override));
+    MOCK_METHOD(ITimer*, GetRetryTimer, (), (const, override));
+    MOCK_METHOD(void, SetRetryTimer, (IN ITimer* piTimer), (override));
+    MOCK_METHOD(ByteArray*, ReleaseRetryContent, (), (override));
 };
 
 #endif

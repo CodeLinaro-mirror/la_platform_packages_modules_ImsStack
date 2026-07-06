@@ -30,27 +30,27 @@ SIP_BOOL SipAbnfUtil::HasSpace(const SIP_CHAR* pszValue)
     return SIP_FALSE;
 }
 
-const SIP_CHAR* SipAbnfUtil::SkipRightWhiteSpace(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt)
+const SIP_CHAR* SipAbnfUtil::SkipRightWhiteSpace(const SIP_CHAR* pStartPt, const SIP_CHAR* pLastPt)
 {
-    if ((pStartPt == SIP_NULL) || (pEndPt == SIP_NULL))
+    if ((pStartPt == SIP_NULL) || (pLastPt == SIP_NULL))
     {
         return SIP_NULL;
     }
-    while ((pEndPt > pStartPt) && IS_WSP(*pEndPt))
+    while ((pLastPt > pStartPt) && IS_WSP(*pLastPt))
     {
-        pEndPt--;
+        pLastPt--;
     }
-    return pEndPt;
+    return pLastPt;
 }
 
-SIP_BOOL SipAbnfUtil::FindActualPosition(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt,
+SIP_BOOL SipAbnfUtil::FindActualPosition(const SIP_CHAR* pStartPt, const SIP_CHAR* pLastPt,
         const SIP_CHAR*& pTempPre, const SIP_CHAR*& pTempNext, const SIP_CHAR cDelimiter)
 {
     SIP_BOOL bDQuote = SIP_FALSE;
     const SIP_CHAR* pPrevPt = pStartPt;
     const SIP_CHAR* pStartTemp = pStartPt;
 
-    while (pStartPt <= pEndPt)
+    while (pStartPt <= pLastPt)
     {
         /*Preventing the case of Feature Prm and quoted text*/
         if ((*pStartPt == DQUOTE) && (*pPrevPt != BACKSLASH))
@@ -74,7 +74,7 @@ SIP_BOOL SipAbnfUtil::FindActualPosition(const SIP_CHAR* pStartPt, const SIP_CHA
                 /*remove the LWS from start*/
                 if (cDelimiter != LEFT_ANGLE)
                 {
-                    pTempNext = SkipWhiteSpaceFromLeft(pTempNext, pEndPt);
+                    pTempNext = SkipWhiteSpaceFromLeft(pTempNext, pLastPt);
                 }
 
                 /*Remove the LWS form both the side to get the actual pos*/
@@ -96,12 +96,12 @@ SIP_VOID SipAbnfUtil::UpdateCurrentPosition(SIP_CHAR*& pMsgBuffer)
 }
 
 SIP_BOOL SipAbnfUtil::FindWhiteSpace(
-        const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt, const SIP_CHAR*& pTempLoc)
+        const SIP_CHAR* pStartPt, const SIP_CHAR* pLastPt, const SIP_CHAR*& pTempLoc)
 {
     const SIP_CHAR* pNext1Pt = pStartPt + SIP_ONE;
     const SIP_CHAR* pNext2Pt = pStartPt + SIP_TWO;
 
-    while (((pNext2Pt <= pEndPt) || (IS_WSP(*pStartPt))))
+    while (((pNext2Pt <= pLastPt) || (IS_WSP(*pStartPt))))
     {
         if ((IS_WSP(*pStartPt) || ((IS_CRLF(*pStartPt, *pNext1Pt) && (IS_WSP(*pNext2Pt))))))
         {
@@ -116,14 +116,14 @@ SIP_BOOL SipAbnfUtil::FindWhiteSpace(
 }
 
 const SIP_CHAR* SipAbnfUtil::SkipWhiteSpaceFromRight(
-        const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt)
+        const SIP_CHAR* pStartPt, const SIP_CHAR* pLastPt)
 {
-    if ((pStartPt == SIP_NULL) || (pEndPt == SIP_NULL))
+    if ((pStartPt == SIP_NULL) || (pLastPt == SIP_NULL))
     {
         return SIP_NULL;
     }
 
-    const SIP_CHAR* pBuffTemp = pEndPt;
+    const SIP_CHAR* pBuffTemp = pLastPt;
 
     while ((pBuffTemp > pStartPt) && IS_WSP(*pBuffTemp))
     {
@@ -147,18 +147,18 @@ const SIP_CHAR* SipAbnfUtil::SkipWhiteSpaceFromRight(
 }
 
 const SIP_CHAR* SipAbnfUtil::SkipWhiteSpaceFromLeft(
-        const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt)
+        const SIP_CHAR* pStartPt, const SIP_CHAR* pLastPt)
 {
     /*    LWS = [*WSP   CRLF]   1*WSP  ; linear whitespace  */
 
-    if ((pStartPt == SIP_NULL) || (pEndPt == SIP_NULL))
+    if ((pStartPt == SIP_NULL) || (pLastPt == SIP_NULL))
     {
         return SIP_NULL;
     }
 
     const SIP_CHAR* pBuffTemp = pStartPt;
 
-    while ((pBuffTemp <= pEndPt) && IS_WSP(*pBuffTemp))
+    while ((pBuffTemp <= pLastPt) && IS_WSP(*pBuffTemp))
     {
         pBuffTemp++;
     }
@@ -166,12 +166,12 @@ const SIP_CHAR* SipAbnfUtil::SkipWhiteSpaceFromLeft(
     const SIP_CHAR* pBuffNext = pBuffTemp + SIP_ONE;
 
     /*Allow one CRLF*/
-    if ((pBuffNext < pEndPt) && IS_CRLF(*pBuffTemp, *pBuffNext))
+    if ((pBuffNext <= pLastPt) && IS_CRLF(*pBuffTemp, *pBuffNext))
     {
         pBuffTemp = pBuffTemp + SIP_TWO;
     }
 
-    while ((pBuffTemp <= pEndPt) && IS_WSP(*pBuffTemp))
+    while ((pBuffTemp <= pLastPt) && IS_WSP(*pBuffTemp))
     {
         pBuffTemp++;
     }
@@ -179,10 +179,10 @@ const SIP_CHAR* SipAbnfUtil::SkipWhiteSpaceFromLeft(
     return pBuffTemp;
 }
 
-SIP_BOOL SipAbnfUtil::FindPostDelimiter(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt,
+SIP_BOOL SipAbnfUtil::FindPostDelimiter(const SIP_CHAR* pStartPt, const SIP_CHAR* pLastPt,
         const SIP_CHAR*& pTempLoc, const SIP_CHAR cDelimiter)
 {
-    while (pStartPt <= pEndPt)
+    while (pStartPt <= pLastPt)
     {
         if (*pStartPt == cDelimiter)
         {
@@ -194,13 +194,13 @@ SIP_BOOL SipAbnfUtil::FindPostDelimiter(const SIP_CHAR* pStartPt, const SIP_CHAR
     return SIP_FALSE;
 }
 
-SIP_BOOL SipAbnfUtil::FindPreDelimiter(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt,
+SIP_BOOL SipAbnfUtil::FindPreDelimiter(const SIP_CHAR* pStartPt, const SIP_CHAR* pLastPt,
         const SIP_CHAR*& pTempLoc, const SIP_CHAR cDelimiter)
 {
     SIP_BOOL bDQuote = SIP_FALSE;
     const SIP_CHAR* pPrevPt = pStartPt;
 
-    while (pStartPt <= pEndPt)
+    while (pStartPt <= pLastPt)
     {
         if ((*pStartPt == DQUOTE) && (*pPrevPt != BACKSLASH))
         {
@@ -223,14 +223,14 @@ SIP_BOOL SipAbnfUtil::FindPreDelimiter(const SIP_CHAR* pStartPt, const SIP_CHAR*
     return SIP_FALSE;
 }
 
-SIP_CHAR* SipAbnfUtil::CreateString(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt)
+SIP_CHAR* SipAbnfUtil::CreateString(const SIP_CHAR* pStartPt, const SIP_CHAR* pLastPt)
 {
-    if (pEndPt < pStartPt)
+    if (pLastPt < pStartPt)
     {
         return SIP_NULL;
     }
 
-    SIP_UINT32 nSize = (pEndPt - pStartPt) + SIP_TWO;
+    SIP_UINT32 nSize = (pLastPt - pStartPt) + SIP_TWO;
     SIP_CHAR* pString = new SIP_CHAR[nSize];
     if (pString == SIP_NULL)
     {
@@ -244,8 +244,12 @@ SIP_CHAR* SipAbnfUtil::CreateString(const SIP_CHAR* pStartPt, const SIP_CHAR* pE
 SIP_BOOL SipAbnfUtil::FindCrlf(
         const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt, const SIP_CHAR*& pTempLoc)
 {
+    if (pStartPt == SIP_NULL || pEndPt == SIP_NULL)
+    {
+        return SIP_FALSE;
+    }
     const SIP_CHAR* pNext1Pt = pStartPt + SIP_ONE;
-    while (pNext1Pt <= pEndPt)
+    while (pNext1Pt < pEndPt)
     {
         if (IS_CRLF(*pStartPt, *pNext1Pt))
         {
@@ -273,7 +277,7 @@ SIP_BOOL SipAbnfUtil::FindTerminatingCrlf(const SIP_CHAR* pStartPoint, const SIP
     /*Check for CRLF*/
     const SIP_CHAR* pNextPoint = pStartPoint + SIP_ONE;
 
-    while (pNextPoint <= pEndPoint)
+    while (pNextPoint < pEndPoint)
     {
         if (IS_CRLF(*pPrevPoint2, *pPrevPoint1) && (IS_WSP(*pStartPoint) == SIP_FALSE))
         {
@@ -305,13 +309,23 @@ SIP_BOOL SipAbnfUtil::FindTerminatingCrlf(const SIP_CHAR* pStartPoint, const SIP
     return SIP_FALSE;
 }
 
-const SIP_CHAR* SipAbnfUtil::SkipConsecutiveCrlf(const SIP_CHAR* pStartPt)
+const SIP_CHAR* SipAbnfUtil::SkipConsecutiveCrlf(const SIP_CHAR* pStartPt, const SIP_CHAR* pEndPt)
 {
-    const SIP_CHAR* pNext = (pStartPt != SIP_NULL) ? (pStartPt + 1) : SIP_NULL;
-    while ((pNext != SIP_NULL) && (IS_CRLF(*pStartPt, *pNext)))
+    if (pStartPt == SIP_NULL || pEndPt == SIP_NULL)
     {
-        pStartPt = pStartPt + SIP_TWO;
-        pNext = (pStartPt != SIP_NULL) ? (pStartPt + 1) : SIP_NULL;
+        return pStartPt;
+    }
+
+    while (pStartPt < pEndPt)
+    {
+        if ((pStartPt + 1 < pEndPt) && IS_CRLF(*pStartPt, *(pStartPt + 1)))
+        {
+            pStartPt = pStartPt + SIP_TWO;
+        }
+        else
+        {
+            break;
+        }
     }
     return pStartPt;
 }
