@@ -416,6 +416,7 @@ public class TimerAgent implements TimerInterface {
     protected static Intent createIntent(long tid, boolean isNativeTimer, boolean isCancel) {
         Intent intent = new Intent(isNativeTimer
                 ? ACTION_ALARM_NATIVE_TIMER : ACTION_ALARM_TIMER);
+        intent.setPackage(AppContext.getInstance().getPackageName());
         intent.putExtra(EXTRA_PARAM_TID, tid);
         if (!isCancel) {
             intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
