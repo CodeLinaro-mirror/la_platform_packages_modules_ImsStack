@@ -66,6 +66,7 @@ protected:
     {
         if (m_pSystem != IMS_NULL)
         {
+            m_pSystem->SetCallback(IMS_NULL);
             m_pSystem->Destroy();
         }
     }
