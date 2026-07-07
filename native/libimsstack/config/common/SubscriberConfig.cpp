@@ -1240,6 +1240,8 @@ PRIVATE VIRTUAL void SubscriberConfig::Isim_OnStateChanged(IN IMS_SINT32 nState)
         {
             if (GetState() != STATE_INIT)
             {
+                CallSubscriberInfoListener(SUBSCRIBER_INFO_REMOVE_ALL);
+                ClearSubscriberInfos();
                 SetState(STATE_INACTIVE);
             }
             break;
