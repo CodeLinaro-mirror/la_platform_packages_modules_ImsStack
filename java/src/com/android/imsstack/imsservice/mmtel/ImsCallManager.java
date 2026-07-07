@@ -76,7 +76,6 @@ public class ImsCallManager {
     /***
      * return ImsCallSessionImpl
      */
-    @VisibleForTesting
     public ImsCallSessionImpl createImsCallSession(ICallContext callContext,
             CallTracker ct, MtcCall call, String callId,
             ImsCallProfile profile, boolean isMO) {
@@ -87,8 +86,10 @@ public class ImsCallManager {
                 ImsServiceRegistry.getInstance(callContext.getSlotId())
                 .createMediaQualityReporter(callId);
 
-        callSession.getMtcCall().getMediaSession()
-                .setMediaQualityReporter(mediaQualityReporter);
+        if (callSession != null) {
+            callSession.getMtcCall().getMediaSession().
+            setMediaQualityReporter(mediaQualityReporter);
+        }
 
         return callSession;
     }
