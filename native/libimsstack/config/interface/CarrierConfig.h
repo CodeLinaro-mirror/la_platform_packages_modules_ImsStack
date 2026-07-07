@@ -393,6 +393,16 @@ public:
         static const IMS_CHAR KEY_HOLD_REG_WITH_IPCAN_CHANGED_DURING_IMS_CALL_BOOL[];
 
         /**
+         * Specifies whether to ignore the registration retry timer and trigger the initial
+         * registration immediately when IP-CAN changes.
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_IGNORE_RETRY_TIMER_ON_IPCAN_CHANGE_BOOL[];
+
+        /**
          * Specifies whether IMS de-registers if the network is changed to 3G while IMS
          * registered.
          *

@@ -1222,6 +1222,46 @@ TEST_F(AosRegistrationTest, TriggerUpdateIfNoCallExistWhenRequestToHandleIpcanCh
     EXPECT_EQ(m_pAosRegistration->GetInvokedCount("Update"), 1);
 }
 
+TEST_F(AosRegistrationTest, ShouldIgnoreRetryTimerOnIpcanChangedWhenConfigEnabled)
+{
+    m_pAosRegistration->SetImsCall(IMS_FALSE);
+    IMS_SINT32 nWaitTime = 30;
+
+    // GIVEN
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REGSTOP);
+    m_pAosRegistration->StartTimer(AosRegistration::TIMER_STOP_RETRY, nWaitTime * 1000);
+    ASSERT_TRUE(m_pAosRegistration->IsTimerRunning(AosRegistration::TIMER_STOP_RETRY));
+
+    ON_CALL(m_objMockIAosNConfiguration, IsIgnoreRetryTimerOnIpcanChange())
+            .WillByDefault(Return(IMS_TRUE));
+
+    // WHEN
+    m_pAosRegistration->RequestCmd(IAosRegistration::CMD_IPCAN_CHANGED);
+
+    // THEN
+    EXPECT_FALSE(m_pAosRegistration->IsTimerRunning(AosRegistration::TIMER_STOP_RETRY));
+}
+
+TEST_F(AosRegistrationTest, ShouldNotIgnoreRetryTimerOnIpcanChangedWhenConfigDisabled)
+{
+    m_pAosRegistration->SetImsCall(IMS_FALSE);
+    IMS_SINT32 nWaitTime = 30;
+
+    // GIVEN
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REGSTOP);
+    m_pAosRegistration->StartTimer(AosRegistration::TIMER_STOP_RETRY, nWaitTime * 1000);
+    ASSERT_TRUE(m_pAosRegistration->IsTimerRunning(AosRegistration::TIMER_STOP_RETRY));
+
+    ON_CALL(m_objMockIAosNConfiguration, IsIgnoreRetryTimerOnIpcanChange())
+            .WillByDefault(Return(IMS_FALSE));
+
+    // WHEN
+    m_pAosRegistration->RequestCmd(IAosRegistration::CMD_IPCAN_CHANGED);
+
+    // THEN
+    EXPECT_TRUE(m_pAosRegistration->IsTimerRunning(AosRegistration::TIMER_STOP_RETRY));
+}
+
 TEST_F(AosRegistrationTest, UpdateBlockStatusWhenRequestToUpdateIpcan)
 {
     EXPECT_CALL(m_objMockIAosBlock, IsCleared(_)).WillOnce(Return(IMS_FALSE));
