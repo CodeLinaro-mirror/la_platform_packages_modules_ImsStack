@@ -346,6 +346,11 @@ PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsRegWithIpcanChangedDuringImsCallHel
     return m_objAsset.bHoldRegWithIpcanChangedDuringImsCall;
 }
 
+PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsIgnoreRetryTimerOnIpcanChange() const
+{
+    return m_objAsset.bIgnoreRetryTimerOnIpcanChange;
+}
+
 PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsDeregOn3gNetwork() const
 {
     return m_objAsset.bImsDeregOn3gNetwork;
@@ -1746,6 +1751,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             piCc->GetBoolean(CarrierConfig::ImsEmergency::KEY_EREG_USING_FIRST_IMPU_IN_ISIM_BOOL);
     m_objAsset.bHoldRegWithIpcanChangedDuringImsCall = piCc->GetBoolean(
             CarrierConfig::Ims::KEY_HOLD_REG_WITH_IPCAN_CHANGED_DURING_IMS_CALL_BOOL);
+    m_objAsset.bIgnoreRetryTimerOnIpcanChange = piCc->GetBoolean(
+            CarrierConfig::Ims::KEY_IGNORE_RETRY_TIMER_ON_IPCAN_CHANGE_BOOL);
     m_objAsset.bIgnoreVopsForVolteEnable =
             piCc->GetBoolean(CarrierConfig::ImsVoice::KEY_IGNORE_VOPS_FOR_VOLTE_ENABLE_BOOL);
     m_objAsset.bImsDeregOn3gNetwork =

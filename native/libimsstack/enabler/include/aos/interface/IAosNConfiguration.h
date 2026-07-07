@@ -458,6 +458,15 @@ public:
     virtual IMS_BOOL IsRegWithIpcanChangedDuringImsCallHeld() const = 0;
 
     /**
+     * @brief Returns flag indicating whether to ignore the registration retry timer and trigger
+     *        the initial registration immediately when IP-CAN changes.
+     *
+     * @return IMS_BOOL Return whether to ignore or not
+     * @see {@code ims.ignore_retry_timer_on_ipcan_change_bool}
+     */
+    virtual IMS_BOOL IsIgnoreRetryTimerOnIpcanChange() const = 0;
+
+    /**
      * @brief Flag specifying whether IMS de-registers if the network is changed to 3G
      *        while IMS registered.
      *

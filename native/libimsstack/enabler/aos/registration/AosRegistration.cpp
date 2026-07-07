@@ -3521,7 +3521,7 @@ PROTECTED VIRTUAL void AosRegistration::ProcessIpcanChanged()
         SetReregFailureReportOnIpcanChangeRequired(IMS_TRUE);
     }
 
-    Update();
+    Update(GET_N_CONFIG(m_nSlotId)->IsIgnoreRetryTimerOnIpcanChange());
 }
 
 PROTECTED VIRTUAL void AosRegistration::ProcessUpdateIpcan()
