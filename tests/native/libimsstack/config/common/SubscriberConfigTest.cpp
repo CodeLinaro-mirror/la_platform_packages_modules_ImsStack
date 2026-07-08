@@ -526,6 +526,33 @@ TEST_F(SubscriberConfigTest, OnIsimNotPresent)
     EXPECT_TRUE(m_pSubscriberConfig->IsProvisioningDone());
 }
 
+TEST_F(SubscriberConfigTest, OnIsimIdle)
+{
+    VerifyIsimInit();
+    VerifyIsimReadRecords(1);
+    VerifyStoreSubscriptionAttributes(2);
+    VerifyStoreSubscriberInfo(1);
+    EXPECT_CALL(m_objSubsInfoListener, SubscriberInfo_UpdateImpu(_, _, _, _))
+            .Times(m_objImpu.GetCount() + 1);
+    EXPECT_CALL(m_objDefaultSubsConfigListener, SubscriberConfig_InitCompleted()).Times(1);
+    EXPECT_CALL(m_objIsimProvisioningListener, SubscriberConfig_InitCompleted()).Times(1);
+    EXPECT_CALL(m_objManualProvisioningListener, SubscriberConfig_InitCompleted()).Times(0);
+
+    IMS_BOOL bResult = m_pSubscriberConfig->Init();
+    ASSERT_TRUE(bResult);
+
+    StartSubscriberConfig();
+    m_piIsimListener->Isim_OnStateChanged(IIsim::STATE_LOADED);
+
+    VerifySubscriberInfo();
+    EXPECT_EQ(m_pSubscriberConfig->GetSubscriberCount(), 1);
+
+    m_piIsimListener->Isim_OnStateChanged(IIsim::STATE_IDLE);
+
+    EXPECT_EQ(m_pSubscriberConfig->GetSubscriberCount(), 0);
+    EXPECT_FALSE(m_pSubscriberConfig->IsProvisioningDone());
+}
+
 TEST_F(SubscriberConfigTest, EnableIsim)
 {
     m_objImsIdentityPriority.Clear();
