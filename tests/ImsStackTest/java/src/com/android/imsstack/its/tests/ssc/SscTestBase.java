@@ -15,6 +15,8 @@
  */
 package com.android.imsstack.its.tests.ssc;
 
+import static android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_NR;
+
 import static com.android.imsstack.its.base.TestConstants.SLOT0;
 
 import static org.junit.Assert.fail;
@@ -74,6 +76,13 @@ public class SscTestBase extends ImsStackTestBase {
     }
 
     @Override
+    public void setUpBase(int slotId) {
+        logi("setUpBase: skipping ims media for SSC test");
+        setUpNetwork(slotId);
+        setUpImsService(slotId);
+    }
+
+    @Override
     public void tearDownBase(int slotId) {
         CompletableFuture<Void> simAbsent = expectSimApplicationState(
                 slotId, TelephonyManager.SIM_STATE_ABSENT);
@@ -95,6 +104,19 @@ public class SscTestBase extends ImsStackTestBase {
     protected void performRegistration() {
         mRegistrationHelper.performRegistration(this,
                 new RegistrationInfo.Builder().withDefaultConfig().addConfig(mConfig).build());
+
+        // Just sleep to have a delay between registration and supplymentary service.
+        mEventLatch.sleep(SingleLatch.SHORT_SLEEP_MS);
+    }
+
+    protected void performNrRegistration() {
+        mRegistrationHelper.performRegistration(this,
+                new RegistrationInfo.Builder()
+                        .withDefaultConfig()
+                        .addConfig(mConfig)
+                        .setServiceState(buildNrServiceState())
+                        .setExpectedRegTech(REGISTRATION_TECH_NR)
+                        .build());
 
         // Just sleep to have a delay between registration and supplymentary service.
         mEventLatch.sleep(SingleLatch.SHORT_SLEEP_MS);
