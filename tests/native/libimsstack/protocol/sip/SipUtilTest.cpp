@@ -25,9 +25,9 @@ class SipUtilTest : public ::testing::Test
 {
 public:
 protected:
-    virtual void SetUp() override {}
+    virtual void SetUp() override { SipUtil::DestroyInstance(); }
 
-    virtual void TearDown() override {}
+    virtual void TearDown() override { SipUtil::DestroyInstance(); }
 };
 
 TEST_F(SipUtilTest, UtilityTest)
@@ -45,8 +45,6 @@ TEST_F(SipUtilTest, UtilityTest)
     ISipNetworkUtil* pNetworkUtil = new SipDefNetworkUtil();
     pUtil->SetNetwork(pNetworkUtil);
     EXPECT_TRUE(pNetworkUtil == pUtil->GetNetwork());
-
-    SipUtil::DestroyInstance();
 }
 
 }  // namespace android
