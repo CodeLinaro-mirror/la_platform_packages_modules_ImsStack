@@ -17,8 +17,15 @@ package com.android.imsstack.its.tests.ssc;
 
 import static com.android.imsstack.its.base.TestConstants.SLOT0;
 
+import static org.junit.Assert.fail;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.PersistableBundle;
 import android.telephony.CarrierConfigManager;
+import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 
 import com.android.imsstack.its.imsservice.mmtel.ut.ImsUtWrapper;
@@ -33,6 +40,8 @@ import com.android.imsstack.util.Log;
 
 import java.net.InetAddress;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 public class SscTestBase extends ImsStackTestBase {
     protected final SingleLatch mEventLatch = new SingleLatch(CallTestBase.class.getSimpleName());
@@ -62,6 +71,20 @@ public class SscTestBase extends ImsStackTestBase {
     public void tearDownSscTest() throws Exception {
         broadcastSimApplicationStateChanged(
                 SLOT0, getSubId(SLOT0), TelephonyManager.SIM_STATE_ABSENT);
+    }
+
+    @Override
+    public void tearDownBase(int slotId) {
+        CompletableFuture<Void> simAbsent = expectSimApplicationState(
+                slotId, TelephonyManager.SIM_STATE_ABSENT);
+        super.tearDownBase(slotId);
+        try {
+            simAbsent.get(5000, TimeUnit.MILLISECONDS);
+            logi("tearDownBase: Stack stopped and state cleared");
+        } catch (Exception e) {
+            simAbsent.cancel(true);
+            fail("Timed out waiting for SIM_STATE_ABSENT: " + e.toString());
+        }
     }
 
     protected void createControlConnection(ServerFailureHandler serverFailureHandler) {
@@ -98,5 +121,30 @@ public class SscTestBase extends ImsStackTestBase {
 
     private void logi(String s) {
         Log.i(this, s);
+    }
+
+    /**
+     * Registers a receiver for SIM application state changes and returns a future
+     * that completes when the expected state for the given slot is broadcast.
+     */
+    public CompletableFuture<Void> expectSimApplicationState(int slotId, int expectedState) {
+        CompletableFuture<Void> future = new CompletableFuture<>();
+        BroadcastReceiver receiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent intent) {
+                int state = intent.getIntExtra(TelephonyManager.EXTRA_SIM_STATE, -1);
+                int slot = intent.getIntExtra(SubscriptionManager.EXTRA_SLOT_INDEX, -1);
+                if (state == expectedState && slot == slotId) {
+                    future.complete(null);
+                }
+            }
+        };
+        future.whenComplete((v, ex) -> {
+            mBroadcastReceiverProxy.unregisterReceiver(receiver);
+        });
+        IntentFilter filter = new IntentFilter(
+                TelephonyManager.ACTION_SIM_APPLICATION_STATE_CHANGED);
+        mBroadcastReceiverProxy.registerReceiver(receiver, filter);
+        return future;
     }
 }
