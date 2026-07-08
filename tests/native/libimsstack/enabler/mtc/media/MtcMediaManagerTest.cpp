@@ -429,6 +429,39 @@ TEST_F(MtcMediaManagerTest, MediaSessionNotifyFailuresNotifiesListenerMediaInitF
     }
 }
 
+TEST_F(MtcMediaManagerTest, MediaSessionNotifyFailuresEnrichesReasonInfoIfConfigEnabled)
+{
+    EXPECT_CALL(*pConfigurationProxy,
+            GetBoolean(CarrierConfig::ImsVoice::KEY_ENRICH_CALLREASONINFO_WITH_RTP_ERROR_BOOL))
+            .WillRepeatedly(Return(IMS_TRUE));
+
+    IMS_UINT32 nAnyReportType = REPORT_FAILURE;
+    RtpError eError = RtpError::INVALID_PARAM;
+
+    CallReasonInfo objExpectedInfo(CODE_MEDIA_INIT_FAILED);
+    objExpectedInfo.nExtraCode = static_cast<IMS_SINT32>(eError);
+    objExpectedInfo.strExtraMessage = "rtp;invalid param";
+
+    EXPECT_CALL(*pListener, OnMediaFailed(objExpectedInfo)).Times(1);
+
+    pMediaManager->MediaSession_NotifyFailures(nAnyReportType, eError);
+}
+
+TEST_F(MtcMediaManagerTest, MediaSessionNotifyFailuresDoesNotEnrichReasonInfoIfConfigDisabled)
+{
+    EXPECT_CALL(*pConfigurationProxy,
+            GetBoolean(CarrierConfig::ImsVoice::KEY_ENRICH_CALLREASONINFO_WITH_RTP_ERROR_BOOL))
+            .WillRepeatedly(Return(IMS_FALSE));
+
+    IMS_UINT32 nAnyReportType = REPORT_FAILURE;
+    RtpError eError = RtpError::INVALID_PARAM;
+
+    CallReasonInfo objExpectedInfo(CODE_MEDIA_INIT_FAILED);
+
+    EXPECT_CALL(*pListener, OnMediaFailed(objExpectedInfo)).Times(1);
+    pMediaManager->MediaSession_NotifyFailures(nAnyReportType, eError);
+}
+
 TEST_F(MtcMediaManagerTest, MediaSessionNotifyDoesNothingForNotUsedReportType)
 {
     EXPECT_CALL(*pListener, OnMediaFailed(_)).Times(0);

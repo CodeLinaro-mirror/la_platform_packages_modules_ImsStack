@@ -1097,6 +1097,8 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_CONTENT_ID_FOR_GEOLOCATION_STRING[] 
         KEY_IMS_VOICE_PREFIX "content_id_for_geolocation_string";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_ENRICH_CALLREASONINFO_WITH_REASON_HEADER_BOOL[] =
         KEY_IMS_VOICE_PREFIX "enrich_callreasoninfo_with_reason_header_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_ENRICH_CALLREASONINFO_WITH_RTP_ERROR_BOOL[] =
+        KEY_IMS_VOICE_PREFIX "enrich_callreasoninfo_with_rtp_error_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_POLICY_FOR_MULTIPLE_P_ASSERTED_IDENTITY_HEADERS_INT[] =
         KEY_IMS_VOICE_PREFIX "policy_for_multiple_p_asserted_identity_headers_int";
 // Media

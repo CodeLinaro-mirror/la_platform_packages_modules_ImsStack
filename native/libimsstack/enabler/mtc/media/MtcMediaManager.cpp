@@ -128,7 +128,15 @@ PUBLIC VIRTUAL void MtcMediaManager::MediaSession_NotifyFailures(IN IMS_UINT32 e
 
     if (eError != RtpError::NO_ERROR)
     {
-        m_pMediaReportListener->OnMediaFailed(CallReasonInfo(CODE_MEDIA_INIT_FAILED));
+        CallReasonInfo objCallReasonInfo(CODE_MEDIA_INIT_FAILED);
+        if (m_objContext.GetConfigurationProxy().GetBoolean(
+                    CarrierConfig::ImsVoice::KEY_ENRICH_CALLREASONINFO_WITH_RTP_ERROR_BOOL))
+        {
+            objCallReasonInfo.nExtraCode = static_cast<IMS_SINT32>(eError);
+            objCallReasonInfo.strExtraMessage.Sprintf(
+                    "rtp;%s", MtcMediaStringUtils::ConvertErrorType(eError));
+        }
+        m_pMediaReportListener->OnMediaFailed(objCallReasonInfo);
     }
 }
 
