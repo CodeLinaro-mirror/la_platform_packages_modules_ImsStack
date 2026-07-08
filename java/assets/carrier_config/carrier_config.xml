@@ -889,7 +889,7 @@
     </string-array>
     <int name="imsvoice.session_refresh_sdp_session_version_increment_int" value="0"/>
     <boolean name="imsvoice.csfb_when_all_pcscf_unavailable_bool" value="false"/>
-    <string-array name="imsemergency.dynamic_routing_number_per_plmn_string_array" num="44">
+    <string-array name="imsemergency.dynamic_routing_number_per_plmn_string_array" num="54">
         <!-- b/524380524 -->
         <item value="pk,01,15,16,115"/>
         <item value="pk,03,15,16,115"/>
@@ -946,6 +946,17 @@
         <item value="re,,115,119,191,196,197,116000,116111,116117"/>
         <item value="si,,113"/>
         <item value="ba,,122,123,124"/>
+        <!-- b/515600187 -->
+        <item value="cn,00,110,119,120,122"/>
+        <item value="cn,01,110,119,120,122"/>
+        <item value="cn,02,110,119,120,122"/>
+        <item value="cn,04,110,119,120,122"/>
+        <item value="cn,05,110,119,120,122"/>
+        <item value="cn,06,110,119,120,122"/>
+        <item value="cn,07,110,119,120,122"/>
+        <item value="cn,08,110,119,120,122"/>
+        <item value="cn,09,110,119,120,122"/>
+        <item value="cn,11,110,119,120,122"/>
     </string-array>
     <string-array name="imsemergency.emergency_service_category_per_plmn_string_array" num="18">
         <item value="hu,,104,2"/>
