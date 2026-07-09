@@ -747,6 +747,22 @@ public class ImsCallMediaUtilsTest {
         assertEquals(new Range<>(32f, 128f), toAttributes.getBitrateRangeKbps());
         assertEquals(16, toAttributes.getBandwidthKhz(), DELTA);
         assertEquals(new Range<>(8f, 24f), toAttributes.getBandwidthRangeKhz());
+
+        // Test with inverted AudioCodecAttributes (start > end) to prevent crash
+        AudioCodecAttributes invertedAttributes =
+                new AudioCodecAttributes(64f, 128f, 32f, 16f, 24f, 8f);
+        mediaInfo.setAudioCodecAttributes(invertedAttributes);
+
+        ImsCallMediaUtils.updateMediaProfileFromMediaInfoForAudioCodecAttributes(
+                profile.getMediaProfile(), mediaInfo);
+
+        android.telephony.ims.AudioCodecAttributes toInvertedAttributes =
+                profile.getMediaProfile().getAudioCodecAttributes();
+        assertNotNull(toInvertedAttributes);
+        assertEquals(64, toInvertedAttributes.getBitrateKbps(), DELTA);
+        assertEquals(new Range<>(32f, 128f), toInvertedAttributes.getBitrateRangeKbps());
+        assertEquals(16, toInvertedAttributes.getBandwidthKhz(), DELTA);
+        assertEquals(new Range<>(8f, 24f), toInvertedAttributes.getBandwidthRangeKhz());
     }
 
     @Test

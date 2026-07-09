@@ -922,6 +922,10 @@ IMS_BOOL AosNetTracker::IsEpdgEnabled() const
 PRIVATE
 IMS_BOOL AosNetTracker::IsCnxTypeEqual(IN IMS_SINT32 nType) const
 {
+    if (m_piConnection == IMS_NULL)
+    {
+        return IMS_FALSE;
+    }
     return (m_piConnection->GetConnectionType() == nType);
 }
 

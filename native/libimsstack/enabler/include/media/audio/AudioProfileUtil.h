@@ -161,7 +161,7 @@ public:
     static const AString EVS_BW[4];
     static const AString EVS_BW_LIST[9];
     static const AString AUDIO_CODEC_BANDWIDTH_STRING[4];
-    static const AString AUDIO_CODEC_BITRATE_STRING[3][9];
+    static const AString AUDIO_CODEC_BITRATE_STRING[3][12];
 };
 
 #endif

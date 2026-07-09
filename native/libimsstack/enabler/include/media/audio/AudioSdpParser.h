@@ -50,13 +50,14 @@ protected:
             OUT IMS_SINT32& nPayloadTypeNumber, OUT AString& strCodecName);
     IMS_BOOL ParseFmtp(IN const SdpAvCodec* pSdpCodec, OUT AudioProfile::Payload* pPayload,
             IN const AString& strCodecName);
-    IMS_BOOL ParseAudioFmtp(IN const ImsList<AString>& objSplitEqual,
+    IMS_BOOL ParseAudioFmtp(IN const AString& strCodecName,
+            IN const ImsList<AString>& objSplitEqual,
             OUT std::shared_ptr<AudioProfile::AudioFmtp> pFmtp);
     IMS_BOOL ParseAmrFmtp(IN const ImsList<AString>& objSplitEqual,
             OUT std::shared_ptr<AudioProfile::AmrFmtp> pFmtp);
     IMS_BOOL ParseEvsFmtp(IN const ImsList<AString>& objSplitEqual,
             OUT std::shared_ptr<AudioProfile::EvsFmtp> pFmtp);
-    IMS_BOOL ParseModeSet(IN const ImsList<AString>& objSplitEqual,
+    IMS_BOOL ParseModeSet(IN const AString& strCodecName, IN const ImsList<AString>& objSplitEqual,
             OUT std::shared_ptr<AudioProfile::AudioFmtp> pFmtp);
     IMS_BOOL ParseModeChangeCapability(IN const ImsList<AString>& objSplitEqual,
             OUT std::shared_ptr<AudioProfile::AudioFmtp> pFmtp);

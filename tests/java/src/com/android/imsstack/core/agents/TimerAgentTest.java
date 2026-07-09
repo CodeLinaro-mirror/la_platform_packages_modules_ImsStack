@@ -30,6 +30,7 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Handler;
 import android.testing.AndroidTestingRunner;
@@ -300,6 +301,13 @@ public class TimerAgentTest {
         assertTrue(result);
         verify(mWakeLock).acquire(anyInt());
         verify(mSystemInterface).notifyTimerExpired(eq(NATIVE_TIMER_ID));
+    }
+
+    @Test
+    @SmallTest
+    public void testCreateIntentSetsPackage() {
+        Intent intent = TimerAgent.createIntent(NATIVE_TIMER_ID, true, false);
+        assertEquals(mTestAppContext.getContext().getPackageName(), intent.getPackage());
     }
 
     private void processAllMessages() {

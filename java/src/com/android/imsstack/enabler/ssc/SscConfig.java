@@ -122,12 +122,12 @@ public final class SscConfig {
     public static final int URI_TYPE_TEL = 0;
     public static final int URI_TYPE_SIP = 1;
 
-    public static final int CFNR_TIMER_UPDATE_METHOD_NOT_SUPPORT = 0;
+    public static final int CFNR_TIMER_UPDATE_METHOD_NONE = 0;
     public static final int CFNR_TIMER_UPDATE_METHOD_CDIV_NODE = 1;
     public static final int CFNR_TIMER_UPDATE_METHOD_ACTIONS_NODE = 2;
 
     @IntDef(prefix = {"CFNR_TIMER_UPDATE_METHOD_"}, value = {
-            CFNR_TIMER_UPDATE_METHOD_NOT_SUPPORT,
+            CFNR_TIMER_UPDATE_METHOD_NONE,
             CFNR_TIMER_UPDATE_METHOD_CDIV_NODE,
             CFNR_TIMER_UPDATE_METHOD_ACTIONS_NODE
     })
