@@ -226,6 +226,11 @@ PUBLIC VIRTUAL CallStateName IncomingState::QosReserved(
         return GetStateName();
     }
 
+    if (m_objContext.GetMessageUtils().IsResponseExist(piSession, SipStatusCode::SC_180))
+    {
+        return GetStateName();
+    }
+
     const IMtcPreconditionManager& objPreconditionManager = m_objContext.GetPreconditionManager();
     if (!objPreconditionManager.IsCheckingResourcesRequiredToAlertUser(piSession))
     {

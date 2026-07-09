@@ -662,6 +662,27 @@ TEST_F(IncomingStateTest, QosReservedInvokesRejectsIfSendProvisionalResponseFail
     EXPECT_EQ(CallStateName::TERMINATING, pIncomingState->QosReserved(&objISession, 0));
 }
 
+TEST_F(IncomingStateTest, QosReservedDoesNothingIf180AlreadySent)
+{
+    ON_CALL(*pConfigurationProxy, GetBoolean(ConfigVoice::KEY_REQUIRE_PRACK_FOR_ALERT_BOOL))
+            .WillByDefault(Return(IMS_TRUE));
+
+    ON_CALL(objISession, GetPreviousRequest(IMessage::SESSION_PRACK))
+            .WillByDefault(Return(&objIMessage));
+    ON_CALL(objPreconditionManager, IsCheckingResourcesRequiredToAlertUser(&objISession))
+            .WillByDefault(Return(IMS_TRUE));
+    ON_CALL(objPreconditionManager, IsAvailableToAlertUser(&objISession))
+            .WillByDefault(Return(IMS_TRUE));
+
+    ON_CALL(objMessageUtils, IsResponseExist(&objISession, SipStatusCode::SC_180))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(objMtcSession, SendProvisionalResponse(_, _)).Times(0);
+    EXPECT_CALL(objUiNotifier, SendIncomingCallReceived()).Times(0);
+
+    EXPECT_EQ(CallStateName::INCOMING, pIncomingState->QosReserved(&objISession, 0));
+}
+
 TEST_F(IncomingStateTest, QosReserveFailedDoesNothing)
 {
     EXPECT_CALL(objPreconditionManager, FormPreconditionSdp(_, _)).Times(0);
