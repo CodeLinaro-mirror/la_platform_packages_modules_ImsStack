@@ -240,7 +240,7 @@
     <string name="imsvoice.call_terminate_reason_header_call_setup_timeout_string">RELEASE_CAUSE;cause=6;text=&quot;Call-setup time-out&quot;</string>
     <string name="imsvoice.call_terminate_reason_header_terminating_earlydialog_string"></string>
     <string name="imsvoice.call_terminate_reason_header_session_refresh_failure_string"></string>
-    <string name="imsvoice.call_terminate_reason_header_conference_call_joined_string"></string>
+    <string name="imsvoice.call_terminate_reason_header_conference_call_joined_string">RELEASE_CAUSE;cause=0;text=&quot;Far Device Joined N-way Call&quot;</string>
     <string name="imsvoice.call_terminate_reason_header_network_lost_string">RELEASE_CAUSE;cause=1;text=&quot;User ends call&quot;</string>
     <string name="imsvoice.call_terminate_reason_header_media_not_supported_string"></string>
     <string name="imsvoice.call_terminate_reason_header_media_bearer_not_met_string">RELEASE_CAUSE;cause=3;text=&quot;Media bearer loss&quot;</string>
