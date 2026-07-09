@@ -119,6 +119,8 @@ PUBLIC VIRTUAL void AosIpsecHelper::CreateOnChallenging()
 
     if (m_pNewIpsec != IMS_NULL)
     {
+        A_IMS_TRACE_D(REGID, "CreateOnChallenging :: Close the TCP socket of old IPSec", 0, 0, 0);
+        CloseSecureTCPSocket(m_pNewIpsec);
         delete m_pNewIpsec;
         m_pNewIpsec = IMS_NULL;
     }
