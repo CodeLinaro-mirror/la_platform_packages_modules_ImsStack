@@ -18,6 +18,7 @@
 
 #include <map>
 #include <vector>
+#include <utility>
 
 #include "ISessionDescriptor.h"
 #include "ImsTypeDef.h"
@@ -321,6 +322,11 @@ PUBLIC VIRTUAL void AudioNego::GetNegotiatedCodecBitrateRange(
                     pEvsFmtp->GetEvsModeSwitch(), nLargestMode);
         }
     }
+
+    if (nBitrateStart > nBitrateEnd)
+    {
+        std::swap(nBitrateStart, nBitrateEnd);
+    }
 }
 
 PUBLIC VIRTUAL void AudioNego::GetNegotiatedCodecBandwidthRange(
@@ -376,6 +382,12 @@ PUBLIC VIRTUAL void AudioNego::GetNegotiatedCodecBandwidthRange(
         nBandwidthStart = 4.0f;
         nBandwidthEnd = 4.0f;
     }
+
+    if (nBandwidthStart > nBandwidthEnd)
+    {
+        std::swap(nBandwidthStart, nBandwidthEnd);
+    }
+
     IMS_TRACE_D("GetNegotiatedCodecBandwidthRange(): start[%f] end[%f]", nBandwidthStart,
             nBandwidthEnd, 0);
 }

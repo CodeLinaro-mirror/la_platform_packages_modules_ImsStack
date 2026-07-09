@@ -388,7 +388,7 @@ TEST_F(AudioSdpParserTest, ParseEvsFmtp_EvsModeSwitchAndModeSetInteraction)
     objSplitEqual.Append("mode-set");
     objSplitEqual.Append("0");
 
-    EXPECT_TRUE(objParser.ParseModeSet(objSplitEqual, pFmtp));
+    EXPECT_TRUE(objParser.ParseModeSet("EVS", objSplitEqual, pFmtp));
     EXPECT_EQ(pFmtp->GetModeSetList(), 1);
 }
 
@@ -398,12 +398,31 @@ TEST_F(AudioSdpParserTest, ParseModeSetInvalidValues)
     auto pFmtp = std::make_shared<AudioProfile::AudioFmtp>();
     ImsList<AString> objSplitEqual;
 
-    // Test mode-set=0,9 (9 is invalid)
+    // Test AMR-WB mode-set=0,9 (9 is invalid)
     objSplitEqual.Append("mode-set");
     objSplitEqual.Append("0,9");
 
-    EXPECT_TRUE(objParser.ParseModeSet(objSplitEqual, pFmtp));
+    EXPECT_TRUE(objParser.ParseModeSet("AMR-WB", objSplitEqual, pFmtp));
     // Only bit 0 should be set, bit 9 should be ignored.
+    EXPECT_EQ(pFmtp->GetModeSetList(), 1);
+
+    // Test AMR-WB mode-set=0,8 (8 is valid for AMR-WB)
+    pFmtp->SetModeSetList(0);  // Reset
+    objSplitEqual.Clear();
+    objSplitEqual.Append("mode-set");
+    objSplitEqual.Append("0,8");
+
+    EXPECT_TRUE(objParser.ParseModeSet("AMR-WB", objSplitEqual, pFmtp));
+    EXPECT_EQ(pFmtp->GetModeSetList(), (1u << 0) | (1u << 8));
+
+    // Test AMR (NB) mode-set=0,8 (8 is invalid for AMR)
+    pFmtp->SetModeSetList(0);  // Reset
+    objSplitEqual.Clear();
+    objSplitEqual.Append("mode-set");
+    objSplitEqual.Append("0,8");
+
+    EXPECT_TRUE(objParser.ParseModeSet("AMR", objSplitEqual, pFmtp));
+    // Bit 8 should be ignored for AMR-NB, so only bit 0 is set.
     EXPECT_EQ(pFmtp->GetModeSetList(), 1);
 
     // Test mode-set=32 (causes shift overflow if not checked)
@@ -412,7 +431,7 @@ TEST_F(AudioSdpParserTest, ParseModeSetInvalidValues)
     objSplitEqual.Append("mode-set");
     objSplitEqual.Append("32");
 
-    EXPECT_TRUE(objParser.ParseModeSet(objSplitEqual, pFmtp));
+    EXPECT_TRUE(objParser.ParseModeSet("AMR-WB", objSplitEqual, pFmtp));
     // Should be ignored, bitmask remains 0.
     EXPECT_EQ(pFmtp->GetModeSetList(), 0);
 
@@ -422,7 +441,7 @@ TEST_F(AudioSdpParserTest, ParseModeSetInvalidValues)
     objSplitEqual.Append("mode-set");
     objSplitEqual.Append("-1");
 
-    EXPECT_TRUE(objParser.ParseModeSet(objSplitEqual, pFmtp));
+    EXPECT_TRUE(objParser.ParseModeSet("AMR-WB", objSplitEqual, pFmtp));
     // Should be ignored, bitmask remains 0.
     EXPECT_EQ(pFmtp->GetModeSetList(), 0);
 }
