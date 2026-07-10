@@ -26,15 +26,23 @@ import com.android.imsstack.its.util.SingleLatch;
 
 import org.junit.Assert;
 
-public class TestSsc extends ServerFailureHandler {
+public class TestSsc implements ServerFailureHandler.ServerFailureListener {
 
     protected @Nullable PersistableBundle mConfig;
     private final @NonNull ImsUtWrapper mImsUtWrapper;
     private final SingleLatch mLatch = new SingleLatch(TestSsc.class.getSimpleName());
+    private @Nullable String mFailureDetail = null;
 
-    public TestSsc(@NonNull ImsUtWrapper imsUt) {
+
+    // Suppress this-escape warning: registering 'this' listener in the constructor is safe
+    // as TestSsc has no subclass initialization dependencies.
+    @SuppressWarnings("this-escape")
+    public TestSsc(@NonNull ImsUtWrapper imsUt, @Nullable ServerFailureHandler failureHandler) {
         mImsUtWrapper = imsUt;
         mImsUtWrapper.setListener(() -> mLatch.countDown());
+        if (failureHandler != null) {
+            failureHandler.registerListener(this);
+        }
     }
 
     /**
@@ -113,7 +121,8 @@ public class TestSsc extends ServerFailureHandler {
     }
 
     @Override
-    protected void handleServerFailure() {
+    public void onServerFailure(@Nullable String failureDetail) {
+        mFailureDetail = failureDetail;
         mLatch.countDown();
     }
 }

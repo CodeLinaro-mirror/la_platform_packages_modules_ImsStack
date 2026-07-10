@@ -43,7 +43,7 @@ import java.util.function.Predicate;
 /**
  * Provides utilities and assertions for call tests that use {@link ImsCallSessionWrapper}.
  */
-public class TestCall extends ServerFailureHandler {
+public class TestCall implements ServerFailureHandler.ServerFailureListener {
     private static final int TIMEOUT_DEFAULT_MS = 10000;
 
     private final @NonNull ImsMmTelFeatureWrapper mMmTelFeature;
@@ -51,14 +51,23 @@ public class TestCall extends ServerFailureHandler {
     private final @NonNull IncomingCallListener mIncomingCallListener = new IncomingCallListener();
 
     private volatile @Nullable ImsCallSessionWrapper mCallSession = null;
+    private @Nullable String mFailureDetail = null;
 
     private @NonNull CallEvent<?, ?, ?> mExpectedEvent = new CallEvent<>(CallEvent.Type.NONE);
     private final @NonNull EnumMap<CallEvent.Type, CallEvent.EventRecord> mEventRecords =
             new EnumMap<>(CallEvent.Type.class);
     private SingleLatch mLatch = null;
 
-    public TestCall(@NonNull ImsMmTelFeatureWrapper mmTelFeature) {
+
+    // Suppress this-escape warning: registering 'this' listener in the constructor is safe
+    // as TestCall has no subclass initialization dependencies.
+    @SuppressWarnings("this-escape")
+    public TestCall(@NonNull ImsMmTelFeatureWrapper mmTelFeature,
+            @Nullable ServerFailureHandler failureHandler) {
         mMmTelFeature = mmTelFeature;
+        if (failureHandler != null) {
+            failureHandler.registerListener(this);
+        }
     }
 
     /** Triggers {@link ImsCallSessionWrapper#start}. */
@@ -222,7 +231,8 @@ public class TestCall extends ServerFailureHandler {
     }
 
     @Override
-    protected synchronized void handleServerFailure() {
+    public synchronized void onServerFailure(@Nullable String failureDetail) {
+        mFailureDetail = failureDetail;
         if (mLatch != null) {
             mLatch.countDown();
             mLatch = null;

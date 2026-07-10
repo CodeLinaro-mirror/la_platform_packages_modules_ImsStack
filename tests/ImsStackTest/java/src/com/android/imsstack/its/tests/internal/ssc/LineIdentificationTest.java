@@ -20,7 +20,6 @@ import static com.android.imsstack.its.base.TestConstants.SLOT0;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 
-import android.telephony.CarrierConfigManager;
 import android.telephony.ims.ImsSsInfo;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
@@ -51,9 +50,9 @@ public class LineIdentificationTest extends SscTestBase {
         setUpBase(SLOT0);
 
         mUtWrapper = mImsServiceConnector.getUt();
-        mSsc = new TestSsc(mUtWrapper);
+        mSsc = new TestSsc(mUtWrapper, mServerFailureHandler);
 
-        createControlConnection(mSsc);
+        createControlConnection();
         setUpSscTest();
     }
 

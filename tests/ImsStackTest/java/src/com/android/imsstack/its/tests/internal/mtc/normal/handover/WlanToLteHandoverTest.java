@@ -65,8 +65,8 @@ public class WlanToLteHandoverTest extends CallTestBase {
         setUpCallTest();
 
         mMmTelFeature = Objects.requireNonNull(mImsServiceConnector.getMmTelFeature());
-        mCall = new TestCall(mMmTelFeature);
-        createControlConnection(mCall);
+        mCall = new TestCall(mMmTelFeature, mServerFailureHandler);
+        createControlConnection();
         turnOffQosAndPrecondition();
         mConfig.putBoolean(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL, true);
     }

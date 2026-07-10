@@ -18,7 +18,6 @@ package com.android.imsstack.its.tests.internal.mtc.emergency.nonuedetectable;
 
 import static com.android.imsstack.its.base.TestConstants.SLOT0;
 
-import android.telephony.ims.ImsCallProfile;
 import android.telephony.ims.ImsReasonInfo;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
@@ -60,8 +59,8 @@ public class NonUeDetectableEmergencyCallTest extends CallTestBase {
         setUpCallTest();
 
         mMmTelFeature = Objects.requireNonNull(mImsServiceConnector.getMmTelFeature());
-        mCall = new TestCall(mMmTelFeature);
-        createControlConnection(mCall);
+        mCall = new TestCall(mMmTelFeature, mServerFailureHandler);
+        createControlConnection();
         turnOffQosAndPrecondition();
     }
 

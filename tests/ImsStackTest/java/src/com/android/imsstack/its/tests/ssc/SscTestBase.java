@@ -21,6 +21,7 @@ import static com.android.imsstack.its.base.TestConstants.SLOT0;
 
 import static org.junit.Assert.fail;
 
+import android.annotation.NonNull;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -47,6 +48,8 @@ import java.util.concurrent.TimeUnit;
 
 public class SscTestBase extends ImsStackTestBase {
     protected final SingleLatch mEventLatch = new SingleLatch(CallTestBase.class.getSimpleName());
+    @NonNull protected final ServerFailureHandler mServerFailureHandler =
+            new ServerFailureHandler();
 
     protected ControlConnection mServerControlConnection;
     protected RegistrationHelper mRegistrationHelper;
@@ -96,9 +99,9 @@ public class SscTestBase extends ImsStackTestBase {
         }
     }
 
-    protected void createControlConnection(ServerFailureHandler serverFailureHandler) {
+    protected void createControlConnection() {
         mServerControlConnection =
-                new ControlConnection(serverFailureHandler, getPcscfAddresses().get(0));
+                new ControlConnection(mServerFailureHandler, getPcscfAddresses().get(0));
     }
 
     protected void performRegistration() {

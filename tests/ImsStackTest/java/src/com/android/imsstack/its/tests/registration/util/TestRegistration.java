@@ -38,7 +38,7 @@ import java.util.function.Predicate;
 /**
  * Provides utilities and assertions for registration tests that use {@link ImsRegistrationWrapper}.
  */
-public class TestRegistration extends ServerFailureHandler {
+public class TestRegistration implements ServerFailureHandler.ServerFailureListener {
 
     private static final int DEFAULT_TIMEOUT_MS = 10000;
 
@@ -48,12 +48,21 @@ public class TestRegistration extends ServerFailureHandler {
     @NonNull private final EnumMap<RegEvent.Type, RegEvent.EventRecord> mEventRecords =
             new EnumMap<>(RegEvent.Type.class);
     @NonNull private RegEvent mExpectedEvent = new RegEvent(RegEvent.Type.NONE);
+    @Nullable private String mFailureDetail = null;
 
-    public TestRegistration(@NonNull ImsRegistrationWrapper registration) {
+
+    // Suppress this-escape warning: registering 'this' listener in the constructor is safe
+    // as TestRegistration has no subclass initialization dependencies.
+    @SuppressWarnings("this-escape")
+    public TestRegistration(@NonNull ImsRegistrationWrapper registration,
+            @Nullable ServerFailureHandler failureHandler) {
         Objects.requireNonNull(registration, "registration must not be null.");
 
         mImsRegistration = registration;
         mImsRegistration.setListener(new RegistrationListener());
+        if (failureHandler != null) {
+            failureHandler.registerListener(this);
+        }
     }
 
     /**
@@ -161,7 +170,8 @@ public class TestRegistration extends ServerFailureHandler {
     }
 
     @Override
-    protected void handleServerFailure() {
+    public void onServerFailure(@Nullable String failureDetail) {
+        mFailureDetail = failureDetail;
         mLatch.countDownAndInit();
     }
 
