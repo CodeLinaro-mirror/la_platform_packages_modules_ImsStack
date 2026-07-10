@@ -143,7 +143,7 @@ private:
     IMS_BOOL Handle423FailureResponse(const ISipMessage* piSIPMessage);
     IMS_BOOL HandleNotifyInd(IN const ISipMessage* piSIPMessage);
 
-    void StartWaitingNotifyMessageTimer(IMS_UINT32 nDuration);
+    void StartWaitingNotifyMessageTimer(IMS_SINT64 nDuration);
     void StopWaitingNotifyMessageTimer();
     void HandleWaitingNotifyMessageTimer();
     IMS_BOOL StartRetryAfterTimer(IMS_UINT32 nDuration);
@@ -202,6 +202,6 @@ private:
 
     AString m_strUceSubscribeManagerName;  // deleted
     UceRlmiComposer* m_pRLMIComposer;
-    IMS_UINT32 m_nWaitNotiTimerValue;
+    IMS_SINT64 m_nWaitNotiTimerValue;
 };
 #endif  // _UCE_SUBSCRIBE_H_

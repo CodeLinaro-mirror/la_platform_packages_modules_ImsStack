@@ -716,7 +716,7 @@ IMS_BOOL UceSubscribe::StateSUBSCRIBING_Subscribed(IN IMSMSG& objMsg)
             {
                 IMS_TRACE_I("StateSUBSCRIBING_Subscribed:expire value is [%s]",
                         strExpireHeader.GetStr(), 0, 0);
-                m_nWaitNotiTimerValue += strExpireHeader.ToInt32() * 1000;
+                m_nWaitNotiTimerValue += strExpireHeader.ToInt32() * 1000LL;
             }
             pResponseData = GetSubscribeResponseData(piSIPMessage);
         }
@@ -1508,7 +1508,7 @@ IMS_BOOL UceSubscribe::HandleNotifyInd(IN const ISipMessage* piSIPMessage)
     return IMS_TRUE;
 }
 
-void UceSubscribe::StartWaitingNotifyMessageTimer(IMS_UINT32 nDuration)
+void UceSubscribe::StartWaitingNotifyMessageTimer(IMS_SINT64 nDuration)
 {
     StopWaitingNotifyMessageTimer();
     m_pWaitNotifyMsgTimer = TimerService::GetTimerService()->CreateTimer();
@@ -1517,7 +1517,7 @@ void UceSubscribe::StartWaitingNotifyMessageTimer(IMS_UINT32 nDuration)
         IMS_TRACE_I("StartWaitingNotifyMessageTimer:CreateTimer failed", 0, 0, 0);
         return;
     }
-    IMS_TRACE_I("StartWaitingNotifyMessageTimer:duration [%d]", nDuration, 0, 0);
+    IMS_TRACE_I("StartWaitingNotifyMessageTimer:duration [%lld]", nDuration, 0, 0);
     m_pWaitNotifyMsgTimer->SetTimer(nDuration, this);
 }
 
