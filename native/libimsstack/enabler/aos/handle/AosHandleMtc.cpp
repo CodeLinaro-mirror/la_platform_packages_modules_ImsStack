@@ -176,6 +176,15 @@ PUBLIC VIRTUAL void AosHandleMtc::NetTracker_StatusChanged()
 
     A_IMS_TRACE_I(APPPROFILE, "NetTracker_StatusChanged :: %s", acLog, 0, 0);
 
+    if (IsEpdgEnabled() && IsSupportedNetworkTypeForCellular(GetMobileNetworkType()))
+    {
+        if (AosHandle::IsHandleBlocked(BLOCK_NETWORK) ||
+                AosHandle::IsHandleBlocked(m_nHoldingBlocksForMobile, BLOCK_NETWORK))
+        {
+            ProcessBlock(BLOCK_NETWORK, IMS_FALSE);
+        }
+    }
+
     AosHandle::NetTracker_StatusChanged();
 
     if (nCurrNetworkType != m_nNetworkType)
