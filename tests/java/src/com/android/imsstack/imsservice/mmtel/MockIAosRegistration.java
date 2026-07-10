@@ -32,6 +32,8 @@ import java.util.concurrent.CountDownLatch;
 class MockIAosRegistration implements IAosRegistration, IAosInfo {
     private IAosRegistrationListener mAosRegListener;
     private CountDownLatch mLatch;
+    private CapabilityPairs mCapabilities;
+    private int mJniCapabilityRequestsSent = 0;
 
     public IAosRegistrationListener getListener() {
         return mAosRegListener;
@@ -79,8 +81,23 @@ class MockIAosRegistration implements IAosRegistration, IAosInfo {
         assertEquals(IAosRegistration.Cause.RADIO_SIM_REMOVED, cause);
     }
 
+    public CapabilityPairs getCapabilities() {
+        return mCapabilities;
+    }
+
+    public int getJniCapabilityRequestsSent() {
+        return mJniCapabilityRequestsSent;
+    }
+
     @Override
     public void changeCapabilities(@NonNull CapabilityPairs pairs) {
+        mCapabilities = pairs;
+        mJniCapabilityRequestsSent++;
+    }
+
+    public void clearCapabilities() {
+        mCapabilities = null;
+        mJniCapabilityRequestsSent = 0;
     }
 
     public void setCountDownLatch(CountDownLatch cl) {
