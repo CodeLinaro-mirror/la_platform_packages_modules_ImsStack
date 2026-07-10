@@ -50,6 +50,7 @@ protected:
     SOCKET_RESULT Open(IN SOCKET_ENTYPE eType,
             IN ADDRESS_FAMILY_ENTYPE eAddressFamily = ADDRESS_FAMILY_INET) override;
     SOCKET_RESULT Close() override final;
+    void CloseGracefully() override final;
     void SetListener(IN ISocketListener* piListener) override;
     ISocket* Accept() override;
     SOCKET_RESULT Bind(IN const IpAddress& objSocketAddress, IN IMS_UINT32 nSocketPort) override;
@@ -72,6 +73,7 @@ protected:
     {
         return GetCloseReason() != CLOSE_REASON_UNKNOWN;
     }
+    TcpInfo GetTcpInfo() const override;
 
     // ImsSocket class
     void Destroy() override;

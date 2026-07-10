@@ -18,13 +18,19 @@
 
 #include <gmock/gmock.h>
 
-#include "ISocket.h"
+#include "ImsSocket.h"
 
-class MockISocket : public ISocket
+class MockISocket : public ImsSocket
 {
 public:
     MockISocket() = default;
     ~MockISocket() override = default;
+
+    MOCK_METHOD(void, Destroy, (), (override));
+    MOCK_METHOD(
+            void, DispatchServiceMessage, (IN IMS_UINTP nWparam, IN IMS_UINTP nLparam), (override));
+    MOCK_METHOD(SOCKET_RESULT, Abort, (), (override));
+    MOCK_METHOD(void, ClosedByDataConnection, (), (override));
 
     MOCK_METHOD(IMS_SINT32, GetSocketId, (), (const, override));
     MOCK_METHOD(SOCKET_ENTYPE, GetSocketType, (), (const, override));
@@ -36,6 +42,7 @@ public:
             (IN SOCKET_ENTYPE eType, IN ADDRESS_FAMILY_ENTYPE eAddressFamily), (override));
     MOCK_METHOD(void, SetListener, (IN ISocketListener * piListener), (override));
     MOCK_METHOD(SOCKET_RESULT, Close, (), (override));
+    MOCK_METHOD(void, CloseGracefully, (), (override));
     MOCK_METHOD(ISocket*, Accept, (), (override));
     MOCK_METHOD(SOCKET_RESULT, Bind,
             (IN const IpAddress& objSocketAddress, IN IMS_UINT32 nSocketPort), (override));
@@ -61,6 +68,7 @@ public:
     MOCK_METHOD(
             IMS_BOOL, SetOption, (IN IMS_SINT32 nOption, IN IMS_SINT32 nOptionValue), (override));
     MOCK_METHOD(IMS_BOOL, IsClosedOrBeingClosed, (), (const, override));
+    MOCK_METHOD(TcpInfo, GetTcpInfo, (), (const, override));
 };
 
 class MockISocketListener : public ISocketListener
