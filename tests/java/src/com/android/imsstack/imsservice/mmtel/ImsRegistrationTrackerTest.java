@@ -21,6 +21,7 @@ import static com.android.imsstack.base.TestAppContext.SUB_ID_1;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -2039,6 +2040,73 @@ public class ImsRegistrationTrackerTest {
             ImsServiceManager.setDefault(oldServiceManager);
             mAosReg = new MockIAosRegistration();
         }
+    }
+
+    @Test
+    public void testChangeCapabilities_droppedAndRecoveredByNativeServiceReady() {
+        // Synchronize initial LTE voice and SMS registration capabilities
+        List<CapabilityPair> initialCaps = new ArrayList<>();
+        initialCaps.add(new CapabilityPair(MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImpl.REGISTRATION_TECH_LTE));
+        initialCaps.add(new CapabilityPair(MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_SMS,
+                ImsRegistrationImpl.REGISTRATION_TECH_LTE));
+
+        mRegTracker.changeCapabilities(initialCaps, new ArrayList<>());
+
+        MockIAosRegistration initialAosReg = (MockIAosRegistration) mAosReg;
+
+        // Verify that initial LTE registration capabilities are mapped in the JNI proxy
+        assertEquals(1, initialAosReg.getJniCapabilityRequestsSent());
+        assertNotNull(initialAosReg.getCapabilities());
+        assertTrue(initialAosReg.getCapabilities().getCapabilities().containsKey(
+                IAosRegistrationListener.NetworkType.LTE));
+
+        // Simulate framework service deactivation (wipes active JNI proxy reference)
+        mRegTracker.getImsServiceListener().onImsServiceStopped(SLOT0);
+        mAosReg = null;
+
+        // Receive roaming Wi-Fi Calling capability update during inactive native state
+        List<CapabilityPair> updateCaps = new ArrayList<>();
+        updateCaps.add(new CapabilityPair(MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
+                ImsRegistrationImpl.REGISTRATION_TECH_IWLAN));
+        updateCaps.add(new CapabilityPair(MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_SMS,
+                ImsRegistrationImpl.REGISTRATION_TECH_IWLAN));
+
+        mRegTracker.changeCapabilities(updateCaps, new ArrayList<>());
+
+        // Verify that mid-restart roaming capabilities were discarded by detached proxy
+        assertEquals(1, initialAosReg.getJniCapabilityRequestsSent());
+        assertFalse(initialAosReg.getCapabilities().getCapabilities().containsKey(
+                IAosRegistrationListener.NetworkType.IWLAN));
+
+        // Simulate framework service re-initialization (rebinds new JNI proxy)
+        MockIAosRegistration newAosReg = new MockIAosRegistration();
+        mAosReg = newAosReg;
+
+        mRegTracker.getImsServiceListener().onImsServiceStarted(SLOT0);
+
+        // Verify existing capabilities were restored to new proxy during Java boot
+        assertEquals(1, newAosReg.getJniCapabilityRequestsSent());
+        assertNotNull(newAosReg.getCapabilities());
+        assertTrue(newAosReg.getCapabilities().getCapabilities().containsKey(
+                IAosRegistrationListener.NetworkType.IWLAN));
+
+        // Simulate underlying C++ enabler recreation (erases C++ capability state)
+        newAosReg.clearCapabilities();
+
+        // Verify that C++ native enabler recreation entirely erases active proxy state
+        assertEquals(0, newAosReg.getJniCapabilityRequestsSent());
+        assertNull(newAosReg.getCapabilities());
+
+        // Broadcast native readiness to trigger automated capability synchronization
+        ((NativeStateInterface.Listener) mRegTracker.getImsServiceListener())
+                .onNativeServiceReady();
+
+        // Verify that native readiness hook re-acquires and restores active state
+        assertEquals(1, newAosReg.getJniCapabilityRequestsSent());
+        assertNotNull(newAosReg.getCapabilities());
+        assertTrue(newAosReg.getCapabilities().getCapabilities().containsKey(
+                IAosRegistrationListener.NetworkType.IWLAN));
     }
 
     private class FakeImsRegistrationTracker extends ImsRegistrationTracker {

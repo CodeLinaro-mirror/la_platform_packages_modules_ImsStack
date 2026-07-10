@@ -1948,7 +1948,7 @@ IMS_BOOL UcePublishManager::StartTimer(INTERNAL_TIMER eTimer, IMS_UINT32 nTime)
                 return IMS_FALSE;
             }
             IMS_TRACE_I("StartTimer(exponential):duration[%d]", nTime, 0, 0);
-            m_pExponentialTimer->SetTimer(nTime * 1000, this);
+            m_pExponentialTimer->SetTimer(nTime * 1000LL, this);
             return IMS_TRUE;
         }
         case TIMER_RETRY:
@@ -1961,7 +1961,7 @@ IMS_BOOL UcePublishManager::StartTimer(INTERNAL_TIMER eTimer, IMS_UINT32 nTime)
                 return IMS_FALSE;
             }
             IMS_TRACE_I("StartTimer(retry):duration[%d]", nTime, 0, 0);
-            m_pRetryTimer->SetTimer(nTime * 1000, this);
+            m_pRetryTimer->SetTimer(nTime * 1000LL, this);
             return IMS_TRUE;
         }
         case TIMER_RETRYAFTER:
@@ -1974,7 +1974,7 @@ IMS_BOOL UcePublishManager::StartTimer(INTERNAL_TIMER eTimer, IMS_UINT32 nTime)
                 return IMS_FALSE;
             }
             IMS_TRACE_I("StartTimer(retry_after):duration[%d]", nTime, 0, 0);
-            m_pRetryAfterTimer->SetTimer(nTime * 1000, this);
+            m_pRetryAfterTimer->SetTimer(nTime * 1000LL, this);
             return IMS_TRUE;
         }
         default:

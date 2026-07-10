@@ -502,6 +502,8 @@ TEST_F(AosIpsecHelperTest, CreateOnChallenging)
     m_pAosIpsecHelper->CreateOnChallenging();
 
     AosIpsec* pAosIpsec = m_pAosIpsecHelper->GetIpsec(NEW_IPSEC);
+    // Verify that the old m_pNewIpsec instance is destroyed and replaced with a newly instance
+    EXPECT_NE(pAosIpsec, pAosTestIpsec);
     EXPECT_EQ(pAosIpsec->GetUePort(AosIpsec::TYPE_CLIENT), 38002);
     EXPECT_EQ(pAosIpsec->GetUePort(AosIpsec::TYPE_SERVER), 39002);
     EXPECT_EQ(pAosIpsec->GetUeSpi(AosIpsec::TYPE_CLIENT), 12345678);

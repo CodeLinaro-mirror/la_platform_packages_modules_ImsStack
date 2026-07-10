@@ -1,0 +1,309 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.imsstack.its.tests.internal.ssc;
+
+import static android.telephony.ims.ImsCallForwardInfo.CDIV_CF_REASON_BUSY;
+import static android.telephony.ims.ImsCallForwardInfo.CDIV_CF_REASON_NO_REPLY;
+import static android.telephony.ims.ImsCallForwardInfo.CDIV_CF_REASON_NOT_REACHABLE;
+import static android.telephony.ims.ImsCallForwardInfo.CDIV_CF_REASON_UNCONDITIONAL;
+
+import static com.android.imsstack.its.base.TestConstants.SLOT0;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.telephony.ims.ImsCallForwardInfo;
+import android.testing.AndroidTestingRunner;
+import android.testing.TestableLooper;
+
+import com.android.imsstack.its.servercontrol.BasicScenarioTemplates;
+import com.android.imsstack.its.servercontrol.ClientMessage;
+import com.android.imsstack.its.servercontrol.ControlProtocolConstants;
+import com.android.imsstack.its.servercontrol.ScenarioGeneratorUtils;
+import com.android.imsstack.its.servercontrol.ServerMessage;
+import com.android.imsstack.its.tests.ssc.SscTestBase;
+import com.android.imsstack.its.tests.ssc.TestSsc;
+import com.android.imsstack.its.util.SingleLatch;
+import com.android.imsstack.its.util.bodyhelper.SscXmlTemplate;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+@RunWith(AndroidTestingRunner.class)
+@TestableLooper.RunWithLooper
+public class CallForwardingTest extends SscTestBase {
+    private TestSsc mSsc = null;
+
+    @Before
+    public void setUp() throws Exception {
+        setEnablerStoppable(true);
+        setUpBase(SLOT0);
+
+        mUtWrapper = mImsServiceConnector.getUt();
+        mSsc = new TestSsc(mUtWrapper);
+
+        createControlConnection(mSsc);
+        setUpSscTest();
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        mServerControlConnection.disconnect();
+        tearDownBase(SLOT0);
+        tearDownSscTest();
+    }
+
+    @Test
+    public void cfu_onLte_query_networkEnabled_succeeds() throws Exception {
+        // 2. Set up a query call forwarding scenario where call forwarding is enabled for CFU
+        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
+        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFU_ENABLED);
+        mServerControlConnection.sendControlCommand(generator.build().toString());
+
+        // 1. Complete the normal registration over LTE.
+        performRegistration();
+
+        mConnectivityManagerProxy.notifyNetworkAvailable(APN_XCAP);
+        mEventLatch.sleep(SingleLatch.SHORT_SLEEP_MS);
+
+        // 3. Query call forwarding
+        mSsc.queryCallForward(CDIV_CF_REASON_UNCONDITIONAL, null);
+        mSsc.expectResult(SingleLatch.SHORT_TIMEOUT_MS);
+
+        ImsCallForwardInfo[] cfInfos = mUtWrapper.queryCfResult();
+        assertNotNull("Query result is null!", cfInfos);
+        assertTrue("Query result is empty!", cfInfos.length > 0);
+
+        // 4. Verify that call forwarding is enabled for CFU.
+        assertEquals(ImsCallForwardInfo.STATUS_ACTIVE, cfInfos[0].getStatus());
+        assertEquals(CDIV_CF_REASON_UNCONDITIONAL, cfInfos[0].getCondition());
+        assertEquals("+1234567890", cfInfos[0].getNumber());
+    }
+
+    @Test
+    public void cfu_onLte_query_networkDisabled_succeeds() throws Exception {
+        // 2. Set up a query call forwarding scenario where call forwarding is disabled for CFU
+        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
+        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFU_DISABLED);
+        mServerControlConnection.sendControlCommand(generator.build().toString());
+
+        // 1. Complete the normal registration over LTE.
+        performRegistration();
+
+        mConnectivityManagerProxy.notifyNetworkAvailable(APN_XCAP);
+        mEventLatch.sleep(SingleLatch.SHORT_SLEEP_MS);
+
+        // 3. Query call forwarding
+        mSsc.queryCallForward(CDIV_CF_REASON_UNCONDITIONAL, null);
+        mSsc.expectResult(SingleLatch.SHORT_TIMEOUT_MS);
+
+        ImsCallForwardInfo[] cfInfos = mUtWrapper.queryCfResult();
+        assertNotNull("Query result is null!", cfInfos);
+        assertTrue("Query result is empty!", cfInfos.length > 0);
+
+        // 4. Verify that call forwarding is disabled for CFU.
+        assertEquals(ImsCallForwardInfo.STATUS_NOT_ACTIVE, cfInfos[0].getStatus());
+        assertEquals(CDIV_CF_REASON_UNCONDITIONAL, cfInfos[0].getCondition());
+    }
+
+    @Test
+    public void cfb_onNr_query_networkEnabled_succeeds() throws Exception {
+        // 2. Set up a query call forwarding scenario where call forwarding is enabled for CFB
+        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
+        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFB_ENABLED);
+        mServerControlConnection.sendControlCommand(generator.build().toString());
+
+        // 1. Complete the normal registration over NR.
+        performNrRegistration();
+
+        mConnectivityManagerProxy.notifyNetworkAvailable(APN_XCAP);
+        mEventLatch.sleep(SingleLatch.SHORT_SLEEP_MS);
+
+        // 3. Query call forwarding
+        mSsc.queryCallForward(CDIV_CF_REASON_BUSY, null);
+        mSsc.expectResult(SingleLatch.SHORT_TIMEOUT_MS);
+
+        ImsCallForwardInfo[] cfInfos = mUtWrapper.queryCfResult();
+        assertNotNull("Query result is null!", cfInfos);
+        assertTrue("Query result is empty!", cfInfos.length > 0);
+
+        // 4. Verify that call forwarding is enabled for CFB.
+        assertEquals(ImsCallForwardInfo.STATUS_ACTIVE, cfInfos[0].getStatus());
+        assertEquals(CDIV_CF_REASON_BUSY, cfInfos[0].getCondition());
+        assertEquals("+1234567890", cfInfos[0].getNumber());
+    }
+
+    @Test
+    public void cfb_onNr_query_networkDisabled_succeeds() throws Exception {
+        // 2. Set up a query call forwarding scenario where call forwarding is disabled for CFB
+        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
+        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFB_DISABLED);
+        mServerControlConnection.sendControlCommand(generator.build().toString());
+
+        // 1. Complete the normal registration over NR.
+        performNrRegistration();
+
+        mConnectivityManagerProxy.notifyNetworkAvailable(APN_XCAP);
+        mEventLatch.sleep(SingleLatch.SHORT_SLEEP_MS);
+
+        // 3. Query call forwarding
+        mSsc.queryCallForward(CDIV_CF_REASON_BUSY, null);
+        mSsc.expectResult(SingleLatch.SHORT_TIMEOUT_MS);
+
+        ImsCallForwardInfo[] cfInfos = mUtWrapper.queryCfResult();
+        assertNotNull("Query result is null!", cfInfos);
+        assertTrue("Query result is empty!", cfInfos.length > 0);
+
+        // 4. Verify that call forwarding is disabled for CFB.
+        assertEquals(ImsCallForwardInfo.STATUS_NOT_ACTIVE, cfInfos[0].getStatus());
+        assertEquals(CDIV_CF_REASON_BUSY, cfInfos[0].getCondition());
+    }
+
+    @Test
+    public void cfnr_onLte_query_networkEnabled_succeeds() throws Exception {
+        // 2. Set up a query call forwarding scenario where call forwarding is enabled for CFNR
+        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
+        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFNR_ENABLED);
+        mServerControlConnection.sendControlCommand(generator.build().toString());
+
+        // 1. Complete the normal registration over LTE.
+        performRegistration();
+
+        mConnectivityManagerProxy.notifyNetworkAvailable(APN_XCAP);
+        mEventLatch.sleep(SingleLatch.SHORT_SLEEP_MS);
+
+        // 3. Query call forwarding
+        mSsc.queryCallForward(CDIV_CF_REASON_NO_REPLY, null);
+        mSsc.expectResult(SingleLatch.SHORT_TIMEOUT_MS);
+
+        ImsCallForwardInfo[] cfInfos = mUtWrapper.queryCfResult();
+        assertNotNull("Query result is null!", cfInfos);
+        assertTrue("Query result is empty!", cfInfos.length > 0);
+
+        // 4. Verify that call forwarding is enabled for CFNR.
+        assertEquals(ImsCallForwardInfo.STATUS_ACTIVE, cfInfos[0].getStatus());
+        assertEquals(CDIV_CF_REASON_NO_REPLY, cfInfos[0].getCondition());
+        assertEquals("+1234567890", cfInfos[0].getNumber());
+        assertEquals(25, cfInfos[0].getTimeSeconds());
+    }
+
+    @Test
+    public void cfnr_onLte_query_networkDisabled_succeeds() throws Exception {
+        // 2. Set up a query call forwarding scenario where call forwarding is disabled for CFNR
+        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
+        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFNR_DISABLED);
+        mServerControlConnection.sendControlCommand(generator.build().toString());
+
+        // 1. Complete the normal registration over LTE.
+        performRegistration();
+
+        mConnectivityManagerProxy.notifyNetworkAvailable(APN_XCAP);
+        mEventLatch.sleep(SingleLatch.SHORT_SLEEP_MS);
+
+        // 3. Query call forwarding
+        mSsc.queryCallForward(CDIV_CF_REASON_NO_REPLY, null);
+        mSsc.expectResult(SingleLatch.SHORT_TIMEOUT_MS);
+
+        ImsCallForwardInfo[] cfInfos = mUtWrapper.queryCfResult();
+        assertNotNull("Query result is null!", cfInfos);
+        assertTrue("Query result is empty!", cfInfos.length > 0);
+
+        // 4. Verify that call forwarding is disabled for CFNR.
+        assertEquals(ImsCallForwardInfo.STATUS_NOT_ACTIVE, cfInfos[0].getStatus());
+        assertEquals(CDIV_CF_REASON_NO_REPLY, cfInfos[0].getCondition());
+    }
+
+    @Test
+    public void cfnrc_onNr_query_networkEnabled_succeeds() throws Exception {
+        // 2. Set up a query call forwarding scenario where call forwarding is enabled for CFNRC
+        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
+        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFNRC_ENABLED);
+        mServerControlConnection.sendControlCommand(generator.build().toString());
+
+        // 1. Complete the normal registration over NR.
+        performNrRegistration();
+
+        mConnectivityManagerProxy.notifyNetworkAvailable(APN_XCAP);
+        mEventLatch.sleep(SingleLatch.SHORT_SLEEP_MS);
+
+        // 3. Query call forwarding
+        mSsc.queryCallForward(CDIV_CF_REASON_NOT_REACHABLE, null);
+        mSsc.expectResult(SingleLatch.SHORT_TIMEOUT_MS);
+
+        ImsCallForwardInfo[] cfInfos = mUtWrapper.queryCfResult();
+        assertNotNull("Query result is null!", cfInfos);
+        assertTrue("Query result is empty!", cfInfos.length > 0);
+
+        // 4. Verify that call forwarding is enabled for CFNRC.
+        assertEquals(ImsCallForwardInfo.STATUS_ACTIVE, cfInfos[0].getStatus());
+        assertEquals(CDIV_CF_REASON_NOT_REACHABLE, cfInfos[0].getCondition());
+        assertEquals("+1234567890", cfInfos[0].getNumber());
+    }
+
+    @Test
+    public void cfnrc_onNr_query_networkDisabled_succeeds() throws Exception {
+        // 2. Set up a query call forwarding scenario where call forwarding is disabled for CFNRC
+        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
+        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFNRC_DISABLED);
+        mServerControlConnection.sendControlCommand(generator.build().toString());
+
+        // 1. Complete the normal registration over NR.
+        performNrRegistration();
+
+        mConnectivityManagerProxy.notifyNetworkAvailable(APN_XCAP);
+        mEventLatch.sleep(SingleLatch.SHORT_SLEEP_MS);
+
+        // 3. Query call forwarding
+        mSsc.queryCallForward(CDIV_CF_REASON_NOT_REACHABLE, null);
+        mSsc.expectResult(SingleLatch.SHORT_TIMEOUT_MS);
+
+        ImsCallForwardInfo[] cfInfos = mUtWrapper.queryCfResult();
+        assertNotNull("Query result is null!", cfInfos);
+        assertTrue("Query result is empty!", cfInfos.length > 0);
+
+        // 4. Verify that call forwarding is disabled for CFNRC.
+        assertEquals(ImsCallForwardInfo.STATUS_NOT_ACTIVE, cfInfos[0].getStatus());
+        assertEquals(CDIV_CF_REASON_NOT_REACHABLE, cfInfos[0].getCondition());
+    }
+
+    private void setupQueryDocument(ScenarioGeneratorUtils generator, String strXml) {
+        generator.addMessages(BasicScenarioTemplates.getNormalRegistrationSequence(true));
+
+        generator.addMessage(new ClientMessage.Builder()
+                .setMethodOrCode("GET")
+                .build());
+        generator.addMessage(new ServerMessage.Builder()
+                .setMethodOrCode("200")
+                .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
+                        "entire_doc_for_cw_cf",
+                        SscXmlTemplate.XML_ENTIRE_DOC_FOR_CW_CF)
+                .setXml("entire_doc_for_cw_cf")
+                .build());
+        generator.addMessage(new ClientMessage.Builder()
+                .setMethodOrCode("GET")
+                .build());
+        generator.addMessage(new ServerMessage.Builder()
+                .setMethodOrCode("200")
+                .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
+                        "query_cf",
+                        strXml)
+                .setXml("query_cf")
+                .build());
+    }
+}

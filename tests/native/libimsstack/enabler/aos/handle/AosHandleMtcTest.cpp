@@ -5092,3 +5092,46 @@ TEST_F(AosHandleMtcTest, ShouldUnblockVolteHysTimerForSsacIfSsacStillBarredOnNet
     // THEN
     EXPECT_FALSE(m_pAosHandleMtc->IsVolteHysTimerBlockedForSsac());
 }
+
+TEST_F(AosHandleMtcTest, ClearHoldingNetworkBlockOnWifi)
+{
+    // GIVEN
+    // 1. Initial state: UE is on WiFi (VoWiFi)
+    m_pAosHandleMtc->SetNetworkType(NW_REPORT_RADIO_WLAN);
+    m_pAosHandleMtc->SetEpdgEnabled(IMS_TRUE);
+    m_pAosHandleMtc->SetDataConnected(IMS_TRUE);
+    m_pAosHandleMtc->SetNetSrvIn(IMS_TRUE);
+
+    // Mock Connection to report ePDG enabled (WiFi)
+    ON_CALL(m_objMockIAosConnection, IsEpdgEnabled()).WillByDefault(Return(IMS_TRUE));
+
+    // Mock NetTracker to always report WLAN as the primary IPCAN
+    ON_CALL(m_objMockIAosNetTracker, GetNetworkType()).WillByDefault(Return(NW_REPORT_RADIO_WLAN));
+    ON_CALL(m_objMockIAosNetTracker, IsSuspended()).WillByDefault(Return(IMS_FALSE));
+
+    // 2. Add a stale BLOCK_NETWORK to the mobile holding list
+    m_pAosHandleMtc->AddHoldingBlockForMobile(AosHandle::BLOCK_NETWORK);
+    EXPECT_TRUE(m_pAosHandleMtc->IsHoldingBlockForMobile(AosHandle::BLOCK_NETWORK));
+
+    // 3. PHASE 1: Background Cellular returns to GSM (Unsupported)
+    EXPECT_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillRepeatedly(Return(NW_REPORT_RADIO_GSM));
+
+    // WHEN
+    m_pAosHandleMtc->NetTracker_StatusChanged();
+
+    // THEN
+    // Block should still be in holding because GSM is not a supported RAT for VoLTE
+    EXPECT_TRUE(m_pAosHandleMtc->IsHoldingBlockForMobile(AosHandle::BLOCK_NETWORK));
+
+    // 4. PHASE 2: Background Cellular returns to LTE (Supported)
+    EXPECT_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .WillRepeatedly(Return(NW_REPORT_RADIO_LTE));
+
+    // WHEN
+    m_pAosHandleMtc->NetTracker_StatusChanged();
+
+    // THEN
+    // The holding block should now be proactively cleared
+    EXPECT_FALSE(m_pAosHandleMtc->IsHoldingBlockForMobile(AosHandle::BLOCK_NETWORK));
+}

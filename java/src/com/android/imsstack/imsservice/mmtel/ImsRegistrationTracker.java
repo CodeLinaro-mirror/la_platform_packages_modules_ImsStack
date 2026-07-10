@@ -802,8 +802,9 @@ public class ImsRegistrationTracker {
 
         @Override
         public void onNativeServiceReady() {
-            logi("onNativeServiceReady :: sync TTY setting");
+            logi("onNativeServiceReady :: sync TTY setting and Capabilities");
             updateTtySettingOnCapabilityChanged(true);
+            restoreActiveCapabilities();
         }
 
         public RegTracker() {
@@ -913,6 +914,13 @@ public class ImsRegistrationTracker {
                 mLocalLog.log(logMsg + " (forced=" + isForced + ")");
                 aosInfo.notifyTtySetting(targetTtySetting);
             });
+        }
+
+        private void restoreActiveCapabilities() {
+            CapabilityPairs capabilityPairs = createCapabilityPairsFromCapabilities();
+            if (capabilityPairs != null) {
+                changeCapabilities(capabilityPairs);
+            }
         }
 
         private boolean isVoiceCapabilityDisabledForLteAndNr(List<Pair<Integer, Integer>> caps) {
