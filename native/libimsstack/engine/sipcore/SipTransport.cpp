@@ -340,8 +340,12 @@ IMS_BOOL SipTransport::InitTransportOnMessageReceived(IN ::SipMessage* /*pSipMsg
 PUBLIC
 void SipTransport::NotifyTransactionTimeout()
 {
+    if (!GetTransportHelper()->IsSocketPresent(m_pSocket))
+    {
+        return;
+    }
+
     if (!IsFlowControlPortConfigured() && !IsTcpConnectionOnlyRequired() &&
-            GetTransportHelper()->IsSocketPresent(m_pSocket) &&
             m_pSocket->GetType() == SipSocketAddress::SOCKET_TCP_CLIENT)
     {
         // If SIP transaction timeout occurs and a client-initiated TCP connection exists,
@@ -355,6 +359,8 @@ void SipTransport::NotifyTransactionTimeout()
             pStreamSocket->SetKeepAlivePolicy(0);
         }
     }
+
+    m_pSocket->LogDebugInfo();
 }
 
 PUBLIC

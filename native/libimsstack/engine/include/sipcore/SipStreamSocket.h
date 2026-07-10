@@ -44,6 +44,7 @@ public:
     IMS_SINT32 Send(IN const IMS_BYTE* pBuffer, IN IMS_SINT32 nBuffLen, IN IMS_UINT32 nPort = 0,
             IN const IpAddress& objIp = IpAddress::NONE) override;
     void NotifyForceClosed() override;
+    void LogDebugInfo() const override;
 
     void DisableKeepAlive();
     inline IMS_BOOL IsKeepAliveTimerActive() const { return (m_piKeepAliveTimer != IMS_NULL); }
