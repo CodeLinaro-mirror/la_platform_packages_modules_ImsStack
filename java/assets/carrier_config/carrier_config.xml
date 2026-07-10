@@ -881,8 +881,18 @@
     <int name="imsvoice.wait_video_text_qos_after_audio_qos_acquisition_timer_millis_int" value="1000"/>
     <int name="imsvoice.qos_lost_guard_timer_millis_int" value="5000"/>
     <int name="imsvoice.qos_forced_acquisition_timer_millis_int" value="500"/>
-    <string-array name="imsemergency.plmn_allowing_geolocation_pidf_in_sip_invite_no_uicc_string_array" num="1">
+    <string-array name="imsemergency.plmn_allowing_geolocation_pidf_in_sip_invite_no_uicc_string_array" num="10">
         <item value="311480"/>
+        <!-- b/512064149 -->
+        <item value="24001"/>
+        <item value="24002"/>
+        <item value="24004"/>
+        <item value="24006"/>
+        <item value="24007"/>
+        <item value="24008"/>
+        <item value="24012"/>
+        <item value="24024"/>
+        <item value="24050"/>
     </string-array>
     <string-array name="imsemergency.plmn_allowing_pidf_in_sip_invite_serving_network_override_string_array" num="2">
         <item value="240:"/>
