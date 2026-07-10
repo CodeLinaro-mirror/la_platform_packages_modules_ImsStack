@@ -2020,6 +2020,18 @@ public:
     virtual ImsVector<IMS_SINT32>& GetKeepRegWithMmtelFeatureTagPolicy() = 0;
 
     /**
+     * @brief Returns list of policies that need to keep the IMS registration with sms
+     *        feature tag.
+     *
+     *        Possible values are,
+     *        CarrierConfig::Ims::UNAVAILABLE_FEATURE_POLICY_3G
+     *
+     * @return vector policy list that needs to keep the IMS registration with sms feature tag.
+     * @see {@code ims.keep_reg_with_sms_feature_tag_policy_int_array}
+     */
+    virtual ImsVector<IMS_SINT32>& GetKeepRegWithSmsFeatureTagPolicy() = 0;
+
+    /**
      * @brief Returns list of RATs that are allowed to linger IMS tracking without blocking
      *        registration under cellular Out-Of-Service (OOS) state.
      *
