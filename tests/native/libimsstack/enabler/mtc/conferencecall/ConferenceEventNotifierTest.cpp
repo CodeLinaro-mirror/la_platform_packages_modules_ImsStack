@@ -15,6 +15,7 @@
  */
 
 #include "CallReasonInfo.h"
+#include "CarrierConfig.h"
 #include "JniEnablerConnector.h"
 #include "MockIJniEnabler.h"
 #include "MockIJniMtcCallThread.h"
@@ -140,6 +141,7 @@ TEST_F(ConferenceEventNotifierTest, NotifyMergedIfNotSubscribed)
     MtcConfigurationProxy objConfigurationProxy;
     MtcSupplementaryService objSupplementaryService(objContext, objConfigurationProxy);
     ON_CALL(objContext, GetSupplementaryService).WillByDefault(ReturnRef(objSupplementaryService));
+    ON_CALL(objContext, GetConfigurationProxy).WillByDefault(ReturnRef(objConfigurationProxy));
 
     EXPECT_CALL(objMockCallThread, OnMerged(_, _, _, IsEmpty())).Times(1);
     pNotifier->NotifyMerged(*pParticipantList, IMS_FALSE);
@@ -150,9 +152,23 @@ TEST_F(ConferenceEventNotifierTest, NotifyMergedIfSubscribed)
     MtcConfigurationProxy objConfigurationProxy;
     MtcSupplementaryService objSupplementaryService(objContext, objConfigurationProxy);
     ON_CALL(objContext, GetSupplementaryService).WillByDefault(ReturnRef(objSupplementaryService));
+    ON_CALL(objContext, GetConfigurationProxy).WillByDefault(ReturnRef(objConfigurationProxy));
 
     EXPECT_CALL(objMockCallThread, OnMerged(_, _, _, objUsers)).Times(1);
     pNotifier->NotifyMerged(*pParticipantList, IMS_TRUE);
+}
+
+TEST_F(ConferenceEventNotifierTest, NotifyMergedIfNotSubscribedButLocalCepEnabled)
+{
+    MtcConfigurationProxy objConfigurationProxy;
+    objConfigurationProxy.PutCache(
+            CarrierConfig::ImsVoice::KEY_ENABLE_LOCAL_CONFERENCE_EVENT_PACKAGE_BOOL, true);
+    MtcSupplementaryService objSupplementaryService(objContext, objConfigurationProxy);
+    ON_CALL(objContext, GetSupplementaryService).WillByDefault(ReturnRef(objSupplementaryService));
+    ON_CALL(objContext, GetConfigurationProxy).WillByDefault(ReturnRef(objConfigurationProxy));
+
+    EXPECT_CALL(objMockCallThread, OnMerged(_, _, _, objUsers)).Times(1);
+    pNotifier->NotifyMerged(*pParticipantList, IMS_FALSE);
 }
 
 TEST_F(ConferenceEventNotifierTest, NotifyMergeFailed)
