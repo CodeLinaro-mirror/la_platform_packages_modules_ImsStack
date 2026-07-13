@@ -29,6 +29,7 @@
 #include "call/IMtcCallManager.h"
 #include "call/IMtcSession.h"
 #include "call/IMtcUiNotifier.h"
+#include "conferencecall/ConferenceConfigurationHelper.h"
 #include "conferencecall/ConferenceEventNotifier.h"
 #include "conferencecall/ConferenceParticipantList.h"
 #include "helper/MtcSupplementaryService.h"
@@ -67,11 +68,15 @@ void ConferenceEventNotifier::NotifyMerged(
             return;
         }
 
+        IMS_BOOL bSendParticipants = bSubscribed ||
+                ConferenceConfigurationHelper::IsLocalCepEnabled(
+                        piConferenceCallContext->GetConfigurationProxy());
+
         piThread->OnMerged(piConferenceCallContext->CreateJniCallInfo(),
                 piConferenceCallContext->GetMediaManager().GetMediaInfo(
                         piConferenceCallContext->GetSession()->GetISession()),
                 piConferenceCallContext->GetSupplementaryService().GetServices(),
-                bSubscribed ? objParticipantList.GetConfUsers() : ImsList<ConfUser*>());
+                bSendParticipants ? objParticipantList.GetConfUsers() : ImsList<ConfUser*>());
     }
 }
 

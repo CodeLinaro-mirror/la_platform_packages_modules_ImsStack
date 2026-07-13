@@ -43,12 +43,13 @@ cc_defaults {
         "imsstack_native_test_defaults",
     ],
     header_libs: [
+        "libimsmedia_config_headers",
         "libimsstack_config_headers",
         "libimsstack_enabler_headers",
         "libimsstack_engine_headers",
+        "libimsstack_main_headers",
         "libimsstack_platform_headers",
         "libimsstack_protocol_headers",
-        "libimsmedia_config_headers",
         "libimsstack_test_config_headers",
         "libimsstack_test_enabler_headers",
         "libimsstack_test_engine_headers",
@@ -56,14 +57,15 @@ cc_defaults {
         "libimsstack_test_protocol_headers",
     ],
     static_libs: [
+        "libimsmedia_config",
         "libimsstack-config",
         "libimsstack-enabler",
         "libimsstack-engine",
         "libimsstack-jni",
+        "libimsstack-main",
         "libimsstack-platform",
         "libimsstack-protocol",
         "libimsstack-test-engine",
-        "libimsmedia_config",
     ],
 }
 

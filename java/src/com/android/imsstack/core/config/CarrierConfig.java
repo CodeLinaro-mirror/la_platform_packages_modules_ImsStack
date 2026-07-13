@@ -1142,6 +1142,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "support_conference_refer_subscribe_bool";
         public static final String KEY_ENABLE_CONFERENCE_SUBSCRIBE_BY_PARTICIPANT_BOOL =
                 KEY_PREFIX + "enable_conference_subscribe_by_participant_bool";
+        public static final String KEY_ENABLE_LOCAL_CONFERENCE_EVENT_PACKAGE_BOOL =
+                KEY_PREFIX + "enable_local_conference_event_package_bool";
         public static final String KEY_CONFERENCE_CALL_SETUP_WATCHDOG_TIMER_MILLIS_INT =
                 KEY_PREFIX + "conference_call_setup_watchdog_timer_millis_int";
         public static final String KEY_CONFERENCE_SIP_FLOW_ORDER_INT =
@@ -1245,6 +1247,12 @@ public class CarrierConfig {
                 KEY_PREFIX + "call_terminate_reason_header_session_refresh_failure_string";
         public static final String KEY_CALL_TERMINATE_REASON_HEADER_CONFERENCE_CALL_JOINED_STRING =
                 KEY_PREFIX + "call_terminate_reason_header_conference_call_joined_string";
+        public static final String KEY_CALL_TERMINATE_REASON_HEADER_NETWORK_LOST_STRING =
+                KEY_PREFIX + "call_terminate_reason_header_network_lost_string";
+        public static final String KEY_CALL_TERMINATE_REASON_HEADER_MEDIA_NOT_SUPPORTED_STRING =
+                KEY_PREFIX + "call_terminate_reason_header_media_not_supported_string";
+        public static final String KEY_CALL_TERMINATE_REASON_HEADER_MEDIA_BEARER_NOT_MET_STRING =
+                KEY_PREFIX + "call_terminate_reason_header_media_bearer_not_met_string";
         public static final String KEY_CALL_REJECT_REASON_PHRASE_ON_CSCALL_STRING =
                 KEY_PREFIX + "call_reject_reason_phrase_on_cscall_string";
         public static final String KEY_CALL_REJECT_REASON_PHRASE_ON_VILTE_AND_NO_LTE_STRING =

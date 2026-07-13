@@ -25,7 +25,11 @@ cc_test {
         "**/*.cpp",
     ],
     header_libs: [
+        "libimsstack_main_headers",
         "libimsstack_test_enabler_include_headers",
+    ],
+    static_libs: [
+        "libimsstack-main",
     ],
     cflags: [
         "-Wno-unused-parameter",

@@ -37,6 +37,7 @@ public:
     static IMS_BOOL IsReferToExHeaderUsed(IN const MtcConfigurationProxy& objProxy);
 
     static IMS_BOOL IsSubscriptionForParticipantRequired(IN const MtcConfigurationProxy& objProxy);
+    static IMS_BOOL IsLocalCepEnabled(IN const MtcConfigurationProxy& objProxy);
 
     static IMS_SINT32 GetWaitTimeNotifyTerminated(IN MtcConfigurationProxy& objProxy);  // 3s
     static IMS_SINT32 GetReferTypeForInvite(IN const MtcConfigurationProxy& objProxy);

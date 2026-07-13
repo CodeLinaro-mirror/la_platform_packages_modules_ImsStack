@@ -471,15 +471,30 @@ PROTECTED VIRTUAL IMS_UINT32 AosIpsecHelper::FindAvailableUePort(
 
 PROTECTED VIRTUAL void AosIpsecHelper::SetUePortnSpi(IN IMS_BOOL bInitial)
 {
-    static IMS_UINT32 nLastClientPort = 0;
+    IMS_SINT32 nSlotId = m_piContext->GetSlotId();
+    IMS_UINT32 nLastClientPort = 0;
+    IMS_UINT32 nLastServerPort = 0;
+
+    IMS_SLONG nIndex = m_objLastClientPort.GetIndexOfKey(nSlotId);
+    if (nIndex >= 0)
+    {
+        nLastClientPort = m_objLastClientPort.GetValueAt(nIndex);
+    }
+
+    nIndex = m_objLastServerPort.GetIndexOfKey(nSlotId);
+    if (nIndex >= 0)
+    {
+        nLastServerPort = m_objLastServerPort.GetValueAt(nIndex);
+    }
 
     m_pUeIpsecInfo->nPortC = FindAvailableUePort(UePortType::CLIENT_PORT, nLastClientPort);
+    m_objLastClientPort.SetValue(nSlotId, nLastClientPort);
 
     // ONLY create PortS in initial registration
     if (bInitial)
     {
-        static IMS_UINT32 nLastServerPort = 0;
         m_pUeIpsecInfo->nPortS = FindAvailableUePort(UePortType::SERVER_PORT, nLastServerPort);
+        m_objLastServerPort.SetValue(nSlotId, nLastServerPort);
     }
 
     m_pUeIpsecInfo->nSpiC = m_pNewIpsec->CreateUeSpi();

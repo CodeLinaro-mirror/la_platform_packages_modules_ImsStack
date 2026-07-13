@@ -14,10 +14,12 @@
  * limitations under the License.
  */
 #include "IOsFactory.h"
+#include "ISystemProperty.h"
 #include "ImsTrace.h"
 #include "PlatformContext.h"
 #include "ServiceMemory.h"
 #include "ServiceTrace.h"
+#include "ServiceUtil.h"
 
 #define __IMS_TRACE_TAG_DEF__(ENUM, NAME, MODULE) {NAME, IMS_TRACE_MODULE_##MODULE},
 
@@ -163,6 +165,34 @@ PUBLIC GLOBAL TraceService* TraceService::GetTraceService()
 {
     return DYNAMIC_CAST(TraceService*,
             PlatformContext::GetInstance()->GetService(PlatformContext::SERVICE_TRACE));
+}
+
+PUBLIC GLOBAL const IMS_CHAR* TraceService::LogPii(IN const IMS_CHAR* pszInput)
+{
+    if (pszInput == IMS_NULL)
+    {
+        return "(null)";
+    }
+    else if (pszInput[0] == '\0')
+    {
+        return "(empty)";
+    }
+
+    return IMS_UTIL_SYS_PROP_IS_DEBUG_MODE() ? pszInput : "***";
+}
+
+PUBLIC GLOBAL const IMS_CHAR* TraceService::LogPiiA(IN const AString& strInput)
+{
+    if (strInput.IsNull())
+    {
+        return "(null)";
+    }
+    else if (strInput.IsEmpty())
+    {
+        return "(empty)";
+    }
+
+    return IMS_UTIL_SYS_PROP_IS_DEBUG_MODE() ? strInput.GetStr() : "***";
 }
 
 GLOBAL

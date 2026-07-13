@@ -15,6 +15,8 @@
  */
 
 #include "conferencecall/ConferenceConfigurationHelper.h"
+#include "configuration/MtcConfigurationProxy.h"
+#include "CarrierConfig.h"
 #include <gtest/gtest.h>
 
 namespace android
@@ -27,5 +29,15 @@ protected:
 
     virtual void TearDown() override {}
 };
+
+TEST_F(ConferenceConfigurationHelperTest, IsLocalCepEnabled)
+{
+    MtcConfigurationProxy objProxy;
+    EXPECT_FALSE(ConferenceConfigurationHelper::IsLocalCepEnabled(objProxy));
+
+    objProxy.PutCache(
+            CarrierConfig::ImsVoice::KEY_ENABLE_LOCAL_CONFERENCE_EVENT_PACKAGE_BOOL, true);
+    EXPECT_TRUE(ConferenceConfigurationHelper::IsLocalCepEnabled(objProxy));
+}
 
 }  // namespace android
