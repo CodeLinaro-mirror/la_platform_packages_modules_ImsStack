@@ -158,16 +158,63 @@ PROTECTED VIRTUAL void AosHandleMts::ProcessCapabilitiesChanged(
         return;
     }
 
-    ProcessBlock(BLOCK_SMS_CAPABILITY,
-            !IsCapabilityExistedForNetworkType(m_nNetworkType, AosCapability::SMS), IMS_FALSE);
+    ReevaluateCapabilities();
 }
 
 PROTECTED VIRTUAL void AosHandleMts::ProcessNetworkChanged()
 {
     if (IsSupportedNetworkType(m_nNetworkType) || Is3G(m_nNetworkType))
     {
+        ReevaluateCapabilities();
+    }
+}
+
+PROTECTED VIRTUAL void AosHandleMts::ReevaluateCapabilities()
+{
+    IMS_BOOL bHasKeepSmsFeatureTagOn3gPolicy =
+            GET_N_CONFIG(m_nSlotId)->GetKeepRegWithSmsFeatureTagPolicy().Contains(
+                    CarrierConfig::Ims::UNAVAILABLE_FEATURE_POLICY_3G);
+
+    IMS_BOOL bKeepSmsFeatureTagOn3g = Is3G(m_nNetworkType) && bHasKeepSmsFeatureTagOn3gPolicy;
+
+    if (bHasKeepSmsFeatureTagOn3gPolicy)
+    {
+        ReevaluateUnavailableFeature();
+    }
+
+    if (bKeepSmsFeatureTagOn3g)
+    {
+        if (AosHandle::IsHandleBlocked(BLOCK_SMS_CAPABILITY))
+        {
+            ProcessBlock(BLOCK_SMS_CAPABILITY, IMS_FALSE, IMS_FALSE);
+        }
+    }
+    else
+    {
         ProcessBlock(BLOCK_SMS_CAPABILITY,
                 !IsCapabilityExistedForNetworkType(m_nNetworkType, AosCapability::SMS), IMS_FALSE);
+    }
+}
+
+PROTECTED VIRTUAL void AosHandleMts::ReevaluateUnavailableFeature()
+{
+    IMS_UINT32 nOldUnavailableFeatures = m_objFeatureTagList.GetUnavailableFeatures();
+    IMS_BOOL bIsSmsUnavailable = IMS_FALSE;
+    if (GET_N_CONFIG(m_nSlotId)->GetKeepRegWithSmsFeatureTagPolicy().Contains(
+                CarrierConfig::Ims::UNAVAILABLE_FEATURE_POLICY_3G))
+    {
+        bIsSmsUnavailable = Is3G(m_nNetworkType) &&
+                !IsCapabilityExistedForNetworkType(m_nNetworkType, AosCapability::SMS);
+    }
+
+    A_IMS_TRACE_D(APPPROFILE, "ReevaluateUnavailableFeature :: bIsSmsUnavailable(%s)",
+            _TRACE_B_(bIsSmsUnavailable), 0, 0);
+
+    ProcessUnavailableFeature(ImsAosFeature::SMSIP, bIsSmsUnavailable);
+
+    if (nOldUnavailableFeatures != m_objFeatureTagList.GetUnavailableFeatures())
+    {
+        ProcessFeatureChangedWithoutReg();
     }
 }
 
