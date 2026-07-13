@@ -4711,6 +4711,7 @@ public:
         };
 
         // Media
+        static const IMS_CHAR KEY_ACCEPT_SENDRECV_AS_RECVONLY_FOR_HOLD_BOOL[];
         static const IMS_CHAR KEY_AUDIO_JITTER_BUFFER_SIZE_INT_ARRAY[];
         static const IMS_CHAR KEY_AUDIO_RTCP_INTERVAL_INT_ARRAY[];
         static const IMS_CHAR KEY_EVS_AMRWB_IO_MODE_SET_INT[];

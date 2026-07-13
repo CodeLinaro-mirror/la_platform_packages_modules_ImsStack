@@ -2118,3 +2118,52 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateAmrNbMoOpenOfferRestrictedAnswer)
     // Negotiated mode-set list should be 149 (mode-set=0,2,4,7)
     EXPECT_EQ(pNegoFmtp->GetModeSetList(), 149);
 }
+
+TEST_F(AudioProfileNegotiatorTest, NegotiateAcceptSendrecvAsRecvonlyForHold)
+{
+    // Arrange
+    m_pLocalProfile->AddPayload(CreateAmrWbPayload(kLocalPayload, 0xFF));
+    m_pLocalProfile->SetDirection(MEDIA_DIRECTION_SEND);  // Local offer is SENDONLY
+
+    m_pPeerProfile->AddPayload(CreateAmrWbPayload(kPeerPayload, 0xFF));
+    m_pPeerProfile->SetDirection(
+            MEDIA_DIRECTION_SEND_RECEIVE);  // Peer answer is SENDRECV (violates RFC)
+    m_pPeerProfile->SetDataPort(6004);
+
+    // Enable the workaround flag
+    ON_CALL(m_objMockConfig, IsAcceptSendrecvAsRecvonlyForHoldEnabled())
+            .WillByDefault(Return(IMS_TRUE));
+
+    // Act: Call Negotiate with bIsOfferReceived = IMS_FALSE
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_FALSE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    // Assert
+    EXPECT_TRUE(bResult);
+    // Negotiated direction should be SEND (we send, they receive)
+    EXPECT_EQ(m_pNegotiatedProfile->GetDirection(), MEDIA_DIRECTION_SEND);
+    // Peer profile direction should have been overridden to RECEIVE (recvonly)
+    EXPECT_EQ(m_pPeerProfile->GetDirection(), MEDIA_DIRECTION_RECEIVE);
+}
+
+TEST_F(AudioProfileNegotiatorTest, NegotiateAcceptSendrecvAsRecvonlyForHoldDisabledFails)
+{
+    // Arrange
+    m_pLocalProfile->AddPayload(CreateAmrWbPayload(kLocalPayload, 0xFF));
+    m_pLocalProfile->SetDirection(MEDIA_DIRECTION_SEND);  // Local offer is SENDONLY
+
+    m_pPeerProfile->AddPayload(CreateAmrWbPayload(kPeerPayload, 0xFF));
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);  // Peer answer is SENDRECV
+    m_pPeerProfile->SetDataPort(6004);
+
+    // Disable the workaround flag
+    ON_CALL(m_objMockConfig, IsAcceptSendrecvAsRecvonlyForHoldEnabled())
+            .WillByDefault(Return(IMS_FALSE));
+
+    // Act: Call Negotiate with bIsOfferReceived = IMS_FALSE
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_FALSE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    // Assert
+    EXPECT_FALSE(bResult);  // Negotiation should fail
+}
