@@ -468,6 +468,7 @@ PRIVATE void MtsMessageController::ReceiveMtsMessage(
     IMtsMessage* piMtsMessage = new MtsMessage(m_objContext.GetSlotId());
     AString strImpu = pMtsICoreService->GetAuthorizedUserId().GetUri();
     piMtsMessage->SetImpu(strImpu);
+    piMtsMessage->SetPageMessage(piPageMessage);
 
     const ByteArray& objContent = ProcessReceivedMessage(piPageMessage, piMtsMessage);
     if (objContent.IsNull())
@@ -561,11 +562,11 @@ PRIVATE IMS_RESULT MtsMessageController::SendMtsMessage(IN SmsFormatType eSmsFor
     {
         IMS_TRACE_E(0, "piPageMessage is null", 0, 0, 0);
         ReportTransmissionResult(MO_ERROR_GENERIC, eSmsFormat, nSeqId);
-        delete piMtsMessage;
         return IMS_FAILURE;
     }
 
     piMtsMessage = new MtsMessage(m_objContext.GetSlotId());
+    piMtsMessage->SetPageMessage(piPageMessage);
     piMtsMessage->SetSeqId(nSeqId);
     piMtsMessage->SetRetryCount(nRetryCount);
     IMessage* piMessage = piPageMessage->GetNextRequest();
@@ -898,6 +899,7 @@ const ByteArray& MtsMessageController::ProcessReceivedMessage(
     if (objContent.GetLength() > 255)  // WMS_MAX_LEN
     {
         IMS_TRACE_E(0, "Too Large RPDU(%d)", objContent.GetLength(), 0, 0);
+        piPageMessage->Reject(413, 0);
 
         return ByteArray::ConstNull();
     }
@@ -1052,6 +1054,12 @@ void MtsMessageController::Retry_MtsMessageInPending(IN IMtsMessage* piMtsMessag
     IPageMessage* piPageMessage = piMtsMessage->GetPageMessage();
     SmsFormatType eSmsFormat = piMtsMessage->GetSmsFormat();
     const ByteArray& objContent = ProcessReceivedMessage(piPageMessage, piMtsMessage);
+    if (objContent.IsNull())
+    {
+        m_bProcessingMsg = IMS_FALSE;
+        CleanMtsMessage(piMtsMessage);
+        return;
+    }
     if (RespondReceivedMessage(piPageMessage, piMtsMessage, IMS_FALSE) == IMS_SUCCESS)
     {
         ReportMtSms(eSmsFormat, objContent);
