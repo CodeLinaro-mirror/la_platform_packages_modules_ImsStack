@@ -16,6 +16,7 @@
 #ifndef SERVICE_TRACE_H_
 #define SERVICE_TRACE_H_
 
+#include "AString.h"
 #include "ITrace.h"
 #include "PlatformService.h"
 
@@ -45,6 +46,9 @@ public:
 
     inline static IMS_BOOL IsLoggableForDebug() { return s_nLoggableForDebug == 1; }
 
+    static const IMS_CHAR* LogPii(IN const IMS_CHAR* pszInput);
+    static const IMS_CHAR* LogPiiA(IN const AString& strInput);
+
 private:
     TraceServicePrivate* m_pPrivate;
     ImsTraceTag* m_objTraceTag[IMS_TRACE_TAG_MAX + 1];
@@ -55,6 +59,9 @@ private:
 ////
 // MACRO DEFINITION FOR TRACE
 ////
+
+#define _LOG_PII_(s)         TraceService::LogPii(s)
+#define _LOG_PII_A_(s)       TraceService::LogPiiA(s)
 
 // Macro based on platform's log configuration
 #define _IMS_LOG_DEBUG_      TraceService::IsLoggableForDebug()
