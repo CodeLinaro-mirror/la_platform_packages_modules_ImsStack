@@ -210,9 +210,9 @@ TEST_F(MtcConfigurationProxyTest, GetIntFromArrayReturnsValue)
     EXPECT_EQ(pProxy->GetIntFromArray(VALID_KEY_INT_ARRAY, 1), VALID_INT_VALUE2);
 }
 
-TEST_F(MtcConfigurationProxyTest, GetIntFromArrayAssertOnInvalidIndex)
+TEST_F(MtcConfigurationProxyTest, GetIntFromArrayReturnsDefaultOnInvalidIndex)
 {
-    EXPECT_DEATH(pProxy->GetIntFromArray(VALID_KEY_INT_ARRAY, 2), "");
+    EXPECT_EQ(pProxy->GetIntFromArray(VALID_KEY_INT_ARRAY, 2), 0);
 }
 
 TEST_F(MtcConfigurationProxyTest, GetStringFromArrayReturnsValue)
@@ -221,7 +221,7 @@ TEST_F(MtcConfigurationProxyTest, GetStringFromArrayReturnsValue)
     EXPECT_EQ(pProxy->GetStringFromArray(VALID_KEY_STRING_ARRAY, 1), VALID_STRING_VALUE2);
 }
 
-TEST_F(MtcConfigurationProxyTest, GetStringFromArrayAssertOnInvalidIndex)
+TEST_F(MtcConfigurationProxyTest, GetStringFromArrayReturnsDefaultOnInvalidIndex)
 {
-    EXPECT_DEATH(pProxy->GetStringFromArray(VALID_KEY_STRING_ARRAY, 2), "");
+    EXPECT_EQ(pProxy->GetStringFromArray(VALID_KEY_STRING_ARRAY, 2), AString::ConstNull());
 }

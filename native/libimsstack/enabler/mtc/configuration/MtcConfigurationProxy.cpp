@@ -105,14 +105,28 @@ PUBLIC VIRTUAL IMS_SINT32 MtcConfigurationProxy::GetIntFromArray(
         IN const IMS_CHAR* pszKey, IN const IMS_UINT32 nIndex) const
 {
     IMS_ASSERT(ValidateSuffix(pszKey, SUFFIX_INT_ARRAY));
-    return m_piCc->GetIntArray(pszKey).GetAt(nIndex);
+    const ImsVector<IMS_SINT32>& objArray = m_piCc->GetIntArray(pszKey);
+    IMS_ASSERT(nIndex < objArray.GetSize());
+    if (nIndex < objArray.GetSize())
+    {
+        return objArray.GetAt(nIndex);
+    }
+
+    return 0;
 }
 
 PUBLIC VIRTUAL AString MtcConfigurationProxy::GetStringFromArray(
         IN const IMS_CHAR* pszKey, IN const IMS_UINT32 nIndex) const
 {
     IMS_ASSERT(ValidateSuffix(pszKey, SUFFIX_STRING_ARRAY));
-    return m_piCc->GetStringArray(pszKey).GetAt(nIndex);
+    const ImsVector<AString>& objArray = m_piCc->GetStringArray(pszKey);
+    IMS_ASSERT(nIndex < objArray.GetSize());
+    if (nIndex < objArray.GetSize())
+    {
+        return objArray.GetAt(nIndex);
+    }
+
+    return AString::ConstNull();
 }
 
 PUBLIC VIRTUAL void MtcConfigurationProxy::PutCache(IN const IMS_CHAR* pszKey, IN IMS_BOOL bValue)
