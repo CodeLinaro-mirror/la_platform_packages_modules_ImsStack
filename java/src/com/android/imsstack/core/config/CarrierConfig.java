@@ -1150,6 +1150,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "conference_sip_flow_order_int";
         public static final String KEY_CONFERENCE_INVITING_REFER_TYPE_INT =
                 KEY_PREFIX + "conference_inviting_refer_type_int";
+        public static final String KEY_ENRICH_CALLREASONINFO_WITH_RTP_ERROR_BOOL =
+                KEY_PREFIX + "enrich_callreasoninfo_with_rtp_error_bool";
         public static final String KEY_DISABLE_PRECONDITION_AFTER_CALL_ESTABLISHED_BOOL =
                 KEY_PREFIX + "disable_precondition_after_call_established_bool";
         public static final String KEY_INCOMING_CALL_REJECT_CODE_FOR_USER_DECLINE_INT =
