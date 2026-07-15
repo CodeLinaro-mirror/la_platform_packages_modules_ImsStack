@@ -67,6 +67,8 @@ public:
 
     SOCKET_RESULT Close() override { return ISocket::RESULT_SUCCESS; }
 
+    void CloseGracefully() override {}
+
     ISocket* Accept() override { return IMS_NULL; }
 
     SOCKET_RESULT Bind(
@@ -142,6 +144,8 @@ public:
     SOCKET_RESULT Abort() override { return ISocket::RESULT_SUCCESS; }
 
     void ClosedByDataConnection() override {}
+
+    TcpInfo GetTcpInfo() const override { return TcpInfo(); }
 
 private:
     IMS_BOOL m_bServiceMsgDispatched;

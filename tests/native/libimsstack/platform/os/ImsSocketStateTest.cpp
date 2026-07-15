@@ -55,6 +55,8 @@ public:
 
     SOCKET_RESULT Close() override { return RESULT_SUCCESS; }
 
+    void CloseGracefully() override {}
+
     ISocket* Accept() override { return IMS_NULL; }
 
     SOCKET_RESULT Bind(
@@ -123,6 +125,7 @@ public:
     {
         BindNetworkConnection(-1);  // Setting to -1 to verify in test.
     }
+    TcpInfo GetTcpInfo() const override { return TcpInfo(); }
 };
 
 class ImsSocketStateTest : public ::testing::Test

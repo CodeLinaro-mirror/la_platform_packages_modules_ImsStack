@@ -108,6 +108,33 @@ public:
         CLOSE_REASON_INTERNAL_ERROR
     };
 
+    /// TCP info.
+    struct TcpInfo
+    {
+        // A gauge that represents the number of retransmitted packets currently "in-flight"
+        // (sent but not yet acknowledged).
+        // NOTE: Used to detect any active retransmission (network congestion/loss).
+        IMS_SINT64 nRetrans;
+        // A counter that tracks the number of consecutive Retransmission Timeouts (RTO)
+        // that have occurred for the same block of data. Every time the RTO timer expires and
+        // the kernel has to retry sending the same data, this counter increments.
+        // NOTE: Used to detect consecutive timeouts (severe network blockage or dead peer).
+        IMS_SINT32 nRetransmits;
+        // Retransmission Timeout as milli-seconds.
+        IMS_SINT32 nRtoMillis;
+        // Represents the binary exponential backoff exponent currently applied to the socket's
+        // Retransmission Timeout (RTO).
+        IMS_SINT32 nBackoff;
+
+        inline TcpInfo() :
+                nRetrans(-1),
+                nRetransmits(-1),
+                nRtoMillis(-1),
+                nBackoff(-1)
+        {
+        }
+    };
+
 public:
     /**
      * @brief Returns a socket identifier of the lower layer.
@@ -134,6 +161,8 @@ public:
     virtual void SetListener(IN ISocketListener* piListener) = 0;
 
     virtual SOCKET_RESULT Close() = 0;
+
+    virtual void CloseGracefully() = 0;
 
     virtual ISocket* Accept() = 0;
 
@@ -165,6 +194,8 @@ public:
     virtual IMS_BOOL SetOption(IN IMS_SINT32 nOption, IN IMS_SINT32 nOptionValue) = 0;
 
     virtual IMS_BOOL IsClosedOrBeingClosed() const = 0;
+
+    virtual TcpInfo GetTcpInfo() const = 0;
 };
 
 class ISocketListener
