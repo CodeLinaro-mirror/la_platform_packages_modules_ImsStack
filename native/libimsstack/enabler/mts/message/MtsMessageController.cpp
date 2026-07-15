@@ -610,7 +610,7 @@ PRIVATE IMS_RESULT MtsMessageController::SendMtsMessage(IN SmsFormatType eSmsFor
     Add(piMtsMessage);
 
     piMtsMessage->SetRetryContent(pContent);
-    piMtsMessage->SetRetryFunction([=]()
+    piMtsMessage->SetRetryFunction([=, this]()
     {
         ProcessMoSms(eSmsFormat, pContent, strAddress, nSeqId, bEmergencyNumber, eServiceType,
                 nRetryCount);
@@ -1134,15 +1134,23 @@ void MtsMessageController::CleanMtsMessageWithMessageReference(
     }
 
     IMS_SINT32 nMrOfRp = m_objContext.GetDynamicLoader().GetMtsSmUtils()->GetRpMr(objContent);
-    IMtsMessage* piMtsMessage = Search(nMrOfRp, MtsTransactionType::MESSAGE_TYPE_SEND);
 
-    if (piMtsMessage != IMS_NULL)
+    for (IMS_UINT32 i = 0; i < m_objMsgList.GetSize(); i++)
     {
-        IMS_TRACE_I("CleanMtsMessageWithMessageReference: Found and removing pending MO message "
-                    "with MR [%d]",
-                nMrOfRp, 0, 0);
-        Remove(piMtsMessage);
-        delete piMtsMessage;
+        IMtsMessage* piMtsMessage = m_objMsgList.GetAt(i);
+        if (IsSentMessage(piMtsMessage) &&
+                piMtsMessage->GetMessageReference() == nMrOfRp &&
+                piMtsMessage->GetSmsFormat() == SmsFormatType::SMSFORMAT_3GPP &&
+                (piMtsMessage->GetMti() == SMS_3GPP_MTI_RP_DATA_FROM_MS ||
+                 piMtsMessage->GetMti() == SMS_3GPP_MTI_RP_SMMA))
+        {
+            IMS_TRACE_I("CleanMtsMessageWithMessageReference: Found and removing pending MO "
+                        "message with MR [%d]",
+                    nMrOfRp, 0, 0);
+            Remove(piMtsMessage);
+            delete piMtsMessage;
+            break;
+        }
     }
 }
 
