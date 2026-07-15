@@ -262,6 +262,33 @@ PUBLIC VIRTUAL void SipStreamSocket::NotifyForceClosed()
     SipSocket::Socket_OnClosed(m_piSocket);
 }
 
+PUBLIC VIRTUAL void SipStreamSocket::LogDebugInfo() const
+{
+    if (m_piSocket == IMS_NULL || m_piSocket->IsClosedOrBeingClosed())
+    {
+        return;
+    }
+
+    // Local IP/port.
+    IMS_UINT32 nPort;
+    IpAddress objIp;
+    m_piSocket->GetSockName(objIp, nPort);
+    // TCP info.
+    ISocket::TcpInfo objTcpInfo = m_piSocket->GetTcpInfo();
+
+    AString strLog;
+    // clang-format off
+    strLog.Sprintf("src=[%s|%d], dst=[%s|%d], "
+            "tcp-info=[retrans=%lld, retransmits=%d, rto=%dms, backoff=%d]",
+            _LOG_PII_A_(objIp.ToString()), nPort,
+            _LOG_PII_A_(m_objSockAddr.GetIpAddress().ToString()), m_objSockAddr.GetPort(),
+            objTcpInfo.nRetrans, objTcpInfo.nRetransmits, objTcpInfo.nRtoMillis,
+            objTcpInfo.nBackoff);
+    // clang-format on
+
+    IMS_TRACE_I("StreamSocket(%d): %s", m_piSocket->GetSocketId(), strLog.GetStr(), 0);
+}
+
 PUBLIC
 void SipStreamSocket::DisableKeepAlive()
 {

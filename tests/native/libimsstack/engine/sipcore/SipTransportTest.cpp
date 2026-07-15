@@ -23,16 +23,19 @@
 
 #include "Sip.h"
 #include "SipFactoryProxy.h"
-#include "SipTransport.h"
+#include "SipRtConfigHelper.h"
 #include "SipStreamSocket.h"
+#include "SipTransport.h"
 
 #include "MockISipTransportListener.h"
+#include "MockISocket.h"
 #include "MockSipFactoryProxy.h"
 #include "MockSipTransportHelper.h"
 #include "TestNetworkService.h"
 
 using ::testing::_;
 using ::testing::Eq;
+using ::testing::Invoke;
 using ::testing::Return;
 
 namespace android
@@ -112,7 +115,8 @@ protected:
         SipFactoryProxy::SetInstance(m_pSipFactoryProxy);
         ON_CALL(*m_pSipFactoryProxy, GetTransportHelper(_))
                 .WillByDefault(Return(&m_objSipTransportHelper));
-        ON_CALL(*m_pSipFactoryProxy, GetRtConfigHelper(_)).WillByDefault(Return(IMS_NULL));
+        ON_CALL(*m_pSipFactoryProxy, GetRtConfigHelper(_))
+                .WillByDefault(Return(&m_objRtConfigHelper));
     }
 
     void TearDown() override
@@ -125,6 +129,7 @@ protected:
     TestNetworkService m_objNetworkService;
     MockSipFactoryProxy* m_pSipFactoryProxy;
     MockSipTransportHelper m_objSipTransportHelper;
+    SipRtConfigHelper m_objRtConfigHelper;
 };
 
 TEST_F(SipTransportTest, SocketNotifyError_IgnoreWhenForciblyClosed)
@@ -229,6 +234,56 @@ TEST_F(SipTransportTest, UpdateClientPortIfChanged_NewActiveSa_SynchronizesClien
 
     // Verify the local client port was successfully updated to 54321
     EXPECT_EQ(objTransport.GetPortC(), 54321);
+}
+
+TEST_F(SipTransportTest, NotifyTransactionTimeout_LogsDebugInfo)
+{
+    TestSipTransport objTransport(IMS_SLOT_0, SipTransport::TYPE_CLIENT);
+    objTransport.SetTransportTuple(
+            IpAddress("192.168.0.3"), 5060, 5070, Sip::PORT_UNSPECIFIED, Sip::TRANSPORT_EXT_IPSEC);
+
+    MockISocket& objMockSocket = m_objNetworkService.GetMockSocket();
+
+    ON_CALL(objMockSocket, Open(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+    ON_CALL(objMockSocket, IsClosedOrBeingClosed()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objMockSocket, GetSocketId()).WillByDefault(Return(123));
+
+    ISocket::TcpInfo objTcpInfo;
+    objTcpInfo.nRetrans = 1;
+    objTcpInfo.nRetransmits = 2;
+    objTcpInfo.nRtoMillis = 3000;
+    objTcpInfo.nBackoff = 3;
+    ON_CALL(objMockSocket, GetTcpInfo()).WillByDefault(Return(objTcpInfo));
+
+    ON_CALL(objMockSocket, GetSockName(_, _))
+            .WillByDefault(Invoke(
+                    [](IpAddress& objIp, IMS_UINT32& nPort)
+                    {
+                        objIp = IpAddress("192.168.0.3");
+                        nPort = 5060;
+                        return ISocket::RESULT_SUCCESS;
+                    }));
+
+    ON_CALL(m_objSipTransportHelper, CreateStreamSocket(_, _))
+            .WillByDefault(Invoke(
+                    [this](const SipSocketAddress& objSockAddr, const SipSocketAddress& objFarEnd)
+                    {
+                        return m_objSipTransportHelper.SipTransportHelper::CreateStreamSocket(
+                                objSockAddr, objFarEnd);
+                    }));
+
+    objTransport.SetIpAddress(IpAddress("192.168.0.1"), SipTransport::TA_NEAR);
+    objTransport.SetIpAddress(IpAddress("192.168.0.2"), SipTransport::TA_FAR);
+    objTransport.SetPort(5060, SipTransport::TA_FAR);
+    objTransport.SetProtocol(SipTransportAddress::PROTOCOL_TCP, SipTransport::TA_NEAR);
+    objTransport.SetProtocol(SipTransportAddress::PROTOCOL_TCP, SipTransport::TA_FAR);
+
+    ASSERT_TRUE(objTransport.ReserveResource());
+
+    EXPECT_CALL(objMockSocket, GetTcpInfo()).Times(1);
+    EXPECT_CALL(objMockSocket, GetSockName(_, _)).Times(1);
+
+    objTransport.NotifyTransactionTimeout();
 }
 
 }  // namespace android

@@ -60,6 +60,7 @@ public:
         return ISocket::RESULT_ERROR;
     }
     virtual void NotifyForceClosed();
+    inline virtual void LogDebugInfo() const {}
 
     void GetPeerName(OUT IpAddress& objIp, OUT IMS_UINT32& nPort);
     IMS_SINT32 RemoveListener(IN const ISipSocketListener* piListener);
