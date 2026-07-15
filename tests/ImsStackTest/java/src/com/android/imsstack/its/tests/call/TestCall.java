@@ -50,7 +50,7 @@ public class TestCall extends ServerFailureHandler {
     private final @NonNull CallSessionListener mCallSessionListener = new CallSessionListener();
     private final @NonNull IncomingCallListener mIncomingCallListener = new IncomingCallListener();
 
-    private @Nullable ImsCallSessionWrapper mCallSession = null;
+    private volatile @Nullable ImsCallSessionWrapper mCallSession = null;
 
     private @NonNull CallEvent<?, ?, ?> mExpectedEvent = new CallEvent<>(CallEvent.Type.NONE);
     private final @NonNull EnumMap<CallEvent.Type, CallEvent.EventRecord> mEventRecords =
@@ -211,7 +211,7 @@ public class TestCall extends ServerFailureHandler {
     }
 
     @Override
-    protected void handleServerFailure() {
+    protected synchronized void handleServerFailure() {
         if (mLatch != null) {
             mLatch.countDown();
             mLatch = null;
@@ -223,7 +223,7 @@ public class TestCall extends ServerFailureHandler {
      * parameters match with the expected.
      */
     @SuppressWarnings("unchecked") // It verifies that the event type matches.
-    private <T1, T2, T3> void onCallEventReceived(
+    private synchronized <T1, T2, T3> void onCallEventReceived(
             @NonNull CallEvent.Type eventType, @NonNull CallEvent.EventRecord record) {
         if (eventType == CallEvent.Type.NONE) {
             Log.e(this, "Invalid event type NONE");
@@ -244,7 +244,7 @@ public class TestCall extends ServerFailureHandler {
         }
     }
 
-    private void resetExpectation() {
+    private synchronized void resetExpectation() {
         this.mExpectedEvent = new CallEvent<>(CallEvent.Type.NONE);
         this.mEventRecords.clear();
     }
@@ -427,15 +427,23 @@ public class TestCall extends ServerFailureHandler {
         }
 
         private void waitFor(@NonNull CallEvent<?, ?, ?> event) {
-            mExpectedEvent = event;
-
-            mLatch = new SingleLatch(event.toString());
-            if (isExpectToBeTriggered()) {
-                mLatch.await(mWaitingTimeInMillis);
-            } else {
-                mLatch.awaitTimeout(mWaitingTimeInMillis);
+            SingleLatch latch = new SingleLatch(event.toString());
+            synchronized (TestCall.this) {
+                mExpectedEvent = event;
+                mLatch = latch;
             }
-            mLatch = null;
+
+            if (isExpectToBeTriggered()) {
+                latch.await(mWaitingTimeInMillis);
+            } else {
+                latch.awaitTimeout(mWaitingTimeInMillis);
+            }
+
+            synchronized (TestCall.this) {
+                if (mLatch == latch) {
+                    mLatch = null;
+                }
+            }
 
             if (mFailureDetail != null) {
                 fail(mFailureDetail);  // Failure from the test server
@@ -617,7 +625,10 @@ public class TestCall extends ServerFailureHandler {
         private void assertTriggered(
                 @NonNull CallEvent.Type eventType,
                 @NonNull Predicate<CallEvent.EventRecord> parameterPredicate) {
-            final @Nullable CallEvent.EventRecord record = mEventRecords.get(eventType);
+            final @Nullable CallEvent.EventRecord record;
+            synchronized (TestCall.this) {
+                record = mEventRecords.get(eventType);
+            }
 
             if (isExpectToBeTriggered()) {
                 if (record == null) {

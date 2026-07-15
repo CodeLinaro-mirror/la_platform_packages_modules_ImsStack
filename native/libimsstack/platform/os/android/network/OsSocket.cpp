@@ -513,6 +513,13 @@ PROTECTED VIRTUAL ISocket::SOCKET_RESULT OsSocket::Close()
     return RESULT_SUCCESS;
 }
 
+PROTECTED VIRTUAL void OsSocket::CloseGracefully()
+{
+    // Linger off.
+    SetOption(OPT_LINGER, -1);
+    Close();
+}
+
 PROTECTED VIRTUAL ISocket* OsSocket::Accept()
 {
     if (m_hSocket == INVALID_SOCKET)
@@ -1692,6 +1699,29 @@ PROTECTED VIRTUAL IMS_BOOL OsSocket::SetOption(IN IMS_SINT32 nOption, IN IMS_SIN
     }
 
     return IMS_TRUE;
+}
+
+PROTECTED VIRTUAL ISocket::TcpInfo OsSocket::GetTcpInfo() const
+{
+    TcpInfo objTcpInfo;
+
+    if (m_hSocket == INVALID_SOCKET || GetSocketType() != TYPE_STREAM)
+    {
+        return objTcpInfo;
+    }
+
+    struct tcp_info stInfo;
+    socklen_t nSize = sizeof(stInfo);
+
+    if (getsockopt(m_hSocket, IPPROTO_TCP, TCP_INFO, &stInfo, &nSize) == 0)
+    {
+        objTcpInfo.nRetrans = stInfo.tcpi_retrans;
+        objTcpInfo.nRetransmits = stInfo.tcpi_retransmits;
+        objTcpInfo.nRtoMillis = static_cast<IMS_SINT32>(stInfo.tcpi_rto / 1000);
+        objTcpInfo.nBackoff = stInfo.tcpi_backoff;
+    }
+
+    return objTcpInfo;
 }
 
 PROTECTED VIRTUAL ISocket::SOCKET_RESULT OsSocket::Abort()
