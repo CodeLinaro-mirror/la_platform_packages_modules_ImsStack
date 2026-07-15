@@ -1017,10 +1017,8 @@ IMS_RESULT MtsMessageController::RespondReceivedMessage(
         {
             IMS_TRACE_E(0, "RespondReceivedMessage : Accept failed", 0, 0, 0);
             m_bProcessingMsg = IMS_FALSE;
-            if (bAdded)
-            {
-                Remove(piMtsMessage);
-            }
+            // Remove from list before deletion to prevent dangling pointer (UAF)
+            Remove(piMtsMessage);
             delete piMtsMessage;
             return IMS_FAILURE;
         }
