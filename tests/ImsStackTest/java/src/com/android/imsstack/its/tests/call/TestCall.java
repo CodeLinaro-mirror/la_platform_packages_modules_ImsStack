@@ -77,6 +77,17 @@ public class TestCall extends ServerFailureHandler {
         mCallSession.start(callee, profile);
     }
 
+    /** Triggers {@link ImsCallSessionWrapper#start} with custom {@link ImsCallProfile}. */
+    public void start(@NonNull String callee, @NonNull ImsCallProfile profile) {
+        mCallSession = mMmTelFeature.createCallSession(profile, mCallSessionListener);
+        if (mCallSession == null) {
+            fail("Failed to create call session");
+            return;
+        }
+
+        mCallSession.start(callee, profile);
+    }
+
     /** Triggers {@link ImsCallSessionWrapper#start} with parameters for a voice call. */
     public void startVoiceCall() {
         start("123456789", ImsCallProfile.SERVICE_TYPE_NORMAL, ImsCallProfile.CALL_TYPE_VOICE,
