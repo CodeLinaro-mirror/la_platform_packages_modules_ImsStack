@@ -16,6 +16,7 @@
 
 #include "config/AudioConfiguration.h"
 
+#include "com_android_imsstack_flags.h"
 #include "ImsVector.h"
 #include "ServiceTrace.h"
 #include "config/ImsCodec.h"
@@ -44,6 +45,7 @@ AudioConfiguration::AudioConfiguration(MEDIA_CONTENT_TYPE eSessionType) :
         m_bAudioRtcpXrPacketLossRleEnabled(DEFAULT_RTCPXR_PACKET_LOSS_RLE),
         m_bAudioRtcpXrPacketDuplicateRleEnabled(DEFAULT_RTCPXR_PACKET_DUPLICATE_RLE),
         m_bAmrPayloadFormatRelaxedMatching(IMS_FALSE),
+        m_bAcceptSendrecvAsRecvonlyForHold(IMS_FALSE),
         m_nDtmfDuration(DEFAULT_DTMF_DURATION),
         m_bCodecBasedDynamicAsEnabled(IMS_FALSE),
         m_bEarlyMediaDirectionInactiveOnPemInactive(IMS_FALSE),
@@ -153,6 +155,9 @@ PUBLIC VIRTUAL IMS_BOOL AudioConfiguration::Create(IN ICarrierConfig* piCc)
 
     m_bAmrPayloadFormatRelaxedMatching = piCc->GetBoolean(
             CarrierConfig::ImsVoice::KEY_AMR_CODEC_PAYLOAD_FORMAT_RELAXED_MATCHING_BOOL, IMS_FALSE);
+
+    m_bAcceptSendrecvAsRecvonlyForHold = piCc->GetBoolean(
+            CarrierConfig::ImsVoice::KEY_ACCEPT_SENDRECV_AS_RECVONLY_FOR_HOLD_BOOL, IMS_FALSE);
 
     // DTMF Duration Parameter
     m_nDtmfDuration =
@@ -386,6 +391,13 @@ PUBLIC
 IMS_BOOL AudioConfiguration::IsAmrPayloadFormatRelaxedMatching() const
 {
     return m_bAmrPayloadFormatRelaxedMatching;
+}
+
+PUBLIC
+IMS_BOOL AudioConfiguration::IsAcceptSendrecvAsRecvonlyForHoldEnabled() const
+{
+    return com::android::imsstack::flags::media_allow_sendrecv_direction_in_hold_answer() &&
+            m_bAcceptSendrecvAsRecvonlyForHold;
 }
 
 PUBLIC

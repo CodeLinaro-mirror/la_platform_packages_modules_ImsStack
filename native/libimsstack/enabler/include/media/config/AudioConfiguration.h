@@ -197,6 +197,16 @@ public:
     virtual IMS_BOOL IsAmrPayloadFormatRelaxedMatching() const;
 
     /**
+     * @brief Determines whether to accept SENDRECV direction from peer as RECVONLY during hold.
+     *
+     * This is a workaround for networks that respond with SENDRECV (or no direction attribute,
+     * which defaults to SENDRECV) when we offered SENDONLY for hold, violating RFC 3264.
+     *
+     * @return IMS_TRUE if the workaround is enabled, otherwise IMS_FALSE.
+     */
+    virtual IMS_BOOL IsAcceptSendrecvAsRecvonlyForHoldEnabled() const;
+
+    /**
      * @brief Determines whether to enable codec-based dynamic AS value calculation.
      *
      * @return IMS_TRUE to enable dynamic AS calculation, IMS_FALSE to use the static value from
@@ -280,6 +290,7 @@ private:
     IMS_BOOL m_bAudioRtcpXrPacketDuplicateRleEnabled;
     /** Indicates whether to treat amr codec payload format BE/OA as preferred */
     IMS_BOOL m_bAmrPayloadFormatRelaxedMatching;
+    IMS_BOOL m_bAcceptSendrecvAsRecvonlyForHold;
     /** The duration for playing a DTMF tone in milliseconds. */
     IMS_SINT32 m_nDtmfDuration;
     /** Indicates whether to enable codec-based dynamic AS value calculation. */

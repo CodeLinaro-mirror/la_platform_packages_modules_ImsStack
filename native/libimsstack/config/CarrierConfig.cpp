@@ -1394,6 +1394,8 @@ const IMS_CHAR CarrierConfig::ImsWfc::KEY_POLICY_FOR_OVERRIDE_MEDIA_INACTIVITY_T
         KEY_IMS_WFC_PREFIX "policy_for_override_media_inactivity_to_wifi_lost_int";
 
 // Media
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_ACCEPT_SENDRECV_AS_RECVONLY_FOR_HOLD_BOOL[] =
+        KEY_IMS_VOICE_PREFIX "accept_sendrecv_as_recvonly_for_hold_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_AUDIO_RTP_PORT_RANGE_INT_ARRAY[] =
         KEY_IMS_VOICE_PREFIX "audio_rtp_port_range_int_array";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_AUDIO_BW_NEGO_OPTION_BOOL[] =
