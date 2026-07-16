@@ -105,7 +105,7 @@ IMS_BOOL AudioProfileNegotiator::Negotiate(IN AudioProfile* pLocalProfile,
             }
         }
 
-        if (!NegotiateDirection(pLocalProfile, pPeerProfile, pNegotiatedProfile))
+        if (!NegotiateDirection(pLocalProfile, pPeerProfile, pNegotiatedProfile, pConfig))
         {
             IMS_TRACE_D("Negotiate(): fail to negotiate the direction", 0, 0, 0);
             ResetNegotiatedProfile(IMS_FALSE, pLocalProfile, pPeerProfile,
@@ -912,12 +912,26 @@ void AudioProfileNegotiator::NegotiateTelephoneEvent8000Payload(
 
 PRIVATE
 IMS_BOOL AudioProfileNegotiator::NegotiateDirection(IN AudioProfile* pLocalProfile,
-        IN AudioProfile* pPeerProfile, IN AudioProfile* pNegotiatedProfile)
+        IN AudioProfile* pPeerProfile, IN AudioProfile* pNegotiatedProfile,
+        IN MediaConfiguration* pConfig)
 {
     if (pLocalProfile == IMS_NULL || pPeerProfile == IMS_NULL || pNegotiatedProfile == IMS_NULL)
     {
         IMS_TRACE_E(0, "NegotiateDirection(): invalid arguments", 0, 0, 0);
         return IMS_FALSE;
+    }
+
+    AudioConfiguration* pAudioConfig = static_cast<AudioConfiguration*>(pConfig);
+    if (pAudioConfig != IMS_NULL && pAudioConfig->IsAcceptSendrecvAsRecvonlyForHoldEnabled())
+    {
+        if (pLocalProfile->GetDirection() == MEDIA_DIRECTION_SEND &&
+                pPeerProfile->GetDirection() == MEDIA_DIRECTION_SEND_RECEIVE)
+        {
+            IMS_TRACE_I("NegotiateDirection(): hold workaround. Overriding peer "
+                        "direction SENDRECV to RECVONLY",
+                    0, 0, 0);
+            pPeerProfile->SetDirection(MEDIA_DIRECTION_RECEIVE);
+        }
     }
 
     if (pNegotiatedProfile->GetDataPort() == 0)

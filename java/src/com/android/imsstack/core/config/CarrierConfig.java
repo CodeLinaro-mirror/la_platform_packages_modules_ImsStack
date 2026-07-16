@@ -1388,6 +1388,8 @@ public class CarrierConfig {
         public static final String KEY_ENRICH_CALLREASONINFO_WITH_REASON_HEADER_BOOL =
                 KEY_PREFIX + "enrich_callreasoninfo_with_reason_header_bool";
         // Media
+        public static final String KEY_ACCEPT_SENDRECV_AS_RECVONLY_FOR_HOLD_BOOL =
+                KEY_PREFIX + "accept_sendrecv_as_recvonly_for_hold_bool";
         public static final String KEY_AUDIO_RTP_PORT_RANGE_INT_ARRAY =
                 KEY_PREFIX + "audio_rtp_port_range_int_array";
         public static final String KEY_AUDIO_BW_NEGO_OPTION_BOOL =

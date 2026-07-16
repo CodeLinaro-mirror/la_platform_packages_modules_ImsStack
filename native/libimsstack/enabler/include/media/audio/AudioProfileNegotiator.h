@@ -83,7 +83,7 @@ private:
     void NegotiateTelephoneEvent8000Payload(IN IMS_SINT32 nNegotiatedSamplingRate,
             IN AudioProfile* pPeerProfile, OUT AudioProfile* pNegotiatedProfile);
     IMS_BOOL NegotiateDirection(IN AudioProfile* pLocalProfile, IN AudioProfile* pPeerProfile,
-            OUT AudioProfile* pNegotiatedProfile);
+            OUT AudioProfile* pNegotiatedProfile, IN MediaConfiguration* pConfig);
     void NegotiateRtcpXr(IN AudioProfile* pLocalProfile, OUT AudioProfile* pNegotiatedProfile);
     void NegotiatePtime(OUT AudioProfile* pNegotiatedProfile, IN IMS_SINT32 nLocalPtime);
     void NegotiateMaxPtime(OUT AudioProfile* pNegotiatedProfile, IN IMS_SINT32 nLocalMaxPtime);
