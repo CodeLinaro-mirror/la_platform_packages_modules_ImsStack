@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.imsstack.its.tests.internal.mtc.supplementatyservice.holdresume;
+package com.android.imsstack.its.tests.internal.mtc.normal.supplementatyservice.holdresume;
 
 import static com.android.imsstack.its.base.TestConstants.SLOT0;
 
