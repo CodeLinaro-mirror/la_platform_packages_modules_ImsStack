@@ -100,7 +100,8 @@ void MtsMessageController::PageMessageDelivered(IN IPageMessage* piPageMessage)
     const IMessage* piMessage = piPageMessage->GetPreviousResponse(IMessage::PAGEMESSAGE_SEND);
 
     IMS_SINT32 nMti = piMtsMessage->GetMti();
-    if (nMti == SMS_3GPP_MTI_RP_ACK_FROM_MS || nMti == SMS_3GPP_MTI_RP_ERROR_FROM_MS)
+    if (piMtsMessage->GetSmsFormat() == SmsFormatType::SMSFORMAT_3GPP &&
+            (nMti == SMS_3GPP_MTI_RP_ACK_FROM_MS || nMti == SMS_3GPP_MTI_RP_ERROR_FROM_MS))
     {
         IMS_TRACE_I("PageMessageDelivered : Response recv for ACK( Del Report / Error )", 0, 0, 0);
         m_bProcessingMsg = IMS_FALSE;
@@ -165,7 +166,8 @@ void MtsMessageController::PageMessageDeliveryFailed(IN IPageMessage* piPageMess
     const IMessage* piMessage = piPageMessage->GetPreviousResponse(IMessage::PAGEMESSAGE_SEND);
 
     IMS_SINT32 nMti = piMtsMessage->GetMti();
-    if (nMti == SMS_3GPP_MTI_RP_ACK_FROM_MS || nMti == SMS_3GPP_MTI_RP_ERROR_FROM_MS)
+    if (piMtsMessage->GetSmsFormat() == SmsFormatType::SMSFORMAT_3GPP &&
+            (nMti == SMS_3GPP_MTI_RP_ACK_FROM_MS || nMti == SMS_3GPP_MTI_RP_ERROR_FROM_MS))
     {
         m_bProcessingMsg = IMS_FALSE;
         CleanMtsMessageWithRpMr(piMtsMessage->GetMessageReference());
@@ -1002,7 +1004,8 @@ IMS_RESULT MtsMessageController::RespondReceivedMessage(
         IN IPageMessage* piPageMessage, IN IMtsMessage* piMtsMessage, IN IMS_BOOL bAdded)
 {
     IMS_SINT32 nMti = piMtsMessage->GetMti();
-    if (nMti == SMS_3GPP_MTI_RP_DATA_FROM_N)
+    if (piMtsMessage->GetSmsFormat() == SmsFormatType::SMSFORMAT_3GPP &&
+            nMti == SMS_3GPP_MTI_RP_DATA_FROM_N)
     {
         IMS_TRACE_I("RespondReceivedMessage : bAdded[%s]", _TRACE_B_(bAdded), 0, 0);
         if (bAdded)
@@ -1014,16 +1017,15 @@ IMS_RESULT MtsMessageController::RespondReceivedMessage(
         {
             IMS_TRACE_E(0, "RespondReceivedMessage : Accept failed", 0, 0, 0);
             m_bProcessingMsg = IMS_FALSE;
-            if (bAdded)
-            {
-                Remove(piMtsMessage);
-            }
+            // Remove from list before deletion to prevent dangling pointer (UAF)
+            Remove(piMtsMessage);
             delete piMtsMessage;
             return IMS_FAILURE;
         }
         return IMS_SUCCESS;
     }
-    else if (nMti == SMS_3GPP_MTI_RP_ACK_FROM_N || nMti == SMS_3GPP_MTI_RP_ERROR_FROM_N)
+    else if (piMtsMessage->GetSmsFormat() == SmsFormatType::SMSFORMAT_3GPP &&
+             (nMti == SMS_3GPP_MTI_RP_ACK_FROM_N || nMti == SMS_3GPP_MTI_RP_ERROR_FROM_N))
     {
         if (ConfigService::GetConfigService()
                         ->GetCarrierConfig(m_objContext.GetSlotId())
