@@ -3033,5 +3033,51 @@ TEST_F(MtsMessageControllerTest, RetryMtsMessageInPendingFailsProcessingResetsSt
     EXPECT_EQ(pMtsMessageController->GetMessageCount(), 1);
     pMtsMessageController->ClearAllMessages();
 }
+
+
+TEST_F(MtsMessageControllerTest, ProcessMtSms3gpp2BroadcastNotQueued)
+{
+    MtsServiceType eServiceType = MtsServiceType::NORMAL;
+    AString strContentType = "application/vnd.3gpp2.sms";
+    AString strTargetAddress = "sip:+12345678901@ims.google.com";
+    SipAddress objSipAddress;
+    objSipAddress.Create(strTargetAddress);
+    AString strHeaders = "<sip:+12345678901@ims.google.com>,<sip:+12345678902@ims.google.com>";
+    ImsList<AString> objHeaders = strHeaders.Split(TextParser::CHAR_COMMA);
+    ImsList<IMessageBodyPart*> objMessageBodies = ImsList<IMessageBodyPart*>();
+    objMessageBodies.Append(&objMockMessageBodyPart);
+
+    // MTI = 1 (Broadcast in 3GPP2, collides with RP-DATA in 3GPP)
+    ByteArray objRpData((IMS_BYTE)0x01);
+    objRpData.Append((IMS_BYTE)0x03);     // message reference
+    objRpData.Append((IMS_BYTE)0x0F);
+
+    ON_CALL(objConfigService.GetMockCarrierConfig(),
+            GetBoolean(CarrierConfig::KEY_SUPPORT_EMERGENCY_SMS_OVER_IMS_BOOL, _))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objMockMtsServiceState, IsMtServiceBlocked()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objMockCoreService, GetAuthorizedUserId()).WillByDefault(ReturnRef(objSipAddress));
+    ON_CALL(objMockPageMessage, GetNextRequest()).WillByDefault(Return(&objMockMessage));
+    ON_CALL(objMockPageMessage, GetPreviousRequest(IMessage::PAGEMESSAGE_SEND))
+            .WillByDefault(Return(&objMockMessage));
+    ON_CALL(objMockMessage, AddHeader(_, _)).WillByDefault(Return(IMS_SUCCESS));
+    ON_CALL(objMockMessage, GetHeaders(_)).WillByDefault(Return(objHeaders));
+    ON_CALL(objMockMessage, GetBodyParts()).WillByDefault(Return(objMessageBodies));
+    ON_CALL(objMockMessage, GetStatusCode()).WillByDefault(Return(SipStatusCode::SC_202));
+    ON_CALL(objMockMessageBodyPart, GetHeader(_)).WillByDefault(Return(strContentType));
+    ON_CALL(objMockMessageBodyPart, GetContent()).WillByDefault(ReturnRef(objRpData));
+
+    // We expect the message to be reported to JNI
+    EXPECT_CALL(objJniMtsAppThread, ReportMtSms(SmsFormatType::SMSFORMAT_3GPP2, _, SLOT_ID))
+            .Times(1);
+
+    // Accept should be called on the page message
+    EXPECT_CALL(objMockPageMessage, Accept(_)).WillOnce(Return(IMS_SUCCESS));
+
+    pMtsMessageController->ProcessMtSms(&objMockPageMessage, eServiceType);
+
+    // Verify that the 3GPP2 message was NOT added to the queue (no leak)
+    EXPECT_EQ(pMtsMessageController->GetMessageCount(), 0);
+}
 }  // namespace android
 
