@@ -31,12 +31,31 @@ PUBLIC VIRTUAL MediaProfileNegotiator::~MediaProfileNegotiator() {}
 
 PROTECTED
 IMS_BOOL MediaProfileNegotiator::NegotiateIpPort(IN const MediaBaseProfile* pLocalProfile,
-        IN const MediaBaseProfile* pPeerProfile, OUT MediaBaseProfile* pNegotiatedProfile)
+        IN_OUT MediaBaseProfile* pPeerProfile, OUT MediaBaseProfile* pNegotiatedProfile,
+        IN const MediaBaseProfile* pPrevPeerProfile)
 {
     if (pLocalProfile == IMS_NULL || pPeerProfile == IMS_NULL || pNegotiatedProfile == IMS_NULL)
     {
         IMS_TRACE_E(0, "NegotiateIpPort(): invalid argument", 0, 0, 0);
         return IMS_FALSE;
+    }
+
+    if (pPrevPeerProfile != IMS_NULL)
+    {
+        const IpAddress& objNewIp = pPeerProfile->GetIpAddress();
+        IMS_UINT32 nNewPort = pPeerProfile->GetDataPort();
+
+        if (objNewIp.IsAnyAddress())
+        {
+            const IpAddress& objOldIp = pPrevPeerProfile->GetIpAddress();
+            if (!objOldIp.IsAnyAddress() && nNewPort == pPrevPeerProfile->GetDataPort())
+            {
+                IMS_TRACE_I("NegotiateIpPort() - New remote IP is all-0, reusing previous valid "
+                            "remote IP[%s]",
+                        objOldIp.ToCharString(), 0, 0);
+                pPeerProfile->SetIpAddress(objOldIp);
+            }
+        }
     }
 
     pNegotiatedProfile->SetIpAddress(pLocalProfile->GetIpAddress());

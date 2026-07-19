@@ -41,12 +41,13 @@ public:
      * @param bIsOfferReceived The option to check that the case is in sdp offer received
      * @param pNegotiatedProfile The negotiated profile to update
      * @param pConfig The configuration set
+     * @param pPrevPeerProfile The previous peer profile
      * @return IMS_BOOL Return IMS_TRUE when there is no error in negotiation vise versa when there
      * is invalid parameter and the negotiation is failed
      */
-    virtual IMS_BOOL Negotiate(IN AudioProfile* pLocalProfile, IN AudioProfile* pPeerProfile,
+    virtual IMS_BOOL Negotiate(IN AudioProfile* pLocalProfile, IN_OUT AudioProfile* pPeerProfile,
             IN IMS_BOOL bIsOfferReceived, OUT AudioProfile* pNegotiatedProfile,
-            IN MediaConfiguration* pConfig);
+            IN MediaConfiguration* pConfig, IN const AudioProfile* pPrevPeerProfile = nullptr);
 
 private:
     AudioProfile::Payload* NegotiatePayload(IN AudioProfile* pLocalProfile,

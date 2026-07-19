@@ -28,9 +28,9 @@ public:
     virtual ~MockAudioProfileNegotiator() override {}
 
     MOCK_METHOD(IMS_BOOL, Negotiate,
-            (IN AudioProfile * pLocalProfile, IN AudioProfile* pPeerProfile,
+            (IN AudioProfile * pLocalProfile, IN_OUT AudioProfile* pPeerProfile,
                     IN IMS_BOOL bIsOfferReceived, OUT AudioProfile* pNegotiatedProfile,
-                    IN MediaConfiguration* pConfig),
+                    IN MediaConfiguration* pConfig, IN const AudioProfile* pPrevPeerProfile),
             (override));
 };
 

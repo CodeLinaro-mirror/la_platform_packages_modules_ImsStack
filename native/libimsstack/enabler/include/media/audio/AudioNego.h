@@ -139,6 +139,8 @@ protected:
             IN ISessionDescriptor* pSessionDescriptor, IN IMediaDescriptor* pDescriptor) override;
 
 private:
+    AudioProfile* GetPreviousPeerProfile(IN IMS_SINT32 nStartIndex) const;
+
     std::shared_ptr<AudioSdpParser> m_pSdpParser;
     std::shared_ptr<AudioProfileNegotiator> m_pProfileNegotiator;
 };

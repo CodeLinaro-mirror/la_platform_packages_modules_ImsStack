@@ -33,7 +33,8 @@ public:
 
 protected:
     IMS_BOOL NegotiateIpPort(IN const MediaBaseProfile* pLocalProfile,
-            IN const MediaBaseProfile* pPeerProfile, OUT MediaBaseProfile* pNegotiatedProfile);
+            IN_OUT MediaBaseProfile* pPeerProfile, OUT MediaBaseProfile* pNegotiatedProfile,
+            IN const MediaBaseProfile* pPrevPeerProfile = nullptr);
     IMS_BOOL ResetNegotiatedProfile(IN IMS_BOOL bPeerPreferred,
             IN const MediaBaseProfile* pLocalProfile, IN const MediaBaseProfile* pPeerProfile,
             OUT MediaBaseProfile** pNegotiatedProfile);

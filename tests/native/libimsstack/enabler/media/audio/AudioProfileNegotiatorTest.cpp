@@ -2167,3 +2167,59 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateAcceptSendrecvAsRecvonlyForHoldDisab
     // Assert
     EXPECT_FALSE(bResult);  // Negotiation should fail
 }
+
+TEST_F(AudioProfileNegotiatorTest, NegotiateWithAllZeroRemoteIpWorkaround)
+{
+    // Local has AMR-WB and local IP
+    m_pLocalProfile->AddPayload(CreateAmrWbPayload(99, 0xFF));
+    m_pLocalProfile->SetIpAddress(IpAddress("192.168.1.50"));
+    m_pLocalProfile->SetDataPort(5004);
+
+    // Peer has AMR-WB
+    m_pPeerProfile->AddPayload(CreateAmrWbPayload(99, 0xFF));
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+
+    // 1. First setup: Peer has valid IP 192.168.1.100, port 5004
+    m_pPeerProfile->SetIpAddress(IpAddress("192.168.1.100"));
+    m_pPeerProfile->SetDataPort(5004);
+
+    EXPECT_TRUE(m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(), IMS_TRUE,
+            m_pNegotiatedProfile.get(), &m_objMockConfig, nullptr));
+
+    // Negotiated profile gets local IP, peer profile has remote IP
+    EXPECT_EQ(m_pNegotiatedProfile->GetIpAddress().ToString(), "192.168.1.50");
+    EXPECT_EQ(m_pPeerProfile->GetIpAddress().ToString(), "192.168.1.100");
+
+    // Create a previous peer profile representing the state after step 1
+    auto pPrevPeerProfile = std::make_unique<AudioProfile>();
+    pPrevPeerProfile->SetIpAddress(IpAddress("192.168.1.100"));
+    pPrevPeerProfile->SetDataPort(5004);
+
+    // Reset negotiated profile for the next test
+    m_pNegotiatedProfile = std::make_unique<AudioProfile>();
+
+    // 2. Second setup: Peer IP becomes all-zero (0.0.0.0), port remains 5004
+    m_pPeerProfile->SetIpAddress(IpAddress("0.0.0.0"));
+    m_pPeerProfile->SetDataPort(5004);
+
+    EXPECT_TRUE(m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(), IMS_TRUE,
+            m_pNegotiatedProfile.get(), &m_objMockConfig, pPrevPeerProfile.get()));
+
+    // Verify it reused the old valid IP 192.168.1.100 in peer profile
+    EXPECT_EQ(m_pNegotiatedProfile->GetIpAddress().ToString(), "192.168.1.50");
+    EXPECT_EQ(m_pPeerProfile->GetIpAddress().ToString(), "192.168.1.100");
+
+    // Reset negotiated profile for the next test
+    m_pNegotiatedProfile = std::make_unique<AudioProfile>();
+
+    // 3. Third setup: Peer IP remains all-zero (0.0.0.0) but port changes to 6006
+    m_pPeerProfile->SetIpAddress(IpAddress("0.0.0.0"));
+    m_pPeerProfile->SetDataPort(6006);
+
+    EXPECT_TRUE(m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(), IMS_TRUE,
+            m_pNegotiatedProfile.get(), &m_objMockConfig, pPrevPeerProfile.get()));
+
+    // Verify it does NOT reuse the old IP because the port changed
+    EXPECT_EQ(m_pNegotiatedProfile->GetIpAddress().ToString(), "192.168.1.50");
+    EXPECT_EQ(m_pPeerProfile->GetIpAddress().ToString(), "0.0.0.0");
+}
