@@ -48,8 +48,6 @@ class ServiceTest : public ::testing::Test
 {
 public:
     inline ServiceTest() :
-            m_pThreadService(new TestThreadService()),
-            m_pConfigService(new TestConfigService()),
             m_pCoreService(IMS_NULL),
             m_pSipFactoryProxy(IMS_NULL),
             m_nPortS(39001),
@@ -72,9 +70,9 @@ protected:
     void SetUp() override
     {
         PlatformContext::GetInstance()->SetService(
-                PlatformContext::SERVICE_THREAD, m_pThreadService);
+                PlatformContext::SERVICE_THREAD, &m_objThreadService);
         PlatformContext::GetInstance()->SetService(
-                PlatformContext::SERVICE_CONFIG, m_pConfigService);
+                PlatformContext::SERVICE_CONFIG, &m_objConfigService);
 
         m_pSipFactoryProxy = new MockSipFactoryProxy();
         SipFactoryProxy::SetInstance(m_pSipFactoryProxy);
@@ -90,6 +88,8 @@ protected:
         delete m_pCoreService;
 
         SipFactoryProxy::SetInstance(IMS_NULL);
+        m_pSipFactoryProxy = IMS_NULL;
+
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_CONFIG, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_THREAD, IMS_NULL);
     }
@@ -117,8 +117,8 @@ protected:
     }
 
 protected:
-    TestThreadService* m_pThreadService;
-    TestConfigService* m_pConfigService;
+    TestThreadService m_objThreadService;
+    TestConfigService m_objConfigService;
     TestCoreService* m_pCoreService;
     MockSipFactoryProxy* m_pSipFactoryProxy;
     MockSipTransportHelper m_objSipTransportHelper;
@@ -185,7 +185,7 @@ TEST_F(ServiceTest, ValidateRequestUri)
 
 TEST_F(ServiceTest, ValidateRequestUri_SkipValidation)
 {
-    ON_CALL(m_pConfigService->GetMockCarrierConfig(),
+    ON_CALL(m_objConfigService.GetMockCarrierConfig(),
             GetBoolean(StrEq(CarrierConfig::Ims::KEY_SKIP_REQUEST_URI_VALIDATION_BOOL), _))
             .WillByDefault(Return(IMS_TRUE));
 
