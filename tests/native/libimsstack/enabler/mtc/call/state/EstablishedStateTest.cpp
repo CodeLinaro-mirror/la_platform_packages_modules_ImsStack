@@ -1069,6 +1069,7 @@ TEST_F(EstablishedStateTest,
     EXPECT_EQ(CallStateName::TERMINATING,
             pEstablishedState->OnAosStateChanged(
                     MtcAosState::DISCONNECTED, ImsAosReason::REG_TERMINATING, 0));
+    delete pEpsFbTrigger;
 }
 
 TEST_F(EstablishedStateTest,

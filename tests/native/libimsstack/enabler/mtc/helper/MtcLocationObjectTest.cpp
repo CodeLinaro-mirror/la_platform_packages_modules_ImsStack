@@ -1032,6 +1032,7 @@ TEST_F(MtcLocationObjectTest, CreateCallComposerLocationBodyReturnsLocation)
                           "</dm:person>"
                           "</presence>";
     EXPECT_STREQ(strActual.Replace("\n", "").GetStr(), strExpected.GetStr());
+    delete pSubscriberInfo;
 }
 
 TEST_F(MtcLocationObjectTest, CreateCallComposerLocationBodyReturnsLocationIfSubscriberInfoIsNull)

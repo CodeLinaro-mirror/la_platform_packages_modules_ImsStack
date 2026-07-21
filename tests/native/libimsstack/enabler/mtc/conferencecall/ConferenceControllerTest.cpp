@@ -105,12 +105,27 @@ public:
     MockIMtcSipInterfaceFactory* pMockInterfaceFactory;
     MockSubscriptionInterfaceHolder* pMockSubsHolder;
     MockIInterfaceHolderListener* pMockHolderListener;
+    ImsList<MockConferenceSubscription*> objSubscriptions;
+    ImsList<MockConferenceSubscription*> ownedSubscriptions;
+    MockConferenceSubscription* pLatestSubscription;
+
+    ConferenceSubscription* OnCreateSubscription(IN CallKey /*nConfCallKey*/,
+            IN ConferenceParticipantList& /*objList*/,
+            IN IConferenceSubscriptionListener& /*objListener*/)
+    {
+        if (pLatestSubscription != IMS_NULL)
+        {
+            ownedSubscriptions.Append(pLatestSubscription);
+        }
+        return pLatestSubscription;
+    }
 
 protected:
     virtual void SetUp() override
     {
         pMockIdManager = IMS_NULL;
         pMockInterfaceFactory = IMS_NULL;
+        pLatestSubscription = IMS_NULL;
         pMockSubsHolder = IMS_NULL;
         pMockHolderListener = IMS_NULL;
 
@@ -136,13 +151,32 @@ protected:
 
     virtual void TearDown() override
     {
+        delete pController;
+
+        for (IMS_UINT32 i = 0; i < objSubscriptions.GetSize(); i++)
+        {
+            MockConferenceSubscription* pSub = objSubscriptions.GetAt(i);
+            if (!ownedSubscriptions.Contains(pSub))
+            {
+                delete pSub;
+            }
+        }
+        objSubscriptions.Clear();
+        ownedSubscriptions.Clear();
+        pLatestSubscription = IMS_NULL;
+
+        delete pConfigurationProxy;
+        pConfigurationProxy = IMS_NULL;
+
         delete pMockIdManager;
         delete pMockFactory;
         delete piMockConferenceCall;
-        delete pController;
         delete pMockInterfaceFactory;
+        pMockInterfaceFactory = IMS_NULL;
         delete pMockSubsHolder;
+        pMockSubsHolder = IMS_NULL;
         delete pMockHolderListener;
+        pMockHolderListener = IMS_NULL;
     }
 
     MockIMtcCall* CreateMockIMtcCall(IN CallKey nKey)
@@ -173,7 +207,11 @@ protected:
     {
         MockConferenceSubscription* pSubscription = new MockConferenceSubscription(objMockContext,
                 CONFERENCE_CALL_KEY, *pMockParticipantList, objListener, *pMockFactory);
-        ON_CALL(*pMockFactory, CreateSubscription(_, _, _)).WillByDefault(Return(pSubscription));
+        objSubscriptions.Append(pSubscription);
+        pLatestSubscription = pSubscription;
+
+        ON_CALL(*pMockFactory, CreateSubscription(_, _, _))
+                .WillByDefault(Invoke(this, &ConferenceControllerTest::OnCreateSubscription));
         ON_CALL(*pSubscription, GetState).WillByDefault(Return(SubscriptionState::ACTIVE));
 
         pMockInterfaceFactory = new MockIMtcSipInterfaceFactory();
@@ -895,6 +933,7 @@ TEST_F(ConferenceControllerTest,
 
     pController->OnOperationReady();
     delete pOperation;
+    delete pListener;
 }
 
 TEST_F(ConferenceControllerTest, OnOperationReadyWithReferByeInvokesSendBye)
@@ -1227,6 +1266,7 @@ TEST_F(ConferenceControllerTest, OnOperationReadyWithDestroyControllerInvokesOnC
 
     pController->OnOperationReady();
     delete pOperation;
+    delete pListener;
 }
 
 TEST_F(ConferenceControllerTest, OnOperationReadyWithNotifyMtCallCompletesOperation)
@@ -1265,6 +1305,7 @@ TEST_F(ConferenceControllerTest, SetListenerAndListenerCalledWhenClosed)
 
     pController->OnCallStateChanged(CONFERENCE_CALL_KEY, IMtcCall::State::TERMINATING,
             CallType::VOIP, IMS_TRUE, 0, ServiceType::EMERGENCY);
+    delete pListener;
 }
 
 TEST_F(ConferenceControllerTest, ProcessJoinPutsOneUserToReferInviteIfConfigIsSingle)

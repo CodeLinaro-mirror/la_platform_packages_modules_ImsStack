@@ -39,6 +39,7 @@ public:
     CallInfo objCallInfo;
     MockMtcConfigurationProxy* pConfigurationProxy;
     CallCountBlockRule* pBlockRule;
+    ImsList<MockIMtcCall*> objMockCalls;
 
 protected:
     virtual void SetUp() override
@@ -56,11 +57,18 @@ protected:
     {
         delete pBlockRule;
         delete pConfigurationProxy;
+
+        for (IMS_UINT32 i = 0; i < objMockCalls.GetSize(); i++)
+        {
+            delete objMockCalls.GetAt(i);
+        }
+        objMockCalls.Clear();
     }
 
     MockIMtcCall* CreateMockIMtcCall(IMtcCall::State eState)
     {
         MockIMtcCall* pCall = new MockIMtcCall();
+        objMockCalls.Append(pCall);
 
         ON_CALL(*pCall, GetState).WillByDefault(Return(eState));
 

@@ -53,6 +53,7 @@
 #include <gtest/gtest.h>
 
 using ::testing::_;
+using ::testing::Invoke;
 using ::testing::Ref;
 using ::testing::Return;
 using ::testing::ReturnRef;
@@ -78,6 +79,7 @@ public:
     CallInfo objCallInfo;
     MediaInfo objMediaInfo;
     MockUdpKeepAliveSender* pUdpKeepAliveSender;
+    IMS_BOOL bSkipDeleteUdpKeepAliveSender;
     ImsVector<AString> objActionSets;
 
 protected:
@@ -109,8 +111,15 @@ protected:
         ON_CALL(objCallContext, GetMessageUtils).WillByDefault(ReturnRef(objMessageUtils));
 
         pUdpKeepAliveSender = new MockUdpKeepAliveSender(&objKeepAliveHelper, objCallContext);
+
+        bSkipDeleteUdpKeepAliveSender = IMS_FALSE;
         ON_CALL(objCallContext, CreateUdpKeepAliveSender)
-                .WillByDefault(Return(pUdpKeepAliveSender));
+                .WillByDefault(Invoke(
+                        [this]()
+                        {
+                            bSkipDeleteUdpKeepAliveSender = IMS_TRUE;
+                            return pUdpKeepAliveSender;
+                        }));
 
         ON_CALL(objMtcSession, GetISession).WillByDefault(ReturnRef(objISession));
         ON_CALL(objMediaManager, GetMediaInfo(Ref(objISession)))
@@ -125,6 +134,11 @@ protected:
         delete pAlertingState;
         delete pConfigurationProxy;
         delete pUssiController;
+
+        if (!bSkipDeleteUdpKeepAliveSender)
+        {
+            delete pUdpKeepAliveSender;
+        }
     }
 
     void SetUpForUssi()
@@ -200,8 +214,10 @@ TEST_F(AlertingStateTest, OnExitStopsKeepAlive)
     ON_CALL(*pConfigurationProxy,
             GetInt(ConfigVoice::KEY_SEND_UDP_KEEP_ALIVE_INTERVAL_TIME_MILLIS_INT))
             .WillByDefault(Return(1));
+    EXPECT_CALL(*pUdpKeepAliveSender, Start).Times(::testing::AnyNumber());
     EXPECT_CALL(*pUdpKeepAliveSender, Stop);
 
+    pAlertingState->OnEnter();
     pAlertingState->OnExit();
 }
 
