@@ -1627,19 +1627,6 @@ public class CarrierConfig {
         private ImsWfc() {}
     }
 
-    /**
-     * Configuration items for the AP IMS hidden key.
-     * The AP IMS hidden key contains internal settings of AP IMS as a nested bundle.
-     **/
-    public static class ApIms {
-        public static final String KEY_PREFIX = "apims.";
-        public static final String KEY_CARRIER_CONFIG_BUNDLE =
-                KEY_PREFIX + "carrier_config_bundle";
-
-        private ApIms() {
-        }
-    }
-
     private final PersistableBundle mConfig = new PersistableBundle();
 
     public CarrierConfig() {}
