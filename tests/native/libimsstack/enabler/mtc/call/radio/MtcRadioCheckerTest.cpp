@@ -26,8 +26,10 @@
 #include "MockIMtcService.h"
 #include "MockINetworkWatcher.h"
 #include "MockISession.h"
+#include "MtcContextRepository.h"
 #include "PlatformContext.h"
 #include "TestConfigService.h"
+#include "TestDeviceConfig.h"
 #include "TestImsRadioService.h"
 #include "call/IMtcCall.h"
 #include "call/MockEpsFallbackTrigger.h"
@@ -69,6 +71,7 @@ public:
             m_piImsRadioConnectionListener(IMS_NULL),
             m_objCallContext(),
             m_objEpsFbTrigger(m_objCallContext),
+            m_objDeviceConfig(),
             m_pMtcRadioChecker(IMS_NULL)
     {
     }
@@ -87,6 +90,7 @@ public:
     MockIMtcCallContext m_objCallContext;
     MockEpsFallbackTrigger m_objEpsFbTrigger;
     TestConfigService objConfigService;
+    TestDeviceConfig m_objDeviceConfig;
     MtcRadioChecker* m_pMtcRadioChecker;
 
     void CaptureIImsRadioConnectionListener(
@@ -98,6 +102,7 @@ public:
 protected:
     virtual void SetUp() override
     {
+        m_objDeviceConfig.SetUp();
         PlatformContext::GetInstance()->SetService(
                 PlatformContext::SERVICE_RADIO, &m_objImsRadioService);
         PlatformContext::GetInstance()->SetService(
@@ -142,6 +147,7 @@ protected:
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_CONFIG, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_PHONE_INFO, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_RADIO, IMS_NULL);
+        m_objDeviceConfig.TearDown();
     }
 };
 
@@ -856,6 +862,134 @@ TEST_F(MtcRadioCheckerTest, CheckRemovesCallKeyFromOldTrafficInfoIfTrafficTypeCh
     // Reset the default rule (AnyNumber) for subsequent calls such as DeInit().
     EXPECT_CALL(m_objImsRadioService.GetMockImsRadio(), StopImsTraffic(_))
             .Times(::testing::AnyNumber());
+}
+
+TEST_F(MtcRadioCheckerTest, StopAllTrafficCheckingStopsActiveTrafficAndClears)
+{
+    EXPECT_CALL(m_objImsRadioService.GetMockImsRadio(), IsImsTrafficAllowed(_))
+            .WillRepeatedly(Return(IMS_TRUE));
+
+    m_pMtcRadioChecker->Check(CallType::VOIP, IMS_FALSE, PeerType::MO,
+            INetworkWatcher::RADIOTECH_TYPE_LTE, IMS_FALSE, CALL_KEY1);
+    m_pMtcRadioChecker->Check(CallType::VT, IMS_FALSE, PeerType::MT,
+            INetworkWatcher::RADIOTECH_TYPE_LTE, IMS_FALSE, CALL_KEY2);
+
+    // StopAllTrafficChecking should call StopImsTraffic for both active traffic infos
+    EXPECT_CALL(m_objImsRadioService.GetMockImsRadio(), StopImsTraffic(_)).Times(2);
+    m_pMtcRadioChecker->StopAllTrafficChecking();
+
+    // Calling StopAllTrafficChecking again when empty does not invoke StopImsTraffic
+    EXPECT_CALL(m_objImsRadioService.GetMockImsRadio(), StopImsTraffic(_)).Times(0);
+    m_pMtcRadioChecker->StopAllTrafficChecking();
+}
+
+TEST_F(MtcRadioCheckerTest, CheckMoStopsOtherSlotTrafficWhenOtherSlotHasNoCalls)
+{
+    m_objDeviceConfig.OverrideSupportedSimCount(2);
+    ON_CALL(m_objImsRadioService.GetMockImsRadio(), IsImsTrafficAllowed(_))
+            .WillByDefault(Return(IMS_FALSE));
+
+    MockIMtcContext objOtherContext;
+    MockIMtcCallManager objOtherCallManager;
+    MockIMtcRadioChecker objOtherRadioChecker;
+    ON_CALL(objOtherContext, GetSlotId).WillByDefault(Return(IMS_SLOT_1));
+    ON_CALL(objOtherContext, GetCallManager).WillByDefault(ReturnRef(objOtherCallManager));
+    ON_CALL(objOtherContext, GetRadioChecker).WillByDefault(ReturnRef(objOtherRadioChecker));
+
+    ImsList<IMtcCall*> lstEmptyCalls;
+    ON_CALL(objOtherCallManager, GetCalls()).WillByDefault(Return(lstEmptyCalls));
+
+    MtcContextRepository::GetInstance()->AddContext(IMS_SLOT_1, &objOtherContext);
+
+    EXPECT_CALL(objOtherRadioChecker, StopAllTrafficChecking());
+
+    m_pMtcRadioChecker->Check(CallType::VOIP, IMS_FALSE, PeerType::MO,
+            INetworkWatcher::RADIOTECH_TYPE_LTE, IMS_FALSE, CALL_KEY1);
+
+    MtcContextRepository::GetInstance()->RemoveContext(IMS_SLOT_1);
+}
+
+TEST_F(MtcRadioCheckerTest, CheckMoStopsOtherSlotTrafficWhenOtherSlotCallsAreTerminating)
+{
+    m_objDeviceConfig.OverrideSupportedSimCount(2);
+    ON_CALL(m_objImsRadioService.GetMockImsRadio(), IsImsTrafficAllowed(_))
+            .WillByDefault(Return(IMS_FALSE));
+
+    MockIMtcContext objOtherContext;
+    MockIMtcCallManager objOtherCallManager;
+    MockIMtcRadioChecker objOtherRadioChecker;
+    MockIMtcCall objOtherCall1;
+    MockIMtcCall objOtherCall2;
+    ON_CALL(objOtherContext, GetSlotId).WillByDefault(Return(IMS_SLOT_1));
+    ON_CALL(objOtherContext, GetCallManager).WillByDefault(ReturnRef(objOtherCallManager));
+    ON_CALL(objOtherContext, GetRadioChecker).WillByDefault(ReturnRef(objOtherRadioChecker));
+    ON_CALL(objOtherCall1, GetState).WillByDefault(Return(IMtcCall::State::TERMINATING));
+    ON_CALL(objOtherCall2, GetState).WillByDefault(Return(IMtcCall::State::TERMINATING));
+
+    ImsList<IMtcCall*> lstCalls;
+    lstCalls.Append(&objOtherCall1);
+    lstCalls.Append(&objOtherCall2);
+    ON_CALL(objOtherCallManager, GetCalls()).WillByDefault(Return(lstCalls));
+
+    MtcContextRepository::GetInstance()->AddContext(IMS_SLOT_1, &objOtherContext);
+
+    EXPECT_CALL(objOtherRadioChecker, StopAllTrafficChecking());
+
+    m_pMtcRadioChecker->Check(CallType::VOIP, IMS_FALSE, PeerType::MO,
+            INetworkWatcher::RADIOTECH_TYPE_LTE, IMS_FALSE, CALL_KEY1);
+
+    MtcContextRepository::GetInstance()->RemoveContext(IMS_SLOT_1);
+}
+
+TEST_F(MtcRadioCheckerTest, CheckMoDoesNotStopOtherSlotTrafficWhenOtherSlotHasActiveCall)
+{
+    m_objDeviceConfig.OverrideSupportedSimCount(2);
+    ON_CALL(m_objImsRadioService.GetMockImsRadio(), IsImsTrafficAllowed(_))
+            .WillByDefault(Return(IMS_FALSE));
+
+    MockIMtcContext objOtherContext;
+    MockIMtcCallManager objOtherCallManager;
+    MockIMtcRadioChecker objOtherRadioChecker;
+    MockIMtcCall objOtherCall1;
+    MockIMtcCall objOtherCall2;
+    ON_CALL(objOtherContext, GetSlotId).WillByDefault(Return(IMS_SLOT_1));
+    ON_CALL(objOtherContext, GetCallManager).WillByDefault(ReturnRef(objOtherCallManager));
+    ON_CALL(objOtherContext, GetRadioChecker).WillByDefault(ReturnRef(objOtherRadioChecker));
+    ON_CALL(objOtherCall1, GetState).WillByDefault(Return(IMtcCall::State::TERMINATING));
+    ON_CALL(objOtherCall2, GetState).WillByDefault(Return(IMtcCall::State::ESTABLISHED));
+
+    ImsList<IMtcCall*> lstCalls;
+    lstCalls.Append(&objOtherCall1);
+    lstCalls.Append(&objOtherCall2);
+    ON_CALL(objOtherCallManager, GetCalls()).WillByDefault(Return(lstCalls));
+
+    MtcContextRepository::GetInstance()->AddContext(IMS_SLOT_1, &objOtherContext);
+
+    EXPECT_CALL(objOtherRadioChecker, StopAllTrafficChecking()).Times(0);
+
+    m_pMtcRadioChecker->Check(CallType::VOIP, IMS_FALSE, PeerType::MO,
+            INetworkWatcher::RADIOTECH_TYPE_LTE, IMS_FALSE, CALL_KEY1);
+
+    MtcContextRepository::GetInstance()->RemoveContext(IMS_SLOT_1);
+}
+
+TEST_F(MtcRadioCheckerTest, CheckMtDoesNotStopOtherSlotTraffic)
+{
+    m_objDeviceConfig.OverrideSupportedSimCount(2);
+
+    MockIMtcContext objOtherContext;
+    MockIMtcRadioChecker objOtherRadioChecker;
+    ON_CALL(objOtherContext, GetSlotId).WillByDefault(Return(IMS_SLOT_1));
+    ON_CALL(objOtherContext, GetRadioChecker).WillByDefault(ReturnRef(objOtherRadioChecker));
+
+    MtcContextRepository::GetInstance()->AddContext(IMS_SLOT_1, &objOtherContext);
+
+    EXPECT_CALL(objOtherRadioChecker, StopAllTrafficChecking()).Times(0);
+
+    m_pMtcRadioChecker->Check(CallType::VOIP, IMS_FALSE, PeerType::MT,
+            INetworkWatcher::RADIOTECH_TYPE_LTE, IMS_FALSE, CALL_KEY1);
+
+    MtcContextRepository::GetInstance()->RemoveContext(IMS_SLOT_1);
 }
 
 }  // namespace android

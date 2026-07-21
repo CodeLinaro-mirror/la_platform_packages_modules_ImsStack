@@ -34,6 +34,13 @@ public:
         DeviceConfig::SetConfig(objConfig);
     }
 
+    inline void OverrideSupportedSimCount(IN IMS_SINT32 nSupportedSimCount)
+    {
+        __DeviceConfig objConfig = m_objConfig;
+        objConfig.nSupportedSimCount = nSupportedSimCount;
+        DeviceConfig::SetConfig(objConfig);
+    }
+
 private:
     __DeviceConfig m_objConfig;
 };
