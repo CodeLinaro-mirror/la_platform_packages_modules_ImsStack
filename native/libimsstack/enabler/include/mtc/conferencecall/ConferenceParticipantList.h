@@ -24,6 +24,7 @@
 class CallConnectionIdManager;
 class IConferenceReference;
 class IMtcCallManager;
+class IParticipantListListener;
 
 class ConferenceParticipantList
 {
@@ -122,6 +123,7 @@ public:
 
     inline virtual IMS_SINT32 GetMaxUserCount() const { return m_nMaxUserCount; }
 
+    virtual void SetListener(IN IParticipantListListener* piListener);
     virtual void AddUser(IN const ConfUser* pConfUser);
     virtual void RemoveUser(IN const ConfUser* pConfUser);
     virtual void RemoveUser(IN IMS_UINT32 nIndex);
@@ -170,6 +172,7 @@ private:
     AString m_strLocalUri;
     IMS_SINT32 m_nVersion;
     IMS_UINT32 m_nMaxUserCount;
+    IParticipantListListener* m_piListener;
 };
 
 #endif

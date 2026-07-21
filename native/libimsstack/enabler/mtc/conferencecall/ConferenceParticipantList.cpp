@@ -20,6 +20,7 @@
 #include "call/IMtcCallManager.h"
 #include "conferencecall/ConferenceParticipantList.h"
 #include "conferencecall/IConferenceReference.h"
+#include "conferencecall/IParticipantListListener.h"
 
 __IMS_TRACE_TAG_COM_MTC__;
 
@@ -28,7 +29,8 @@ ConferenceParticipantList::ConferenceParticipantList() :
         m_objParticipants(ImsList<ConferenceParticipant*>()),
         m_strLocalUri(AString::ConstNull()),
         m_nVersion(-1),
-        m_nMaxUserCount(0)
+        m_nMaxUserCount(0),
+        m_piListener(IMS_NULL)
 {
     IMS_TRACE_D("+ConferenceParticipantList", 0, 0, 0);
 }
@@ -78,6 +80,12 @@ void ConferenceParticipantList::ConferenceParticipant::LogLn() const
 }
 
 PUBLIC
+void ConferenceParticipantList::SetListener(IN IParticipantListListener* piListener)
+{
+    m_piListener = piListener;
+}
+
+PUBLIC
 void ConferenceParticipantList::AddUser(IN const ConfUser* pConfUser)
 {
     ConferenceParticipant* pParticipant = new ConferenceParticipant();
@@ -93,6 +101,10 @@ void ConferenceParticipantList::RemoveUser(IN const ConfUser* pConfUser)
     IMS_SINT32 nIndex = FindParticipant(pConfUser);
     if (nIndex >= 0)
     {
+        if (m_piListener != IMS_NULL)
+        {
+            m_piListener->OnUserRemoved(m_objParticipants.GetAt(nIndex)->GetConfUser());
+        }
         delete m_objParticipants.GetAt(nIndex);
         m_objParticipants.RemoveAt(nIndex);
     }
@@ -102,8 +114,15 @@ PUBLIC
 void ConferenceParticipantList::RemoveUser(IN IMS_UINT32 nIndex)
 {
     IMS_TRACE_I("RemoveUser", 0, 0, 0);
-    delete m_objParticipants.GetAt(nIndex);
-    m_objParticipants.RemoveAt(nIndex);
+    if (nIndex < m_objParticipants.GetSize())
+    {
+        if (m_piListener != IMS_NULL)
+        {
+            m_piListener->OnUserRemoved(m_objParticipants.GetAt(nIndex)->GetConfUser());
+        }
+        delete m_objParticipants.GetAt(nIndex);
+        m_objParticipants.RemoveAt(nIndex);
+    }
 }
 
 PUBLIC

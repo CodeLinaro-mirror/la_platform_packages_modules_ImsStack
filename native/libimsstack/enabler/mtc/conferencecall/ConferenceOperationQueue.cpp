@@ -230,6 +230,45 @@ void ConferenceOperationQueue::Clear()
     ClearInternal();
 }
 
+PUBLIC
+void ConferenceOperationQueue::RemoveUserFromOperations(IN ConfUser* pUser)
+{
+    IMS_TRACE_I("RemoveUserFromOperations", 0, 0, 0);
+    if (pUser == IMS_NULL)
+    {
+        return;
+    }
+
+    for (IMS_SINT32 i = static_cast<IMS_SINT32>(m_objOperationQueue.GetSize()) - 1; i >= 0; i--)
+    {
+        ConferenceOperation* pOperation = m_objOperationQueue.GetAt(i);
+        if (pOperation == IMS_NULL || !pOperation->GetUsers().Contains(pUser))
+        {
+            continue;
+        }
+
+        if (IsActiveOperation(i) || pOperation->GetUsers().GetSize() > 1)
+        {
+            // For the active operation or pending operations with multiple users,
+            // we only remove the user from the operation's target list and keep the operation.
+            // Note: Keep active operation to prevent state machine disruption.
+            IMS_TRACE_I("RemoveUserFromOperations : remove user from %s operation type[%s]",
+                    (IsActiveOperation(i) ? "active" : "pending"),
+                    ConvertOperationToString(pOperation->GetType()), 0);
+            pOperation->RemoveUser(pUser);
+        }
+        else
+        {
+            // For pending operations targeting only this user,
+            // we can safely cancel (delete) the operation entirely.
+            IMS_TRACE_I("RemoveUserFromOperations : remove pending operation type[%s]",
+                    ConvertOperationToString(pOperation->GetType()), 0, 0);
+            delete pOperation;
+            m_objOperationQueue.RemoveAt(i);
+        }
+    }
+}
+
 PRIVATE
 void ConferenceOperationQueue::ClearInternal()
 {

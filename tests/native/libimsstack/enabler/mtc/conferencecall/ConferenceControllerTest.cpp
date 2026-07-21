@@ -1483,4 +1483,14 @@ TEST_F(ConferenceControllerTest, ProcessMergeDoesNothing)
     EXPECT_EQ(pController->GetState(), ConferenceController::STATE_CREATED);
 }
 
+TEST_F(ConferenceControllerTest, OnUserRemovedCleansUpQueue)
+{
+    ConfUser objUser;
+    objUser.nConnectionId = 123;
+
+    EXPECT_CALL(*pMockQueue, RemoveUserFromOperations(&objUser)).Times(1);
+
+    pController->OnUserRemoved(&objUser);
+}
+
 }  // namespace android
