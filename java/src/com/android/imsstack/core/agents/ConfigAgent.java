@@ -334,9 +334,6 @@ public class ConfigAgent implements ConfigInterface {
 
         mIntentReceiver.setOriginalCarrierConfig(config);
 
-        // Loads override configs in the hidden key of CarrierConfigManager
-        overrideHiddenConfigs(subId, config);
-
         // test-carrier-config
         PersistableBundle testConfig = readTestConfig();
 
@@ -366,23 +363,6 @@ public class ConfigAgent implements ConfigInterface {
 
         notifyCarrierConfigChanged(subId);
         notifyCarrierConfigChangedForNative();
-    }
-
-    @VisibleForTesting
-    protected void overrideHiddenConfigs(int subId, PersistableBundle config) {
-        // Load the settings from the AP IMS hidden key of CarrierConfigManager if it exists
-        if (!config.containsKey(CarrierConfig.ApIms.KEY_CARRIER_CONFIG_BUNDLE)) {
-            return;
-        }
-        PersistableBundle configsInHiddenKey = config.getPersistableBundle(
-                CarrierConfig.ApIms.KEY_CARRIER_CONFIG_BUNDLE);
-        config.remove(CarrierConfig.ApIms.KEY_CARRIER_CONFIG_BUNDLE);
-        if (configsInHiddenKey.isEmpty()) {
-            return;
-        }
-
-        ImsLog.i(this, mSlotId, "Override internal settings for the hidden key");
-        config.putAll(configsInHiddenKey);
     }
 
     private void overrideTestConfigs(PersistableBundle config, PersistableBundle testConfig) {
@@ -415,8 +395,7 @@ public class ConfigAgent implements ConfigInterface {
                 CarrierConfig.IMS_PREFIX_KEYS, CarrierConfig.IMS_VOICE_PREFIX_KEYS,
                 CarrierConfig.IMS_SMS_PREFIX_KEYS, CarrierConfig.IMS_RTT_PREFIX_KEYS,
                 CarrierConfig.IMS_EMERGENCY_PREFIX_KEYS, CarrierConfig.IMS_VT_PREFIX_KEYS,
-                CarrierConfig.IMS_WFC_PREFIX_KEYS, CarrierConfig.IMS_SS_PREFIX_KEYS,
-                new String[] {CarrierConfig.ApIms.KEY_CARRIER_CONFIG_BUNDLE})
+                CarrierConfig.IMS_WFC_PREFIX_KEYS, CarrierConfig.IMS_SS_PREFIX_KEYS)
                     .flatMap(Stream::of)
                     .toArray(String[]::new);
 
