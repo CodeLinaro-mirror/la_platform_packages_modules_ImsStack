@@ -343,6 +343,36 @@ TEST_F(MtcLocationObjectTest, IsGeolocationInfoRequiredReturnsTrueIfServingPlmnI
     EXPECT_TRUE(MtcLocationObject::IsGeolocationInfoRequired(objContext));
 }
 
+TEST_F(MtcLocationObjectTest,
+        IsGeolocationInfoRequiredReturnsFalseForNormalCallEvenIfServingPlmnInOverrideList)
+{
+    // Home config blocks geolocation for normal calls on cellular
+    ON_CALL(objConfigurationProxy,
+            Contains(ConfigIms::KEY_GEOLOCATION_PIDF_IN_SIP_INVITE_SUPPORT_INT_ARRAY,
+                    ConfigIms::GEOLOCATION_PIDF_FOR_NON_EMERGENCY_ON_CELLULAR))
+            .WillByDefault(Return(IMS_FALSE));
+
+    // Call is a normal MO VoLTE call (non-emergency)
+    objCallInfo.eEmergencyType = EmergencyType::NONE;
+    ON_CALL(objService, IsWlanIpCanType).WillByDefault(Return(IMS_FALSE));
+
+    // Serving PLMN is 00101 (in override list)
+    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), GetAccessNetworkPlmn)
+            .WillByDefault(Return(AString("00101")));
+
+    // Override config allows 001:01,02
+    ImsVector<AString> objConfigArray;
+    objConfigArray.Push(AString("001:01,02"));
+    ON_CALL(objConfigurationProxy,
+            GetStringArray(StrEq(ConfigEmergency::
+                            KEY_PLMN_ALLOWING_PIDF_IN_SIP_INVITE_SERVING_NETWORK_OVERRIDE_STRING_ARRAY)))
+            .WillByDefault(Return(objConfigArray));
+
+    // EXPECT_FALSE: Normal calls must NOT attach geolocation PIDF-LO even if serving network is in
+    // override list
+    EXPECT_FALSE(MtcLocationObject::IsGeolocationInfoRequired(objContext));
+}
+
 TEST_F(MtcLocationObjectTest, IsGeolocationInfoRequiredReturnsFalseIfServingPlmnNotInOverrideList)
 {
     // Home config blocks geolocation

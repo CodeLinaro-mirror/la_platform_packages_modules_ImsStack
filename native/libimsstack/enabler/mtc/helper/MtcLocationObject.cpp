@@ -86,8 +86,9 @@ PUBLIC GLOBAL IMS_BOOL MtcLocationObject::IsGeolocationInfoRequired(IN IMtcCallC
 
     IMS_BOOL bGeolocationBlockedByConfig = IsGeolocationBlockedByConfig(objContext);
 
-    // If blocked by the Home PLMN config, check if the Serving PLMN overrides it.
-    if (bGeolocationBlockedByConfig)
+    // If blocked by the Home PLMN config, check if the Serving PLMN overrides it for emergency
+    // calls.
+    if (bGeolocationBlockedByConfig && objContext.GetCallInfo().IsEmergency())
     {
         bGeolocationBlockedByConfig = IsGeolocationBlockedByPlmn(objContext,
                 ConfigEmergency::
