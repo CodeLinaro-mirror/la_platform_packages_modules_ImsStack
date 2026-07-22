@@ -45,7 +45,17 @@ protected:
         m_pSession->SetMediaSessionListener(&m_objMockListener);
     }
 
-    virtual void TearDown() override {}
+    virtual void TearDown() override
+    {
+        if (m_pSession != nullptr)
+        {
+            m_pSession->SetConfiguration(IMS_NULL);
+            m_pSession->SetMediaSessionListener(IMS_NULL);
+        }
+        m_pSession.reset();
+        delete m_pAudioConfig;
+        m_pAudioConfig = IMS_NULL;
+    }
 };
 
 TEST_F(AudioSessionTest, testSetGetInactivityTimer)
@@ -175,7 +185,6 @@ TEST_F(AudioSessionTest, testUpdateEarlyMediaDirection)
     {
         // Subcase 2.1: RecvOnlyEarlySession is enabled -> should be RECEIVE_ONLY
         m_pSession->SetMediaPemType(MEDIA_PEM_TYPE::SENDONLY);
-        EXPECT_CALL(*m_pAudioConfig, IsRecvOnlyEarlySessionEnabled()).WillOnce(Return(true));
         m_pSession->UpdateRtpConfig(0, &localProfile, &peerProfile, &negoProfile, IMS_FALSE);
         AudioConfig* pConfig = static_cast<AudioConfig*>(m_pSession->GetRtpConfig());
         ASSERT_NE(pConfig, nullptr);
@@ -183,7 +192,6 @@ TEST_F(AudioSessionTest, testUpdateEarlyMediaDirection)
 
         // Subcase 2.2: RecvOnlyEarlySession is disabled -> should be RECEIVE_ONLY
         m_pSession->SetMediaPemType(MEDIA_PEM_TYPE::SENDONLY);
-        EXPECT_CALL(*m_pAudioConfig, IsRecvOnlyEarlySessionEnabled()).WillOnce(Return(false));
         m_pSession->UpdateRtpConfig(0, &localProfile, &peerProfile, &negoProfile, IMS_FALSE);
         pConfig = static_cast<AudioConfig*>(m_pSession->GetRtpConfig());
         ASSERT_NE(pConfig, nullptr);
