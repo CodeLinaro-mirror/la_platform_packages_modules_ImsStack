@@ -72,9 +72,13 @@ protected:
         PlatformContext::GetInstance()->SetService(
                 PlatformContext::SERVICE_NETWORK, m_pOriginalNetworkService);
 
+        delete m_pMockNetworkService;
+        m_pMockNetworkService = IMS_NULL;
+
         delete m_pMockNetworkConnection;
+        m_pMockNetworkConnection = IMS_NULL;
         delete m_pMockListener;
-        // m_pMockNetworkService is deleted by PlatformContext when service is replaced.
+        m_pMockListener = IMS_NULL;
     }
 
     NiceMock<MockNetworkService>* m_pMockNetworkService;
@@ -98,8 +102,6 @@ TEST_F(MediaNetworkConnectionWatcherTest, ConstructorFindConnectionFail)
 {
     IpAddress testIp("192.168.1.1");
     EXPECT_CALL(*m_pMockNetworkService, FindConnection(testIp)).WillOnce(Return(nullptr));
-    EXPECT_CALL(*m_pMockNetworkService, FindConnection(NetworkPolicy::APN_IMS, 0))
-            .WillOnce(Return(nullptr));
     EXPECT_CALL(*m_pMockNetworkConnection, AddReferenceListener(_)).Times(0);
 
     MediaNetworkConnectionWatcher objWatcher(testIp);
