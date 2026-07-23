@@ -74,6 +74,7 @@ public:
             bSupportEmergencyReregOnIpcanChange(IMS_FALSE),
             bSupportGibaForERegInRoaming(IMS_FALSE),
             bSupportPcscfAddressOnRegistration(IMS_TRUE),
+            bSupportSipSecurityAgreementRequired(IMS_FALSE),
             bSupportSmsBasedOnNetworkForReg(IMS_FALSE),
             bSupportVerstatBasedOnNetworkForReg(IMS_FALSE),
             bSupportVerstatForReg(IMS_FALSE),
@@ -206,6 +207,7 @@ public:
     IMS_BOOL bSupportEmergencyReregOnIpcanChange;
     IMS_BOOL bSupportGibaForERegInRoaming;
     IMS_BOOL bSupportPcscfAddressOnRegistration;
+    IMS_BOOL bSupportSipSecurityAgreementRequired;
     IMS_BOOL bSupportSmsBasedOnNetworkForReg;
     IMS_BOOL bSupportVerstatBasedOnNetworkForReg;
     IMS_BOOL bSupportVerstatForReg;

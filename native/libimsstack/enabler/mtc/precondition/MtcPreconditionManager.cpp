@@ -578,7 +578,9 @@ PUBLIC VIRTUAL void MtcPreconditionManager::OnQosStatusChanged(IN ISession* piSe
     pStatusTable->UpdateLocalCurrentStatus(MtcMediaUtil::GetSdpMediaType(eMediaType),
             IsLocalResourceReservedByMediaType(piSession, eMediaType));
 
-    if (bNeedToNotify && (eCurrStatus == QosStatus::IDLE && eStatus == QosStatus::AVAILABLE) &&
+    if (bNeedToNotify &&
+            ((eCurrStatus == QosStatus::IDLE || eCurrStatus == QosStatus::LOST) &&
+                    eStatus == QosStatus::AVAILABLE) &&
             !GetQosTimer(piSession)->IsQosTimerActivated(QosTimerType::WAIT_VIDEO_TEXT_AVAILABLE))
     {
         NotifyQosStatusToListener(piSession, IMS_TRUE, eMediaType);

@@ -20,8 +20,10 @@ import android.util.ArrayMap;
 
 import androidx.annotation.NonNull;
 
+import com.android.imsstack.base.ImsMediaManagerProxy;
 import com.android.imsstack.base.SystemServiceProxy;
 import com.android.imsstack.base.TelephonyManagerProxy;
+import com.android.imsstack.its.imsmedia.SimulatedImsMediaManager;
 
 import java.util.Map;
 
@@ -46,6 +48,7 @@ public class SystemServiceProxyImpl implements SystemServiceProxy {
         mManagerProxies.put(SmsManagerProxy.class, new SmsManagerProxyImpl());
         mManagerProxies.put(ImsManagerProxy.class, new ImsManagerProxyImpl());
         mManagerProxies.put(TelecomManagerProxy.class, new TelecomManagerProxyImpl());
+        mManagerProxies.put(ImsMediaManagerProxy.class, new SimulatedImsMediaManager());
     }
 
     /**

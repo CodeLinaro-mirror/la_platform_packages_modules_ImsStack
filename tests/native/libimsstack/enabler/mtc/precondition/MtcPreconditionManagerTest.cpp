@@ -49,6 +49,7 @@
 using ::testing::_;
 using ::testing::AnyNumber;
 using ::testing::AnyOf;
+using ::testing::Invoke;
 using ::testing::Ref;
 using ::testing::Return;
 using ::testing::ReturnRef;
@@ -2225,8 +2226,84 @@ TEST_F(MtcPreconditionManagerTest, OnQosStatusChangedIfStatusIsChangedToAvailabl
     EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::FORCE_AVAILABLE)).Times(1);
 
     EXPECT_CALL(objStatusTable, UpdateLocalCurrentStatus(SdpMedia::TYPE_TEXT, IMS_TRUE)).Times(1);
+    EXPECT_CALL(objListener, QosReserved(&objISession, MEDIATYPE_TEXT)).Times(1);
     pPreconditionManager->OnQosStatusChanged(
             &objISession, QosStatus::AVAILABLE, MEDIATYPE_TEXT, IMS_TRUE);
+}
+
+TEST_F(MtcPreconditionManagerTest,
+        OnQosStatusChangedIfStatusIsChangedToAvailableFromLostButOtherMediaIsStillLost)
+{
+    // Test scenario: Both Audio & Video go LOST, then only Audio recovers.
+    // Guard timer must remain active since Video is still LOST.
+    SetUpMockQosInfo();
+    pPreconditionManager->SetOnWlanForPrerequisite(IMS_FALSE);
+    SetUpNothingOnDefaultBearerSupported();
+    SetUpSupportingPreconditionInLocal(CallType::VT, IMS_TRUE);
+
+    // State mirroring to simulate real QosInfo behavior
+    struct QosState
+    {
+        QosStatus audio = QosStatus::AVAILABLE;
+        QosStatus video = QosStatus::AVAILABLE;
+    } status;
+
+    ON_CALL(*pInfo, SetAudioStatus(_))
+            .WillByDefault(Invoke(
+                    [&status](QosStatus s)
+                    {
+                        status.audio = s;
+                    }));
+    ON_CALL(*pInfo, SetVideoStatus(_))
+            .WillByDefault(Invoke(
+                    [&status](QosStatus s)
+                    {
+                        status.video = s;
+                    }));
+    ON_CALL(*pInfo, GetAudioStatus())
+            .WillByDefault(Invoke(
+                    [&status]()
+                    {
+                        return status.audio;
+                    }));
+    ON_CALL(*pInfo, GetVideoStatus())
+            .WillByDefault(Invoke(
+                    [&status]()
+                    {
+                        return status.video;
+                    }));
+
+    EXPECT_CALL(*pInfo, SetAudioStatus(QosStatus::LOST)).Times(1);
+    EXPECT_CALL(*pInfo, SetVideoStatus(QosStatus::LOST)).Times(1);
+    EXPECT_CALL(objTimer, StartQosTimer(QosTimerType::GUARD_AFTER_LOST, _)).Times(2);
+
+    EXPECT_CALL(objStatusTable, UpdateLocalCurrentStatus(SdpMedia::TYPE_AUDIO, IMS_FALSE)).Times(1);
+    EXPECT_CALL(objStatusTable, UpdateLocalCurrentStatus(SdpMedia::TYPE_VIDEO, IMS_FALSE)).Times(1);
+
+    pPreconditionManager->OnQosStatusChanged(
+            &objISession, QosStatus::LOST, MEDIATYPE_AUDIO, IMS_TRUE);
+    pPreconditionManager->OnQosStatusChanged(
+            &objISession, QosStatus::LOST, MEDIATYPE_VIDEO, IMS_TRUE);
+
+    EXPECT_CALL(*pInfo, SetAudioStatus(QosStatus::AVAILABLE)).Times(1);
+
+    // Assert timers are NOT stopped because Video is still LOST
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::GUARD_AFTER_LOST)).Times(0);
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::WAIT_VIDEO_TEXT_AVAILABLE)).Times(0);
+    EXPECT_CALL(objTimer, StopQosTimer(QosTimerType::WAIT_AUDIO_DEDICATED_BEARER)).Times(0);
+
+    EXPECT_CALL(objStatusTable, UpdateLocalCurrentStatus(SdpMedia::TYPE_AUDIO, IMS_TRUE)).Times(1);
+
+    EXPECT_CALL(objTimer, IsQosTimerActivated(QosTimerType::WAIT_VIDEO_TEXT_AVAILABLE))
+            .Times(1)
+            .WillOnce(Return(IMS_FALSE));
+    EXPECT_CALL(objListener, QosReserved(&objISession, MEDIATYPE_AUDIO)).Times(1);
+
+    // Assert no notification for Video since it remains LOST
+    EXPECT_CALL(objListener, QosReserved(&objISession, MEDIATYPE_VIDEO)).Times(0);
+
+    pPreconditionManager->OnQosStatusChanged(
+            &objISession, QosStatus::AVAILABLE, MEDIATYPE_AUDIO, IMS_TRUE);
 }
 
 TEST_F(MtcPreconditionManagerTest,

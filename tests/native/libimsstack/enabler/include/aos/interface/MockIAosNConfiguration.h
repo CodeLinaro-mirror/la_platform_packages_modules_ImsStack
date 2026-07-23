@@ -30,7 +30,6 @@ public:
     MOCK_METHOD(void, RemoveListener, (IN IAosNConfigurationListener*), (override));
 
     MOCK_METHOD(IMS_BOOL, IsTcpRequiredForReg, (), (const, override));
-    MOCK_METHOD(IMS_BOOL, IsRegSupportSmsBasedOnNetwork, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsSubscription, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsUnSubscription, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsVoLteAvailable, (), (const, override));
@@ -110,6 +109,8 @@ public:
     MOCK_METHOD(IMS_BOOL, IsRegRequiredAfterImsCallEndOnRegHeld, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsRegRequiredAfterImsECallEndOnRegHeld, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsPcscfAddressOnRegistrationSupported, (), (const, override));
+    MOCK_METHOD(IMS_BOOL, IsSupportSipSecurityAgreementRequired, (), (const, override));
+    MOCK_METHOD(IMS_BOOL, IsRegSupportSmsBasedOnNetwork, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsVerstatForRegistrationSupported, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsVerstatSupportedBasedOnNetworkForReg, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsPlmnBlockWithTimeoutOnVoiceCallUnavailable, (), (const, override));

@@ -327,6 +327,7 @@ protected:
     virtual IMS_BOOL ProcessStartFailed_420();
     virtual IMS_BOOL ProcessStartFailed_421();
     virtual IMS_BOOL ProcessStartFailed_423();
+    virtual IMS_BOOL ProcessStartFailed_494();
     virtual void ProcessStartFailed_503();
     virtual void ProcessRequiredWfcErrMessage_403();
     virtual void ProcessRequiredWfcErrMessage_500();
@@ -626,6 +627,9 @@ protected:
     /// retry count for authentication failure for ipsec.
     IMS_UINT32 m_nAuthIpsecCount;
 
+    /// Retry count for security agreement before treating a 494 response as a final failure
+    IMS_UINT32 m_n494RetryCount;
+
     /// socket error counter
     IMS_UINT32 m_nErrorCountForServerSocket;
 
@@ -684,6 +688,7 @@ protected:
     static const IMS_UINT32 EMERGENCY_NETWORK_WAIT_TIME = 1;                  // 1 Sec.
     static const IMS_UINT32 RECONNECT_SERVER_SOCKET_ERROR_MAX_COUNT = 10;
     static const IMS_UINT32 AUTHENTICATION_RETRY_MAX_COUNT = 6;
+    static const IMS_UINT32 SECURITY_AGREEMENT_RETRY_MAX_COUNT = 3;
     static const IMS_UINT32 DEFAULT_SIP_THRESHOLD_SIZE = 200;
     static const IMS_UINT32 MTU_MAX_SIZE_VIA_MOBILE = 1500;
     static const IMS_UINT32 MTU_MAX_SIZE_VIA_WIFI = 1280;

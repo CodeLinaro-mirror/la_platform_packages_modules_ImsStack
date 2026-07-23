@@ -94,6 +94,7 @@ public class SystemServiceProxyImpl implements SystemServiceProxy {
         mManagerProxies.put(SmsManagerProxy.class, new SmsManagerProxyImpl());
         mManagerProxies.put(ImsManagerProxy.class, new ImsManagerProxyImpl());
         mManagerProxies.put(TelecomManagerProxy.class, new TelecomManagerProxyImpl());
+        mManagerProxies.put(ImsMediaManagerProxy.class, new ImsMediaManagerProxyImpl());
     }
 
     /**

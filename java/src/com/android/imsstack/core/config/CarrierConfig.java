@@ -494,6 +494,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "sip_over_ipsec_enabled_in_roaming_bool";
         public static final String KEY_SUPPORT_PCSCF_ADDRESS_ON_REGISTRATION_BOOL =
                 KEY_PREFIX + "support_pcscf_address_on_registration_bool";
+        public static final String KEY_SUPPORT_SIP_SECURITY_AGREEMENT_REQUIRED_BOOL =
+                KEY_PREFIX + "support_sip_security_agreement_required_bool";
         public static final String KEY_SUPPORT_SMS_BASED_ON_NETWORK_FOR_REG_BOOL =
                 KEY_PREFIX + "support_sms_based_on_network_for_reg_bool";
         public static final String KEY_SUPPORT_VERSTAT_BASED_ON_NETWORK_FOR_REG_BOOL =

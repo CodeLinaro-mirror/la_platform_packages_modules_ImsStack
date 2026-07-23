@@ -26,6 +26,7 @@ import android.telephony.imsmedia.ImsMediaSession;
 import android.telephony.imsmedia.RtpConfig;
 
 import com.android.imsstack.base.AppContext;
+import com.android.imsstack.base.ImsMediaManagerProxy;
 import com.android.imsstack.util.ImsLog;
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -42,7 +43,7 @@ public class MediaManagerHelper {
     private final Context mContext;
     private static AtomicBoolean sIsImsMediaConnected = new AtomicBoolean(false);
     private static final Object sLock = new Object();
-    private static ImsMediaManager sImsMediaManager;
+    private static ImsMediaManagerProxy sImsMediaManager;
     private static Executor sExecutor;
     private static final java.util.Set<IMediaConnectionObserver> sMediaObservers =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
@@ -63,7 +64,7 @@ public class MediaManagerHelper {
     @VisibleForTesting
     @SuppressWarnings("StaticAssignmentInConstructor")
     public MediaManagerHelper(Context context, IMediaConnectionObserver mediaObserver,
-        ImsMediaManager imsMediaManager, Executor executor) {
+            ImsMediaManagerProxy imsMediaManager, Executor executor) {
 
         mContext = context;
         if (mediaObserver != null) {
@@ -93,15 +94,17 @@ public class MediaManagerHelper {
             ImsLog.d("ImsMediaManager instance created");
             sExecutor = Executors.newSingleThreadExecutor();
             setImsMediaConnected(false);
-            sImsMediaManager = new ImsMediaManager(mContext, sExecutor,
-                    new ImsMediaManagerCallback());
+            sImsMediaManager = AppContext.getInstance()
+                    .getSystemServiceProxy(ImsMediaManagerProxy.class)
+                    .getNewInstance();
+            sImsMediaManager.initialize(mContext, sExecutor, new ImsMediaManagerCallback());
         }
     }
 
     /**
      * Returns ImsMediaManager instance
      */
-    private ImsMediaManager getImsMediaManagerInstance() {
+    private ImsMediaManagerProxy getImsMediaManagerInstance() {
         createImsMediaManagerInstance();
         return sImsMediaManager;
     }

@@ -2322,11 +2322,10 @@ PROTECTED VIRTUAL void AosApplication::ProcessNetworkEvent(
             m_nLteAttachState = nState;
             m_nLteExtraInfo = nStateEx;
             m_piRegistration->RequestCmd(IAosRegistration::CMD_SET_EPS_5GS_ONLY,
-                    (m_nLteAttachState == IMS_LTE_INFO_EPS_ONLY_ATTACHED ||
-                            (m_nLteAttachState == IMS_LTE_INFO_COMBINED_ATTACHED &&
-                                    m_nLteExtraInfo != IMS_LTE_INFO_EXTRA_NONE))
-                            ? IAosRegistration::REASON_SET_ENABLE
-                            : IAosRegistration::REASON_SET_DISABLE);
+                    (m_nLteAttachState == IMS_LTE_INFO_COMBINED_ATTACHED &&
+                            m_nLteExtraInfo == IMS_LTE_INFO_EXTRA_NONE)
+                            ? IAosRegistration::REASON_SET_DISABLE
+                            : IAosRegistration::REASON_SET_ENABLE);
         }
 
         return;
@@ -3505,32 +3504,22 @@ PROTECTED VIRTUAL void AosApplication::NetTracker_StatusChanged()
         return;
     }
 
+    IMS_UINT32 nEps5gsOnlyState = (nNewRat == NW_REPORT_RADIO_LTE &&
+                                          m_nLteAttachState == IMS_LTE_INFO_COMBINED_ATTACHED &&
+                                          m_nLteExtraInfo == IMS_LTE_INFO_EXTRA_NONE)
+            ? IAosRegistration::REASON_SET_DISABLE
+            : IAosRegistration::REASON_SET_ENABLE;
+    m_piRegistration->RequestCmd(IAosRegistration::CMD_SET_EPS_5GS_ONLY, nEps5gsOnlyState);
+
     if (m_nRat == nNewRat)
     {
-        if (nNewRat == NW_REPORT_RADIO_NR && m_nLteAttachState == IMS_LTE_INFO_COMBINED_ATTACHED)
-        {
-            // Set the 5GS flag, which may have been changed by LTE info during RAT guard timer.
-            m_piRegistration->RequestCmd(
-                    IAosRegistration::CMD_SET_EPS_5GS_ONLY, IAosRegistration::REASON_SET_ENABLE);
-        }
         return;
     }
-
-    IMS_UINT32 nEps5gsOnlyState;
 
     if (nNewRat == NW_REPORT_RADIO_LTE)
     {
         m_pCondition->ResetBlock(BLOCK_EPS_FALLBACK_STARTED);
-        nEps5gsOnlyState = (m_nLteAttachState != IMS_LTE_INFO_COMBINED_ATTACHED)
-                ? IAosRegistration::REASON_SET_ENABLE
-                : IAosRegistration::REASON_SET_DISABLE;
     }
-    else
-    {
-        nEps5gsOnlyState = (nNewRat == NW_REPORT_RADIO_NR) ? IAosRegistration::REASON_SET_ENABLE
-                                                           : IAosRegistration::REASON_SET_DISABLE;
-    }
-    m_piRegistration->RequestCmd(IAosRegistration::CMD_SET_EPS_5GS_ONLY, nEps5gsOnlyState);
 
     if (!m_piContext->GetConnection()->IsEpdgEnabled() &&
             m_pUtil->IsSupportedNetworkTypeForCellular(m_nRat) &&

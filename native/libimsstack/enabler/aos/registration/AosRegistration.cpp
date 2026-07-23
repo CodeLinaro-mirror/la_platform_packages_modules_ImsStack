@@ -48,6 +48,8 @@
 #include "Sip.h"
 #include "SipConfigProxy.h"
 #include "SipFactory.h"
+#include "SipParsingHelper.h"
+#include "SipSecurityHeader.h"
 #include "SipProfile.h"
 #include "SipRtConfig.h"
 #include "SipStatusCode.h"
@@ -134,6 +136,7 @@ AosRegistration::AosRegistration(IN IAosAppContext* piAppContext, IN AString& st
         m_nAuthChallengeCount(0),
         m_nAuthFailureCount(0),
         m_nAuthIpsecCount(0),
+        m_n494RetryCount(0),
         m_nErrorCountForServerSocket(0),
         m_nCreateRegFailureCount(0),
         m_bCallingNumberVerificationSupported(IMS_FALSE),
@@ -1988,6 +1991,7 @@ PROTECTED VIRTUAL void AosRegistration::DestroyRegistration()
     ClearAuthChallengedCount();
     ClearPending();
     ClearNetworkBindingFeatures();
+    m_n494RetryCount = 0;
 
     SetRadioWaiting(IMS_FALSE);
     if (m_eRegType == AosRegistrationType::NORMAL)
@@ -4896,6 +4900,91 @@ PROTECTED VIRTUAL IMS_BOOL AosRegistration::ProcessStartFailed_423()
     return IMS_FALSE;
 }
 
+PROTECTED VIRTUAL IMS_BOOL AosRegistration::ProcessStartFailed_494()
+{
+    A_IMS_TRACE_I(REGID, "ProcessStartFailed_494", 0, 0, 0);
+    if (!IsIpsecSupported())
+    {
+        A_IMS_TRACE_I(REGID, "IP Sec is not supported", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
+    if (m_n494RetryCount >= SECURITY_AGREEMENT_RETRY_MAX_COUNT)
+    {
+        A_IMS_TRACE_I(REGID, "retry limit exceeded (%d)", m_n494RetryCount, 0, 0);
+        return IMS_FALSE;
+    }
+
+    if (m_piRegistration == IMS_NULL)
+    {
+        return IMS_FALSE;
+    }
+
+    const ISipMessage* piResponse = m_piRegistration->GetPreviousResponse();
+    if (piResponse == IMS_NULL)
+    {
+        return IMS_FALSE;
+    }
+
+    IMS_BOOL bResponseHasSecAgree = m_pUtil->IsParameterIncluded(piResponse, ISipHeader::REQUIRE,
+                                            AosString::STR_SEC_AGREE) ||
+            m_pUtil->IsParameterIncluded(
+                    piResponse, ISipHeader::PROXY_REQUIRE, AosString::STR_SEC_AGREE);
+    if (!bResponseHasSecAgree)
+    {
+        A_IMS_TRACE_I(REGID, "494 response without sec-agree", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
+    ImsList<AString> objHeaders = piResponse->GetHeaders(ISipHeader::SECURITY_SERVER);
+    if (objHeaders.IsEmpty())
+    {
+        A_IMS_TRACE_I(REGID, "494 response without Security-Server header", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
+    ImsList<SipSecurityHeader> objSecurityVerifys;
+    for (IMS_UINT32 i = 0; i < objHeaders.GetSize(); ++i)
+    {
+        const AString& strHeader = objHeaders.GetAt(i);
+        ISipHeader* piHeader =
+                SipParsingHelper::CreateHeader(ISipHeader::SECURITY_SERVER, strHeader);
+        if (piHeader != IMS_NULL)
+        {
+            SipSecurityHeader* pSecurityHeader = SipSecurityHeader::FromSipHeader(piHeader);
+            if (pSecurityHeader != IMS_NULL)
+            {
+                objSecurityVerifys.Append(*pSecurityHeader);
+                delete pSecurityHeader;
+            }
+            piHeader->Destroy();
+        }
+    }
+
+    if (objSecurityVerifys.IsEmpty())
+    {
+        A_IMS_TRACE_I(REGID, "Failed to parse Security-Server headers", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
+    if (m_piRegParameter != IMS_NULL)
+    {
+        m_piRegParameter->SetSecurityVerifys(objSecurityVerifys);
+    }
+
+    m_n494RetryCount++;
+
+    if (m_piRegistration->Register() != IMS_SUCCESS)
+    {
+        A_IMS_TRACE_I(REGID, "Sending REGISTER for 494 recovery failed", 0, 0, 0);
+        ProcessUnpredictableFailure();
+        return IMS_TRUE;
+    }
+
+    SetState(STATE_REGISTERING);
+    return IMS_TRUE;
+}
+
 PROTECTED VIRTUAL void AosRegistration::ProcessStartFailed_503()
 {
     IMS_UINT32 nRetryAfter = m_pUtil->GetRetryAfterValue(m_piRegistration);
@@ -5119,6 +5208,13 @@ PROTECTED VIRTUAL void AosRegistration::ProcessStartFailed_StatusCode(IN IMS_SIN
         // 423
         case SipStatusCode::SC_423:
             bIsStandardHandled = ProcessStartFailed_423();
+            break;
+        // 494
+        case SipStatusCode::SC_494:
+            if (GET_N_CONFIG(m_nSlotId)->IsSupportSipSecurityAgreementRequired())
+            {
+                bIsStandardHandled = ProcessStartFailed_494();
+            }
             break;
 
         default:
@@ -5778,6 +5874,7 @@ PROTECTED VIRTUAL void AosRegistration::Registration_Started()
     ClearRetryValues(IMS_TRUE);
     ClearAuthChallengedCount();
     ClearAuthIpsecCount();
+    m_n494RetryCount = 0;
     m_bReregAuthChallenged = IMS_FALSE;
 
     StopTransactionTimerForPcscfRestoration();

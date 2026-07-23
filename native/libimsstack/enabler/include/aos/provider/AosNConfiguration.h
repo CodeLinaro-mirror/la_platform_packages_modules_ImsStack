@@ -118,6 +118,7 @@ public:
     IMS_BOOL IsRegRequiredAfterImsCallEndOnRegHeld() const override;
     IMS_BOOL IsRegRequiredAfterImsECallEndOnRegHeld() const override;
     IMS_BOOL IsPcscfAddressOnRegistrationSupported() const override;
+    IMS_BOOL IsSupportSipSecurityAgreementRequired() const override;
     IMS_BOOL IsRegSupportSmsBasedOnNetwork() const override;
     IMS_BOOL IsVerstatForRegistrationSupported() const override;
     IMS_BOOL IsVerstatSupportedBasedOnNetworkForReg() const override;

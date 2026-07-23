@@ -31,6 +31,7 @@ import android.telephony.imsmedia.ImsMediaManager;
 import android.telephony.imsmedia.VideoConfig;
 
 import com.android.imsstack.ImsStackTest;
+import com.android.imsstack.base.ImsMediaManagerProxy;
 import com.android.imsstack.base.TestAppContext;
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ConfigInterface;
@@ -56,7 +57,7 @@ public class VideoConfigSpropGeneratorTest extends ImsStackTest {
 
     @Mock ConfigInterface mMockConfigInterface;
     @Mock CarrierConfig mMockCarrierConfig;
-    @Mock ImsMediaManager mMockImsMediaManager;
+    @Mock ImsMediaManagerProxy mMockImsMediaManager;
 
     @Captor ArgumentCaptor<ConfigInterface.Listener> mConfigListenerCaptor;
     @Captor ArgumentCaptor<VideoConfig[]> mVideoConfigsCaptor;

@@ -34,7 +34,7 @@ public class TestSsc extends ServerFailureHandler {
 
     public TestSsc(@NonNull ImsUtWrapper imsUt) {
         mImsUtWrapper = imsUt;
-        mImsUtWrapper.setListener(() -> mLatch.countDownAndInit());
+        mImsUtWrapper.setListener(() -> mLatch.countDown());
     }
 
     /**
@@ -56,6 +56,7 @@ public class TestSsc extends ServerFailureHandler {
      * @return The token for the request.
      */
     public int queryCallWaiting() {
+        mLatch.init();
         return mImsUtWrapper.queryCallWaiting();
     }
 
@@ -67,11 +68,52 @@ public class TestSsc extends ServerFailureHandler {
      * @return The token for the request.
      */
     public int queryCallForward(int condition, String number)  {
+        mLatch.init();
         return mImsUtWrapper.queryCallForward(condition, number);
+    }
+
+    /**
+     * Triggers {@link ImsUtWrapper#queryCLIR}
+     *
+     * @return The token for the request.
+     */
+    public int queryCLIR() {
+        mLatch.init();
+        return mImsUtWrapper.queryCLIR();
+    }
+
+    /**
+     * Triggers {@link ImsUtWrapper#queryCLIP}
+     *
+     * @return The token for the request.
+     */
+    public int queryCLIP() {
+        mLatch.init();
+        return mImsUtWrapper.queryCLIP();
+    }
+
+    /**
+     * Triggers {@link ImsUtWrapper#queryCOLR}
+     *
+     * @return The token for the request.
+     */
+    public int queryCOLR() {
+        mLatch.init();
+        return mImsUtWrapper.queryCOLR();
+    }
+
+    /**
+     * Triggers {@link ImsUtWrapper#queryCOLP}
+     *
+     * @return The token for the request.
+     */
+    public int queryCOLP() {
+        mLatch.init();
+        return mImsUtWrapper.queryCOLP();
     }
 
     @Override
     protected void handleServerFailure() {
-        mLatch.countDownAndInit();
+        mLatch.countDown();
     }
 }

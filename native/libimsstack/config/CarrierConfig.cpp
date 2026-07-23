@@ -318,6 +318,8 @@ const IMS_CHAR CarrierConfig::Ims::KEY_SIP_OVER_IPSEC_ENABLED_IN_ROAMING_BOOL[] 
         KEY_IMS_PREFIX "sip_over_ipsec_enabled_in_roaming_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_SUPPORT_PCSCF_ADDRESS_ON_REGISTRATION_BOOL[] =
         KEY_IMS_PREFIX "support_pcscf_address_on_registration_bool";
+const IMS_CHAR CarrierConfig::Ims::KEY_SUPPORT_SIP_SECURITY_AGREEMENT_REQUIRED_BOOL[] =
+        KEY_IMS_PREFIX "support_sip_security_agreement_required_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_SUPPORT_SMS_BASED_ON_NETWORK_FOR_REG_BOOL[] =
         KEY_IMS_PREFIX "support_sms_based_on_network_for_reg_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_SUPPORT_VERSTAT_BASED_ON_NETWORK_FOR_REG_BOOL[] =

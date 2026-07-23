@@ -126,6 +126,30 @@ public class SscTestBase extends ImsStackTestBase {
         mConfig.putInt(CarrierConfigManager.Ims.KEY_SIP_PREFERRED_TRANSPORT_INT, 1);
         mConfig.putBoolean(CarrierConfigManager.KEY_CARRIER_SUPPORTS_SS_OVER_UT_BOOL, true);
         mConfig.putBoolean(CarrierConfigManager.ImsSs.KEY_UT_REQUIRES_IMS_REGISTRATION_BOOL, false);
+        mConfig.putIntArray(CarrierConfigManager.ImsSs.KEY_UT_SERVER_BASED_SERVICES_INT_ARRAY,
+                new int[] {
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CW,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CF_ALL,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CF_CFU,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CF_ALL_CONDITONAL_FORWARDING,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CF_CFB,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CF_CFNRY,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CF_CFNRC,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CF_CFNL,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_IDENTIFICATION_OIP,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_IDENTIFICATION_TIP,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_IDENTIFICATION_OIR,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_IDENTIFICATION_TIR,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CB_ALL,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CB_OBS,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CB_BAOC,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CB_BOIC,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CB_BOIC_EXHC,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CB_IBS,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CB_BAIC,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CB_BIC_ROAM,
+                    CarrierConfigManager.ImsSs.SUPPLEMENTARY_SERVICE_CB_ACR
+                });
 
         initConnection();
     }

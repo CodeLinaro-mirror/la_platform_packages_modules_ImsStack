@@ -514,6 +514,11 @@ PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsPcscfAddressOnRegistrationSupported
     return m_objAsset.bSupportPcscfAddressOnRegistration;
 }
 
+PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsSupportSipSecurityAgreementRequired() const
+{
+    return m_objAsset.bSupportSipSecurityAgreementRequired;
+}
+
 PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsRegSupportSmsBasedOnNetwork() const
 {
     return m_objAsset.bSupportSmsBasedOnNetworkForReg;
@@ -1821,6 +1826,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             CarrierConfig::ImsEmergency::KEY_SUPPORT_GIBA_FOR_EREG_IN_ROAMING_BOOL);
     m_objAsset.bSupportPcscfAddressOnRegistration =
             piCc->GetBoolean(CarrierConfig::Ims::KEY_SUPPORT_PCSCF_ADDRESS_ON_REGISTRATION_BOOL);
+    m_objAsset.bSupportSipSecurityAgreementRequired =
+            piCc->GetBoolean(CarrierConfig::Ims::KEY_SUPPORT_SIP_SECURITY_AGREEMENT_REQUIRED_BOOL);
     m_objAsset.bSupportSmsBasedOnNetworkForReg =
             piCc->GetBoolean(CarrierConfig::Ims::KEY_SUPPORT_SMS_BASED_ON_NETWORK_FOR_REG_BOOL);
     m_objAsset.bSupportVerstatBasedOnNetworkForReg =

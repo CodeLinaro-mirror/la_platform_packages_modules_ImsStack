@@ -389,7 +389,7 @@ PUBLIC VIRTUAL void MtcSession::HandleResponse(
         m_bTerminated = IMS_TRUE;
     }
 
-    if (eType == ResponseType::PROVISIONAL_RESPONSE || eType == ResponseType::ACCEPT_UPDATE)
+    if (eType == ResponseType::PROVISIONAL_RESPONSE)
     {
         HandleInConference(objResponse);
     }
