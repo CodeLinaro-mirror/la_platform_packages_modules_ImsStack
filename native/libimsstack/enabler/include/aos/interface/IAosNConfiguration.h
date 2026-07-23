@@ -762,6 +762,14 @@ public:
     virtual IMS_BOOL IsPcscfAddressOnRegistrationSupported() const = 0;
 
     /**
+     * @brief Returns flag indicating whether to support SIP Security Agreement Required.
+     *
+     * @return IMS_TRUE if supported, else IMS_FALSE
+     * @see {@code ims.support_sip_security_agreement_required_bool}
+     */
+    virtual IMS_BOOL IsSupportSipSecurityAgreementRequired() const = 0;
+
+    /**
      * @brief Returns flag indicating whether to support sms based on network for reg.
      *
      * @return IMS_TRUE if supported, else IMS_FALSE

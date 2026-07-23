@@ -569,6 +569,15 @@ public:
         static const IMS_CHAR KEY_SUPPORT_PCSCF_ADDRESS_ON_REGISTRATION_BOOL[];
 
         /**
+         * Specifies whether to support SIP Security Agreement Required.
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_SUPPORT_SIP_SECURITY_AGREEMENT_REQUIRED_BOOL[];
+
+        /**
          * Specifies if sms is supported only when +g.3gpp.smsip feature tag is present in
          * the 200 OK response to REGISTER message.
          *
