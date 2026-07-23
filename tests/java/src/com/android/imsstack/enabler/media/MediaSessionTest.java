@@ -29,13 +29,13 @@ import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.os.Parcel;
-import android.telephony.imsmedia.ImsMediaManager;
 import android.telephony.imsmedia.ImsMediaSession;
 import android.telephony.imsmedia.RtpReceptionStats;
 import android.testing.AndroidTestingRunner;
 
 import com.android.imsstack.ImsStackTest;
 import com.android.imsstack.base.AppContext;
+import com.android.imsstack.base.ImsMediaManagerProxy;
 import com.android.imsstack.enabler.IBaseContext;
 import com.android.imsstack.enabler.mtc.MtcMediaSession;
 
@@ -54,7 +54,7 @@ public class MediaSessionTest extends ImsStackTest {
 
     @Mock private IBaseContext mMockBaseContext;
     @Mock private MtcMediaSession mMockMtcMediaSession;
-    @Mock private ImsMediaManager mMockImsMediaManager;
+    @Mock private ImsMediaManagerProxy mMockImsMediaManager;
     @Mock private Executor mMockExecutor;
     @Mock private AudioSessionHandler mMockAudioSessionHandler;
     @Mock private VideoSessionHandler mMockVideoSessionHandler;

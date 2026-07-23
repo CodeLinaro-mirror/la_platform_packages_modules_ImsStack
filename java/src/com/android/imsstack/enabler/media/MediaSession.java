@@ -17,10 +17,10 @@
 package com.android.imsstack.enabler.media;
 
 import android.os.Parcel;
-import android.telephony.imsmedia.ImsMediaManager;
 import android.telephony.imsmedia.ImsMediaSession;
 import android.telephony.imsmedia.RtpReceptionStats;
 
+import com.android.imsstack.base.ImsMediaManagerProxy;
 import com.android.imsstack.enabler.IBaseContext;
 import com.android.imsstack.enabler.mtc.IMtcMediaInterface;
 import com.android.imsstack.enabler.mtc.MtcMediaSession;
@@ -128,7 +128,7 @@ public class MediaSession implements IMediaConnectionObserver {
 
     @VisibleForTesting
     public MediaSession(IBaseContext context, MtcMediaSession mtcMediaSession,
-            ImsMediaManager imsMediaManager, Executor executor) {
+            ImsMediaManagerProxy imsMediaManager, Executor executor) {
         mContext = context;
         mMtcMediaSession = mtcMediaSession;
         mMediaManager =

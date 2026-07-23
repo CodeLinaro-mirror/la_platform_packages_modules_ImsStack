@@ -20,10 +20,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
-import android.telephony.imsmedia.ImsMediaManager;
 import android.testing.AndroidTestingRunner;
 
 import com.android.imsstack.ImsStackTest;
+import com.android.imsstack.base.ImsMediaManagerProxy;
 
 import org.junit.After;
 import org.junit.Before;
@@ -44,7 +44,7 @@ public class MediaManagerHelperTest extends ImsStackTest {
     @Mock private Context mMockContext;
     @Mock private IMediaConnectionObserver mMockMediaObserver;
     @Mock private IMediaConnectionObserver mMockMediaObserver2;
-    @Mock private ImsMediaManager mMockImsMediaManager;
+    @Mock private ImsMediaManagerProxy mMockImsMediaManager;
     @Mock private Executor mMockExecutor;
 
     private MediaManagerHelper mMediaManagerHelper;
