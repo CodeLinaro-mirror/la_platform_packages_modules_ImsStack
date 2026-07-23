@@ -1793,6 +1793,59 @@ TEST_F(MtcSessionTest, HandleResponseSetsInConferenceIfIsFocus)
     pMtcSession->HandleResponse(eType, objMessage);
 }
 
+TEST_F(MtcSessionTest, HandleResponseIgnoresIsFocusForAcceptUpdate)
+{
+    CreateMtcSession(CallType::VT, PeerType::MO, IMS_TRUE, IMS_TRUE, IMS_TRUE);
+    ResponseType eType = ResponseType::ACCEPT_UPDATE;
+
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVt::KEY_SUPPORT_VIDEO_CALL_UPGRADE_REGARDLESS_OF_FEATURE_TAGS_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(*pConfigurationProxy,
+            Contains(ConfigVoice::KEY_CARRIER_SPECIFIC_SIP_HEADERS_STRING_ARRAY,
+                    MessageUtil::STR_P_TTA_VOLTE_INFO))
+            .WillByDefault(Return(IMS_FALSE));
+
+    ON_CALL(objMessageUtils, GetCallType(&objMessage, &objSession, IMS_TRUE))
+            .WillByDefault(Return(CallType::VT));
+    ON_CALL(objMessageUtils, IsFocusConf(&objMessage)).WillByDefault(Return(IMS_TRUE));
+
+    MockIConferenceManager objConferenceManager;
+    ON_CALL(objContext, GetConferenceManager()).WillByDefault(ReturnRef(objConferenceManager));
+
+    EXPECT_FALSE(objCallInfo.bConference);
+
+    pMtcSession->HandleResponse(eType, objMessage);
+
+    EXPECT_FALSE(objCallInfo.bConference);
+}
+
+TEST_F(MtcSessionTest, HandleRequestSetsInConferenceIfIsFocus)
+{
+    CreateMtcSession(CallType::VT, PeerType::MO, IMS_TRUE, IMS_TRUE, IMS_TRUE);
+    RequestType eType = RequestType::START;
+
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVt::KEY_SUPPORT_VIDEO_CALL_UPGRADE_REGARDLESS_OF_FEATURE_TAGS_BOOL))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(*pConfigurationProxy,
+            Contains(ConfigVoice::KEY_CARRIER_SPECIFIC_SIP_HEADERS_STRING_ARRAY,
+                    MessageUtil::STR_P_TTA_VOLTE_INFO))
+            .WillByDefault(Return(IMS_FALSE));
+
+    ON_CALL(objMessageUtils, HasSdp(&objMessage)).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objMessageUtils, IsFocusConf(&objMessage)).WillByDefault(Return(IMS_TRUE));
+
+    MockIConferenceManager objConferenceManager;
+    ON_CALL(objContext, GetConferenceManager()).WillByDefault(ReturnRef(objConferenceManager));
+
+    EXPECT_FALSE(objCallInfo.bConference);
+
+    pMtcSession->HandleRequest(eType, objMessage);
+
+    EXPECT_TRUE(objCallInfo.bConference);
+}
+
 TEST_F(MtcSessionTest, HandleResponseResetsOngoingUpdateTypeIfEarlyUpdateResponse)
 {
     // Update m_eOngoingUpdateType
