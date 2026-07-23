@@ -319,6 +319,10 @@ public:
     {
         m_nAuthChallengeCount = AosRegistration::AUTHENTICATION_RETRY_MAX_COUNT;
     }
+    inline IMS_UINT32 GetSecurityAgreementRetryMaxCount()
+    {
+        return AosRegistration::SECURITY_AGREEMENT_RETRY_MAX_COUNT;
+    }
     inline void SetRetryCountForAuthentication(IN IMS_UINT32 nCount)
     {
         m_nAuthChallengeCount = nCount;
@@ -649,6 +653,8 @@ protected:
                 .WillByDefault(Return(&m_objMockISipMessage));
 
         // IAosNConfiguration
+        ON_CALL(m_objMockIAosNConfiguration, IsSupportSipSecurityAgreementRequired())
+                .WillByDefault(Return(IMS_TRUE));
         ON_CALL(m_objMockIAosNConfiguration, GetExtraRegErrPolicy())
                 .WillByDefault(Return(CarrierConfig::Ims::ERROR_POLICY_NOT_SPECIFIED));
         ON_CALL(m_objMockIAosNConfiguration, GetExtraRegErrCode())
@@ -5543,6 +5549,160 @@ TEST_F(AosRegistrationTest, ReportFailureIfSendRegisterFailWhenStartFailedWith42
 TEST_F(AosRegistrationTest, TriggerFlowRecoveryIfNotIncludeMinExpiresWhenStartFailedWith423)
 {
     m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_423);
+
+    EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessDefaultFlowRecovery_Start"), 1);
+}
+
+TEST_F(AosRegistrationTest, SendRegisterWhenStartFailedWith494)
+{
+    m_pAosRegistration->SetFeature(AosRegistration::FEATURE_IPSEC);
+    ImsList<AString> objHeaders;
+    objHeaders.Append(AString(AosString::STR_SEC_AGREE));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::REQUIRE, _))
+            .WillByDefault(Return(objHeaders));
+    ImsList<AString> objSecurityHeaders;
+    objSecurityHeaders.Append(AString("ipsec-3gpp; alg=hmac-sha-1-96; spi-c=5000; spi-s=5001; "
+                                      "port-c=6000; port-s=6001"));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::SECURITY_SERVER, _))
+            .WillByDefault(Return(objSecurityHeaders));
+    ON_CALL(m_objMockIRegistration, Register(_)).WillByDefault(Return(IMS_SUCCESS));
+
+    m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_494);
+
+    EXPECT_EQ(m_pAosRegistration->GetState(), IAosRegistration::STATE_REGISTERING);
+}
+
+TEST_F(AosRegistrationTest, ReportFailureIfSendRegisterFailWhenStartFailedWith494)
+{
+    m_pAosRegistration->SetFeature(AosRegistration::FEATURE_IPSEC);
+    ImsList<AString> objHeaders;
+    objHeaders.Append(AString(AosString::STR_SEC_AGREE));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::REQUIRE, _))
+            .WillByDefault(Return(objHeaders));
+    ImsList<AString> objSecurityHeaders;
+    objSecurityHeaders.Append(AString("ipsec-3gpp; alg=hmac-sha-1-96; spi-c=5000; spi-s=5001; "
+                                      "port-c=6000; port-s=6001"));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::SECURITY_SERVER, _))
+            .WillByDefault(Return(objSecurityHeaders));
+    ON_CALL(m_objMockIRegistration, Register(_)).WillByDefault(Return(IMS_FAILURE));
+
+    EXPECT_CALL(m_objMockIAosRegistrationListener,
+            Registration_StateChanged(
+                    IAosRegistration::RESULT_FAILURE, IAosRegistration::REASON_FAILURE_INTERNAL));
+
+    m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_494);
+}
+
+TEST_F(AosRegistrationTest,
+        TriggerFlowRecoveryWhenStartFailedWith494AndNotSupportSipSecurityAgreementRequired)
+{
+    m_pAosRegistration->SetFeature(AosRegistration::FEATURE_IPSEC);
+    ON_CALL(m_objMockIAosNConfiguration, IsSupportSipSecurityAgreementRequired())
+            .WillByDefault(Return(IMS_FALSE));
+    ImsList<AString> objHeaders;
+    objHeaders.Append(AString(AosString::STR_SEC_AGREE));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::REQUIRE, _))
+            .WillByDefault(Return(objHeaders));
+    ImsList<AString> objSecurityHeaders;
+    objSecurityHeaders.Append(AString("ipsec-3gpp; alg=hmac-sha-1-96; spi-c=5000; spi-s=5001; "
+                                      "port-c=6000; port-s=6001"));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::SECURITY_SERVER, _))
+            .WillByDefault(Return(objSecurityHeaders));
+    ON_CALL(m_objMockIRegistration, Register(_)).WillByDefault(Return(IMS_SUCCESS));
+
+    m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_494);
+
+    EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessDefaultFlowRecovery_Start"), 1);
+}
+
+TEST_F(AosRegistrationTest, TriggerFlowRecoveryWhenNoSecurityServerHeaderStartFailedWith494)
+{
+    m_pAosRegistration->SetFeature(AosRegistration::FEATURE_IPSEC);
+    ImsList<AString> objHeaders;
+    objHeaders.Append(AString(AosString::STR_SEC_AGREE));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::REQUIRE, _))
+            .WillByDefault(Return(objHeaders));
+    ImsList<AString> objSecurityHeaders;
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::SECURITY_SERVER, _))
+            .WillByDefault(Return(objSecurityHeaders));
+
+    m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_494);
+
+    EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessDefaultFlowRecovery_Start"), 1);
+}
+
+TEST_F(AosRegistrationTest, TriggerFlowRecoveryWhenStartFailedWith494AndIpsecNotSupported)
+{
+    ImsList<AString> objHeaders;
+    objHeaders.Append(AString(AosString::STR_SEC_AGREE));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::REQUIRE, _))
+            .WillByDefault(Return(objHeaders));
+    ImsList<AString> objSecurityHeaders;
+    objSecurityHeaders.Append(AString("ipsec-3gpp; alg=hmac-sha-1-96; spi-c=5000; spi-s=5001; "
+                                      "port-c=6000; port-s=6001"));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::SECURITY_SERVER, _))
+            .WillByDefault(Return(objSecurityHeaders));
+    ON_CALL(m_objMockIRegistration, Register(_)).WillByDefault(Return(IMS_SUCCESS));
+
+    m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_494);
+
+    EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessDefaultFlowRecovery_Start"), 1);
+}
+
+TEST_F(AosRegistrationTest, TriggerFlowRecoveryWhenStartFailedWith494AndRetryLimitExceeded)
+{
+    m_pAosRegistration->SetFeature(AosRegistration::FEATURE_IPSEC);
+    ImsList<AString> objHeaders;
+    objHeaders.Append(AString(AosString::STR_SEC_AGREE));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::REQUIRE, _))
+            .WillByDefault(Return(objHeaders));
+    ImsList<AString> objSecurityHeaders;
+    objSecurityHeaders.Append(AString("ipsec-3gpp; alg=hmac-sha-1-96; spi-c=5000; spi-s=5001; "
+                                      "port-c=6000; port-s=6001"));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::SECURITY_SERVER, _))
+            .WillByDefault(Return(objSecurityHeaders));
+
+    IMS_SINT32 nMaxCount = m_pAosRegistration->GetSecurityAgreementRetryMaxCount();
+    for (IMS_SINT32 i = 0; i <= nMaxCount; i++)
+    {
+        m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_494);
+    }
+
+    EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessDefaultFlowRecovery_Start"), 1);
+}
+
+TEST_F(AosRegistrationTest, TriggerFlowRecoveryWhenStartFailedWith494AndSecAgreeNotIncluded)
+{
+    m_pAosRegistration->SetFeature(AosRegistration::FEATURE_IPSEC);
+    ImsList<AString> objEmptyHeaders;
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::REQUIRE, _))
+            .WillByDefault(Return(objEmptyHeaders));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::PROXY_REQUIRE, _))
+            .WillByDefault(Return(objEmptyHeaders));
+    ImsList<AString> objSecurityHeaders;
+    objSecurityHeaders.Append(AString("ipsec-3gpp; alg=hmac-sha-1-96; spi-c=5000; spi-s=5001; "
+                                      "port-c=6000; port-s=6001"));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::SECURITY_SERVER, _))
+            .WillByDefault(Return(objSecurityHeaders));
+
+    m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_494);
+
+    EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessDefaultFlowRecovery_Start"), 1);
+}
+
+TEST_F(AosRegistrationTest, TriggerFlowRecoveryWhenStartFailedWith494AndInvalidSecurityServerHeader)
+{
+    m_pAosRegistration->SetFeature(AosRegistration::FEATURE_IPSEC);
+    ImsList<AString> objHeaders;
+    objHeaders.Append(AString(AosString::STR_SEC_AGREE));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::REQUIRE, _))
+            .WillByDefault(Return(objHeaders));
+    ImsList<AString> objSecurityHeaders;
+    objSecurityHeaders.Append(AString(""));
+    ON_CALL(m_objMockISipMessage, GetHeaders(ISipHeader::SECURITY_SERVER, _))
+            .WillByDefault(Return(objSecurityHeaders));
+
+    m_pAosRegistration->ProcessStartFailed_StatusCode(SipStatusCode::SC_494);
 
     EXPECT_EQ(m_pAosRegistration->GetInvokedCount("ProcessDefaultFlowRecovery_Start"), 1);
 }
