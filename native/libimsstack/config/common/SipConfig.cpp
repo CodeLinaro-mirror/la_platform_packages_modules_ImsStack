@@ -73,7 +73,7 @@ SipConfig::SipConfig(IN IMS_SINT32 nSlotId) :
         m_nListenChannel(DEFAULT_CHANNEL),
         m_nTransportType(TRANSPORT_TYPE_UDP),
         m_nMaxAllowedNetworkMtu(-1),
-        m_nTimerValue100Trying(200),
+        m_nTimerValue100Trying(0),
         m_nTcpCriterionLength(TCP_CRITERION_LEN),
         m_objTcpTimerValues(SipConfig::TcpTimerValues()),
         m_nHideMacInPaniHeader(HIDE_MAC_IN_PANI),
