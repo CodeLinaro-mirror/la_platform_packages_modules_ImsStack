@@ -89,6 +89,15 @@ PUBLIC GLOBAL const IMS_CHAR* AosLog::AppMessageToString(IN IMS_UINT32 nType)
         case ApplicationLog::MSG_SCSCF_RESTORATION:
             return "MSG_SCSCF_RESTORATION";
 
+        case ApplicationLog::MSG_PLMN_BLOCK_WITH_TIMEOUT:
+            return "MSG_PLMN_BLOCK_WITH_TIMEOUT";
+
+        case ApplicationLog::MSG_RETRY_COUNT_INCREASE:
+            return "MSG_RETRY_COUNT_INCREASE";
+
+        case ApplicationLog::MSG_CONNECTION_REQUEST:
+            return "MSG_CONNECTION_REQUEST";
+
         case ApplicationLog::MSG_OTHERS:
             return "MSG_OTHERS";
 

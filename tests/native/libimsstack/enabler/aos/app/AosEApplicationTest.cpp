@@ -152,6 +152,7 @@ enum
     MSG_SCSCF_RESTORATION,
     MSG_PLMN_BLOCK_WITH_TIMEOUT,
     MSG_RETRY_COUNT_INCREASE,
+    MSG_CONNECTION_REQUEST,
     MSG_OTHERS
 };
 
@@ -1743,4 +1744,16 @@ TEST_F(AosEApplicationTest, IsRegWaitingSkippedReturnsFalseWhenNoBlockExists)
     EXPECT_CALL(m_objMockIAosBlock, IsReasonBlocked(_, _, _)).WillRepeatedly(Return(IMS_FALSE));
 
     EXPECT_FALSE(m_pTestAosEApplication->IsRegWaitingSkipped());
+}
+
+TEST_F(AosEApplicationTest, IsRegWaitingSkippedReturnsTrueWhenVolteDisabledBlockExists)
+{
+    EXPECT_CALL(m_objMockIAosNetTracker, IsEmergencyAttach()).WillRepeatedly(Return(IMS_FALSE));
+    EXPECT_CALL(m_objMockIAosRegStateManager, GetBlock())
+            .WillRepeatedly(Return(&m_objMockIAosBlock));
+    EXPECT_CALL(m_objMockIAosBlock, IsReasonBlocked(_, _, _)).WillRepeatedly(Return(IMS_FALSE));
+    EXPECT_CALL(m_objMockIAosBlock, IsReasonBlocked(BLOCK_VOLTE_DISABLED, _, _))
+            .WillOnce(Return(IMS_TRUE));
+
+    EXPECT_TRUE(m_pTestAosEApplication->IsRegWaitingSkipped());
 }

@@ -39,6 +39,8 @@ protected:
     void AddAosServiceListener() override;
     void RemoveAosServiceListener() override;
 
+    inline void UpdatePdnConnectionState() final {};
+
     // IAosBlockListener
     void Block_Changed(IN IMS_UINT32 nType, IN IMS_UINT32 nParam) override;
 

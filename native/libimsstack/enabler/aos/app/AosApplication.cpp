@@ -670,7 +670,9 @@ PROTECTED IMS_BOOL AosApplication::IsPdnDisconnectRequired() const
         return IMS_FALSE;
     }
 
-    if (m_pCondition && m_pCondition->IsReasonBlocked(BLOCK_IMS_SERVICE_DISABLED))
+    if (m_pCondition &&
+            (m_pCondition->IsReasonBlocked(BLOCK_IMS_SERVICE_DISABLED) ||
+                    m_pCondition->IsReasonBlocked(BLOCK_VOLTE_DISABLED)))
     {
         return IMS_TRUE;
     }
@@ -721,6 +723,7 @@ IMS_BOOL AosApplication::IsReasonBlockedForImsEstablishmentTimer() const
             m_pCondition->IsReasonBlocked(BLOCK_PERMANENT_REG_FAILED) ||
             m_pCondition->IsReasonBlocked(BLOCK_SUBSCRIBER_INCOMPLETED) ||
             m_pCondition->IsReasonBlocked(BLOCK_IMS_SERVICE_DISABLED) ||
+            m_pCondition->IsReasonBlocked(BLOCK_VOLTE_DISABLED) ||
             m_pCondition->IsReasonBlocked(BLOCK_INVALID_CONNECTION))
     {
         return IMS_TRUE;
@@ -1238,6 +1241,10 @@ PROTECTED VIRTUAL IMS_BOOL AosApplication::ProcessMessage(IN IMSMSG& objMsg)
             ProcessRegRecovery(objMsg);
             break;
 
+        case MSG_CONNECTION_REQUEST:
+            ProcessConnectionRequest(objMsg);
+            break;
+
         case MSG_IPCAN_CHANGED:
             ProcessIpcanChanged(objMsg);
             break;
@@ -1423,6 +1430,16 @@ PROTECTED VIRTUAL void AosApplication::ProcessRegRecovery(IN IMSMSG& objMsg)
         default:
             break;
     }
+}
+
+PROTECTED VIRTUAL void AosApplication::ProcessConnectionRequest(IN IMSMSG& /*objMsg*/)
+{
+    A_IMS_TRACE_I(APPID, "ProcessConnectionRequest", 0, 0, 0);
+    if (IsEmergency())
+    {
+        return;
+    }
+    m_pConnector->Start();
 }
 
 PROTECTED VIRTUAL void AosApplication::ProcessIpcanChanged(IN IMSMSG& /* objMsg */)
@@ -2554,6 +2571,7 @@ PROTECTED VIRTUAL void AosApplication::ProcessRegTerminating()
 PROTECTED VIRTUAL void AosApplication::ProcessPdnDisconnect()
 {
     if (m_pCondition->IsReasonBlocked(BLOCK_IMS_SERVICE_DISABLED) ||
+            m_pCondition->IsReasonBlocked(BLOCK_VOLTE_DISABLED) ||
             m_nOffReason == AosReason::POWER_OFF)
     {
         m_pConnector->Stop();
@@ -3516,6 +3534,10 @@ PROTECTED VIRTUAL void AosApplication::Condition_RequestCommand(
             PostMessage(MSG_REG_RECOVER, 0, 0);
             break;
 
+        case AosCondition::REQUEST_CONNECTION:
+            PostMessage(MSG_CONNECTION_REQUEST, 0, 0);
+            break;
+
         case AosCondition::REQUEST_REASON_UPDATE:
             if ((nReason == AosReason::WIFI_OFF && m_bEpdgEnabled && IsImsCall()) ||
                     nReason == AosReason::AIRPLANE_MODE)
@@ -3850,6 +3872,10 @@ PROTECTED VIRTUAL void AosApplication::RegistrationControl_ControlRegistration(
             if (bImsServiceBlocked)
             {
                 m_pCondition->ResetBlock(BLOCK_IMS_SERVICE_DISABLED);
+                if (!m_pCondition->IsReasonBlocked(BLOCK_VOLTE_DISABLED))
+                {
+                    PostMessage(MSG_CONNECTION_REQUEST, 0, 0);
+                }
             }
         }
         else if (eType == AosRegRequestType::STOP)
