@@ -35,10 +35,13 @@ import java.util.StringTokenizer;
 public class CarrierConfig {
     // Assets path / files
     public static final String CARRIER_CONFIG = "carrier_config";
+    public static final String CARRIER_CONFIG_OVERRIDE = "carrier_config_override";
     public static final String PUBLIC_CARRIER_CONFIG = "carrier_config/public";
     // A default configuration file.
     public static final String DEFAULT_CARRIER_CONFIG_FILE =
             CARRIER_CONFIG + "/carrier_config.xml";
+    public static final String DEFAULT_CARRIER_CONFIG_OVERRIDE_FILE =
+            CARRIER_CONFIG_OVERRIDE + "/carrier_config.xml";
     public static final String DEFAULT_PUBLIC_CARRIER_CONFIG_FILE =
             PUBLIC_CARRIER_CONFIG + "/carrier_config.xml";
     // Non-Assets file
