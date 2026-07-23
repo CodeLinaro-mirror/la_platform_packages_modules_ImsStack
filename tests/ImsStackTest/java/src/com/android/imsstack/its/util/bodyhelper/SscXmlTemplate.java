@@ -19,7 +19,7 @@ package com.android.imsstack.its.util.bodyhelper;
  * A class containing XML templates for supplementary service
  */
 public class SscXmlTemplate {
-    public static final String XML_ENTIRE_DOC_FOR_CW_CF =
+    public static final String XML_ENTIRE_DOC_FOR_ALL =
             "<ss:simservs xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\""
             + "xmlns:SOAP-ENC=\"http://schemas.xmlsoap.org/soap/encoding/\""
             + "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""
@@ -261,6 +261,14 @@ public class SscXmlTemplate {
             + "<ss:serv-cap-reveal-identity-to-target provisioned=\"false\"/>"
             + "</ss:serv-cap-actions>"
             + "</ss:communication-diversion-serv-cap>"
+            + "<ss:originating-identity-presentation active=\"true\"/>"
+            + "<ss:originating-identity-presentation-restriction active=\"true\">"
+            + "<ss:default-behaviour>presentation-restricted</ss:default-behaviour>"
+            + "</ss:originating-identity-presentation-restriction>"
+            + "<ss:terminating-identity-presentation active=\"true\"/>"
+            + "<ss:terminating-identity-presentation-restriction active=\"true\">"
+            + "<ss:default-behaviour>presentation-restricted</ss:default-behaviour>"
+            + "</ss:terminating-identity-presentation-restriction>"
             + "</ss:simservs>";
 
     public static final String XML_CW_ENABLED = "<ss:communication-waiting active=\"true\"/>";
@@ -421,4 +429,44 @@ public class SscXmlTemplate {
             + "</cp:rule>"
             + "</cp:ruleset>"
             + "</ss:communication-diversion>";
+
+    public static final String XML_OIP_ENABLED =
+            "<ss:originating-identity-presentation active=\"true\""
+            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\"/>";
+
+    public static final String XML_OIP_DISABLED =
+            "<ss:originating-identity-presentation active=\"false\""
+            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\"/>";
+
+    public static final String XML_OIR_ENABLED =
+            "<ss:originating-identity-presentation-restriction active=\"true\""
+            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
+            + "<ss:default-behaviour>presentation-restricted</ss:default-behaviour>"
+            + "</ss:originating-identity-presentation-restriction>";
+
+    public static final String XML_OIR_DISABLED =
+            "<ss:originating-identity-presentation-restriction active=\"false\""
+            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
+            + "<ss:default-behaviour>presentation-not-restricted</ss:default-behaviour>"
+            + "</ss:originating-identity-presentation-restriction>";
+
+    public static final String XML_TIP_ENABLED =
+            "<ss:terminating-identity-presentation active=\"true\""
+            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\"/>";
+
+    public static final String XML_TIP_DISABLED =
+            "<ss:terminating-identity-presentation active=\"false\""
+            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\"/>";
+
+    public static final String XML_TIR_ENABLED =
+            "<ss:terminating-identity-presentation-restriction active=\"true\""
+            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
+            + "<ss:default-behaviour>presentation-restricted</ss:default-behaviour>"
+            + "</ss:terminating-identity-presentation-restriction>";
+
+    public static final String XML_TIR_DISABLED =
+            "<ss:terminating-identity-presentation-restriction active=\"false\""
+            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
+            + "<ss:default-behaviour>presentation-not-restricted</ss:default-behaviour>"
+            + "</ss:terminating-identity-presentation-restriction>";
 }

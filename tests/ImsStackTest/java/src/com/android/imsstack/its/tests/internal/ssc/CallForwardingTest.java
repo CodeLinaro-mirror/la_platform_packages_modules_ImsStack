@@ -291,9 +291,9 @@ public class CallForwardingTest extends SscTestBase {
         generator.addMessage(new ServerMessage.Builder()
                 .setMethodOrCode("200")
                 .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
-                        "entire_doc_for_cw_cf",
-                        SscXmlTemplate.XML_ENTIRE_DOC_FOR_CW_CF)
-                .setXml("entire_doc_for_cw_cf")
+                        "entire_doc_for_all",
+                        SscXmlTemplate.XML_ENTIRE_DOC_FOR_ALL)
+                .setXml("entire_doc_for_all")
                 .build());
         generator.addMessage(new ClientMessage.Builder()
                 .setMethodOrCode("GET")
