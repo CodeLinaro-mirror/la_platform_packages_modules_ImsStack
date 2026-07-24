@@ -47,6 +47,7 @@ import android.telephony.ims.diagnostics.ImsCallDiagnosticsInfo;
 import android.telephony.ims.stub.ImsCallSessionImplBase;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
+import android.util.SparseArray;
 
 import com.android.imsstack.ImsStackTest;
 import com.android.imsstack.base.AppContext;
@@ -69,12 +70,15 @@ import com.android.imsstack.enabler.mtc.MtcCall;
 import com.android.imsstack.enabler.mtc.MtcCallInfo;
 import com.android.imsstack.enabler.mtc.MtcConference;
 import com.android.imsstack.enabler.mtc.MtcEmergencyServiceManager;
+import com.android.imsstack.enabler.mtc.MtcMediaSession;
 import com.android.imsstack.enabler.mtc.SuppInfo;
 import com.android.imsstack.enabler.mtc.SuppServiceUtils.SuppService;
 import com.android.imsstack.enabler.mtc.conf.UsersInfo;
 import com.android.imsstack.enabler.mtc.reg.MtcServiceState;
 import com.android.imsstack.imsservice.mmtel.base.ICallContext;
 import com.android.imsstack.imsservice.mmtel.internal.ConferenceProxy;
+import com.android.imsstack.internal.imsservice.ImsServiceRegistry;
+import com.android.imsstack.internal.imsservice.MmTelMediaQualityReporter;
 import com.android.imsstack.util.MessageExecutor;
 
 import org.junit.After;
@@ -2444,6 +2448,57 @@ public class ImsCallSessionImplTest extends ImsStackTest {
                 .is(ImsCallSessionImpl.CallDetails.MERGED_N_DETACHED));
         verify(mMockImsCallSessionCallback).invokeMergeComplete(
                 eq(mImsCallSession), eq(null));
+    }
+
+    @Test
+    public void testOnCallMergeStartedSetsMediaQualityReporter() throws Exception {
+        MtcConference mockConference = Mockito.mock(MtcConference.class);
+        CallInfo mockCallInfo = new CallInfo();
+        MediaInfo mockMediaInfo = new MediaInfo();
+        SuppInfo mockSuppInfo = Mockito.mock(SuppInfo.class);
+        ConferenceProxy mockConferenceProxy = Mockito.mock(ConferenceProxy.class);
+        ArgumentCaptor<MtcConference.Listener> captor =
+                ArgumentCaptor.forClass(MtcConference.Listener.class);
+        mImsCallSession.setConferenceProxy(mockConferenceProxy);
+        verify(mockConferenceProxy).addListener(any(), captor.capture());
+        MtcConference.Listener listener = captor.getValue();
+
+        // Mock ImsServiceRegistry
+        SparseArray<ImsServiceRegistry> mockRegistrys = Mockito.mock(SparseArray.class);
+        replaceInstance(ImsServiceRegistry.class, "sImsServiceRegistrys", null, mockRegistrys);
+        ImsServiceRegistry mockRegistry = Mockito.mock(ImsServiceRegistry.class);
+        when(mockRegistrys.get(anyInt())).thenReturn(mockRegistry);
+        MmTelMediaQualityReporter mockReporter = Mockito.mock(MmTelMediaQualityReporter.class);
+        when(mockRegistry.createMediaQualityReporter(anyString())).thenReturn(mockReporter);
+
+        when(mMockCallContext.getApp()).thenReturn(mMockImsCallApp);
+        when(mMockImsCallApp.getCallManager()).thenReturn(mMockImsCallManager);
+        when(mMockCallTracker.createCallId()).thenReturn("conf_call_id");
+
+        replaceInstance(ImsCallManager.class, "mCallContext", mMockImsCallManager, mMockCallContext);
+        Mockito.doCallRealMethod().when(mMockImsCallManager).createImsCallSession(
+            any(), any(), any(), anyString(), any(), anyBoolean());
+
+        // Mock MtcConference and parent MtcCall for the new conference session
+        MtcConference mockNewConf = Mockito.mock(MtcConference.class);
+        MtcCall mockNewMtcCall = Mockito.mock(MtcCall.class);
+        MtcMediaSession mockNewMediaSession = Mockito.mock(MtcMediaSession.class);
+        when(mockNewConf.getParent()).thenReturn(mockNewMtcCall);
+        when(mockNewMtcCall.getMediaSession()).thenReturn(mockNewMediaSession);
+        when(mockConference.isSameCall(MtcCall.getConference(mMockMtcCall))).thenReturn(true);
+
+        // Trigger onCallMergeStarted
+        ((ImsCallSessionImpl.MtcConferenceListenerProxy) listener).onCallMergeStarted(
+                mockConference, mockNewConf, mockCallInfo, mockMediaInfo, mockSuppInfo);
+        processAllMessages();
+
+        // Verify that createMediaQualityReporter was called on registry
+        verify(mockRegistry).createMediaQualityReporter("conf_call_id");
+        // Verify that setMediaQualityReporter was called on the new MtcMediaSession
+        verify(mockNewMediaSession).setMediaQualityReporter(mockReporter);
+
+        // Clean up static mock
+        restoreInstance(ImsServiceRegistry.class, "sImsServiceRegistrys", null);
     }
 
     private TestImsCallSessionImpl createImsCallSession(String callId, boolean isMo) {

@@ -1600,11 +1600,6 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
         return usersInfo;
     }
 
-    private ImsCallSessionImpl createNewCallSession(MtcCall call, ImsCallProfile profile) {
-        String callId = mCT.createCallId();
-        return new ImsCallSessionImpl(mCallContext, mCT, call, callId, profile, true);
-    }
-
     private int getTerminationReason() {
         return mTerminationReason;
     }
@@ -4655,7 +4650,10 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
             // This indicates a call profile from the foreground call call
             ImsCallProfile profile = ImsCallUtils.createCallProfileFromCallInfo(
                     mCallContext, callInfo, mediaInfo);
-            ImsCallSessionImpl confCallSession = createNewCallSession(confCallL, profile);
+            ImsCallManager callManager = ((ImsCallApp) mCallContext.getApp()).getCallManager();
+            ImsCallSessionImpl confCallSession = callManager.createImsCallSession(
+                    mCallContext, mCT, confCallL, mCT.createCallId(), profile, true);
+
 
             confCallSession.setState(ImsCallSessionImplBase.State.ESTABLISHING);
             mCT.updateCallState(confCallSession, CallTracker.CALL_EVENT_CREATE, null);

@@ -506,6 +506,27 @@ public class MtcMediaSessionTest {
     }
 
     @Test
+    public void testSetMediaQualityReporter_afterAudioSessionOpened() {
+        // Create a new session without reporter initially
+        MtcMediaSession session = new MtcMediaSession(mMockBaseContext, mMockCall);
+        session.setMediaSession(mMockMediaSession);
+        session.setMediaListener(mMockMediaListener);
+
+        // Open audio session (reporter is null, so listener shouldn't be added yet)
+        session.audioSessionOpened();
+        verify(mMockMediaRegistry, never()).addListener(any());
+
+        // Now set the reporter
+        session.setMediaQualityReporter(mMockMediaQualityReporter);
+
+        // Verify that listener is added and thresholds are queried and notified
+        verify(mMockMediaRegistry).addListener(any());
+
+        // Clean up
+        session.dispose();
+    }
+
+    @Test
     public void testDispose() {
         mMtcMediaSession.audioSessionOpened();
         mMtcMediaSession.audioSessionClosed();

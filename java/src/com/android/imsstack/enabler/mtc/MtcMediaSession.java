@@ -836,6 +836,11 @@ public class MtcMediaSession implements IMtcMediaVideoCallProvider, IMtcMediaInt
         synchronized (mLock) {
             log("setMediaQualityReporter");
             mMediaQualityReporter = mediaQualityReporter;
+
+            if (mIsAudioSessionOpened && mediaQualityReporter != null) {
+                log("setMediaQualityReporter: session already opened, adding listener");
+                mediaQualityReporter.getMediaRegistry().addListener(mMediaThresholdListener);
+            }
         }
     }
 
