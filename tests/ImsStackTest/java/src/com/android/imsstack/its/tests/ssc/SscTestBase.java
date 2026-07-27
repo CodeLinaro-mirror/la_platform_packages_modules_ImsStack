@@ -31,13 +31,19 @@ import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 
 import com.android.imsstack.its.imsservice.mmtel.ut.ImsUtWrapper;
+import com.android.imsstack.its.servercontrol.BasicScenarioTemplates;
+import com.android.imsstack.its.servercontrol.ClientMessage;
 import com.android.imsstack.its.servercontrol.ControlConnection;
+import com.android.imsstack.its.servercontrol.ControlProtocolConstants;
+import com.android.imsstack.its.servercontrol.ScenarioGeneratorUtils;
 import com.android.imsstack.its.servercontrol.ServerFailureHandler;
+import com.android.imsstack.its.servercontrol.ServerMessage;
 import com.android.imsstack.its.tests.ImsStackTestBase;
 import com.android.imsstack.its.tests.call.CallTestBase;
 import com.android.imsstack.its.tests.registration.RegistrationHelper;
 import com.android.imsstack.its.tests.registration.RegistrationInfo;
 import com.android.imsstack.its.util.SingleLatch;
+import com.android.imsstack.its.util.bodyhelper.SscXmlTemplate;
 import com.android.imsstack.util.Log;
 
 import java.net.InetAddress;
@@ -192,5 +198,31 @@ public class SscTestBase extends ImsStackTestBase {
                 TelephonyManager.ACTION_SIM_APPLICATION_STATE_CHANGED);
         mBroadcastReceiverProxy.registerReceiver(receiver, filter);
         return future;
+    }
+
+    protected void setupQueryDocument(
+            ScenarioGeneratorUtils generator, String xmlName, String strXml) {
+        generator.addMessages(BasicScenarioTemplates.getNormalRegistrationSequence(true));
+
+        generator.addMessage(new ClientMessage.Builder()
+                .setMethodOrCode("GET")
+                .build());
+        generator.addMessage(new ServerMessage.Builder()
+                .setMethodOrCode("200")
+                .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
+                        "entire_doc_for_all",
+                        SscXmlTemplate.XML_ENTIRE_DOC_FOR_ALL)
+                .setXml("entire_doc_for_all")
+                .build());
+        generator.addMessage(new ClientMessage.Builder()
+                .setMethodOrCode("GET")
+                .build());
+        generator.addMessage(new ServerMessage.Builder()
+                .setMethodOrCode("200")
+                .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
+                        xmlName,
+                        strXml)
+                .setXml(xmlName)
+                .build());
     }
 }

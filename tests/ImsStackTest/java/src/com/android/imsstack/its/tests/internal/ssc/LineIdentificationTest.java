@@ -20,16 +20,11 @@ import static com.android.imsstack.its.base.TestConstants.SLOT0;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 
-import android.telephony.CarrierConfigManager;
 import android.telephony.ims.ImsSsInfo;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 
-import com.android.imsstack.its.servercontrol.BasicScenarioTemplates;
-import com.android.imsstack.its.servercontrol.ClientMessage;
-import com.android.imsstack.its.servercontrol.ControlProtocolConstants;
 import com.android.imsstack.its.servercontrol.ScenarioGeneratorUtils;
-import com.android.imsstack.its.servercontrol.ServerMessage;
 import com.android.imsstack.its.tests.ssc.SscTestBase;
 import com.android.imsstack.its.tests.ssc.TestSsc;
 import com.android.imsstack.its.util.SingleLatch;
@@ -68,7 +63,7 @@ public class LineIdentificationTest extends SscTestBase {
     public void oip_onLte_query_enabled_succeeds() throws Exception {
         // 2. Set up a query OIP scenario where OIP is enabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_OIP_ENABLED);
+        setupQueryDocument(generator, "query_id", SscXmlTemplate.XML_OIP_ENABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -91,7 +86,7 @@ public class LineIdentificationTest extends SscTestBase {
     public void oip_onLte_query_disabled_succeeds() throws Exception {
         // 2. Set up a query OIP scenario where OIP is disabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_OIP_DISABLED);
+        setupQueryDocument(generator, "query_id", SscXmlTemplate.XML_OIP_DISABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -114,7 +109,7 @@ public class LineIdentificationTest extends SscTestBase {
     public void oir_onLte_query_enabled_succeeds() throws Exception {
         // 2. Set up a query OIR scenario where OIR is enabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_OIR_ENABLED);
+        setupQueryDocument(generator, "query_id", SscXmlTemplate.XML_OIR_ENABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -140,7 +135,7 @@ public class LineIdentificationTest extends SscTestBase {
     public void oir_onLte_query_disabled_succeeds() throws Exception {
         // 2. Set up a query OIR scenario where OIR is disabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_OIR_DISABLED);
+        setupQueryDocument(generator, "query_id", SscXmlTemplate.XML_OIR_DISABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -166,7 +161,7 @@ public class LineIdentificationTest extends SscTestBase {
     public void tip_onLte_query_enabled_succeeds() throws Exception {
         // 2. Set up a query TIP scenario where TIP is enabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_TIP_ENABLED);
+        setupQueryDocument(generator, "query_id", SscXmlTemplate.XML_TIP_ENABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -189,7 +184,7 @@ public class LineIdentificationTest extends SscTestBase {
     public void tip_onLte_query_disabled_succeeds() throws Exception {
         // 2. Set up a query TIP scenario where TIP is disabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_TIP_DISABLED);
+        setupQueryDocument(generator, "query_id", SscXmlTemplate.XML_TIP_DISABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -212,7 +207,7 @@ public class LineIdentificationTest extends SscTestBase {
     public void tir_onLte_query_enabled_succeeds() throws Exception {
         // 2. Set up a query TIR scenario where TIR is enabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_TIR_ENABLED);
+        setupQueryDocument(generator, "query_id", SscXmlTemplate.XML_TIR_ENABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -236,7 +231,7 @@ public class LineIdentificationTest extends SscTestBase {
     public void tir_onLte_query_disabled_succeeds() throws Exception {
         // 2. Set up a query TIR scenario where TIR is disabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_TIR_DISABLED);
+        setupQueryDocument(generator, "query_id", SscXmlTemplate.XML_TIR_DISABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -256,28 +251,4 @@ public class LineIdentificationTest extends SscTestBase {
         assertEquals(ImsSsInfo.SERVICE_NOT_PROVISIONED, ssInfo.getProvisionStatus());
     }
 
-    private void setupQueryDocument(ScenarioGeneratorUtils generator, String strXml) {
-        generator.addMessages(BasicScenarioTemplates.getNormalRegistrationSequence(true));
-
-        generator.addMessage(new ClientMessage.Builder()
-                .setMethodOrCode("GET")
-                .build());
-        generator.addMessage(new ServerMessage.Builder()
-                .setMethodOrCode("200")
-                .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
-                        "entire_doc_for_all",
-                        SscXmlTemplate.XML_ENTIRE_DOC_FOR_ALL)
-                .setXml("entire_doc_for_all")
-                .build());
-        generator.addMessage(new ClientMessage.Builder()
-                .setMethodOrCode("GET")
-                .build());
-        generator.addMessage(new ServerMessage.Builder()
-                .setMethodOrCode("200")
-                .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
-                        "query_id",
-                        strXml)
-                .setXml("query_id")
-                .build());
-    }
 }

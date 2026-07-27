@@ -30,11 +30,7 @@ import android.telephony.ims.ImsCallForwardInfo;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 
-import com.android.imsstack.its.servercontrol.BasicScenarioTemplates;
-import com.android.imsstack.its.servercontrol.ClientMessage;
-import com.android.imsstack.its.servercontrol.ControlProtocolConstants;
 import com.android.imsstack.its.servercontrol.ScenarioGeneratorUtils;
-import com.android.imsstack.its.servercontrol.ServerMessage;
 import com.android.imsstack.its.tests.ssc.SscTestBase;
 import com.android.imsstack.its.tests.ssc.TestSsc;
 import com.android.imsstack.its.util.SingleLatch;
@@ -73,7 +69,7 @@ public class CallForwardingTest extends SscTestBase {
     public void cfu_onLte_query_networkEnabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is enabled for CFU
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFU_ENABLED);
+        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFU_ENABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over LTE.
@@ -100,7 +96,7 @@ public class CallForwardingTest extends SscTestBase {
     public void cfu_onLte_query_networkDisabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is disabled for CFU
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFU_DISABLED);
+        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFU_DISABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over LTE.
@@ -126,7 +122,7 @@ public class CallForwardingTest extends SscTestBase {
     public void cfb_onNr_query_networkEnabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is enabled for CFB
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFB_ENABLED);
+        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFB_ENABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over NR.
@@ -153,7 +149,7 @@ public class CallForwardingTest extends SscTestBase {
     public void cfb_onNr_query_networkDisabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is disabled for CFB
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFB_DISABLED);
+        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFB_DISABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over NR.
@@ -179,7 +175,7 @@ public class CallForwardingTest extends SscTestBase {
     public void cfnr_onLte_query_networkEnabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is enabled for CFNR
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFNR_ENABLED);
+        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFNR_ENABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over LTE.
@@ -207,7 +203,7 @@ public class CallForwardingTest extends SscTestBase {
     public void cfnr_onLte_query_networkDisabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is disabled for CFNR
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFNR_DISABLED);
+        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFNR_DISABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over LTE.
@@ -233,7 +229,7 @@ public class CallForwardingTest extends SscTestBase {
     public void cfnrc_onNr_query_networkEnabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is enabled for CFNRC
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFNRC_ENABLED);
+        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFNRC_ENABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over NR.
@@ -260,7 +256,7 @@ public class CallForwardingTest extends SscTestBase {
     public void cfnrc_onNr_query_networkDisabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is disabled for CFNRC
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_CF_CFNRC_DISABLED);
+        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFNRC_DISABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over NR.
@@ -282,28 +278,4 @@ public class CallForwardingTest extends SscTestBase {
         assertEquals(CDIV_CF_REASON_NOT_REACHABLE, cfInfos[0].getCondition());
     }
 
-    private void setupQueryDocument(ScenarioGeneratorUtils generator, String strXml) {
-        generator.addMessages(BasicScenarioTemplates.getNormalRegistrationSequence(true));
-
-        generator.addMessage(new ClientMessage.Builder()
-                .setMethodOrCode("GET")
-                .build());
-        generator.addMessage(new ServerMessage.Builder()
-                .setMethodOrCode("200")
-                .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
-                        "entire_doc_for_all",
-                        SscXmlTemplate.XML_ENTIRE_DOC_FOR_ALL)
-                .setXml("entire_doc_for_all")
-                .build());
-        generator.addMessage(new ClientMessage.Builder()
-                .setMethodOrCode("GET")
-                .build());
-        generator.addMessage(new ServerMessage.Builder()
-                .setMethodOrCode("200")
-                .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
-                        "query_cf",
-                        strXml)
-                .setXml("query_cf")
-                .build());
-    }
 }
