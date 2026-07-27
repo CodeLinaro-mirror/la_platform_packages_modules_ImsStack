@@ -105,6 +105,10 @@ protected:
     {
         if (m_pCtState != IMS_NULL)
         {
+            while (m_pCtState->IsShared())
+            {
+                m_pCtState->RemoveReference();
+            }
             m_pCtState->RemoveReference();
         }
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_TIMER, IMS_NULL);

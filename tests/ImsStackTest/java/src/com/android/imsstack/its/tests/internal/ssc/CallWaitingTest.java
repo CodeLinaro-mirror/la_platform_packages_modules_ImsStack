@@ -25,11 +25,7 @@ import android.telephony.ims.ImsSsInfo;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 
-import com.android.imsstack.its.servercontrol.BasicScenarioTemplates;
-import com.android.imsstack.its.servercontrol.ClientMessage;
-import com.android.imsstack.its.servercontrol.ControlProtocolConstants;
 import com.android.imsstack.its.servercontrol.ScenarioGeneratorUtils;
-import com.android.imsstack.its.servercontrol.ServerMessage;
 import com.android.imsstack.its.tests.ssc.SscTestBase;
 import com.android.imsstack.its.tests.ssc.TestSsc;
 import com.android.imsstack.its.util.SingleLatch;
@@ -68,7 +64,7 @@ public class CallWaitingTest extends SscTestBase {
     public void cw_onLte_query_networkEnabled_succeeds() throws Exception {
         // 2. Set up a query call waiting scenario where call waiting is enabled
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_CW_ENABLED);
+        setupQueryDocument(generator, "query_cw", SscXmlTemplate.XML_CW_ENABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -94,7 +90,7 @@ public class CallWaitingTest extends SscTestBase {
     public void cw_onLte_query_networkDisabled_succeeds() throws Exception {
         // 2. Set up a query call waiting scenario where call waiting is disabled
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, SscXmlTemplate.XML_CW_DISABLED);
+        setupQueryDocument(generator, "query_cw", SscXmlTemplate.XML_CW_DISABLED);
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -116,28 +112,4 @@ public class CallWaitingTest extends SscTestBase {
         assertEquals(ImsSsInfo.DISABLED, ssInfos[0].getStatus());
     }
 
-    private void setupQueryDocument(ScenarioGeneratorUtils generator, String strXml) {
-        generator.addMessages(BasicScenarioTemplates.getNormalRegistrationSequence(true));
-
-        generator.addMessage(new ClientMessage.Builder()
-                .setMethodOrCode("GET")
-                .build());
-        generator.addMessage(new ServerMessage.Builder()
-                .setMethodOrCode("200")
-                .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
-                        "entire_doc_for_all",
-                        SscXmlTemplate.XML_ENTIRE_DOC_FOR_ALL)
-                .setXml("entire_doc_for_all")
-                .build());
-        generator.addMessage(new ClientMessage.Builder()
-                .setMethodOrCode("GET")
-                .build());
-        generator.addMessage(new ServerMessage.Builder()
-                .setMethodOrCode("200")
-                .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
-                        "query_cw",
-                        strXml)
-                .setXml("query_cw")
-                .build());
-    }
 }
