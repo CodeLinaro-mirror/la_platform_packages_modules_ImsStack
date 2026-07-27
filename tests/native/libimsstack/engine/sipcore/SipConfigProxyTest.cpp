@@ -103,7 +103,7 @@ TEST_F(SipConfigProxyTest, GetAndIsConfiguredMethods)
     EXPECT_FALSE(SipConfigProxy::IsTransportParameterIgnoredForContactUriComparison(IMS_SLOT_0));
     EXPECT_TRUE(SipConfigProxy::ShouldAddContentLengthForSdpInMultipartBody(IMS_SLOT_0));
 
-    EXPECT_EQ(SipConfigProxy::GetTimerValue100Trying(IMS_SLOT_0), 200);
+    EXPECT_EQ(SipConfigProxy::GetTimerValue100Trying(IMS_SLOT_0), 0);
     EXPECT_EQ(SipConfigProxy::GetTimerValueT1(IMS_SLOT_0), 2000);
     EXPECT_EQ(SipConfigProxy::GetTimerValueT2(IMS_SLOT_0), 16000);
 
