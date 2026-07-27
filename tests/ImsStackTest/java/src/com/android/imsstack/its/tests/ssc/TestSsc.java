@@ -31,7 +31,7 @@ public class TestSsc implements ServerFailureHandler.ServerFailureListener {
     protected @Nullable PersistableBundle mConfig;
     private final @NonNull ImsUtWrapper mImsUtWrapper;
     private final SingleLatch mLatch = new SingleLatch(TestSsc.class.getSimpleName());
-    private @Nullable String mFailureDetail = null;
+    private volatile @Nullable String mFailureDetail = null;
 
 
     // Suppress this-escape warning: registering 'this' listener in the constructor is safe
@@ -52,6 +52,10 @@ public class TestSsc implements ServerFailureHandler.ServerFailureListener {
      * @param timeoutMs The time duration to wait for the result, in milliseconds.
      */
     public void expectResult(int timeoutMs) {
+        if (mFailureDetail != null) {
+            Assert.fail("SSC Query failed: " + mFailureDetail);
+        }
+
         mLatch.await(timeoutMs);
         if (mFailureDetail != null) {
             Assert.fail("SSC Query failed: " + mFailureDetail);

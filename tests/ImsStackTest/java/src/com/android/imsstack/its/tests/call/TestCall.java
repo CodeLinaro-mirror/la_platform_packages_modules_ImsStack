@@ -51,7 +51,7 @@ public class TestCall implements ServerFailureHandler.ServerFailureListener {
     private final @NonNull IncomingCallListener mIncomingCallListener = new IncomingCallListener();
 
     private volatile @Nullable ImsCallSessionWrapper mCallSession = null;
-    private @Nullable String mFailureDetail = null;
+    private volatile @Nullable String mFailureDetail = null;
 
     private @NonNull CallEvent<?, ?, ?> mExpectedEvent = new CallEvent<>(CallEvent.Type.NONE);
     private final @NonNull EnumMap<CallEvent.Type, CallEvent.EventRecord> mEventRecords =
@@ -452,6 +452,10 @@ public class TestCall implements ServerFailureHandler.ServerFailureListener {
             synchronized (TestCall.this) {
                 mExpectedEvent = event;
                 mLatch = latch;
+                if (mFailureDetail != null) {
+                    mLatch = null;
+                    fail(mFailureDetail);
+                }
             }
 
             if (isExpectToBeTriggered()) {

@@ -48,7 +48,7 @@ public class TestRegistration implements ServerFailureHandler.ServerFailureListe
     @NonNull private final EnumMap<RegEvent.Type, RegEvent.EventRecord> mEventRecords =
             new EnumMap<>(RegEvent.Type.class);
     @NonNull private RegEvent mExpectedEvent = new RegEvent(RegEvent.Type.NONE);
-    @Nullable private String mFailureDetail = null;
+    @Nullable private volatile String mFailureDetail = null;
 
 
     // Suppress this-escape warning: registering 'this' listener in the constructor is safe
@@ -192,6 +192,10 @@ public class TestRegistration implements ServerFailureHandler.ServerFailureListe
         }
 
         private void waitForEvent() {
+            if (mFailureDetail != null) {
+                fail(mFailureDetail);
+            }
+
             if (mExpectTriggered) {
                 mLatch.await(mWaitingTimeMillis);
             } else {
