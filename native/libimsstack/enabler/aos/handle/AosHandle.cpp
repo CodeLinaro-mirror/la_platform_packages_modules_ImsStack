@@ -294,8 +294,15 @@ PUBLIC VIRTUAL IMS_BOOL AosHandle::App_Notify()
                     m_piAppContext->GetApp()->GetDataFailureReason());
             break;
         case STATE_CONNECTED:
-            m_piListener->ImsAos_Connected(
-                    GetFeatures(), m_piAppContext->GetConnection()->GetIpcanCategory());
+            if (m_nServiceType == ImsAosService::MTS && GetFeatures() == ImsAosFeature::NONE)
+            {
+                m_piListener->ImsAos_Disconnected(ImsAosReason::NOT_SPECIFIED, 0);
+            }
+            else
+            {
+                m_piListener->ImsAos_Connected(
+                        GetFeatures(), m_piAppContext->GetConnection()->GetIpcanCategory());
+            }
             break;
         case STATE_DISCONNECTING:
             m_piListener->ImsAos_Disconnecting(GetImsAosReason(m_nReason));
@@ -1114,8 +1121,15 @@ void AosHandle::ProcessFeatureChangedWithoutReg()
 
     if (nState == STATE_CONNECTED && m_piListener != IMS_NULL)
     {
-        m_piListener->ImsAos_Connected(
-                GetFeatures(), m_piAppContext->GetConnection()->GetIpcanCategory());
+        if (m_nServiceType == ImsAosService::MTS && GetFeatures() == ImsAosFeature::NONE)
+        {
+            m_piListener->ImsAos_Disconnected(ImsAosReason::NOT_SPECIFIED, 0);
+        }
+        else
+        {
+            m_piListener->ImsAos_Connected(
+                    GetFeatures(), m_piAppContext->GetConnection()->GetIpcanCategory());
+        }
     }
 }
 

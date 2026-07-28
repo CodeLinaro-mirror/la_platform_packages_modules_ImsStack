@@ -148,6 +148,11 @@ public class ConfigAgentTest {
                 .getResources().getXml(R.xml.carrier_config_override);
         when(mContext.getResources().getXml(eq(R.xml.carrier_config_override)))
                 .thenReturn(mCarrierConfigOverrideParser);
+        when(mContext.getResources().getStringArray(
+                eq(R.array.config_carrier_config_device_to_device_family_map)))
+                .thenReturn(new String[0]);
+        when(mContext.getResources().getString(
+                eq(R.string.config_carrier_config_default_device_override))).thenReturn("");
         doReturn(mFileIs).when(mContext).openFileInput(any());
         doReturn(mFileOs).when(mContext).openFileOutput(any(), anyInt());
         doReturn(true).when(mContext).deleteFile(any());
@@ -295,6 +300,126 @@ public class ConfigAgentTest {
         assertEquals(valueInt, cc.getInt(keyInt));
         assertEquals(valueBool, cc.getBoolean(keyBool));
         assertEquals(valueString, cc.getString(keyString));
+    }
+
+    @Test
+    @SmallTest
+    public void testUpdateCarrierConfigWithCarrierConfigOverride() throws IOException {
+        AssetManager am = mContext.getAssets();
+        mConfigAgent.init(mContext);
+
+        final String[] testOverrideFiles = new String[] {
+                "carrier_config_carrierid_20001_TestOverride.xml" };
+        final String keyInt = "ims.ims_test_int";
+        final String keyString = "ims.ims_test_string";
+        final int valueIntOverride = 999;
+        final String valueStringBase = "base-string";
+        final String xmlBase =
+                "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>\n"
+                + "<carrier_config>\n"
+                + "<int name=\"" + keyInt + "\" value=\"100\"/>\n"
+                + "<string name=\"" + keyString + "\">" + valueStringBase + "</string>\n"
+                + "</carrier_config>";
+        final String xmlOverride =
+                "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>\n"
+                + "<carrier_config>\n"
+                + "<int name=\"" + keyInt + "\" value=\"" + valueIntOverride + "\"/>\n"
+                + "</carrier_config>";
+        final String[] testBaseFiles = new String[] {
+                "carrier_config_carrierid_20001_TestBase.xml" };
+
+        when(am.list(eq(CarrierConfig.CARRIER_CONFIG))).thenReturn(testBaseFiles);
+        when(am.list(eq(CarrierConfig.CARRIER_CONFIG_OVERRIDE))).thenReturn(testOverrideFiles);
+        when(am.list(eq(CarrierConfig.PUBLIC_CARRIER_CONFIG))).thenReturn(new String[0]);
+
+        ByteArrayInputStream configXmlBase =
+                new ByteArrayInputStream(xmlBase.getBytes(StandardCharsets.UTF_8));
+        ByteArrayInputStream configXmlOverride =
+                new ByteArrayInputStream(xmlOverride.getBytes(StandardCharsets.UTF_8));
+        when(am.open(eq(CarrierConfig.CARRIER_CONFIG + "/" + testBaseFiles[0])))
+                .thenReturn(configXmlBase);
+        when(am.open(eq(CarrierConfig.CARRIER_CONFIG_OVERRIDE + "/" + testOverrideFiles[0])))
+                .thenReturn(configXmlOverride);
+
+        SimCarrierId scid = new SimCarrierId.Builder()
+                .setCarrierId(20001)
+                .build();
+        mConfigAgent.updateCarrierConfig(SUB_ID_1, scid);
+
+        CarrierConfig cc = mConfigAgent.getCarrierConfig();
+        assertEquals(valueIntOverride, cc.getInt(keyInt));
+        assertEquals(valueStringBase, cc.getString(keyString));
+    }
+
+    @Test
+    @SmallTest
+    public void testUpdateCarrierConfigWithDeviceSpecificCarrierConfigOverride()
+            throws IOException {
+        AssetManager am = mContext.getAssets();
+        mConfigAgent.init(mContext);
+
+        final String deviceName = android.os.Build.DEVICE;
+        final String deviceFamily = "phone";
+        final String keyInt = "ims.device_override_int";
+        final int valueInt = 777;
+
+        when(mContext.getResources().getStringArray(
+                eq(R.array.config_carrier_config_device_to_device_family_map)))
+                .thenReturn(new String[] { deviceName + ":" + deviceFamily });
+
+        final String xmlDeviceOverride =
+                "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>\n"
+                + "<carrier_config>\n"
+                + "<int name=\"" + keyInt + "\" value=\"" + valueInt + "\"/>\n"
+                + "</carrier_config>";
+        ByteArrayInputStream configXml =
+                new ByteArrayInputStream(xmlDeviceOverride.getBytes(StandardCharsets.UTF_8));
+
+        when(am.open(eq(CarrierConfig.CARRIER_CONFIG_OVERRIDE + "/" + deviceFamily + ".xml")))
+                .thenReturn(configXml);
+
+        SimCarrierId scid = new SimCarrierId.Builder().build();
+        mConfigAgent.updateCarrierConfig(SUB_ID_1, scid);
+
+        CarrierConfig cc = mConfigAgent.getCarrierConfig();
+        assertEquals(valueInt, cc.getInt(keyInt));
+    }
+
+    @Test
+    @SmallTest
+    public void testCheckFiltersWithDeviceAttribute() throws IOException {
+        AssetManager am = mContext.getAssets();
+        mConfigAgent.init(mContext);
+
+        final String currentDevice = android.os.Build.DEVICE;
+        final String matchedKey = "ims.matched_device_key";
+        final String unmatchedKey = "ims.unmatched_device_key";
+
+        final String xmlWithDeviceFilter =
+                "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>\n"
+                + "<carrier_config_list>\n"
+                + "<carrier_config device=\"" + currentDevice + "\">\n"
+                + "<boolean name=\"" + matchedKey + "\" value=\"true\"/>\n"
+                + "</carrier_config>\n"
+                + "<carrier_config device=\"other_non_matching_device\">\n"
+                + "<boolean name=\"" + unmatchedKey + "\" value=\"true\"/>\n"
+                + "</carrier_config>\n"
+                + "</carrier_config_list>";
+        final String[] testFiles = new String[] { "carrier_config_carrierid_20002_TestDevice.xml" };
+        ByteArrayInputStream configXml =
+                new ByteArrayInputStream(xmlWithDeviceFilter.getBytes(StandardCharsets.UTF_8));
+
+        when(am.list(eq(CarrierConfig.CARRIER_CONFIG))).thenReturn(testFiles);
+        when(am.open(eq(CarrierConfig.CARRIER_CONFIG + "/" + testFiles[0]))).thenReturn(configXml);
+
+        SimCarrierId scid = new SimCarrierId.Builder()
+                .setCarrierId(20002)
+                .build();
+        mConfigAgent.updateCarrierConfig(SUB_ID_1, scid);
+
+        CarrierConfig cc = mConfigAgent.getCarrierConfig();
+        assertTrue(cc.getBoolean(matchedKey));
+        assertFalse(cc.getBoolean(unmatchedKey));
     }
 
     @Test

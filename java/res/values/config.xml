@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+-->
+
+<!-- ImsStack app resources that may need to be customized
+     for different hardware or product builds. -->
+<resources>
+    <!--
+        Provides a default device-specific configuration file name.
+
+        If this value is overridden and the device defined in "ro.product.device" can't be found,
+        this will serve as the lookup target.
+        This acts as a fallback when device identification is impractical during specific
+        development stages, or when maintaining a single unified configuration.
+
+        For example,
+            assets/carrier_config_override/all_phones.xml (a single config file for all devices)
+            config-value:
+                "all_phones"
+    -->
+    <string name="config_carrier_config_default_device_override" translatable="false"></string>
+    <!--
+        Provides a configuration file mapping that corresponds to the value of "ro.product.device"
+        when managing configurations across specifice devices under a unified device family.
+
+        For example,
+            ro.product.device: "dev1", "dev2"
+            device-family: "phone"
+            assets/carrier_config_override/phone.xml
+                (device-specific config file for "dev1" and "dev2")
+            config-value:
+                <item>"dev1:phone"</item>
+                <item>"dev2:phone"</item>
+
+        The preference to find a correct device-specific config:
+            1. From the mapping table for a specific device.
+            2. From a default device-specific value(config_carrier_config_default_device_override).
+            3. From a specific device("ro.product.device").
+    -->
+    <string-array name="config_carrier_config_device_to_device_family_map" translatable="false">
+    </string-array>
+</resources>

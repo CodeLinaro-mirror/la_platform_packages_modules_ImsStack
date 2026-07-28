@@ -33,6 +33,7 @@
 #include "interface/MockIAosNConfiguration.h"
 #include "interface/MockIAosNetTracker.h"
 #include "interface/MockIAosConnection.h"
+#include "interface/MockIAosRegistration.h"
 
 using ::testing::_;
 using ::testing::AnyNumber;
@@ -49,6 +50,8 @@ using ::testing::ReturnRef;
     using Base::IsHandleBlocked;                   \
     using Base::IsSupportedNetworkTypeForCellular; \
     using Base::ProcessCapabilitiesChanged;        \
+    using Base::ReevaluateCapabilities;            \
+    using Base::ReevaluateUnavailableFeature;      \
     using Base::Request;
 
 class TestAosHandleMts : public AosHandleMts
@@ -92,9 +95,11 @@ public:
     MockIAosApplication m_objMockIAosApplication;
     MockIAosNetTracker m_objMockIAosNetTracker;
     MockIAosConnection m_objMockIAosConnection;
+    MockIAosRegistration m_objMockIAosRegistration;
 
     IAosNConfiguration* m_piAosNConfiguration;
     MockIAosNConfiguration m_objMockIAosNConfiguration;
+    ImsVector<IMS_SINT32> m_objEmptyKeepRegWithSmsFeatureTagPolicy;
 
 protected:
     void SetUp() override
@@ -115,8 +120,14 @@ protected:
         ON_CALL(m_objMockIAosConnection, GetState())
                 .WillByDefault(Return(IAosConnection::STATE_ACTIVE));
 
+        ON_CALL(m_objMockIAosAppContext, GetRegistration())
+                .WillByDefault(Return(&m_objMockIAosRegistration));
+
         m_piAosNConfiguration = AosProvider::GetInstance()->GetNConfiguration();
         AosProvider::GetInstance()->SetNConfiguration(&m_objMockIAosNConfiguration);
+
+        ON_CALL(m_objMockIAosNConfiguration, GetKeepRegWithSmsFeatureTagPolicy())
+                .WillByDefault(ReturnRef(m_objEmptyKeepRegWithSmsFeatureTagPolicy));
 
         const AString strAppId = AString("ims.app.mts.test");
         const AString strServiceId = AString("ims.service.mts.test");
@@ -297,6 +308,118 @@ TEST_F(AosHandleMtsTest, ShouldSetBlockIfSmsCapabilityIsRemovedWhenRatIs3G)
 
     // THEN
     EXPECT_TRUE(m_pAosHandleMts->IsHandleBlocked());
+}
+
+TEST_F(AosHandleMtsTest, ShouldBlockSmsIfKeepSmsFeaturePolicyNotContains3GWhenRatIs3G)
+{
+    // GIVEN
+    ImsMap<IMS_UINT32, IMS_UINT32> objNewCapabilities;
+    m_pAosHandleMts->SetNetworkType(NW_REPORT_RADIO_WCDMA);
+
+    ImsVector<IMS_SINT32> objPolicy;  // Empty policy (doesn't contain 3G)
+    ON_CALL(m_objMockIAosNConfiguration, GetKeepRegWithSmsFeatureTagPolicy())
+            .WillByDefault(ReturnRef(objPolicy));
+
+    // WHEN
+    m_pAosHandleMts->ProcessCapabilitiesChanged(objNewCapabilities);
+
+    // THEN
+    EXPECT_TRUE(m_pAosHandleMts->IsHandleBlocked());
+}
+
+TEST_F(AosHandleMtsTest, ShouldNotBlockSmsIfKeepSmsFeaturePolicyContains3GWhenRatIs3G)
+{
+    // GIVEN
+    ImsMap<IMS_UINT32, IMS_UINT32> objNewCapabilities;
+    m_pAosHandleMts->SetNetworkType(NW_REPORT_RADIO_WCDMA);
+
+    ImsVector<IMS_SINT32> objPolicy;
+    objPolicy.Add(CarrierConfig::Ims::UNAVAILABLE_FEATURE_POLICY_3G);
+    ON_CALL(m_objMockIAosNConfiguration, GetKeepRegWithSmsFeatureTagPolicy())
+            .WillByDefault(ReturnRef(objPolicy));
+
+    // WHEN
+    m_pAosHandleMts->ProcessCapabilitiesChanged(objNewCapabilities);
+
+    // THEN
+    EXPECT_FALSE(m_pAosHandleMts->IsHandleBlocked());
+    EXPECT_TRUE((m_pAosHandleMts->GetFeatureTagList().GetUnavailableFeatures() &
+                        ImsAosFeature::SMSIP) > 0);
+}
+
+TEST_F(AosHandleMtsTest, ShouldUnblockSmsCapabilityBlockIfKeepSmsFeaturePolicyContains3GWhenRatIs3G)
+{
+    // GIVEN: BLOCK_SMS_CAPABILITY is currently set
+    m_pAosHandleMts->AddBlock(AosHandle::BLOCK_SMS_CAPABILITY);
+    EXPECT_TRUE(m_pAosHandleMts->IsHandleBlocked());
+
+    ImsMap<IMS_UINT32, IMS_UINT32> objNewCapabilities;
+    m_pAosHandleMts->SetNetworkType(NW_REPORT_RADIO_WCDMA);
+
+    ImsVector<IMS_SINT32> objPolicy;
+    objPolicy.Add(CarrierConfig::Ims::UNAVAILABLE_FEATURE_POLICY_3G);
+    ON_CALL(m_objMockIAosNConfiguration, GetKeepRegWithSmsFeatureTagPolicy())
+            .WillByDefault(ReturnRef(objPolicy));
+
+    // WHEN
+    m_pAosHandleMts->ProcessCapabilitiesChanged(objNewCapabilities);
+
+    // THEN: BLOCK_SMS_CAPABILITY should be unblocked on 3G when policy 3 is active
+    EXPECT_FALSE(m_pAosHandleMts->IsHandleBlockedBase(AosHandle::BLOCK_SMS_CAPABILITY));
+    EXPECT_FALSE(m_pAosHandleMts->IsHandleBlocked());
+    EXPECT_TRUE((m_pAosHandleMts->GetFeatureTagList().GetUnavailableFeatures() &
+                        ImsAosFeature::SMSIP) > 0);
+}
+
+TEST_F(AosHandleMtsTest, ShouldNotMarkSmsUnavailableIf3GHasSmsCapabilityWhenRatIs3G)
+{
+    // GIVEN
+    ImsMap<IMS_UINT32, IMS_UINT32> objNewCapabilities;
+    objNewCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::UTRAN),
+            static_cast<IMS_UINT32>(AosCapability::SMS));
+    m_pAosHandleMts->SetNetworkType(NW_REPORT_RADIO_WCDMA);
+
+    ImsVector<IMS_SINT32> objPolicy;
+    objPolicy.Add(CarrierConfig::Ims::UNAVAILABLE_FEATURE_POLICY_3G);
+    ON_CALL(m_objMockIAosNConfiguration, GetKeepRegWithSmsFeatureTagPolicy())
+            .WillByDefault(ReturnRef(objPolicy));
+
+    // WHEN
+    m_pAosHandleMts->ProcessCapabilitiesChanged(objNewCapabilities);
+
+    // THEN
+    EXPECT_FALSE(m_pAosHandleMts->IsHandleBlocked());
+    EXPECT_EQ(0,
+            m_pAosHandleMts->GetFeatureTagList().GetUnavailableFeatures() & ImsAosFeature::SMSIP);
+}
+
+TEST_F(AosHandleMtsTest, ShouldClearUnavailableFeaturesWhenReturningToLteFrom3G)
+{
+    // GIVEN: Set up 3G unavailable state first
+    ImsMap<IMS_UINT32, IMS_UINT32> obj3gCapabilities;
+    m_pAosHandleMts->SetNetworkType(NW_REPORT_RADIO_WCDMA);
+
+    ImsVector<IMS_SINT32> objPolicy;
+    objPolicy.Add(CarrierConfig::Ims::UNAVAILABLE_FEATURE_POLICY_3G);
+    ON_CALL(m_objMockIAosNConfiguration, GetKeepRegWithSmsFeatureTagPolicy())
+            .WillByDefault(ReturnRef(objPolicy));
+
+    m_pAosHandleMts->ProcessCapabilitiesChanged(obj3gCapabilities);
+    EXPECT_TRUE((m_pAosHandleMts->GetFeatureTagList().GetUnavailableFeatures() &
+                        ImsAosFeature::SMSIP) > 0);
+
+    // WHEN: Returning to LTE with SMS capability
+    ImsMap<IMS_UINT32, IMS_UINT32> objLteCapabilities;
+    objLteCapabilities.Add(static_cast<IMS_UINT32>(AosNetworkType::LTE),
+            static_cast<IMS_UINT32>(AosCapability::SMS));
+    m_pAosHandleMts->SetNetworkType(NW_REPORT_RADIO_LTE);
+
+    m_pAosHandleMts->ProcessCapabilitiesChanged(objLteCapabilities);
+
+    // THEN
+    EXPECT_FALSE(m_pAosHandleMts->IsHandleBlocked());
+    EXPECT_EQ(0,
+            m_pAosHandleMts->GetFeatureTagList().GetUnavailableFeatures() & ImsAosFeature::SMSIP);
 }
 
 TEST_F(AosHandleMtsTest, ShouldResetBlockIfSmsCapabilityIsAddedWhenRatIsLte)

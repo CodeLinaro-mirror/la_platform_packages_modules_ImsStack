@@ -1101,6 +1101,15 @@ public:
         };
 
         /**
+         * Specifies the policies that are needed to keep the IMS registration with sms
+         * feature tag.
+         *
+         * Possible Values:
+         *   {@code UNAVAILABLE_FEATURE_POLICY_3G} (3)
+         */
+        static const IMS_CHAR KEY_KEEP_REG_WITH_SMS_FEATURE_TAG_POLICY_INT_ARRAY[];
+
+        /**
          * Specifies the list of Radio Access Technologies (RATs) that are allowed to linger
          * IMS registration tracking without blocking under cellular Out-Of-Service (OOS) state.
          *

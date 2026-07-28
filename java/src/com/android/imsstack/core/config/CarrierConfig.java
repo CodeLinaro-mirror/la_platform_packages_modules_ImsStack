@@ -35,10 +35,13 @@ import java.util.StringTokenizer;
 public class CarrierConfig {
     // Assets path / files
     public static final String CARRIER_CONFIG = "carrier_config";
+    public static final String CARRIER_CONFIG_OVERRIDE = "carrier_config_override";
     public static final String PUBLIC_CARRIER_CONFIG = "carrier_config/public";
     // A default configuration file.
     public static final String DEFAULT_CARRIER_CONFIG_FILE =
             CARRIER_CONFIG + "/carrier_config.xml";
+    public static final String DEFAULT_CARRIER_CONFIG_OVERRIDE_FILE =
+            CARRIER_CONFIG_OVERRIDE + "/carrier_config.xml";
     public static final String DEFAULT_PUBLIC_CARRIER_CONFIG_FILE =
             PUBLIC_CARRIER_CONFIG + "/carrier_config.xml";
     // Non-Assets file
@@ -578,6 +581,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "usat_reg_event_download_policy_int";
         public static final String KEY_KEEP_REG_WITH_MMTEL_FEATURE_TAG_POLICY_INT_ARRAY =
                 KEY_PREFIX + "keep_reg_with_mmtel_feature_tag_policy_int_array";
+        public static final String KEY_KEEP_REG_WITH_SMS_FEATURE_TAG_POLICY_INT_ARRAY =
+                KEY_PREFIX + "keep_reg_with_sms_feature_tag_policy_int_array";
         public static final String KEY_LINGER_SUPPORTED_RATS_INT_ARRAY =
                 KEY_PREFIX + "linger_supported_rats_int_array";
         public static final String KEY_PERMANENT_PDN_FAILURE_INT_ARRAY =
