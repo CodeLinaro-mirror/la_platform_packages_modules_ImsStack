@@ -94,15 +94,21 @@ PUBLIC VIRTUAL IMS_BOOL OsImsTraffic::IsAllowed(IN IMS_SINT32 nSlotId, IN IMS_UI
         return IMS_TRUE;
     }
 
+    if (IsWlan(nSlotId))
+    {
+        IMS_TRACE_D("IsAllowed: [%d] WLAN is connected", nSlotId, 0, 0);
+        return IMS_TRUE;
+    }
+
     if (IsEmergencyInOtherSlot(nSlotId))
     {
         IMS_TRACE_D("IsAllowed: [%d] other slot is emergency", nSlotId, 0, 0);
         return IMS_FALSE;
     }
 
-    if (IsWlan(nSlotId) || IsWlanInOtherSlot(nSlotId))
+    if (IsWlanInOtherSlot(nSlotId))
     {
-        IMS_TRACE_D("IsAllowed: [%d] WLAN is connected", nSlotId, 0, 0);
+        IMS_TRACE_D("IsAllowed: [%d] WLAN is connected in other slot", nSlotId, 0, 0);
         return IMS_TRUE;
     }
 
