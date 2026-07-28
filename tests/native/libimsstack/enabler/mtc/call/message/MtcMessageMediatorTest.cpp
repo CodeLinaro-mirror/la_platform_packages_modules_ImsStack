@@ -65,6 +65,9 @@ public:
     MockIMtcSession objMtcSession;
     MockMtcConfigurationProxy objConfiguration;
     MtcMessageMediator* pMessageMediator;
+    ImsList<MockIMedia*> createdMedias;
+    ImsList<MockIMediaDescriptor*> createdDescriptors;
+    ImsList<SdpMedia*> createdSdpMedias;
     MessageUtils objMessageUtils;
     TestPhoneInfoService objPhoneInfoService;
 
@@ -108,7 +111,22 @@ protected:
                 .WillByDefault(Return(INetworkWatcher::ROAMING_TYPE_NOT_ROAMING));
     }
 
-    virtual void TearDown() override { delete pMessageMediator; }
+    virtual void TearDown() override
+    {
+        delete pMessageMediator;
+        for (IMS_UINT32 i = 0; i < createdMedias.GetSize(); ++i)
+        {
+            delete createdMedias.GetAt(i);
+        }
+        for (IMS_UINT32 i = 0; i < createdDescriptors.GetSize(); ++i)
+        {
+            delete createdDescriptors.GetAt(i);
+        }
+        for (IMS_UINT32 i = 0; i < createdSdpMedias.GetSize(); ++i)
+        {
+            delete createdSdpMedias.GetAt(i);
+        }
+    }
 
     MockIMedia* CreateMedia(IMS_SINT32 eSdpMediaType)
     {
@@ -121,6 +139,10 @@ protected:
 
         ON_CALL(*pMedia, GetMediaDescriptor).WillByDefault(Return(pMediaDescriptor));
         ON_CALL(*pMediaDescriptor, GetMediaDescriptionEx).WillByDefault(Return(pSdpMedia));
+
+        createdMedias.Append(pMedia);
+        createdDescriptors.Append(pMediaDescriptor);
+        createdSdpMedias.Append(pSdpMedia);
 
         return pMedia;
     }

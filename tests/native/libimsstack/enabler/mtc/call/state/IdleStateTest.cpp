@@ -65,6 +65,7 @@
 #include <gtest/gtest.h>
 
 using ::testing::_;
+using ::testing::Invoke;
 using ::testing::Ref;
 using ::testing::Return;
 using ::testing::ReturnRef;
@@ -95,6 +96,7 @@ public:
     MockIMtcCallManager objCallManager;
     MockIMtcRadioChecker objMockIMtcRadioChecker;
     MockIMtcBlockChecker* pBlockChecker;
+    IMS_BOOL bSkipDeleteBlockChecker;
     MockEpsFallbackTrigger* pEpsfbTrigger;
     MockIMtcSession objMtcSession;
     MockIMtcUiNotifier objUiNotifier;
@@ -131,6 +133,7 @@ protected:
                 .WillByDefault(ReturnRef(*pSupplementaryService));
 
         pBlockChecker = new MockIMtcBlockChecker();
+        bSkipDeleteBlockChecker = IMS_FALSE;
 
         pParticipantInfo = new ParticipantInfo(objCallContext);
         ON_CALL(objCallContext, GetParticipantInfo).WillByDefault(ReturnRef(*pParticipantInfo));
@@ -148,7 +151,13 @@ protected:
         ON_CALL(objCallContext, GetRadioChecker).WillByDefault(ReturnRef(objMockIMtcRadioChecker));
         ON_CALL(objMockIMtcRadioChecker, Check(_, _, _, _, _, _))
                 .WillByDefault(Return(IMtcRadioChecker::CheckResult::Blocked()));
-        ON_CALL(objCallContext, CreateBlockChecker).WillByDefault(Return(pBlockChecker));
+        ON_CALL(objCallContext, CreateBlockChecker)
+                .WillByDefault(Invoke(
+                        [this](const ImsList<IMtcBlockRule*>&) -> IMtcBlockChecker*
+                        {
+                            bSkipDeleteBlockChecker = IMS_TRUE;
+                            return pBlockChecker;
+                        }));
         ON_CALL(objCallContext, GetSession()).WillByDefault(Return(&objMtcSession));
         ON_CALL(objCallContext, GetUiNotifier).WillByDefault(ReturnRef(objUiNotifier));
         ON_CALL(objCallContext, GetPreconditionManager)
@@ -186,6 +195,10 @@ protected:
         delete pEpsfbTrigger;
         delete pLocationRefresher;
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_PHONE_INFO, IMS_NULL);
+        if (!bSkipDeleteBlockChecker)
+        {
+            delete pBlockChecker;
+        }
     }
 
     MtcExtensionSet GetTestExtensionSet(IN const AString& strOptionTag)

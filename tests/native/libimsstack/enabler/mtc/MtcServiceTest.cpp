@@ -142,10 +142,37 @@ public:
 
     MtcService* pNormalMtcService;
     MtcService* pEmergencyMtcService;
+    MockISrvccStateListener* pSrvccListener;
+
+    // Delegation tracking for MockSrvccStateManager
+    ISrvccStateListener* pActiveSrvccListener;
+
+    void OnAddSrvccListener(IN ISrvccStateListener* piListener)
+    {
+        pActiveSrvccListener = piListener;
+    }
+
+    void OnRemoveSrvccListener(IN ISrvccStateListener* piListener)
+    {
+        if (pActiveSrvccListener == piListener)
+        {
+            pActiveSrvccListener = IMS_NULL;
+        }
+    }
+
+    void OnUpdateSrvccState(IN SrvccState eState)
+    {
+        if (pActiveSrvccListener != IMS_NULL)
+        {
+            pActiveSrvccListener->OnSrvccStateUpdated(eState);
+        }
+    }
 
 protected:
     virtual void SetUp() override
     {
+        pActiveSrvccListener = IMS_NULL;
+        pSrvccListener = IMS_NULL;
         pConfigurationProxy = new MockMtcConfigurationProxy();
         ON_CALL(objMockContext, GetConfigurationProxy)
                 .WillByDefault(ReturnRef(*pConfigurationProxy));
@@ -191,6 +218,13 @@ protected:
         delete pMockEmergencyManager;
         ON_CALL(objMockContext, GetServiceByType(ServiceType::NORMAL))
                 .WillByDefault(Return(IMS_NULL));
+        if (pNormalMtcService != IMS_NULL && pSrvccListener != IMS_NULL)
+        {
+            pNormalMtcService->RemoveSrvccStateListener(pSrvccListener);
+        }
+        delete pSrvccListener;
+        pSrvccListener = IMS_NULL;
+
         delete pNormalMtcService;
         delete pEmergencyMtcService;
         delete pConnector;
@@ -207,6 +241,12 @@ protected:
         pService->ReplaceAosEventHandler(pMockAosEventHandler);
 
         pMockSrvccStateManager = new MockSrvccStateManager();
+        ON_CALL(*pMockSrvccStateManager, AddListener(_))
+                .WillByDefault(Invoke(this, &MtcServiceTest::OnAddSrvccListener));
+        ON_CALL(*pMockSrvccStateManager, RemoveListener(_))
+                .WillByDefault(Invoke(this, &MtcServiceTest::OnRemoveSrvccListener));
+        ON_CALL(*pMockSrvccStateManager, UpdateSrvccState(_))
+                .WillByDefault(Invoke(this, &MtcServiceTest::OnUpdateSrvccState));
         pService->ReplaceSrvccStateManager(pMockSrvccStateManager);
 
         pMockAosConnector = new MockIMtcAosConnector();
@@ -250,7 +290,7 @@ TEST_F(MtcServiceTest, RemoveAosStateListenerInvokesMtcAosEventHandler)
 
 TEST_F(MtcServiceTest, AddSrvccStateListenerThenBeingNotified)
 {
-    MockISrvccStateListener* pSrvccListener = new MockISrvccStateListener();
+    pSrvccListener = new MockISrvccStateListener();
     pNormalMtcService->AddSrvccStateListener(pSrvccListener);
 
     std::vector<SrvccState> objSrvccState{SrvccState::IDLE, SrvccState::STARTED,
@@ -264,7 +304,7 @@ TEST_F(MtcServiceTest, AddSrvccStateListenerThenBeingNotified)
 
 TEST_F(MtcServiceTest, RemoveSrvccStateListenerThenNotBeingNotified)
 {
-    MockISrvccStateListener* pSrvccListener = new MockISrvccStateListener();
+    pSrvccListener = new MockISrvccStateListener();
     pNormalMtcService->AddSrvccStateListener(pSrvccListener);
     pNormalMtcService->RemoveSrvccStateListener(pSrvccListener);
 
