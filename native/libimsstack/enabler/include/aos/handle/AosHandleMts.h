@@ -53,6 +53,9 @@ protected:
     // IAosHandle
     void Request(IN IMS_UINT32 nType, IN IMS_UINT32 nState = 0) override;
 
+    void ReevaluateCapabilities() override;
+    void ReevaluateUnavailableFeature() override;
+
 protected:
     IMS_BOOL m_bMtcBlocked;
     IMS_UINT32 m_nSupportedRats;

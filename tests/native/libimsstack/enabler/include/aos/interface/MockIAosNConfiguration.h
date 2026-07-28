@@ -213,6 +213,7 @@ public:
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetExtraReregErrCode, (), (override));
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetExtraRegErrWaitTime, (), (override));
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetKeepRegWithMmtelFeatureTagPolicy, (), (override));
+    MOCK_METHOD(ImsVector<IMS_SINT32>&, GetKeepRegWithSmsFeatureTagPolicy, (), (override));
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetLingerSupportedRats, (), (override));
     MOCK_METHOD(
             ImsVector<IMS_SINT32>&, GetReregRetryErrCodeForInitRegWithSamePcscf, (), (override));

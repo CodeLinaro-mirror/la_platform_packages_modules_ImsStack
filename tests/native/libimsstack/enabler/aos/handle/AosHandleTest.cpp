@@ -789,6 +789,38 @@ TEST_F(AosHandleTest, App_Notify_STATE_CONNECTED)
     EXPECT_TRUE(m_pAosHandle->App_Notify());
 }
 
+TEST_F(AosHandleTest, App_Notify_STATE_CONNECTED_MtsService_DisconnectedWhenFeaturesEmpty)
+{
+    m_pAosHandle->SetServiceType(ImsAosService::MTS);
+    m_pAosHandle->SetListener(&m_objMockIImsAosListener);
+    m_pAosHandle->SetNotify(IMS_TRUE);
+    m_pAosHandle->AddBindedFeature(ImsAosFeature::SMSIP);
+    m_pAosHandle->AddUnavailableFeature(ImsAosFeature::SMSIP);
+
+    m_pAosHandle->SetState(AosHandle::STATE_CONNECTED);
+    EXPECT_CALL(m_objMockIImsAosListener, ImsAos_Disconnected(_, _)).Times(1);
+    EXPECT_CALL(m_objMockIImsAosListener, ImsAos_Connected(_, _)).Times(0);
+
+    EXPECT_TRUE(m_pAosHandle->App_Notify());
+}
+
+TEST_F(AosHandleTest, App_Notify_STATE_CONNECTED_MtsService_ConnectedWhenFeaturesExist)
+{
+    m_pAosHandle->SetServiceType(ImsAosService::MTS);
+    m_pAosHandle->SetListener(&m_objMockIImsAosListener);
+    m_pAosHandle->SetNotify(IMS_TRUE);
+    m_pAosHandle->AddBindedFeature(ImsAosFeature::SMSIP);
+
+    EXPECT_CALL(m_objMockIAosConnection, GetIpcanCategory())
+            .WillOnce(Return(IIpcan::CATEGORY_MOBILE));
+
+    m_pAosHandle->SetState(AosHandle::STATE_CONNECTED);
+    EXPECT_CALL(m_objMockIImsAosListener, ImsAos_Connected(_, IIpcan::CATEGORY_MOBILE)).Times(1);
+    EXPECT_CALL(m_objMockIImsAosListener, ImsAos_Disconnected(_, _)).Times(0);
+
+    EXPECT_TRUE(m_pAosHandle->App_Notify());
+}
+
 TEST_F(AosHandleTest, App_Notify_STATE_DISCONNECTING)
 {
     m_pAosHandle->SetListener(&m_objMockIImsAosListener);
@@ -3669,6 +3701,49 @@ TEST_F(AosHandleTest, ProcessFeatureChangedWithoutReg_Test3)
             .WillRepeatedly(Return(IIpcan::CATEGORY_MOBILE));
 
     EXPECT_CALL(m_objMockIImsAosListener, ImsAos_Connected(_, _)).Times(1);
+
+    m_pAosHandle->ProcessFeatureChangedWithoutReg();
+
+    m_pAosHandle->SetListener(IMS_NULL);
+    m_pAosHandle->SetHandleState(AosHandle::STATE_DISCONNECTED);
+}
+
+TEST_F(AosHandleTest, ProcessFeatureChangedWithoutReg_MtsService_ConnectedWhenFeaturesExist)
+{
+    m_pAosHandle->SetServiceType(ImsAosService::MTS);
+    m_pAosHandle->SetHandleState(AosHandle::STATE_CONNECTED);
+    m_pAosHandle->SetListener(&m_objMockIImsAosListener);
+    m_pAosHandle->AddBindedFeature(ImsAosFeature::SMSIP);
+
+    EXPECT_CALL(m_objMockIAosRegistration,
+            RequestCmd(IAosRegistration::CMD_UPDATE_FEATURE_WITHOUT_REG, 0))
+            .Times(1);
+
+    EXPECT_CALL(m_objMockIAosConnection, GetIpcanCategory())
+            .Times(AnyNumber())
+            .WillRepeatedly(Return(IIpcan::CATEGORY_MOBILE));
+
+    EXPECT_CALL(m_objMockIImsAosListener, ImsAos_Connected(_, _)).Times(1);
+    EXPECT_CALL(m_objMockIImsAosListener, ImsAos_Disconnected(_, _)).Times(0);
+
+    m_pAosHandle->ProcessFeatureChangedWithoutReg();
+
+    m_pAosHandle->SetListener(IMS_NULL);
+    m_pAosHandle->SetHandleState(AosHandle::STATE_DISCONNECTED);
+}
+
+TEST_F(AosHandleTest, ProcessFeatureChangedWithoutReg_MtsService_DisconnectedWhenFeaturesEmpty)
+{
+    m_pAosHandle->SetServiceType(ImsAosService::MTS);
+    m_pAosHandle->SetHandleState(AosHandle::STATE_CONNECTED);
+    m_pAosHandle->SetListener(&m_objMockIImsAosListener);
+
+    EXPECT_CALL(m_objMockIAosRegistration,
+            RequestCmd(IAosRegistration::CMD_UPDATE_FEATURE_WITHOUT_REG, 0))
+            .Times(1);
+
+    EXPECT_CALL(m_objMockIImsAosListener, ImsAos_Connected(_, _)).Times(0);
+    EXPECT_CALL(m_objMockIImsAosListener, ImsAos_Disconnected(_, _)).Times(1);
 
     m_pAosHandle->ProcessFeatureChangedWithoutReg();
 
