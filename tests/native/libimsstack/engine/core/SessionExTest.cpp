@@ -78,6 +78,7 @@ public:
     using SessionEx::SendRequestToChallenge;
     using SessionEx::SetRprHelper;
     using SessionEx::SetState;
+    using SessionEx::UpdateRequestOnReceived;
 
 public:
     MockSessionRefreshHelper* m_pMockRefreshHelper;
@@ -337,6 +338,33 @@ TEST_F(SessionExTest, SendRequestToChallenge_UpdateInEarlyStateIdle_RoutesToSess
     EXPECT_TRUE(bResult);
 
     TearDownClientConnection();
+}
+
+TEST_F(SessionExTest, RespondToPrack_SuccessWhenEstablishedAndHelperNull)
+{
+    SetUpServerConnection();
+
+    // Set method for SIP server connection to PRACK
+    SipMethod objPrackMethod(SipMethod::PRACK);
+    SetMethodForSipConnection(objPrackMethod);
+    // Re-setup server connection to apply the method
+    SetUpServerConnection();
+
+    // Associate the server connection with IMessage::SESSION_PRACK
+    ASSERT_TRUE(m_pSession->UpdateRequestOnReceived(IMessage::SESSION_PRACK, &GetSsc()));
+
+    // Set state to ESTABLISHED
+    m_pSession->SetState(Session::STATE_ESTABLISHED);
+
+    // Set RprHelper to null
+    m_pSession->SetRprHelper(IMS_NULL);
+
+    // Call RespondToPrack
+    IMS_RESULT nResult = m_pSession->RespondToPrack(SipStatusCode::SC_200);
+
+    EXPECT_EQ(nResult, IMS_SUCCESS);
+
+    TearDownServerConnection();
 }
 
 }  // namespace android
