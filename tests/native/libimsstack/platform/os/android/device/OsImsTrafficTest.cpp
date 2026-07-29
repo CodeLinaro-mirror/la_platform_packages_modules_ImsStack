@@ -17,8 +17,16 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include "DeviceConfig.h"
+#include "IImsRadio.h"
 #include "ImsTypeDef.h"
 #include "device/OsImsTraffic.h"
+
+class NativeCommandsHandler
+{
+public:
+    static void SetDeviceConfig(const __DeviceConfig& config) { DeviceConfig::SetConfig(config); }
+};
 
 class OsImsTrafficTest : public ::testing::Test
 {
@@ -28,6 +36,11 @@ public:
 protected:
     virtual void SetUp() override
     {
+        __DeviceConfig objConfig;
+        objConfig.nSupportedSimCount = 2;
+        objConfig.nActiveSimCount = 2;
+        NativeCommandsHandler::SetDeviceConfig(objConfig);
+
         m_pOsImsTraffic = new OsImsTraffic();
         ASSERT_TRUE(m_pOsImsTraffic != nullptr);
     }
@@ -50,4 +63,24 @@ TEST_F(OsImsTrafficTest, TrafficIsAllowedIfSimultaneousCallingIsSupported)
     // WHEN & THEN
     EXPECT_TRUE(
             m_pOsImsTraffic->IsAllowed(IMS_SLOT_0, OsImsTraffic::TRAFFIC_PRIORITY_REGISTRATION));
+}
+
+TEST_F(OsImsTrafficTest, TrafficIsAllowedOverWlanDuringEmergencyInOtherSlot)
+{
+    // GIVEN: Slot 0 has an active emergency call, and Slot 1 is connected to WLAN
+    m_pOsImsTraffic->Start(IMS_SLOT_0, IImsRadio::TRAFFIC_TYPE_EMERGENCY);
+    m_pOsImsTraffic->SetWlan(IMS_SLOT_1, IMS_TRUE);
+
+    // WHEN & THEN: Registration traffic on Slot 1 should be allowed over WLAN
+    EXPECT_TRUE(m_pOsImsTraffic->IsAllowed(IMS_SLOT_1, IImsRadio::TRAFFIC_TYPE_REGISTRATION));
+}
+
+TEST_F(OsImsTrafficTest, TrafficIsNotAllowedOverCellularDuringEmergencyInOtherSlot)
+{
+    // GIVEN: Slot 0 has an active emergency call, and Slot 1 is NOT connected to WLAN
+    m_pOsImsTraffic->Start(IMS_SLOT_0, IImsRadio::TRAFFIC_TYPE_EMERGENCY);
+    m_pOsImsTraffic->SetWlan(IMS_SLOT_1, IMS_FALSE);
+
+    // WHEN & THEN: Registration traffic on Slot 1 should be blocked over Cellular
+    EXPECT_FALSE(m_pOsImsTraffic->IsAllowed(IMS_SLOT_1, IImsRadio::TRAFFIC_TYPE_REGISTRATION));
 }
