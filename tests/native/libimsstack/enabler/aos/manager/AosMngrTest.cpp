@@ -168,10 +168,75 @@ public:
     // Recursive Mock Object for GetBundle calls
     NiceMock<MockICarrierConfig> m_objDummyBundle;
 
-    // Mock Components
+    // 1. Tracked Mock Components (Conditionally deleted in TearDown based on ownership transfer)
+    NiceMock<MockIAosService>* m_pMockService;
+    IMS_BOOL m_bSkipDeleteService;
+    IAosService* GetTrackedService(IN IMS_SINT32 /*nSlotId*/)
+    {
+        m_bSkipDeleteService = IMS_TRUE;
+        return m_pMockService;
+    }
+
+    NiceMock<MockIAosNConfiguration>* m_pMockNConfiguration;
+    IMS_BOOL m_bSkipDeleteNConfiguration;
+    IAosNConfiguration* GetTrackedNConfiguration()
+    {
+        m_bSkipDeleteNConfiguration = IMS_TRUE;
+        return m_pMockNConfiguration;
+    }
+
+    NiceMock<MockIAosCallTracker>* m_pMockCallTracker;
+    IMS_BOOL m_bSkipDeleteCallTracker;
+    IAosCallTracker* GetTrackedCallTracker(IN IMS_SINT32 /*nSlotId*/)
+    {
+        m_bSkipDeleteCallTracker = IMS_TRUE;
+        return m_pMockCallTracker;
+    }
+
+    NiceMock<MockIAosRegStateManager>* m_pMockRegStateManager;
+    IMS_BOOL m_bSkipDeleteRegStateManager;
+    IAosRegStateManager* GetTrackedRegStateManager()
+    {
+        m_bSkipDeleteRegStateManager = IMS_TRUE;
+        return m_pMockRegStateManager;
+    }
+
+    NiceMock<MockIAosSubscriberManager>* m_pMockSubscriberManager;
+    IMS_BOOL m_bSkipDeleteSubscriberManager;
+    IAosSubscriberManager* GetTrackedSubscriberManager(IN IMS_SINT32 /*nSlotId*/)
+    {
+        m_bSkipDeleteSubscriberManager = IMS_TRUE;
+        return m_pMockSubscriberManager;
+    }
+
+    NiceMock<MockIAosRetryRepository>* m_pMockRetryRepository;
+    IMS_BOOL m_bSkipDeleteRetryRepository;
+    IAosRetryRepository* GetTrackedRetryRepository(IN IMS_SINT32 /*nSlotId*/)
+    {
+        m_bSkipDeleteRetryRepository = IMS_TRUE;
+        return m_pMockRetryRepository;
+    }
+
+    NiceMock<MockIAosTracer>* m_pMockTracer;
+    IMS_BOOL m_bSkipDeleteTracer;
+    IAosTracer* GetTrackedTracer(IN IMS_SINT32 /*nSlotId*/)
+    {
+        m_bSkipDeleteTracer = IMS_TRUE;
+        return m_pMockTracer;
+    }
+
+    NiceMock<MockIAosTransaction>* m_pMockTransaction;
+    IMS_BOOL m_bSkipDeleteTransaction;
+    IAosTransaction* GetTrackedTransaction(IN IMS_SINT32 /*nSlotId*/)
+    {
+        m_bSkipDeleteTransaction = IMS_TRUE;
+        return m_pMockTransaction;
+    }
+
+    // 2. Untracked Mock Components (Unconditionally deleted in TearDown because Mock parents do not
+    // delete children)
     NiceMock<MockIAosAppContext>* m_pMockAppContext;
     NiceMock<MockIAosHandle>* m_pMockHandle;
-    NiceMock<MockIAosService>* m_pMockService;
 
 protected:
     void SetUp() override
@@ -232,46 +297,50 @@ protected:
 
         // 4. Initialize Mock Builder and Components
         m_pMockBuilder = new NiceMock<MockIAosBuilder>();
+
+        // 4.1. Initialize Tracked Mock Components
+        m_bSkipDeleteService = IMS_FALSE;
+        m_pMockService = new NiceMock<MockIAosService>();
+        m_bSkipDeleteNConfiguration = IMS_FALSE;
+        m_pMockNConfiguration = new NiceMock<MockIAosNConfiguration>();
+        m_bSkipDeleteCallTracker = IMS_FALSE;
+        m_pMockCallTracker = new NiceMock<MockIAosCallTracker>();
+        m_bSkipDeleteRegStateManager = IMS_FALSE;
+        m_pMockRegStateManager = new NiceMock<MockIAosRegStateManager>();
+        m_bSkipDeleteSubscriberManager = IMS_FALSE;
+        m_pMockSubscriberManager = new NiceMock<MockIAosSubscriberManager>();
+        m_bSkipDeleteRetryRepository = IMS_FALSE;
+        m_pMockRetryRepository = new NiceMock<MockIAosRetryRepository>();
+        m_bSkipDeleteTracer = IMS_FALSE;
+        m_pMockTracer = new NiceMock<MockIAosTracer>();
+        m_bSkipDeleteTransaction = IMS_FALSE;
+        m_pMockTransaction = new NiceMock<MockIAosTransaction>();
+
+        // 4.2. Initialize Untracked Mock Components
         m_pMockAppContext = new NiceMock<MockIAosAppContext>();
         m_pMockHandle = new NiceMock<MockIAosHandle>();
-        m_pMockService = new NiceMock<MockIAosService>();
 
         // 5. Set default AppId for MockHandle to avoid filtering in GetAllAosHandles
         ON_CALL(*m_pMockHandle, GetAppId()).WillByDefault(ReturnRef(TEST_APP_ID));
         ON_CALL(*m_pMockHandle, GetServiceId()).WillByDefault(ReturnRef(TEST_SRV_ID));
 
         // 6. Set Builder Expectations
-        ON_CALL(*m_pMockBuilder, BuildService(SLOT_ID)).WillByDefault(Return(m_pMockService));
+        ON_CALL(*m_pMockBuilder, BuildService(SLOT_ID))
+                .WillByDefault(Invoke(this, &AosMngrTest::GetTrackedService));
         ON_CALL(*m_pMockBuilder, BuildNConfiguration())
-                .WillByDefault(Return(new NiceMock<MockIAosNConfiguration>()));
+                .WillByDefault(Invoke(this, &AosMngrTest::GetTrackedNConfiguration));
         ON_CALL(*m_pMockBuilder, BuildCallTracker(_))
-                .WillByDefault(Return(new NiceMock<MockIAosCallTracker>()));
+                .WillByDefault(Invoke(this, &AosMngrTest::GetTrackedCallTracker));
         ON_CALL(*m_pMockBuilder, BuildRegStateManager())
-                .WillByDefault(Return(new NiceMock<MockIAosRegStateManager>()));
+                .WillByDefault(Invoke(this, &AosMngrTest::GetTrackedRegStateManager));
         ON_CALL(*m_pMockBuilder, BuildSubscriberManager(_))
-                .WillByDefault(Return(new NiceMock<MockIAosSubscriberManager>()));
+                .WillByDefault(Invoke(this, &AosMngrTest::GetTrackedSubscriberManager));
         ON_CALL(*m_pMockBuilder, BuildRetryRepository(_))
-                .WillByDefault(Return(new NiceMock<MockIAosRetryRepository>()));
+                .WillByDefault(Invoke(this, &AosMngrTest::GetTrackedRetryRepository));
         ON_CALL(*m_pMockBuilder, BuildTracer(_))
-                .WillByDefault(Return(new NiceMock<MockIAosTracer>()));
+                .WillByDefault(Invoke(this, &AosMngrTest::GetTrackedTracer));
         ON_CALL(*m_pMockBuilder, BuildTransaction(_))
-                .WillByDefault(Return(new NiceMock<MockIAosTransaction>()));
-        ON_CALL(*m_pMockBuilder, BuildAppContext(_)).WillByDefault(Return(m_pMockAppContext));
-        ON_CALL(*m_pMockBuilder, BuildApp(_))
-                .WillByDefault(Return(new NiceMock<MockIAosApplication>()));
-        ON_CALL(*m_pMockBuilder, BuildRegistration(_))
-                .WillByDefault(Return(new NiceMock<MockIAosRegistration>()));
-        ON_CALL(*m_pMockBuilder, BuildConnection(_))
-                .WillByDefault(Return(new NiceMock<MockIAosConnection>()));
-        ON_CALL(*m_pMockBuilder, BuildNetTracker(_))
-                .WillByDefault(Return(new NiceMock<MockIAosNetTracker>()));
-        ON_CALL(*m_pMockBuilder, BuildBlock(_))
-                .WillByDefault(Return(new NiceMock<MockIAosBlock>()));
-        ON_CALL(*m_pMockBuilder, BuildPcscf(_))
-                .WillByDefault(Return(new NiceMock<MockIAosPcscf>()));
-        ON_CALL(*m_pMockBuilder, BuildSubscriber(_))
-                .WillByDefault(Return(new NiceMock<MockIAosSubscriber>()));
-        ON_CALL(*m_pMockBuilder, BuildHandle(_, _, _)).WillByDefault(Return(m_pMockHandle));
+                .WillByDefault(Invoke(this, &AosMngrTest::GetTrackedTransaction));
     }
 
     void TearDown() override
@@ -283,11 +352,51 @@ protected:
             m_pAosMngr = IMS_NULL;
         }
 
+        // 1. Immediately clean up dangling registry references in AosProvider after destruction.
+        if (AosProvider::GetInstance() != IMS_NULL)
+        {
+            AosProvider::GetInstance()->SetTransaction(IMS_NULL, SLOT_ID);
+            AosProvider::GetInstance()->SetTracer(IMS_NULL, SLOT_ID);
+            AosProvider::GetInstance()->SetRetryRepository(IMS_NULL, SLOT_ID);
+            AosProvider::GetInstance()->SetRegStateManager(IMS_NULL);
+            AosProvider::GetInstance()->SetCallTracker(IMS_NULL, SLOT_ID);
+            AosProvider::GetInstance()->SetSubscriberManager(IMS_NULL, SLOT_ID);
+            AosProvider::GetInstance()->SetService(IMS_NULL, SLOT_ID);
+            AosProvider::GetInstance()->SetNConfiguration(IMS_NULL);
+        }
+
+        // 2. These objects are owned and destroyed by the real AosBuildDirector in FullDestroyAos.
+        //    When successfully injected, we set their m_bSkipDelete flag to true. We only delete
+        //    them here manually if the injection failed (e.g., an exception during setup) to
+        //    prevent memory leaks.
+        if (!m_bSkipDeleteService)
+            delete m_pMockService;
+        if (!m_bSkipDeleteNConfiguration)
+            delete m_pMockNConfiguration;
+        if (!m_bSkipDeleteCallTracker)
+            delete m_pMockCallTracker;
+        if (!m_bSkipDeleteRegStateManager)
+            delete m_pMockRegStateManager;
+        if (!m_bSkipDeleteSubscriberManager)
+            delete m_pMockSubscriberManager;
+        if (!m_bSkipDeleteRetryRepository)
+            delete m_pMockRetryRepository;
+        if (!m_bSkipDeleteTracer)
+            delete m_pMockTracer;
+        if (!m_bSkipDeleteTransaction)
+            delete m_pMockTransaction;
+
+        if (m_pMockBuilder != IMS_NULL)
+            delete m_pMockBuilder;
+
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_CONFIG, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_PHONE_INFO, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_UTIL, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_THREAD, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_TIMER, IMS_NULL);
+
+        delete m_pMockAppContext;
+        delete m_pMockHandle;
     }
 
     AosStaticProfile* CreateTestProfile(
