@@ -95,6 +95,7 @@
     <int name="imsemergency.emergency_tcall_timer_millis_int" value="10000"/>
     <int name="imsemergency.emergency_ringback_timer_millis_int" value="90000"/>
     <int name="imsemergency.emergency_18x_timer_millis_int" value="20000"/>
+    <int name="imsemergency.silent_redial_interval_millis_int" value="0"/>
     <boolean name="imsvoice.support_conference_refer_subscribe_bool" value="true"/>
     <boolean name="imsvoice.enable_conference_subscribe_by_participant_bool" value="false"/>
     <boolean name="imsvoice.enable_local_conference_event_package_bool" value="false"/>
