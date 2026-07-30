@@ -176,12 +176,14 @@ PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(
 
         if (!bFoundSamePort)
         {
-            // Check system port availability (both IPv4 and IPv6)
+            // Check system port availability (both IPv4 and IPv6) for both RTP and RTCP
             if (!CheckPortAvailability(nChosenPort, AF_INET, objIpAddress) ||
-                    !CheckPortAvailability(nChosenPort, AF_INET6, objIpAddress))
+                    !CheckPortAvailability(nChosenPort, AF_INET6, objIpAddress) ||
+                    !CheckPortAvailability(nChosenPort + 1, AF_INET, objIpAddress) ||
+                    !CheckPortAvailability(nChosenPort + 1, AF_INET6, objIpAddress))
             {
-                IMS_TRACE_D("AcquireRtpPort() - Port[%d] is already used by other process",
-                        nChosenPort, 0, 0);
+                IMS_TRACE_D("AcquireRtpPort() - Port[%d] or [%d] is already used by other process",
+                        nChosenPort, nChosenPort + 1, 0);
                 bFoundSamePort = IMS_TRUE;
             }
         }
