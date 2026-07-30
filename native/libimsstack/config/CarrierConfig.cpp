@@ -296,6 +296,8 @@ const IMS_CHAR CarrierConfig::Ims::KEY_INIT_SUB_UPON_SUB_TERMINATED_BOOL[] =
 const IMS_CHAR
         CarrierConfig::Ims::KEY_KEEP_EXISTING_PCSCF_ON_PCSCF_CHANGE_DURING_THE_CALL_BOOL[] =
                 KEY_IMS_PREFIX "keep_existing_pcscf_on_pcscf_change_during_the_call_bool";
+const IMS_CHAR CarrierConfig::Ims::KEY_KEEP_PDN_UP_ON_NETWORK_INITIATED_DEREGISTRATION_BOOL[] =
+        KEY_IMS_PREFIX "keep_pdn_up_on_network_initiated_deregistration_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_KEEP_REG_RETRY_CNT_UPON_PDN_RECONNECT_BOOL[] =
         KEY_IMS_PREFIX "keep_reg_retry_cnt_upon_pdn_reconnect_bool";
 const IMS_CHAR CarrierConfig::Ims::KEY_KEEP_REG_RETRY_TIMER_ON_ALL_ENABLERS_DETACHED_BOOL[] =
