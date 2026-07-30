@@ -22,6 +22,7 @@ import static android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TE
 import static com.android.imsstack.its.base.TestConstants.SLOT0;
 
 import android.os.PersistableBundle;
+import android.platform.test.annotations.Presubmit;
 import android.telephony.CarrierConfigManager;
 import android.telephony.ims.ImsReasonInfo;
 import android.telephony.ims.RegistrationManager;
@@ -70,6 +71,7 @@ public class IpsecEnabledRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P1
+    @Presubmit
     public void reregister_onLte_withoutIpsec_after406Response_succeeds()
             throws Exception {
         // 1. The device first attempts to register on LTE with IPSec enabled.
@@ -147,6 +149,7 @@ public class IpsecEnabledRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P1
+    @Presubmit
     public void reregister_onNr_withoutIpsec_after406Response_succeeds()
             throws Exception {
         // 1. The device first attempts to register on NR with IPSec enabled.
@@ -226,6 +229,7 @@ public class IpsecEnabledRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P1
+    @Presubmit
     public void reregister_onWlan_withoutIpsec_after406Response_succeeds()
             throws Exception {
         // 1. The device first attempts to register on IWLAN with IPSec enabled.
