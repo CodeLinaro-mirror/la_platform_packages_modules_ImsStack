@@ -237,6 +237,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P1
+    @Presubmit
     public void register_onLte_byDisablingVideoCapability_succeeds() throws Exception {
         // 1. Initially, the device registers successfully on LTE with video capability enabled.
         // 2. The server verifies that the first REGISTER request's Contact header includes
@@ -287,6 +288,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P1
+    @Presubmit
     public void register_onLte_byEnablingVideoCapability_succeeds() throws Exception {
         // 1. Initially, the device registers on LTE with video capability disabled.
         // 2. The server verifies the first REGISTER request's Contact header does not
@@ -347,6 +349,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_withAccessTypeDisabled_verifiesTagNotPresent() throws Exception {
         // 1. Set up the server to expect a REGISTER request and verify its Contact header
         //    does not include the '+g.3gpp.accesstype' feature tag.
@@ -377,6 +380,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P1
+    @Presubmit
     public void register_onLte_withAccessTypeEnabled_verifiesNumericalTag() throws Exception {
         // 1. Set up the server to expect a REGISTER request and verify its Contact header
         //    includes the '+g.3gpp.accesstype="cellular2"' feature tag.
@@ -407,6 +411,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_withAccessTypeWithoutNumericalValue_verifiesTag()
             throws Exception {
         // 1. Set up the server to expect a REGISTER request and verify its Contact header
@@ -438,6 +443,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_with305AsPolicy3gpp_triggersDeregistered() throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 305 Use Proxy response.
         // 2. This test simulates a scenario where only a single P-CSCF is available, so the
@@ -458,6 +464,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P1
+    @Presubmit
     public void register_onLte_with423Response_retriesAndSucceeds() throws Exception {
         // 1. Set up the server to respond to the first REGISTER request with a 423 Interval Too
         //    Brief.
@@ -479,6 +486,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_with403AsRepeatedError_triggersDeregistered()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 403 Forbidden.
@@ -509,6 +517,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_with403AsCriticalError_triggersPlmnBlock()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 403 Forbidden.
@@ -541,6 +550,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_with403AsRatBlockError_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 403 Forbidden.
@@ -573,6 +583,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_with404AsCriticalError_triggersPlmnBlock()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 404 Not Found.
@@ -605,6 +616,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_with500AsRepeatedError_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 500 Server Internal Error.
@@ -637,6 +649,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_with500AsRepeatedOnlyAttachedNetwork_triggersDeregistered()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 500 Server Internal Error.
@@ -668,6 +681,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_with500AsRepeatedOnlyAttachedNetwork_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 500 Server Internal Error.
@@ -706,6 +720,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_with503AsRepeatedError_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 503 Service Unavailable.
@@ -738,6 +753,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_with503RetryAfter_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 503 Service Unavailable
@@ -774,6 +790,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_with504AsRepeatedError_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 504 Server Time-out.
@@ -806,6 +823,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P2
+    @Presubmit
     public void register_onLte_with504RetryAfter_triggersPlmnBlockWithTimeout()
             throws Exception {
         // 1. Set up the server to respond to the REGISTER request with a 504 Server Time-out
@@ -842,6 +860,7 @@ public class BasicLteRegistrationTest extends RegistrationTestBase {
 
     @Test
     @P1
+    @Presubmit
     public void handover_fromLte_toWlan_succeeds() throws Exception {
         // 1. Set up the server to complete a normal registration and subscription flow, and then
         //    expect a re-REGISTER.

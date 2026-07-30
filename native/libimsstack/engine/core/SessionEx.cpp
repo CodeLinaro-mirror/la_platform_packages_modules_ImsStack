@@ -239,15 +239,27 @@ PUBLIC
 IMS_RESULT SessionEx::RespondToPrack(
         IN IMS_SINT32 nStatusCode, IN const AString& strReason /*= AString::ConstNull()*/)
 {
+    IMS_BOOL bSessionEstablished = (GetState() == STATE_ESTABLISHED);
+
     if (m_pRprHelper == IMS_NULL)
     {
-        Ims::SetLastError(ImsError::ILLEGAL_STATE);
+        if (bSessionEstablished)
+        {
+            IMS_TRACE_I("No ReliableProvResponseHelper in the ESTABLISHED state - "
+                        "Maybe delayed PRACK is being proceeded without helper.",
+                    0, 0, 0);
+        }
+        else
+        {
+            Ims::SetLastError(ImsError::ILLEGAL_STATE);
 
-        IMS_TRACE_E(0, "ReliableProvResponseHelper is null", 0, 0, 0);
-        return IMS_FAILURE;
+            IMS_TRACE_E(0, "ReliableProvResponseHelper is null", 0, 0, 0);
+            return IMS_FAILURE;
+        }
     }
 
-    if (m_pRprHelper->GetState() != ReliableProvResponseHelper::STATE_PRACK_RECEIVED)
+    if (m_pRprHelper != IMS_NULL &&
+            m_pRprHelper->GetState() != ReliableProvResponseHelper::STATE_PRACK_RECEIVED)
     {
         Ims::SetLastError(ImsError::ILLEGAL_STATE);
 
@@ -272,7 +284,7 @@ IMS_RESULT SessionEx::RespondToPrack(
     IMS_BOOL bHasSdpAnswer = IMS_FALSE;
     IMS_BOOL bIsPrackRejected = IMS_FALSE;
 
-    if (SipStatusCode::IsFinal(nStatusCode) &&
+    if (!bSessionEstablished && SipStatusCode::IsFinal(nStatusCode) &&
             GetOfferAnswerState() == SdpOaState::STATE_OFFER_CHANGE_RECEIVED)
     {
         IMS_BOOL bHasSdpInRequest = IMS_FALSE;
@@ -319,7 +331,10 @@ IMS_RESULT SessionEx::RespondToPrack(
         }
 
         CloseConnection(IMessage::SESSION_PRACK);
-        m_pRprHelper->UpdateOnOperationFailed();
+        if (m_pRprHelper != IMS_NULL)
+        {
+            m_pRprHelper->UpdateOnOperationFailed();
+        }
         return IMS_FAILURE;
     }
 
@@ -337,7 +352,10 @@ IMS_RESULT SessionEx::RespondToPrack(
         RestoreEx();
     }
 
-    m_pRprHelper->UpdateOnMessageSent(piSsc->GetMessage());
+    if (m_pRprHelper != IMS_NULL)
+    {
+        m_pRprHelper->UpdateOnMessageSent(piSsc->GetMessage());
+    }
 
     CloseConnection(IMessage::SESSION_PRACK);
 
