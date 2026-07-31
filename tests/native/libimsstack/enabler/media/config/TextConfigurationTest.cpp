@@ -76,10 +76,10 @@ TEST_F(TextConfigurationTest, GetConfigDefault)
     EXPECT_EQ(m_pConfig->IsTextCodecEmptyRedundantEnabled(), DEFAULT_EMPTY_REDUNDANT);
 }
 
-TEST_F(TextConfigurationTest, GetConfigTextPort)
+TEST_F(TextConfigurationTest, GetTextPort)
 {
-    IMS_SINT32 nTextRtpStart = 50300;
-    IMS_SINT32 nTextRtpEnd = 50900;
+    IMS_SINT32 nTextRtpStart = 52736;
+    IMS_SINT32 nTextRtpEnd = 53760;
 
     ImsVector<IMS_SINT32> objTextPortRtp;
     objTextPortRtp.Push(nTextRtpStart);

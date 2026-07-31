@@ -245,8 +245,8 @@ TEST_F(VideoConfigurationTest, GetVideoSamplingRate)
 
 TEST_F(VideoConfigurationTest, GetVideoPort)
 {
-    IMS_SINT32 nVideoRtpStart = 50100;
-    IMS_SINT32 nVideoRtpEnd = 50700;
+    IMS_SINT32 nVideoRtpStart = 51456;
+    IMS_SINT32 nVideoRtpEnd = 52480;
     ImsVector<IMS_SINT32> objVideoPortRtp;
     objVideoPortRtp.Push(nVideoRtpStart);
     objVideoPortRtp.Push(nVideoRtpEnd);
