@@ -65,7 +65,7 @@ public final class ImsSipDiagnosticsInfo implements Parcelable {
     public static final String METHOD_PUBLISH = "PUBLISH";
     public static final String METHOD_INFO = "INFO";
 
-    public final int direction; // 0: Outgoing, 1: Incoming
+    public final int direction; // 0: Incoming (Downlink), 1: Outgoing (Uplink)
     public final int slotId;
     public final long timestamp;
     public final boolean isRequest;
