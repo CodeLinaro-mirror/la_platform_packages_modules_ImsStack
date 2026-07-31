@@ -130,6 +130,7 @@ public:
     MOCK_METHOD(IMS_SINT32, GetGeolocationPidfFormingPolicy, (), (const, override));
     MOCK_METHOD(IMS_SINT32, GetImsEstablishmentTimeForLte, (), (const, override));
     MOCK_METHOD(IMS_SINT32, GetImsEstablishmentTimeForNr, (), (const, override));
+    MOCK_METHOD(IMS_SINT32, GetImsEstablishmentTimeForWlan, (), (const, override));
     MOCK_METHOD(IMS_SINT32, GetPreferredImsDscp, (), (const, override));
     MOCK_METHOD(IMS_SINT32, GetRegistrationPreferredAccessTypeFeatureTag, (), (const, override));
     MOCK_METHOD(IMS_SINT32, GetUssdMethod, (), (const, override));

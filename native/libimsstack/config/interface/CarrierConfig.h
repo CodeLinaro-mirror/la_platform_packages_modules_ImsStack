@@ -747,6 +747,17 @@ public:
         static const IMS_CHAR KEY_IMS_ESTABLISHMENT_TIME_FOR_NR_SEC_INT[];
 
         /**
+         * Specifies IMS establishment time for WLAN.
+         *
+         * IMS establishment time is supported when a new IMS registration is
+         * initiated.
+         *
+         * Possible Values:
+         *   {@code 0}
+         */
+        static const IMS_CHAR KEY_IMS_ESTABLISHMENT_TIME_FOR_WLAN_SEC_INT[];
+
+        /**
          * Specifies the preferred IP version priority for connection.
          *
          * Possible Values:

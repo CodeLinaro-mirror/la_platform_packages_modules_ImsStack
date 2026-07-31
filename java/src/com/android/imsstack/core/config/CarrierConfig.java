@@ -529,6 +529,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "ims_establishment_time_for_lte_sec_int";
         public static final String KEY_IMS_ESTABLISHMENT_TIME_FOR_NR_SEC_INT =
                 KEY_PREFIX + "ims_establishment_time_for_nr_sec_int";
+        public static final String KEY_IMS_ESTABLISHMENT_TIME_FOR_WLAN_SEC_INT =
+                KEY_PREFIX + "ims_establishment_time_for_wlan_sec_int";
         public static final String KEY_IMS_PREFERRED_IPTYPE_INT =
                 KEY_PREFIX + "ims_preferred_iptype_int";
         public static final String KEY_IMS_SIGNALLING_DSCP_INT =

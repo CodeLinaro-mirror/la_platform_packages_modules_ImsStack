@@ -1063,6 +1063,42 @@ public class AosServiceTest extends ImsStackTest {
     }
 
     @Test
+    public void onPreciseDataConnectionStateChanged_controlRegistration_iwlan_timerRequired() {
+        when(mMockCarrierConfig.getInt(
+                CarrierConfig.Ims.KEY_IMS_ESTABLISHMENT_TIME_FOR_WLAN_SEC_INT))
+                .thenReturn(120);
+
+        byte[] startWlanEstTimerData = createBytes(IIAosService.J2N_REQUEST_CONTROL_REGISTRATION,
+                IAosRegistration.RequestType.START_WLAN_IMS_EST_TIMER.getValue(),
+                IAosRegistration.Pcscf.CURRENT.getValue(),
+                IAosRegistration.Cause.DATA_CONNECTING.getValue());
+
+        mAosService.onPreciseDataConnectionStateChanged(EApnType.IMS.getType(),
+                TelephonyManager.DATA_CONNECTING, 0, TelephonyManager.NETWORK_TYPE_IWLAN);
+        processAllMessages();
+
+        verify(mMockJniIms).sendData(mNativeObject, startWlanEstTimerData);
+    }
+
+    @Test
+    public void onPreciseDataConnectionStateChanged_controlRegistration_iwlan_timerNotRequired() {
+        when(mMockCarrierConfig.getInt(
+                CarrierConfig.Ims.KEY_IMS_ESTABLISHMENT_TIME_FOR_WLAN_SEC_INT))
+                .thenReturn(0);
+
+        byte[] startEstTimerData = createBytes(IIAosService.J2N_REQUEST_CONTROL_REGISTRATION,
+                IAosRegistration.RequestType.START_IMS_EST_TIMER.getValue(),
+                IAosRegistration.Pcscf.CURRENT.getValue(),
+                IAosRegistration.Cause.DATA_CONNECTING.getValue());
+
+        mAosService.onPreciseDataConnectionStateChanged(EApnType.IMS.getType(),
+                TelephonyManager.DATA_CONNECTING, 0, TelephonyManager.NETWORK_TYPE_IWLAN);
+        processAllMessages();
+
+        verify(mMockJniIms).sendData(mNativeObject, startEstTimerData);
+    }
+
+    @Test
     public void onPreciseDataConnectionStateChanged_controlRegistrationUponDisConnecting() {
         byte[] stopData = createBytes(IIAosService.J2N_REQUEST_CONTROL_REGISTRATION,
                 IAosRegistration.RequestType.STOP.getValue(),

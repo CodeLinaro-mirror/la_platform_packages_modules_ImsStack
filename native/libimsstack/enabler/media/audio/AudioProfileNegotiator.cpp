@@ -60,8 +60,9 @@ PUBLIC VIRTUAL AudioProfileNegotiator::~AudioProfileNegotiator() {}
 
 PUBLIC
 IMS_BOOL AudioProfileNegotiator::Negotiate(IN AudioProfile* pLocalProfile,
-        IN AudioProfile* pPeerProfile, IN IMS_BOOL bIsOfferReceived,
-        OUT AudioProfile* pNegotiatedProfile, IN MediaConfiguration* pConfig)
+        IN_OUT AudioProfile* pPeerProfile, IN IMS_BOOL bIsOfferReceived,
+        OUT AudioProfile* pNegotiatedProfile, IN MediaConfiguration* pConfig,
+        IN const AudioProfile* pPrevPeerProfile)
 {
     if (pLocalProfile == IMS_NULL || pPeerProfile == IMS_NULL || pNegotiatedProfile == IMS_NULL ||
             pConfig == IMS_NULL)
@@ -74,7 +75,7 @@ IMS_BOOL AudioProfileNegotiator::Negotiate(IN AudioProfile* pLocalProfile,
 
     IMS_TRACE_I("Negotiate(): IsOfferReceived[%d]", m_bIsOfferReceived, 0, 0);
 
-    NegotiateIpPort(pLocalProfile, pPeerProfile, pNegotiatedProfile);
+    NegotiateIpPort(pLocalProfile, pPeerProfile, pNegotiatedProfile, pPrevPeerProfile);
 
     if (pPeerProfile->GetPayloadListSize() == 0)
     {

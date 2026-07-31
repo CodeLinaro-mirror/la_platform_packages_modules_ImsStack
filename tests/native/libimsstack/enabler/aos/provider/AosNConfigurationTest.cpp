@@ -812,6 +812,9 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
     EXPECT_CALL(objCarrierConfig,
             GetInt(CarrierConfig::Ims::KEY_IMS_ESTABLISHMENT_TIME_FOR_NR_SEC_INT, -1))
             .WillOnce(Return(180));
+    EXPECT_CALL(objCarrierConfig,
+            GetInt(CarrierConfig::Ims::KEY_IMS_ESTABLISHMENT_TIME_FOR_WLAN_SEC_INT, -1))
+            .WillOnce(Return(120));
     EXPECT_CALL(objCarrierConfig, GetInt(CarrierConfig::Ims::KEY_IMS_PREFERRED_IPTYPE_INT, -1))
             .WillOnce(Return(1));
     EXPECT_CALL(objCarrierConfig, GetInt(CarrierConfig::Ims::KEY_IMS_SIGNALLING_DSCP_INT, -1))
@@ -1152,6 +1155,7 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
     EXPECT_EQ(1, m_pAosNConfiguration->GetGeolocationPidfFormingPolicy());
     EXPECT_EQ(120, m_pAosNConfiguration->GetImsEstablishmentTimeForLte());
     EXPECT_EQ(180, m_pAosNConfiguration->GetImsEstablishmentTimeForNr());
+    EXPECT_EQ(120, m_pAosNConfiguration->GetImsEstablishmentTimeForWlan());
     EXPECT_EQ(1, m_pAosNConfiguration->GetPreferredIpType());
     EXPECT_EQ(46, m_pAosNConfiguration->GetImsSignallingDscp());
     EXPECT_EQ(1500, m_pAosNConfiguration->GetMaxAllowedNetworkMtu());

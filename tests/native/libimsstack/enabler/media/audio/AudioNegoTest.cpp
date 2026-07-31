@@ -265,7 +265,7 @@ protected:
         ON_CALL(m_objMediaProfileFactory, CreateProfile(_, _))
                 .WillByDefault(ReturnRoundRobin({pLocalProfile, pPeerProfile, pNegoProfile}));
         ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
-        ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _))
+        ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _))
                 .WillByDefault(Return(IMS_TRUE));
 
         m_pAudioNego->NegotiateSdp(
@@ -285,7 +285,7 @@ TEST_F(AudioNegoTest, testIsMediaCodecFromSdpSupported)
             m_pAudioNego->IsMediaCodecFromSdpSupported(&objSessionDescriptor, &objAudioDescriptor));
 
     ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
-    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
 
     EXPECT_TRUE(
             m_pAudioNego->IsMediaCodecFromSdpSupported(&objSessionDescriptor, &objAudioDescriptor));
@@ -442,7 +442,8 @@ TEST_F(AudioNegoTest, testNegotiateSdpIdleNegotiateFail)
 
     ON_CALL(m_objMediaProfileFactory, CreateProfile(_, _)).WillByDefault(Return(m_pBaseProfile));
     ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
-    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _)).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _))
+            .WillByDefault(Return(IMS_FALSE));
 
     m_pAudioNego->NegotiateSdp(STATE_IDLE, &objSessionDescriptor, &objMediaDescriptor, eDirection);
     EXPECT_EQ(eDirection, MEDIA_DIRECTION_INVALID);
@@ -469,7 +470,7 @@ TEST_F(AudioNegoTest, testNegotiateSdpIdleSuccessAndFormSdpOfferReceived)
     ON_CALL(m_objMediaProfileFactory, CreateProfile(_, _))
             .WillByDefault(ReturnRoundRobin({pLocalProfile, pPeerProfile, pNegoProfile}));
     ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
-    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
     m_pAudioNego->NegotiateSdp(STATE_IDLE, &objSessionDescriptor, &objMediaDescriptor, eDirection);
     EXPECT_EQ(eDirection, MEDIA_DIRECTION_SEND);
 
@@ -513,7 +514,7 @@ TEST_F(AudioNegoTest, testNegotiateSdpOfferSentSuccess)
 
     MEDIA_DIRECTION eDirection;
     ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
-    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
 
     m_pAudioNego->NegotiateSdp(
             STATE_OFFER_SENT, &objSessionDescriptor, &objMediaDescriptor, eDirection);
@@ -551,7 +552,7 @@ TEST_F(AudioNegoTest, testGetNegotiatedAudioCodecRateEvsChannelAware)
     ON_CALL(m_objMediaProfileFactory, CreateProfile(_, _))
             .WillByDefault(ReturnRoundRobin({pLocalProfile, pPeerProfile, pNegoProfile}));
     ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
-    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
 
     // Perform negotiation
     m_pAudioNego->NegotiateSdp(STATE_IDLE, &objSessionDescriptor, &objMediaDescriptor, nDirection);
@@ -595,7 +596,8 @@ TEST_F(AudioNegoTest, testIsMediaCodecFromSdpSupportedNegotiationFails)
 
     ON_CALL(m_objMediaProfileFactory, CreateProfile(_, _)).WillByDefault(Return(m_pBaseProfile));
     ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
-    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _)).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _))
+            .WillByDefault(Return(IMS_FALSE));
 
     EXPECT_EQ(
             m_pAudioNego->IsMediaCodecFromSdpSupported(&objSessionDescriptor, &objAudioDescriptor),
@@ -865,7 +867,8 @@ TEST_F(AudioNegoTest, testNegotiateAnswerNegotiationFails)
 
     // Mock SDP parsing to succeed but negotiation to fail
     ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
-    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _)).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _))
+            .WillByDefault(Return(IMS_FALSE));
 
     m_pAudioNego->NegotiateSdp(
             STATE_OFFER_SENT, &objSessionDescriptor, &objMediaDescriptor, eDirection);
@@ -906,7 +909,7 @@ TEST_F(AudioNegoTest, testGetNegotiatedPayloadValid)
 
     ON_CALL(m_objMediaProfileFactory, CreateProfile(_, _)).WillByDefault(Return(m_pBaseProfile));
     ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
-    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
     m_pAudioNego->NegotiateSdp(STATE_IDLE, &objSessionDescriptor, &objMediaDescriptor, eDirection);
     EXPECT_NE(m_pAudioNego->GetNegotiatedPayload(), IMS_NULL);
 }
@@ -919,7 +922,7 @@ TEST_F(AudioNegoTest, testGetNegotiatedRtpPortValid)
 
     ON_CALL(m_objMediaProfileFactory, CreateProfile(_, _)).WillByDefault(Return(m_pBaseProfile));
     ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
-    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
     m_pAudioNego->NegotiateSdp(STATE_IDLE, &objSessionDescriptor, &objMediaDescriptor, eDirection);
     EXPECT_NE(m_pAudioNego->GetNegotiatedRtpPort(), -1);
 }
@@ -1117,7 +1120,7 @@ TEST_F(AudioNegoTest, testFormReofferWithFullCapabilityUsesBaseProfile)
                         return pLocalProfile;
                     }));
     ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
-    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
 
     m_pAudioNego->NegotiateSdp(STATE_IDLE, &objSessionDescriptor, &objMediaDescriptor, eDirection);
 
@@ -1222,7 +1225,7 @@ TEST_F(AudioNegoTest, testFormReofferWithHoldAndFullCapability)
                         return pLocalProfile;
                     }));
     ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
-    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
 
     m_pAudioNego->NegotiateSdp(STATE_IDLE, &objSessionDescriptor, &objMediaDescriptor, eDirection);
 
@@ -1323,4 +1326,150 @@ TEST_F(AudioNegoTest, FormReofferHandlesNullSessionDescriptor)
     // Trigger a re-offer with NULL pSessionDescriptor
     EXPECT_FALSE(m_pAudioNego->FormSdp(STATE_NEGOTIATED, IMS_NULL, &objMediaDescriptor,
             MEDIA_DIRECTION_SEND, IMS_FALSE, IMS_FALSE));
+}
+
+TEST_F(AudioNegoTest, testNegotiateAnswerPassesPreviousPeerProfileOnRenego)
+{
+    NiceMock<MockISessionDescriptor> objSessionDescriptor;
+    NiceMock<MockIMediaDescriptor> objMediaDescriptor;
+    MEDIA_DIRECTION eDirection;
+
+    // 1. First negotiation (initial INVITE / offer / answer): Peer has valid IP 192.168.1.100,
+    // port 5004
+    auto pLocalProfile1 = std::make_shared<AudioProfile>();
+    AudioProfile::Payload* pAmrPayload1 = new AudioProfile::Payload();
+    pAmrPayload1->SetRtpMap(99, "AMR-WB", 16000, 1);
+    pAmrPayload1->SetFmtp(std::make_shared<AudioProfile::AmrFmtp>());
+    pLocalProfile1->AddPayload(pAmrPayload1);
+    pLocalProfile1->SetDataPort(5004);
+
+    auto pPeerProfile1 = std::make_shared<AudioProfile>(*pLocalProfile1);
+    pPeerProfile1->SetIpAddress(IpAddress("192.168.1.100"));
+    pPeerProfile1->SetDataPort(5004);
+
+    auto pNegoProfile1 = std::make_shared<AudioProfile>(*pLocalProfile1);
+    pNegoProfile1->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+    pNegoProfile1->SetIpAddress(IpAddress("192.168.1.100"));
+    pNegoProfile1->SetDataPort(5004);
+
+    ON_CALL(m_objMediaProfileFactory, CreateProfile(_, _))
+            .WillByDefault(ReturnRoundRobin({pLocalProfile1, pPeerProfile1, pNegoProfile1}));
+    ON_CALL(*m_pMockAudioSdpGenerator, Generate(_, _, _, _)).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_TRUE(m_pAudioNego->FormSdp(STATE_IDLE, &objSessionDescriptor, &objMediaDescriptor,
+            MEDIA_DIRECTION_SEND_RECEIVE, IMS_FALSE, IMS_FALSE));
+    m_pAudioNego->NegotiateSdp(
+            STATE_OFFER_SENT, &objSessionDescriptor, &objMediaDescriptor, eDirection);
+    EXPECT_EQ(eDirection, MEDIA_DIRECTION_SEND_RECEIVE);
+    ASSERT_EQ(m_pAudioNego->GetOaModelList().GetSize(), 1u);
+
+    // 2. Second negotiation (UPDATE re-offer sent by UE, waiting for remote answer)
+    auto pLocalProfile2 = std::make_shared<AudioProfile>(*pLocalProfile1);
+    auto pPeerProfile2 = std::make_shared<AudioProfile>(*pLocalProfile1);
+    pPeerProfile2->SetIpAddress(IpAddress("0.0.0.0"));
+    pPeerProfile2->SetDataPort(5004);
+    auto pNegoProfile2 = std::make_shared<AudioProfile>(*pLocalProfile1);
+    pNegoProfile2->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+
+    ON_CALL(m_objMediaProfileFactory, CreateProfile(_, _))
+            .WillByDefault(ReturnRoundRobin({pLocalProfile2, pPeerProfile2, pNegoProfile2}));
+
+    EXPECT_TRUE(m_pAudioNego->FormSdp(STATE_NEGOTIATED, &objSessionDescriptor, &objMediaDescriptor,
+            MEDIA_DIRECTION_SEND_RECEIVE, IMS_FALSE, IMS_FALSE));
+    ASSERT_EQ(m_pAudioNego->GetOaModelList().GetSize(), 2u);
+
+    // Verify that when NegotiateAnswer is called on the 2nd negotiation, AudioNego scans backwards
+    // in m_listOaModel and passes the 1st negotiation's peer profile (pPeerProfile1 with IP
+    // 192.168.1.100) as pPrevPeerProfile into Negotiate().
+    EXPECT_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _))
+            .WillOnce(testing::Invoke(
+                    [&](AudioProfile*, AudioProfile*, IMS_BOOL, AudioProfile*, MediaConfiguration*,
+                            const AudioProfile* pPrevPeerProfile)
+                    {
+                        EXPECT_NE(pPrevPeerProfile, nullptr);
+                        if (pPrevPeerProfile != nullptr)
+                        {
+                            EXPECT_STREQ(pPrevPeerProfile->GetIpAddress().ToCharString(),
+                                    "192.168.1.100");
+                            EXPECT_EQ(pPrevPeerProfile->GetDataPort(), 5004u);
+                        }
+                        return IMS_TRUE;
+                    }));
+
+    m_pAudioNego->NegotiateSdp(
+            STATE_OFFER_SENT, &objSessionDescriptor, &objMediaDescriptor, eDirection);
+    EXPECT_EQ(eDirection, MEDIA_DIRECTION_SEND_RECEIVE);
+}
+
+TEST_F(AudioNegoTest, testNegotiateOfferPassesPreviousPeerProfileOnRenego)
+{
+    NiceMock<MockISessionDescriptor> objSessionDescriptor;
+    NiceMock<MockIMediaDescriptor> objMediaDescriptor;
+    MEDIA_DIRECTION eDirection;
+
+    // 1. First negotiation (initial INVITE / offer / answer): Peer has valid IP 192.168.1.100,
+    // port 5004
+    auto pLocalProfile1 = std::make_shared<AudioProfile>();
+    AudioProfile::Payload* pAmrPayload1 = new AudioProfile::Payload();
+    pAmrPayload1->SetRtpMap(99, "AMR-WB", 16000, 1);
+    pAmrPayload1->SetFmtp(std::make_shared<AudioProfile::AmrFmtp>());
+    pLocalProfile1->AddPayload(pAmrPayload1);
+    pLocalProfile1->SetDataPort(5004);
+
+    auto pPeerProfile1 = std::make_shared<AudioProfile>(*pLocalProfile1);
+    pPeerProfile1->SetIpAddress(IpAddress("192.168.1.100"));
+    pPeerProfile1->SetDataPort(5004);
+
+    auto pNegoProfile1 = std::make_shared<AudioProfile>(*pLocalProfile1);
+    pNegoProfile1->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+    pNegoProfile1->SetIpAddress(IpAddress("192.168.1.100"));
+    pNegoProfile1->SetDataPort(5004);
+
+    ON_CALL(m_objMediaProfileFactory, CreateProfile(_, _))
+            .WillByDefault(ReturnRoundRobin({pLocalProfile1, pPeerProfile1, pNegoProfile1}));
+    ON_CALL(*m_pMockAudioSdpGenerator, Generate(_, _, _, _)).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*m_pMockAudioSdpParser, Parse(_, _, _)).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _)).WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_TRUE(m_pAudioNego->FormSdp(STATE_IDLE, &objSessionDescriptor, &objMediaDescriptor,
+            MEDIA_DIRECTION_SEND_RECEIVE, IMS_FALSE, IMS_FALSE));
+    m_pAudioNego->NegotiateSdp(
+            STATE_OFFER_SENT, &objSessionDescriptor, &objMediaDescriptor, eDirection);
+    EXPECT_EQ(eDirection, MEDIA_DIRECTION_SEND_RECEIVE);
+    ASSERT_EQ(m_pAudioNego->GetOaModelList().GetSize(), 1u);
+
+    // 2. Second negotiation: Incoming UPDATE offer received from network with all-0 IP
+    auto pLocalProfile2 = std::make_shared<AudioProfile>(*pLocalProfile1);
+    auto pPeerProfile2 = std::make_shared<AudioProfile>(*pLocalProfile1);
+    pPeerProfile2->SetIpAddress(IpAddress("0.0.0.0"));
+    pPeerProfile2->SetDataPort(5004);
+    auto pNegoProfile2 = std::make_shared<AudioProfile>(*pLocalProfile1);
+    pNegoProfile2->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+
+    ON_CALL(m_objMediaProfileFactory, CreateProfile(_, _))
+            .WillByDefault(ReturnRoundRobin({pLocalProfile2, pPeerProfile2, pNegoProfile2}));
+
+    // Verify that when NegotiateOffer is called on the incoming UPDATE offer, AudioNego passes
+    // the 1st negotiation's peer profile (pPeerProfile1) as pPrevPeerProfile into Negotiate().
+    EXPECT_CALL(*m_pMockProfileNegotiator, Negotiate(_, _, _, _, _, _))
+            .WillOnce(testing::Invoke(
+                    [&](AudioProfile*, AudioProfile*, IMS_BOOL, AudioProfile*, MediaConfiguration*,
+                            const AudioProfile* pPrevPeerProfile)
+                    {
+                        EXPECT_NE(pPrevPeerProfile, nullptr);
+                        if (pPrevPeerProfile != nullptr)
+                        {
+                            EXPECT_STREQ(pPrevPeerProfile->GetIpAddress().ToCharString(),
+                                    "192.168.1.100");
+                            EXPECT_EQ(pPrevPeerProfile->GetDataPort(), 5004u);
+                        }
+                        return IMS_TRUE;
+                    }));
+
+    m_pAudioNego->NegotiateSdp(
+            STATE_NEGOTIATED, &objSessionDescriptor, &objMediaDescriptor, eDirection);
+    EXPECT_EQ(eDirection, MEDIA_DIRECTION_SEND_RECEIVE);
+    ASSERT_EQ(m_pAudioNego->GetOaModelList().GetSize(), 2u);
 }

@@ -142,6 +142,7 @@ public:
     IMS_SINT32 GetGeolocationPidfFormingPolicy() const override;
     IMS_SINT32 GetImsEstablishmentTimeForLte() const override;
     IMS_SINT32 GetImsEstablishmentTimeForNr() const override;
+    IMS_SINT32 GetImsEstablishmentTimeForWlan() const override;
     IMS_SINT32 GetPreferredImsDscp() const override;
     IMS_SINT32 GetRegistrationPreferredAccessTypeFeatureTag() const override;
     IMS_SINT32 GetUssdMethod() const override;
