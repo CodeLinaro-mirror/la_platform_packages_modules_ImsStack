@@ -123,7 +123,8 @@ public interface IAosRegistration {
         START(0),
         REFRESH(1),
         STOP(2),
-        START_IMS_EST_TIMER(3);
+        START_IMS_EST_TIMER(3),
+        START_WLAN_IMS_EST_TIMER(4);
 
         private final int mValue;
 

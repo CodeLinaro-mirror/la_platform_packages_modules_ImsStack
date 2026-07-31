@@ -630,6 +630,11 @@ PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetImsEstablishmentTimeForNr() cons
     return m_objAsset.nImsEstablishmentTimeForNrSec;
 }
 
+PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetImsEstablishmentTimeForWlan() const
+{
+    return m_objAsset.nImsEstablishmentTimeForWlanSec;
+}
+
 PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetPreferredImsDscp() const
 {
     return m_objCarrierConfig.nPreferredImsDscp;
@@ -1880,6 +1885,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             piCc->GetInt(CarrierConfig::Ims::KEY_IMS_ESTABLISHMENT_TIME_FOR_LTE_SEC_INT);
     m_objAsset.nImsEstablishmentTimeForNrSec =
             piCc->GetInt(CarrierConfig::Ims::KEY_IMS_ESTABLISHMENT_TIME_FOR_NR_SEC_INT);
+    m_objAsset.nImsEstablishmentTimeForWlanSec =
+            piCc->GetInt(CarrierConfig::Ims::KEY_IMS_ESTABLISHMENT_TIME_FOR_WLAN_SEC_INT);
     m_objAsset.nImsPreferredIpType = piCc->GetInt(CarrierConfig::Ims::KEY_IMS_PREFERRED_IPTYPE_INT);
     m_objAsset.nImsSignallingDscp = piCc->GetInt(CarrierConfig::Ims::KEY_IMS_SIGNALLING_DSCP_INT);
     m_objAsset.nMaxAllowedNetworkMtu =

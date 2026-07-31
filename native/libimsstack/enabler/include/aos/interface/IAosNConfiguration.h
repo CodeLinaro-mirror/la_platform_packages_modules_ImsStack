@@ -970,6 +970,14 @@ public:
     virtual IMS_SINT32 GetImsEstablishmentTimeForNr() const = 0;
 
     /**
+     * @brief Get the IMS establishment time for WLAN.
+     *
+     * @return IMS_SINT32 Returns IMS establishment time for WLAN.
+     * @see {@code ims.ims_establishment_time_for_wlan_sec_int}
+     */
+    virtual IMS_SINT32 GetImsEstablishmentTimeForWlan() const = 0;
+
+    /**
      * @brief Indicate whether DSCP(Differentiated Services (Diffserv) Codepoint)
      *        for SIP packets is set or not.
      *

@@ -99,6 +99,7 @@ public:
             nGeolocationPidfFormingPolicy(CarrierConfig::Ims::GEOLOCATION_POLICY_WITHOUT_POSITION),
             nImsEstablishmentTimeForLteSec(0),
             nImsEstablishmentTimeForNrSec(180),
+            nImsEstablishmentTimeForWlanSec(0),
             nImsPreferredIpType(CarrierConfig::Ims::IP_VERSION_6),
             nImsSignallingDscp(46),
             nMaxAllowedNetworkMtu(1500),
@@ -232,6 +233,7 @@ public:
     IMS_SINT32 nGeolocationPidfFormingPolicy;
     IMS_SINT32 nImsEstablishmentTimeForLteSec;
     IMS_SINT32 nImsEstablishmentTimeForNrSec;
+    IMS_SINT32 nImsEstablishmentTimeForWlanSec;
     IMS_SINT32 nImsPreferredIpType;
     IMS_SINT32 nImsSignallingDscp;
     IMS_SINT32 nMaxAllowedNetworkMtu;
