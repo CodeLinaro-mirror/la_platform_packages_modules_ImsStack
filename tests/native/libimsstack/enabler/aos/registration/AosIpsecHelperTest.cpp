@@ -127,6 +127,8 @@ public:
     FRIEND_TEST(AosIpsecHelperTest, SetPcscfPortnSpi);
     FRIEND_TEST(AosIpsecHelperTest, IPSecPolicyExpired);
     FRIEND_TEST(AosIpsecHelperTest, Destroy);
+    FRIEND_TEST(AosIpsecHelperTest, GetIpsecClientPortReturnsEstablishedSaUePort);
+    FRIEND_TEST(AosIpsecHelperTest, GetIpsecServerPortReturnsEstablishedSaPcscfPort);
 
     inline void SetRegContact(IN IRegContact* piRegContact) { m_piRegContact = piRegContact; }
     inline void SetRegParameter(IN IRegParameter* piRegParameter)
@@ -864,6 +866,62 @@ TEST_F(AosIpsecHelperTest, IsEstablished)
     m_pAosIpsecHelper->SetIpsec(OLD_IPSEC, m_pAosOldIpsec);
     m_pAosIpsecHelper->SetIpsecSaEstablished(OLD_IPSEC, IMS_TRUE);
     EXPECT_TRUE(m_pAosIpsecHelper->IsEstablished());
+}
+
+TEST_F(AosIpsecHelperTest, GetIpsecClientPortReturnsEstablishedSaUePort)
+{
+    const IMS_UINT32 nExpectedCurrClientPort = 65001;
+    const IMS_UINT32 nExpectedNewClientPort = 65002;
+    const IMS_UINT32 nExpectedOldClientPort = 65003;
+
+    m_pAosCurrIpsec->SetUePortsAndSpis(nExpectedCurrClientPort, 0, 100, 101);
+    m_pAosNewIpsec->SetUePortsAndSpis(nExpectedNewClientPort, 0, 102, 103);
+    m_pAosOldIpsec->SetUePortsAndSpis(nExpectedOldClientPort, 0, 104, 105);
+
+    m_pAosIpsecHelper->SetIpsec(OLD_IPSEC, m_pAosOldIpsec);
+    m_pAosIpsecHelper->SetIpsec(CURR_IPSEC, m_pAosCurrIpsec);
+    m_pAosIpsecHelper->SetIpsec(NEW_IPSEC, m_pAosNewIpsec);
+    m_pAosIpsecHelper->SetIpsecSaEstablished(OLD_IPSEC, IMS_FALSE);
+    m_pAosIpsecHelper->SetIpsecSaEstablished(CURR_IPSEC, IMS_FALSE);
+    m_pAosIpsecHelper->SetIpsecSaEstablished(NEW_IPSEC, IMS_FALSE);
+    EXPECT_EQ(m_pAosIpsecHelper->GetIpsecClientPort(), 0);
+
+    m_pAosIpsecHelper->SetIpsecSaEstablished(OLD_IPSEC, IMS_TRUE);
+    EXPECT_EQ(m_pAosIpsecHelper->GetIpsecClientPort(), nExpectedOldClientPort);
+
+    m_pAosIpsecHelper->SetIpsecSaEstablished(NEW_IPSEC, IMS_TRUE);
+    EXPECT_EQ(m_pAosIpsecHelper->GetIpsecClientPort(), nExpectedOldClientPort);
+
+    m_pAosIpsecHelper->SetIpsecSaEstablished(CURR_IPSEC, IMS_TRUE);
+    EXPECT_EQ(m_pAosIpsecHelper->GetIpsecClientPort(), nExpectedCurrClientPort);
+}
+
+TEST_F(AosIpsecHelperTest, GetIpsecServerPortReturnsEstablishedSaPcscfPort)
+{
+    const IMS_UINT32 nExpectedCurrServerPort = 65011;
+    const IMS_UINT32 nExpectedNewServerPort = 65012;
+    const IMS_UINT32 nExpectedOldServerPort = 65013;
+
+    m_pAosCurrIpsec->SetPcscfPortsAndSpis(0, nExpectedCurrServerPort, 200, 201);
+    m_pAosNewIpsec->SetPcscfPortsAndSpis(0, nExpectedNewServerPort, 202, 203);
+    m_pAosOldIpsec->SetPcscfPortsAndSpis(0, nExpectedOldServerPort, 204, 205);
+
+    m_pAosIpsecHelper->SetIpsec(OLD_IPSEC, m_pAosOldIpsec);
+    m_pAosIpsecHelper->SetIpsec(CURR_IPSEC, m_pAosCurrIpsec);
+    m_pAosIpsecHelper->SetIpsec(NEW_IPSEC, m_pAosNewIpsec);
+    m_pAosIpsecHelper->SetIpsecSaEstablished(OLD_IPSEC, IMS_FALSE);
+    m_pAosIpsecHelper->SetIpsecSaEstablished(CURR_IPSEC, IMS_FALSE);
+    m_pAosIpsecHelper->SetIpsecSaEstablished(NEW_IPSEC, IMS_FALSE);
+    EXPECT_EQ(m_pAosIpsecHelper->GetIpsecServerPort(), 0);
+
+    m_pAosIpsecHelper->SetIpsecSaEstablished(OLD_IPSEC, IMS_TRUE);
+    EXPECT_EQ(m_pAosIpsecHelper->GetIpsecServerPort(), nExpectedOldServerPort);
+
+    m_pAosIpsecHelper->SetIpsecSaEstablished(NEW_IPSEC, IMS_TRUE);
+    EXPECT_EQ(m_pAosIpsecHelper->GetIpsecServerPort(), nExpectedOldServerPort);
+
+    m_pAosIpsecHelper->SetIpsecSaEstablished(CURR_IPSEC, IMS_TRUE);
+    EXPECT_EQ(m_pAosIpsecHelper->GetIpsecServerPort(), nExpectedCurrServerPort);
 }
 
 TEST_F(AosIpsecHelperTest, SetSecurityServerPortInRegContact)

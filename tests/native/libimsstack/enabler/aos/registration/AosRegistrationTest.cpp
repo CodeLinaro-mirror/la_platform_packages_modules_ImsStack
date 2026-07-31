@@ -1868,6 +1868,66 @@ TEST_F(AosRegistrationTest, GetPropertyReturnsEachPropertyValue)
     EXPECT_EQ(nValue, AosProperty::AOS_TRUE);
 }
 
+TEST_F(AosRegistrationTest, GetPropertyReturnsIpsecClientPortWhenIpsecEstablished)
+{
+    IMS_UINT32 nValue;
+    AString strValue;
+    const IMS_UINT32 nExpectedClientPort = 65001;
+
+    m_pAosRegistration->CreateIpsecHelper();
+    EXPECT_CALL(m_objMockAosIpsecHelper, IsEstablished()).WillOnce(Return(IMS_TRUE));
+    EXPECT_CALL(m_objMockAosIpsecHelper, GetIpsecClientPort())
+            .WillOnce(Return(nExpectedClientPort));
+
+    m_pAosRegistration->GetProperty(IAosRegistration::PROPERTY_LOCAL_PORT, nValue, strValue);
+
+    EXPECT_EQ(nValue, nExpectedClientPort);
+}
+
+TEST_F(AosRegistrationTest, GetPropertyReturnsIpsecServerPortWhenIpsecEstablished)
+{
+    IMS_UINT32 nValue;
+    AString strValue;
+    const IMS_UINT32 nExpectedServerPort = 65002;
+
+    m_pAosRegistration->CreateIpsecHelper();
+    EXPECT_CALL(m_objMockAosIpsecHelper, IsEstablished()).WillOnce(Return(IMS_TRUE));
+    EXPECT_CALL(m_objMockAosIpsecHelper, GetIpsecServerPort())
+            .WillOnce(Return(nExpectedServerPort));
+
+    m_pAosRegistration->GetProperty(IAosRegistration::PROPERTY_PCSCF_PORT, nValue, strValue);
+
+    EXPECT_EQ(nValue, nExpectedServerPort);
+}
+
+TEST_F(AosRegistrationTest, GetPropertyReturnsDefaultLocalPortWhenIpsecClientPortIsZero)
+{
+    IMS_UINT32 nValue;
+    AString strValue;
+
+    m_pAosRegistration->CreateIpsecHelper();
+    EXPECT_CALL(m_objMockAosIpsecHelper, IsEstablished()).WillOnce(Return(IMS_TRUE));
+    EXPECT_CALL(m_objMockAosIpsecHelper, GetIpsecClientPort()).WillOnce(Return(0));
+
+    m_pAosRegistration->GetProperty(IAosRegistration::PROPERTY_LOCAL_PORT, nValue, strValue);
+
+    EXPECT_EQ(nValue, m_pAosRegistration->GetUtil()->GetLocalPort(SLOT_ID));
+}
+
+TEST_F(AosRegistrationTest, GetPropertyReturnsDefaultPcscfPortWhenIpsecServerPortIsZero)
+{
+    IMS_UINT32 nValue;
+    AString strValue;
+
+    m_pAosRegistration->CreateIpsecHelper();
+    EXPECT_CALL(m_objMockAosIpsecHelper, IsEstablished()).WillOnce(Return(IMS_TRUE));
+    EXPECT_CALL(m_objMockAosIpsecHelper, GetIpsecServerPort()).WillOnce(Return(0));
+
+    m_pAosRegistration->GetProperty(IAosRegistration::PROPERTY_PCSCF_PORT, nValue, strValue);
+
+    EXPECT_EQ(nValue, m_pAosRegistration->GetPcscfPort());
+}
+
 TEST_F(AosRegistrationTest, CheckBool)
 {
     m_pAosRegistration->SetRegType(AosRegistrationType::EMERGENCY);
