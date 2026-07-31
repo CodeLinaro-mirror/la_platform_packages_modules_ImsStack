@@ -41,6 +41,7 @@ public class NativeCommands {
         boolean voLteEnabled = ServiceCaps.isVoLteEnabledByDevice(c, MSimUtils.DEFAULT_PHONE_ID);
         boolean vtEnabled = ServiceCaps.isVtEnabledByDevice(c, MSimUtils.DEFAULT_PHONE_ID);
         boolean wfcEnabled = ServiceCaps.isWfcEnabledByDevice(c, MSimUtils.DEFAULT_PHONE_ID);
+        boolean uceEnabled = ServiceCaps.isUceEnabledByDevice(c);
 
         Parcel p = Parcel.obtain();
         p.writeInt(supportedSimCount);
@@ -49,6 +50,7 @@ public class NativeCommands {
         p.writeInt(voLteEnabled ? 1 : 0);
         p.writeInt(vtEnabled ? 1 : 0);
         p.writeInt(wfcEnabled ? 1 : 0);
+        p.writeInt(uceEnabled ? 1 : 0);
 
         byte[] data = p.marshall();
         p.recycle();

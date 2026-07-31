@@ -33,6 +33,9 @@ public:
     // IEnabler class
     void Start() override;
     void Stop() override;
+
+private:
+    IMS_BOOL m_bEnabledByDevice;
 };
 
 #endif

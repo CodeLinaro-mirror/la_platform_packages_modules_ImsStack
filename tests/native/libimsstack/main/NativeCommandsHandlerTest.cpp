@@ -54,10 +54,11 @@ TEST_F(NativeCommandsHandlerTest, OnCommandForSetDeviceConfig)
     IMS_BOOL defaultVolteEnabled = DeviceConfig::IsVoLteEnabled();
     IMS_BOOL defaultVtEnabled = DeviceConfig::IsVtEnabled();
     IMS_BOOL defaultWfcEnabled = DeviceConfig::IsWfcEnabled();
+    IMS_BOOL defaultUceEnabled = DeviceConfig::IsUceEnabled();
 
     NativeCommandsHandler objCommandsHandler;
-    // <active sim count, supported sim count, emergency, volte, vt, wfc>
-    __DeviceConfig objConfig(2, 2, 1, 1, 1, 1);
+    // <supported sim count, active sim count, emergency, volte, vt, wfc, uce>
+    __DeviceConfig objConfig(2, 2, 1, 1, 1, 1, 1);
     IMS_UINTP pnParam = reinterpret_cast<IMS_UINTP>(&objConfig);
     objCommandsHandler.OnCommand(NativeCommands::CMD_SET_DEVICE_CONFIG, -1, pnParam);
 
@@ -67,9 +68,11 @@ TEST_F(NativeCommandsHandlerTest, OnCommandForSetDeviceConfig)
     EXPECT_TRUE(DeviceConfig::IsVoLteEnabled());
     EXPECT_TRUE(DeviceConfig::IsVtEnabled());
     EXPECT_TRUE(DeviceConfig::IsWfcEnabled());
+    EXPECT_TRUE(DeviceConfig::IsUceEnabled());
+    EXPECT_TRUE(DeviceConfig::ToString().GetLength() > 0);
 
-    // <active sim count, supported sim count, emergency, volte, vt, wfc>
-    __DeviceConfig objConfig2(2, 1, 0, 0, 0, 0);
+    // <supported sim count, active sim count, emergency, volte, vt, wfc, uce>
+    __DeviceConfig objConfig2(2, 1, 0, 0, 0, 0, 0);
     pnParam = reinterpret_cast<IMS_UINTP>(&objConfig2);
     objCommandsHandler.OnCommand(NativeCommands::CMD_SET_DEVICE_CONFIG, -1, pnParam);
 
@@ -79,9 +82,11 @@ TEST_F(NativeCommandsHandlerTest, OnCommandForSetDeviceConfig)
     EXPECT_FALSE(DeviceConfig::IsVoLteEnabled());
     EXPECT_FALSE(DeviceConfig::IsVtEnabled());
     EXPECT_FALSE(DeviceConfig::IsWfcEnabled());
+    EXPECT_FALSE(DeviceConfig::IsUceEnabled());
 
     __DeviceConfig objConfig3(defaultSupportedSimCount, defaultActiveSimCount,
-            defaultEmergencyEnabled, defaultVolteEnabled, defaultVtEnabled, defaultWfcEnabled);
+            defaultEmergencyEnabled, defaultVolteEnabled, defaultVtEnabled, defaultWfcEnabled,
+            defaultUceEnabled);
     pnParam = reinterpret_cast<IMS_UINTP>(&objConfig3);
     objCommandsHandler.OnCommand(NativeCommands::CMD_SET_DEVICE_CONFIG, -1, pnParam);
 }

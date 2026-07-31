@@ -46,6 +46,7 @@ cc_defaults {
         "libimsmedia_config_headers",
         "libimsstack_config_headers",
         "libimsstack_enabler_headers",
+        "libimsstack_enabler_loader_headers",
         "libimsstack_engine_headers",
         "libimsstack_main_headers",
         "libimsstack_platform_headers",

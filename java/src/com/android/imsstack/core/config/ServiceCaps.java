@@ -22,9 +22,13 @@ import android.os.SystemProperties;
 import android.telephony.CarrierConfigManager;
 import android.util.SparseArray;
 
+import com.android.imsstack.R;
 import com.android.imsstack.base.AppContext;
+import com.android.imsstack.base.ImsPrivateProperties;
+import com.android.imsstack.base.MSimUtils;
 import com.android.imsstack.base.SystemServiceProxy.CarrierConfigManagerProxy;
 import com.android.imsstack.util.ImsLog;
+import com.android.imsstack.util.ImsUtils;
 import com.android.internal.annotations.VisibleForTesting;
 
 /**
@@ -188,7 +192,7 @@ public class ServiceCaps {
     }
 
     /**
-     * Checks whether VoLTE is enabled by devic configuration.
+     * Checks whether VoLTE is enabled by device configuration.
      *
      * @param c The {@link Context} object.
      * @param slotId The slot id.
@@ -209,7 +213,7 @@ public class ServiceCaps {
     }
 
     /**
-     * Checks whether VT(Video Telephony) is enabled by devic configuration.
+     * Checks whether VT(Video Telephony) is enabled by device configuration.
      *
      * @param c The {@link Context} object.
      * @param slotId The slot id.
@@ -230,7 +234,7 @@ public class ServiceCaps {
     }
 
     /**
-     * Checks whether Wi-Fi calling is enabled by devic configuration.
+     * Checks whether Wi-Fi calling is enabled by device configuration.
      *
      * @param c The {@link Context} object.
      * @param slotId The slot id.
@@ -248,5 +252,23 @@ public class ServiceCaps {
         }
 
         return true;
+    }
+
+    /**
+     * Checks whether UCE(User Capability Exchange) is enabled by device configuration.
+     *
+     * @param c The {@link Context} object.
+     * @return {@code true} if UCE is enabled, {@code false} otherwise.
+     */
+    public static boolean isUceEnabledByDevice(Context c) {
+        boolean uceEnabled = c.getResources().getBoolean(R.bool.config_device_uce_available);
+
+        if (!uceEnabled && !ImsUtils.IS_USER) {
+            uceEnabled = ImsPrivateProperties.Persistent.getBoolean(
+                    ImsPrivateProperties.Persistent.KEY_TEST_UCE_ENABLED,
+                    MSimUtils.DEFAULT_PHONE_ID);
+        }
+
+        return uceEnabled;
     }
 }
