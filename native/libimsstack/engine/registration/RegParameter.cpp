@@ -684,7 +684,7 @@ void RegParameter::Restore()
 }
 
 PUBLIC
-void RegParameter::RestoreSecurityHeaders()
+void RegParameter::RestoreSecurityHeaders(IN IMS_BOOL bClearNewSecurityClients)
 {
     m_objSecurityClients = m_objOldSecurityClients;
     m_objSecurityServers = m_objOldSecurityServers;
@@ -693,7 +693,10 @@ void RegParameter::RestoreSecurityHeaders()
     ChoosePreferredSecurityServer();
     ChoosePreferredSecurityClient();
 
-    m_objNewSecurityClients.Clear();
+    if (bClearNewSecurityClients)
+    {
+        m_objNewSecurityClients.Clear();
+    }
     m_objOldSecurityClients.Clear();
     m_objOldSecurityServers.Clear();
     m_objOldSecurityVerifys.Clear();

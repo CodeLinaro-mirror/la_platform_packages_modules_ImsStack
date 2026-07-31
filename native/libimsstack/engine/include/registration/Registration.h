@@ -236,6 +236,7 @@ private:
     // IMS_AUTH_NONCE_REUSE {
     void SetAuthenticationChallenge(IN const ISipGenericChallenge* piChallenge);
     // }
+    void RestoreSecurityHeaders(IN IMS_BOOL bClearNewSecurityClients);
     IMS_RESULT SetContactNExpiresHeader(
             IN_OUT ISipMessage* piSipMsg, IN IMS_SINT32 nExpires = (-1));
     IMS_RESULT SetExpiresHeader(IN_OUT ISipMessage* piSipMsg, IN IMS_SINT32 nExpires = (-1));
