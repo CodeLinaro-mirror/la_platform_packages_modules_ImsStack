@@ -2117,6 +2117,10 @@ PROTECTED VIRTUAL void AosApplication::ProcessRegFailed_StateConnected(IN IMS_UI
             ProcessRegAuthenticationFailed();
             break;
 
+        case IAosRegistration::REASON_FAILURE_NETWORK_TERMINATED:
+            ProcessRegNetworkTerminated();
+            break;
+
         default:
             break;
     }
@@ -2181,6 +2185,10 @@ PROTECTED VIRTUAL void AosApplication::ProcessRegFailed_StateUpdating(IN IMS_UIN
 
         case IAosRegistration::REASON_FAILURE_FORBIDDEN_IN_WIFI:
             ProcessRegForbiddenInWifi();
+            break;
+
+        case IAosRegistration::REASON_FAILURE_NETWORK_TERMINATED:
+            ProcessRegNetworkTerminated();
             break;
 
         default:
@@ -2506,6 +2514,15 @@ PROTECTED VIRTUAL void AosApplication::ProcessRegForbiddenInWifi()
     Report_StateChanged(IMS_FALSE);
 
     ProcessStateStart(UNEXPECTED_ERROR_APP_START_WAITING_TIME_MILLIS);
+}
+
+PROTECTED VIRTUAL void AosApplication::ProcessRegNetworkTerminated()
+{
+    m_pCondition->SetBlock(BLOCK_AUTHENTICATION_FAILED);
+
+    IMS_BOOL bKeepPdn = GET_N_CONFIG(m_nSlotId)->ShouldKeepPdnUpOnNetworkInitiatedDeregistration();
+    CleanAll(bKeepPdn ? AosReason::REG_TERMINATED : AosReason::IMS_DISABLED);
+    Report_StateChanged(IMS_FALSE);
 }
 
 PROTECTED VIRTUAL void AosApplication::ProcessRegTerminated()
