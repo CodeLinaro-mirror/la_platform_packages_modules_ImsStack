@@ -159,14 +159,15 @@ PUBLIC VIRTUAL CallStateName IncomingState::SessionPrackReceived(IN ISession* pi
         return RejectIncomingAndToTerminating(CallReasonInfo(CODE_REJECT_INTERNAL_ERROR));
     }
 
+    IMtcPreconditionManager& objPreconditionManager = m_objContext.GetPreconditionManager();
+    objPreconditionManager.OnMessageReceived(piSession, piMessage);
+
     if (m_objContext.GetMessageUtils().IsResponseExist(
                 &pSession->GetISession(), SipStatusCode::SC_180))
     {
         m_objContext.GetUiNotifier().SendIncomingCallReceived();
         return CallStateName::ALERTING;
     }
-
-    const IMtcPreconditionManager& objPreconditionManager = m_objContext.GetPreconditionManager();
     if (objPreconditionManager.IsCheckingResourcesRequiredToAlertUser(piSession))
     {
         if (!objPreconditionManager.IsAvailableToAlertUser(piSession))
