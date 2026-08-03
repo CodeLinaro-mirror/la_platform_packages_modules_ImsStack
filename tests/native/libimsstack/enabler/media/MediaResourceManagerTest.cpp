@@ -159,3 +159,35 @@ TEST_F(MediaResourceManagerTest, testAcquirePortWrapsAroundToOddStartPort)
 
     close(hSocket);
 }
+
+TEST_F(MediaResourceManagerTest, testAcquirePortAvoidsSystemUsedRtcpPort)
+{
+    // Choose a port and bind its RTCP port (nPort + 1) manually
+    IMS_UINT32 nTestPort = 50050;          // Candidate RTP port
+    IMS_UINT32 nRtcpPort = nTestPort + 1;  // Corresponding RTCP port
+    int hSocket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    ASSERT_GE(hSocket, 0);
+
+    struct sockaddr_in stSockAddr;
+    memset(&stSockAddr, 0, sizeof(stSockAddr));
+    stSockAddr.sin_family = AF_INET;
+    stSockAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+    stSockAddr.sin_port = htons((unsigned short)nRtcpPort);
+
+    // Bind RTCP port without SO_REUSEADDR to simulate collision
+    if (bind(hSocket, (struct sockaddr*)&stSockAddr, sizeof(stSockAddr)) < 0)
+    {
+        close(hSocket);
+        GTEST_SKIP() << "Could not bind test RTCP port " << nRtcpPort;
+    }
+
+    // Try to acquire a port in a range that includes nTestPort [50050, 50052]
+    IMS_UINT32 nPort = m_pManager->AcquireRtpPort(nTestPort, nTestPort + 2);
+
+    // Verify it didn't pick nTestPort because its RTCP port was busy.
+    // It should pick nTestPort + 2 (50052) instead.
+    EXPECT_NE(nPort, nTestPort);
+    EXPECT_EQ(nPort, nTestPort + 2);
+
+    close(hSocket);
+}
