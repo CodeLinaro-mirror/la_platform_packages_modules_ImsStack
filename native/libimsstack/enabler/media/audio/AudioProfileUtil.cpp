@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+#include <cstdlib>
+
 #include "ServiceTrace.h"
 #include "config/AudioConfiguration.h"
 #include "audio/AudioDef.h"
