@@ -38,7 +38,6 @@
 #include "message/MtsErrorHandler.h"
 #include "utility/IMtsDynamicLoader.h"
 #include "utility/MtsSipFormUtils.h"
-#include <com_android_imsstack_flags.h>
 
 __IMS_TRACE_TAG_COM_MTS__;
 
@@ -49,9 +48,7 @@ MtsErrorHandler::MtsErrorHandler(IN IMtsContext& objContext) :
         m_nCurrentRetryCount(0),
         m_nRetryAfterValue(0),
         m_nSlotId(m_objContext.GetSlotId()),
-        m_piCarrierConfig(ConfigService::GetConfigService()->GetCarrierConfig(m_nSlotId)),
-        m_bIsRetryDurationCheckDisabled(
-                com::android::imsstack::flags::mts_disable_sms_max_retry_duration_check())
+        m_piCarrierConfig(ConfigService::GetConfigService()->GetCarrierConfig(m_nSlotId))
 {
     IMS_TRACE_I("+MtsErrorHandler", 0, 0, 0);
 }
@@ -376,12 +373,7 @@ IMS_BOOL MtsErrorHandler::IsRetryPossible() const
 
     IMS_SINT32 nMaxRetryDuration =
             m_piCarrierConfig->GetInt(CarrierConfig::ImsSms::KEY_SMS_RETRY_AFTER_MAX_TIME_SEC_INT);
-
-    if (m_bIsRetryDurationCheckDisabled && nMaxRetryDuration == -1)
-    {
-        IMS_TRACE_I("IsRetryPossible : Ignoring the retry duration", 0, 0, 0);
-    }
-    else if (m_nCumulativeDuration >= nMaxRetryDuration)
+    if (m_nCumulativeDuration >= nMaxRetryDuration)
     {
         // imssms.sms_retry_after_max_time_sec_int has reached
         IMS_TRACE_I("IsRetryPossible : Reached the max retry duration", 0, 0, 0);
