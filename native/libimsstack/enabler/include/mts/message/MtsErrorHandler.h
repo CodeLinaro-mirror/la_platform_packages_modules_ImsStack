@@ -40,11 +40,6 @@ public:
         m_nRetryAfterValue = 0;
     }
 
-    void SetDisableRetryDurationCheckForTesting(IN IMS_BOOL bDisabled)
-    {
-        m_bIsRetryDurationCheckDisabled = bDisabled;
-    }
-
 private:
     IMS_SINT32 GetRegistrationRecoveryPolicy(IN const IMessage* piMessage) const;
 
@@ -75,7 +70,6 @@ private:
     IMS_SINT32 m_nRetryAfterValue;
     IMS_SINT32 m_nSlotId;
     ICarrierConfig* m_piCarrierConfig;
-    IMS_BOOL m_bIsRetryDurationCheckDisabled;
 };
 
 #endif

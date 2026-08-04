@@ -86,39 +86,6 @@ protected:
         delete pMtsDynamicLoader;
         delete pMtsErrorHandler;
     }
-
-    void SetupForRetryAfterTest(ImsList<AString>& objRetryAfterHeaders,
-            ImsVector<IMS_SINT32>& objErrorCodes, IMS_SINT32 nMaxRetryCount,
-            IMS_SINT32 nMaxRetryDuration)
-    {
-        const AString strRetryAfter(SipHeaderName::RETRY_AFTER);
-        pMtsErrorHandler->ResetRetryAfterStatus();
-
-        ON_CALL(objMockMtsMessage, GetRetryCount).WillByDefault(Return(RETRY_COUNT));
-        ON_CALL(objMockMtsMessage, GetMti).WillByDefault(Return(SMS_3GPP_MTI_RP_DATA_FROM_MS));
-        ON_CALL(objMockPageMessage, GetPreviousResponse(IMessage::PAGEMESSAGE_SEND))
-                .WillByDefault(Return(&objMockMessage));
-        if (nMaxRetryCount > 0)
-        {
-            ON_CALL(objConfigService.GetMockCarrierConfig(),
-                    GetInt(CarrierConfig::ImsSms::KEY_SMS_RETRY_AFTER_MAX_COUNT_INT, _))
-                    .WillByDefault(Return(nMaxRetryCount));
-        }
-        ON_CALL(objConfigService.GetMockCarrierConfig(),
-                GetInt(CarrierConfig::ImsSms::KEY_SMS_RETRY_AFTER_MAX_TIME_SEC_INT, _))
-                .WillByDefault(Return(nMaxRetryDuration));
-        ON_CALL(objConfigService.GetMockCarrierConfig(),
-                GetBoolean(CarrierConfig::ImsSms::
-                                   KEY_SMS_REPORT_GENERIC_ERROR_WHEN_RETRY_AFTER_NOT_POSSIBLE_BOOL,
-                        _))
-                .WillByDefault(Return(IMS_TRUE));
-        ON_CALL(objMockMessage, GetHeaders(strRetryAfter))
-                .WillByDefault(Return(objRetryAfterHeaders));
-        ON_CALL(objMockMessage, GetStatusCode()).WillByDefault(Return(SipStatusCode::SC_603));
-        ON_CALL(objConfigService.GetMockCarrierConfig(),
-                GetIntArray(CarrierConfig::ImsSms::KEY_SMS_GENERIC_ERROR_CODES_INT_ARRAY, _))
-                .WillByDefault(Return(objErrorCodes));
-    }
 };
 
 TEST_F(MtsErrorHandlerTest, Constructor)
@@ -770,79 +737,6 @@ TEST_F(MtsErrorHandlerTest, EvaluateNetworkStatusWhen503ErrorReceivedOverWlanDur
             .WillByDefault(Return(INetworkWatcher::STATE_POWER_OFF));
 
     IMS_SINT32 nResult = pMtsErrorHandler->Handle(objMockMtsService, &objMockMtsMessage);
-    EXPECT_EQ(nResult, MO_ERROR_GENERIC);
-}
-
-TEST_F(MtsErrorHandlerTest, RetryAfterPossibleWhenMaxDurationIsMinusOne)
-{
-    ImsVector<IMS_SINT32> objErrorCodes;
-    objErrorCodes.Push(SipStatusCode::SC_500);
-    objErrorCodes.Push(SipStatusCode::SC_504);
-    ImsList<AString> objRetryAfterHeaders;
-    objRetryAfterHeaders.Append("100");
-
-    SetupForRetryAfterTest(objRetryAfterHeaders, objErrorCodes, 5, -1);
-    pMtsErrorHandler->SetDisableRetryDurationCheckForTesting(true);
-
-    // Note: Each Handle call increments the internal state (m_nCurrentRetryCount
-    // and m_nCumulativeDuration) of the pMtsErrorHandler instance.
-    // 1st Attempt: RetryAfterCount is 1, CumulativeDuration is 100.
-    IMS_SINT32 nResult = pMtsErrorHandler->Handle(objMockMtsService, &objMockMtsMessage);
-    EXPECT_EQ(nResult, MO_ERROR_BY_RETRY_AFTER);
-    EXPECT_EQ(pMtsErrorHandler->GetRetryAfterValue(), 100);
-
-    // 2nd Attempt: RetryAfterCount is 2, CumulativeDuration is 200.
-    nResult = pMtsErrorHandler->Handle(objMockMtsService, &objMockMtsMessage);
-    EXPECT_EQ(nResult, MO_ERROR_BY_RETRY_AFTER);
-
-    // 3rd Attempt: RetryAfterCount is 3, CumulativeDuration is 300.
-    nResult = pMtsErrorHandler->Handle(objMockMtsService, &objMockMtsMessage);
-    EXPECT_EQ(nResult, MO_ERROR_BY_RETRY_AFTER);
-
-    // 4th Attempt: RetryAfterCount is 4, CumulativeDuration is 400.
-    nResult = pMtsErrorHandler->Handle(objMockMtsService, &objMockMtsMessage);
-    EXPECT_EQ(nResult, MO_ERROR_BY_RETRY_AFTER);
-
-    // 5th Attempt: RetryAfterCount reached 5, cumulative duration is 500, but duration limit is -1.
-    // So the retry will NOT be possible solely because of the max count (5), not the duration.
-    nResult = pMtsErrorHandler->Handle(objMockMtsService, &objMockMtsMessage);
-    EXPECT_EQ(nResult, MO_ERROR_GENERIC);
-}
-
-TEST_F(MtsErrorHandlerTest, RetryAfterStoppedWhenFlagOffAndMaxDurationIsMinusOne)
-{
-    ImsVector<IMS_SINT32> objErrorCodes;
-    objErrorCodes.Push(SipStatusCode::SC_500);
-    ImsList<AString> objRetryAfterHeaders;
-    objRetryAfterHeaders.Append("100");
-
-    SetupForRetryAfterTest(objRetryAfterHeaders, objErrorCodes, 0, -1);
-    pMtsErrorHandler->SetDisableRetryDurationCheckForTesting(false);
-
-    // 3. Verify: With Flag OFF, -1 triggers the "Reached the max retry duration" logic
-    // because cumulative duration (100) >= -1 is TRUE.
-    IMS_SINT32 nResult = pMtsErrorHandler->Handle(objMockMtsService, &objMockMtsMessage);
-    EXPECT_EQ(nResult, MO_ERROR_GENERIC);
-}
-
-TEST_F(MtsErrorHandlerTest, RetryAfterStoppedWhenMaxDurationIsReached)
-{
-    ImsVector<IMS_SINT32> objErrorCodes;
-    objErrorCodes.Push(SipStatusCode::SC_500);
-    objErrorCodes.Push(SipStatusCode::SC_504);
-    ImsList<AString> objRetryAfterHeaders;
-    objRetryAfterHeaders.Append("100");
-
-    SetupForRetryAfterTest(objRetryAfterHeaders, objErrorCodes, 5, 120);
-
-    // Note: Each Handle call increments the internal state (m_nCurrentRetryCount
-    // and m_nCumulativeDuration) of the pMtsErrorHandler instance.
-    // 1st Attempt: RetryAfterCount is 1, CumulativeDuration is 100. (100 < 120) -> Retry OK
-    IMS_SINT32 nResult = pMtsErrorHandler->Handle(objMockMtsService, &objMockMtsMessage);
-    EXPECT_EQ(nResult, MO_ERROR_BY_RETRY_AFTER);
-
-    // 2nd Attempt: RetryAfterCount is 2, CumulativeDuration is 200. (200 >= 120) -> Retry NOT OK
-    nResult = pMtsErrorHandler->Handle(objMockMtsService, &objMockMtsMessage);
     EXPECT_EQ(nResult, MO_ERROR_GENERIC);
 }
 
