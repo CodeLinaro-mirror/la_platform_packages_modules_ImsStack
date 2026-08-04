@@ -13,224 +13,106 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.android.imsstack.its.util.bodyhelper;
 
 /**
- * A class containing XML templates for supplementary service
+ * A class containing XML templates with placeholders for Supplementary Service Control (SSC) tests.
  */
 public class SscXmlTemplate {
-    public static final String XML_ENTIRE_DOC_FOR_ALL =
-            "<ss:simservs xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\""
-            + "xmlns:SOAP-ENC=\"http://schemas.xmlsoap.org/soap/encoding/\""
-            + "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""
-            + "xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\""
-            + "xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\""
-            + "xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\""
-            + "xmlns:ocp=\"urn:oma:xml:xdm:common-policy\""
-            + "xmlns:utns=\"urn:com:att:tlv:utx\""
-            + "xmlns:xe=\"urn:ietf:params:xml:ns:xcap-error\""
-            + "xmlns:data=\"http://com/alu/icm/fs5000dbv5_0/data\""
-            + "xmlns:prs=\"http://www.nokia.com/prs/SubscriptionAPI\">"
-            // CW
-            + "<ss:communication-waiting active=\"true\">"
-            + "</ss:communication-waiting>"
-            // CD
-            + "<ss:communication-diversion active=\"true\">"
-            + "<ss:NoReplyTimer>25</ss:NoReplyTimer>"
+
+    public static final boolean ENABLED = true;
+    public static final boolean DISABLED = false;
+
+    public static final String PRESENTATION_RESTRICTED = "presentation-restricted";
+    public static final String PRESENTATION_NOT_RESTRICTED = "presentation-not-restricted";
+
+    public static final String XMLNS_SS =
+            " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\"";
+    public static final String XMLNS_CP =
+            " xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\"";
+
+    public static final String XMLNS_DECLS =
+            " xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\""
+            + " xmlns:SOAP-ENC=\"http://schemas.xmlsoap.org/soap/encoding/\""
+            + " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""
+            + " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\""
+            + " xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\""
+            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\""
+            + " xmlns:ocp=\"urn:oma:xml:xdm:common-policy\""
+            + " xmlns:utns=\"urn:com:att:tlv:utx\""
+            + " xmlns:xe=\"urn:ietf:params:xml:ns:xcap-error\""
+            + " xmlns:data=\"http://com/alu/icm/fs5000dbv5_0/data\""
+            + " xmlns:prs=\"http://www.nokia.com/prs/SubscriptionAPI\"";
+
+    public static final String ENTIRE_DOC_TEMPLATE =
+            "<ss:simservs" + XMLNS_DECLS + ">"
+            + "{cw_section}"
+            + "{cf_section}"
+            + "{cf_serv_cap}"
+            + "{oip_section}"
+            + "{oir_section}"
+            + "{tip_section}"
+            + "{tir_section}"
+            + "</ss:simservs>";
+
+    // CW
+    public static final String CW_TEMPLATE =
+            "<ss:communication-waiting active=\"{cw_active}\"{xmlns_decls}>"
+            + "</ss:communication-waiting>";
+
+    // CF
+    public static final String CF_SECTION_TEMPLATE =
+            "<ss:communication-diversion active=\"{cf_active}\">"
+            + "<ss:NoReplyTimer>{no_reply_timer}</ss:NoReplyTimer>"
             + "<cp:ruleset>"
-            // CD - no media
-            + "<cp:rule id=\"call-diversion-unconditional\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:notify-caller>true</ss:notify-caller>"
-            + "<ss:reveal-identity-to-caller>true</ss:reveal-identity-to-caller>"
-            + "<ss:reveal-served-user-identity-to-caller>false"
-            + "</ss:reveal-served-user-identity-to-caller>"
-            + "<ss:notify-served-user>false</ss:notify-served-user>"
-            + "<ss:notify-served-user-on-outbound-call>false"
-            + "</ss:notify-served-user-on-outbound-call>"
-            + "<ss:reveal-identity-to-target>false</ss:reveal-identity-to-target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "<cp:rule id=\"call-diversion-busy\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "<ss:busy/>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "<ss:notify-caller>true</ss:notify-caller>"
-            + "<ss:reveal-identity-to-caller>true</ss:reveal-identity-to-caller>"
-            + "<ss:reveal-served-user-identity-to-caller>false"
-            + "</ss:reveal-served-user-identity-to-caller>"
-            + "<ss:reveal-identity-to-target>false</ss:reveal-identity-to-target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "<cp:rule id=\"call-diversion-no-reply\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "<ss:no-answer/>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "<ss:notify-caller>true</ss:notify-caller>"
-            + "<ss:reveal-identity-to-caller>true</ss:reveal-identity-to-caller>"
-            + "<ss:reveal-served-user-identity-to-caller>false"
-            + "</ss:reveal-served-user-identity-to-caller>"
-            + "<ss:reveal-identity-to-target>false</ss:reveal-identity-to-target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "<cp:rule id=\"call-diversion-not-reachable\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "<ss:not-reachable/>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "<ss:notify-caller>true</ss:notify-caller>"
-            + "<ss:reveal-identity-to-caller>true</ss:reveal-identity-to-caller>"
-            + "<ss:reveal-served-user-identity-to-caller>false"
-            + "</ss:reveal-served-user-identity-to-caller>"
-            + "<ss:reveal-identity-to-target>false</ss:reveal-identity-to-target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "<cp:rule id=\"call-diversion-not-loggedin\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "<ss:not-registered/>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "<ss:notify-caller>true</ss:notify-caller>"
-            + "<ss:reveal-identity-to-caller>true</ss:reveal-identity-to-caller>"
-            + "<ss:reveal-served-user-identity-to-caller>false"
-            + "</ss:reveal-served-user-identity-to-caller>"
-            + "<ss:reveal-identity-to-target>false</ss:reveal-identity-to-target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            // CD - CFU audio
-            + "<cp:rule id=\"call-diversion-unconditional-audio\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "<ss:media>audio</ss:media>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target></ss:target>"
-            + "<ss:notify-caller>true</ss:notify-caller>"
-            + "<ss:reveal-identity-to-caller>true</ss:reveal-identity-to-caller>"
-            + "<ss:reveal-served-user-identity-to-caller>false"
-            + "</ss:reveal-served-user-identity-to-caller>"
-            + "<ss:notify-served-user>false</ss:notify-served-user>"
-            + "<ss:notify-served-user-on-outbound-call>false"
-            + "</ss:notify-served-user-on-outbound-call>"
-            + "<ss:reveal-identity-to-target>false</ss:reveal-identity-to-target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            // CD video
-            + "<cp:rule id=\"call-diversion-unconditional-video\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "<ss:media>video</ss:media>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "<ss:notify-caller>true</ss:notify-caller>"
-            + "<ss:reveal-identity-to-caller>true</ss:reveal-identity-to-caller>"
-            + "<ss:reveal-served-user-identity-to-caller>false"
-            + "</ss:reveal-served-user-identity-to-caller>"
-            + "<ss:notify-served-user>false</ss:notify-served-user>"
-            + "<ss:notify-served-user-on-outbound-call>false"
-            + "</ss:notify-served-user-on-outbound-call>"
-            + "<ss:reveal-identity-to-target>false</ss:reveal-identity-to-target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "<cp:rule id=\"call-diversion-busy-video\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "<ss:busy/>"
-            + "<ss:media>video</ss:media>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "<ss:notify-caller>true</ss:notify-caller>"
-            + "<ss:reveal-identity-to-caller>true</ss:reveal-identity-to-caller>"
-            + "<ss:reveal-served-user-identity-to-caller>false"
-            + "</ss:reveal-served-user-identity-to-caller>"
-            + "<ss:reveal-identity-to-target>false</ss:reveal-identity-to-target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "<cp:rule id=\"call-diversion-no-reply-video\">"
-            + "<cp:conditions>"
-            + "<ss:media>video</ss:media>"
-            + "<ss:no-answer/>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "<ss:notify-caller>true</ss:notify-caller>"
-            + "<ss:reveal-identity-to-caller>true</ss:reveal-identity-to-caller>"
-            + "<ss:reveal-served-user-identity-to-caller>false"
-            + "</ss:reveal-served-user-identity-to-caller>"
-            + "<ss:reveal-identity-to-target>false</ss:reveal-identity-to-target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "<cp:rule id=\"call-diversion-not-reachable-video\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "<ss:not-reachable/>"
-            + "<ss:media>video</ss:media>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "<ss:notify-caller>true</ss:notify-caller>"
-            + "<ss:reveal-identity-to-caller>true</ss:reveal-identity-to-caller>"
-            + "<ss:reveal-served-user-identity-to-caller>false"
-            + "</ss:reveal-served-user-identity-to-caller>"
-            + "<ss:reveal-identity-to-target>false</ss:reveal-identity-to-target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "<cp:rule id=\"call-diversion-not-loggedin-video\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "<ss:not-registered/>"
-            + "<ss:media>video</ss:media>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "<ss:notify-caller>true</ss:notify-caller>"
-            + "<ss:reveal-identity-to-caller>true</ss:reveal-identity-to-caller>"
-            + "<ss:reveal-served-user-identity-to-caller>false"
-            + "</ss:reveal-served-user-identity-to-caller>"
-            + "<ss:reveal-identity-to-target>false</ss:reveal-identity-to-target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
+            + "{cf_rules}"
             + "</cp:ruleset>"
-            + "</ss:communication-diversion>"
-            // CD service capability
-            + "<ss:communication-diversion-serv-cap active=\"true\">"
+            + "</ss:communication-diversion>";
+
+    public static final String CF_RULE_TEMPLATE =
+            "<cp:rule id=\"{rule_id}\">"
+            + "<cp:conditions>"
+            + "{rule_deactivated}"
+            + "{condition}"
+            + "{media}"
+            + "</cp:conditions>"
+            + "<cp:actions>"
+            + "<ss:forward-to>"
+            + "{target}"
+            + "{extra_actions}"
+            + "</ss:forward-to>"
+            + "</cp:actions>"
+            + "</cp:rule>";
+
+    public static final String DEFAULT_CFU_EXTRA_ACTIONS =
+            "<ss:notify-caller>true</ss:notify-caller>"
+            + "<ss:reveal-identity-to-caller>true</ss:reveal-identity-to-caller>"
+            + "<ss:reveal-served-user-identity-to-caller>false"
+            + "</ss:reveal-served-user-identity-to-caller>"
+            + "<ss:notify-served-user>false</ss:notify-served-user>"
+            + "<ss:notify-served-user-on-outbound-call>false"
+            + "</ss:notify-served-user-on-outbound-call>"
+            + "<ss:reveal-identity-to-target>false</ss:reveal-identity-to-target>";
+
+    public static final String DEFAULT_CF_EXTRA_ACTIONS =
+            "<ss:notify-caller>true</ss:notify-caller>"
+            + "<ss:reveal-identity-to-caller>true</ss:reveal-identity-to-caller>"
+            + "<ss:reveal-served-user-identity-to-caller>false"
+            + "</ss:reveal-served-user-identity-to-caller>"
+            + "<ss:reveal-identity-to-target>false</ss:reveal-identity-to-target>";
+
+    public static final String CF_QUERY_RESP_TEMPLATE =
+            "<ss:communication-diversion active=\"true\""
+            + XMLNS_CP + XMLNS_SS + ">"
+            + "{no_reply_timer_tag}"
+            + "<cp:ruleset>"
+            + "{cf_rule}"
+            + "</cp:ruleset>"
+            + "</ss:communication-diversion>";
+
+    public static final String CF_SERV_CAP_TEMPLATE =
+            "<ss:communication-diversion-serv-cap active=\"true\">"
             + "<ss:serv-cap-conditions>"
             + "<ss:serv-cap-anonymous provisioned=\"false\"/>"
             + "<ss:serv-cap-busy provisioned=\"true\"/>"
@@ -260,213 +142,24 @@ public class SscXmlTemplate {
             + "<ss:serv-cap-reveal-served-user-identity-to-caller provisioned=\"false\"/>"
             + "<ss:serv-cap-reveal-identity-to-target provisioned=\"false\"/>"
             + "</ss:serv-cap-actions>"
-            + "</ss:communication-diversion-serv-cap>"
-            + "<ss:originating-identity-presentation active=\"true\"/>"
-            + "<ss:originating-identity-presentation-restriction active=\"true\">"
-            + "<ss:default-behaviour>presentation-restricted</ss:default-behaviour>"
-            + "</ss:originating-identity-presentation-restriction>"
-            + "<ss:terminating-identity-presentation active=\"true\"/>"
-            + "<ss:terminating-identity-presentation-restriction active=\"true\">"
-            + "<ss:default-behaviour>presentation-restricted</ss:default-behaviour>"
-            + "</ss:terminating-identity-presentation-restriction>"
-            + "</ss:simservs>";
+            + "</ss:communication-diversion-serv-cap>";
 
-    public static final String XML_CW_ENABLED = "<ss:communication-waiting active=\"true\"/>";
-    public static final String XML_CW_DISABLED = "<ss:communication-waiting active=\"false\"/>";
+    // LID (OIP, OIR, TIP, TIR)
+    public static final String OIP_TEMPLATE =
+            "<ss:originating-identity-presentation active=\"{oip_active}\"{xmlns_decls}/>";
 
-    public static final String XML_CF_CFU_ENABLED =
-            "<ss:communication-diversion active=\"true\""
-            + " xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
-            + "<cp:ruleset>"
-            + "<cp:rule id=\"call-diversion-unconditional\">"
-            + "<cp:conditions>"
-            + "<ss:media>audio</ss:media>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "</cp:ruleset>"
-            + "</ss:communication-diversion>";
-
-    public static final String XML_CF_CFU_DISABLED =
-            "<ss:communication-diversion active=\"true\""
-            + " xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
-            + "<cp:ruleset>"
-            + "<cp:rule id=\"call-diversion-unconditional\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "<ss:media>audio</ss:media>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "</cp:ruleset>"
-            + "</ss:communication-diversion>";
-
-    public static final String XML_CF_CFB_ENABLED =
-            "<ss:communication-diversion active=\"true\""
-            + " xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
-            + "<cp:ruleset>"
-            + "<cp:rule id=\"call-diversion-busy\">"
-            + "<cp:conditions>"
-            + "<ss:busy/>"
-            + "<ss:media>audio</ss:media>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "</cp:ruleset>"
-            + "</ss:communication-diversion>";
-
-    public static final String XML_CF_CFB_DISABLED =
-            "<ss:communication-diversion active=\"true\""
-            + " xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
-            + "<cp:ruleset>"
-            + "<cp:rule id=\"call-diversion-busy\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "<ss:busy/>"
-            + "<ss:media>audio</ss:media>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "</cp:ruleset>"
-            + "</ss:communication-diversion>";
-
-    public static final String XML_CF_CFNR_ENABLED =
-            "<ss:communication-diversion active=\"true\""
-            + " xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
-            + "<ss:NoReplyTimer>25</ss:NoReplyTimer>"
-            + "<cp:ruleset>"
-            + "<cp:rule id=\"call-diversion-no-reply\">"
-            + "<cp:conditions>"
-            + "<ss:no-answer/>"
-            + "<ss:media>audio</ss:media>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "</cp:ruleset>"
-            + "</ss:communication-diversion>";
-
-    public static final String XML_CF_CFNR_DISABLED =
-            "<ss:communication-diversion active=\"true\""
-            + " xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
-            + "<ss:NoReplyTimer>25</ss:NoReplyTimer>"
-            + "<cp:ruleset>"
-            + "<cp:rule id=\"call-diversion-no-reply\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "<ss:no-answer/>"
-            + "<ss:media>audio</ss:media>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "</cp:ruleset>"
-            + "</ss:communication-diversion>";
-
-    public static final String XML_CF_CFNRC_ENABLED =
-            "<ss:communication-diversion active=\"true\""
-            + " xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
-            + "<cp:ruleset>"
-            + "<cp:rule id=\"call-diversion-not-reachable\">"
-            + "<cp:conditions>"
-            + "<ss:not-reachable/>"
-            + "<ss:media>audio</ss:media>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "</cp:ruleset>"
-            + "</ss:communication-diversion>";
-
-    public static final String XML_CF_CFNRC_DISABLED =
-            "<ss:communication-diversion active=\"true\""
-            + " xmlns:cp=\"urn:ietf:params:xml:ns:common-policy\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
-            + "<cp:ruleset>"
-            + "<cp:rule id=\"call-diversion-not-reachable\">"
-            + "<cp:conditions>"
-            + "<ss:rule-deactivated/>"
-            + "<ss:not-reachable/>"
-            + "<ss:media>audio</ss:media>"
-            + "</cp:conditions>"
-            + "<cp:actions>"
-            + "<ss:forward-to>"
-            + "<ss:target>tel:+1234567890</ss:target>"
-            + "</ss:forward-to>"
-            + "</cp:actions>"
-            + "</cp:rule>"
-            + "</cp:ruleset>"
-            + "</ss:communication-diversion>";
-
-    public static final String XML_OIP_ENABLED =
-            "<ss:originating-identity-presentation active=\"true\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\"/>";
-
-    public static final String XML_OIP_DISABLED =
-            "<ss:originating-identity-presentation active=\"false\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\"/>";
-
-    public static final String XML_OIR_ENABLED =
-            "<ss:originating-identity-presentation-restriction active=\"true\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
-            + "<ss:default-behaviour>presentation-restricted</ss:default-behaviour>"
+    public static final String OIR_TEMPLATE =
+            "<ss:originating-identity-presentation-restriction "
+            + "active=\"{oir_active}\"{xmlns_decls}>"
+            + "<ss:default-behaviour>{oir_default_behaviour}</ss:default-behaviour>"
             + "</ss:originating-identity-presentation-restriction>";
 
-    public static final String XML_OIR_DISABLED =
-            "<ss:originating-identity-presentation-restriction active=\"false\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
-            + "<ss:default-behaviour>presentation-not-restricted</ss:default-behaviour>"
-            + "</ss:originating-identity-presentation-restriction>";
+    public static final String TIP_TEMPLATE =
+            "<ss:terminating-identity-presentation active=\"{tip_active}\"{xmlns_decls}/>";
 
-    public static final String XML_TIP_ENABLED =
-            "<ss:terminating-identity-presentation active=\"true\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\"/>";
-
-    public static final String XML_TIP_DISABLED =
-            "<ss:terminating-identity-presentation active=\"false\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\"/>";
-
-    public static final String XML_TIR_ENABLED =
-            "<ss:terminating-identity-presentation-restriction active=\"true\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
-            + "<ss:default-behaviour>presentation-restricted</ss:default-behaviour>"
-            + "</ss:terminating-identity-presentation-restriction>";
-
-    public static final String XML_TIR_DISABLED =
-            "<ss:terminating-identity-presentation-restriction active=\"false\""
-            + " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\">"
-            + "<ss:default-behaviour>presentation-not-restricted</ss:default-behaviour>"
+    public static final String TIR_TEMPLATE =
+            "<ss:terminating-identity-presentation-restriction "
+            + "active=\"{tir_active}\"{xmlns_decls}>"
+            + "<ss:default-behaviour>{tir_default_behaviour}</ss:default-behaviour>"
             + "</ss:terminating-identity-presentation-restriction>";
 }
