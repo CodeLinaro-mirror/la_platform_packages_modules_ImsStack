@@ -17,6 +17,7 @@
 #ifndef AUDIO_PROFILE_H_
 #define AUDIO_PROFILE_H_
 
+#include <array>
 #include <memory>
 
 #include "config/CodecAudioConfig.h"
