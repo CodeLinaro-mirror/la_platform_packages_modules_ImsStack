@@ -785,6 +785,10 @@ TEST_F(UcePublishManagerTest, StatePUBLISHING_FailedBy423)
     ImsList<AString> objReasonHeaders;
     objReasonHeaders.Clear();
 
+    UceAssetItems* objNew = new UceAssetItems();
+    objNew->m_nImmediatelyRetryPublishResponseMaxCount = 1;
+    UceConfig::GetInstance()->SetConfig(0, objNew);
+
     pUcePublishManager->SetPublishState(TestUcePublishManager::PUBLISHING);
     pUcePublishManager->SetIPublication(&objMockIPublication);
     pUcePublishManager->SetKey(10);
@@ -1069,6 +1073,10 @@ TEST_F(UcePublishManagerTest, StateREFRESHING_RefreshFailedBy423)
     ImsList<AString> objReasonHeaders;
     objReasonHeaders.Clear();
 
+    UceAssetItems* objNew = new UceAssetItems();
+    objNew->m_nImmediatelyRetryPublishResponseMaxCount = 1;
+    UceConfig::GetInstance()->SetConfig(0, objNew);
+
     pUcePublishManager->SetPublishState(TestUcePublishManager::REFRESHING);
     pUcePublishManager->SetIPublication(&objMockIPublication);
     pUcePublishManager->SetKey(10);
@@ -1162,5 +1170,81 @@ TEST_F(UcePublishManagerTest, StateALL_Terminated)
     IMSMSG objSecondMsg(TestUcePublishManager::PUBLISH_TERMINATED, 0, 0);
 
     pUcePublishManager->AllTerminated(objSecondMsg);
+    EXPECT_EQ(pUcePublishManager->GetStateInternal(), TestUcePublishManager::ON);
+}
+
+TEST_F(UcePublishManagerTest, TestProcess412Scenario_RetryLimit)
+{
+    IMS_TRACE_D("TestProcess412Scenario_RetryLimit", 0, 0, 0);
+
+    pUcePublishManager->SetIPublication(&objMockIPublication);
+
+    MockISipMessage objMockISipMessage;
+    ON_CALL(objMockIPublication, GetPreviousResponse(_)).WillByDefault(Return(&objMockIMessage));
+    ON_CALL(objMockIMessage, GetMessage).WillByDefault(Return(&objMockISipMessage));
+
+    AString reason = "Precondition Failed";
+    ImsList<AString> objReasonHeaders;
+    objReasonHeaders.Clear();
+
+    ON_CALL(objMockISipMessage, GetStatusCode).WillByDefault(Return(412));
+    ON_CALL(objMockISipMessage, GetReasonPhrase).WillByDefault(ReturnRef(reason));
+    ON_CALL(objMockISipMessage, GetHeaders).WillByDefault(Return(objReasonHeaders));
+
+    EXPECT_CALL(objMockIUceJniThread, PublishUpdatedInd(_, _, _, _, _, _, _)).Times(AnyNumber());
+    EXPECT_CALL(objMockIUceJniThread, PublishResponseInd(_, _, _, _, _, _, _, _))
+            .Times(AnyNumber());
+
+    IMSMSG objMsg(TestUcePublishManager::PUBLISH_FAILED, 0, 0);
+
+    IMS_UINT32 maxCount = UceConfig::GetInstance()->GetIntValue(
+            UceConfig::KEY_IMMEDIATELY_RETRY_PUBLISH_RESPONSE_MAX_COUNT, 0);
+
+    for (IMS_UINT32 i = 0; i < maxCount; i++)
+    {
+        pUcePublishManager->PublishingFailed(objMsg);
+    }
+
+    // Attempt one more time to hit the limit
+    pUcePublishManager->PublishingFailed(objMsg);
+
+    EXPECT_EQ(pUcePublishManager->GetStateInternal(), TestUcePublishManager::ON);
+}
+
+TEST_F(UcePublishManagerTest, TestProcess423Scenario_RetryLimit)
+{
+    IMS_TRACE_D("TestProcess423Scenario_RetryLimit", 0, 0, 0);
+
+    pUcePublishManager->SetIPublication(&objMockIPublication);
+
+    MockISipMessage objMockISipMessage;
+    ON_CALL(objMockIPublication, GetPreviousResponse(_)).WillByDefault(Return(&objMockIMessage));
+    ON_CALL(objMockIMessage, GetMessage).WillByDefault(Return(&objMockISipMessage));
+
+    AString reason = "Interval Too Brief";
+    ImsList<AString> objReasonHeaders;
+    objReasonHeaders.Clear();
+
+    ON_CALL(objMockISipMessage, GetStatusCode).WillByDefault(Return(423));
+    ON_CALL(objMockISipMessage, GetReasonPhrase).WillByDefault(ReturnRef(reason));
+    ON_CALL(objMockISipMessage, GetHeaders).WillByDefault(Return(objReasonHeaders));
+
+    EXPECT_CALL(objMockIUceJniThread, PublishUpdatedInd(_, _, _, _, _, _, _)).Times(AnyNumber());
+    EXPECT_CALL(objMockIUceJniThread, PublishResponseInd(_, _, _, _, _, _, _, _))
+            .Times(AnyNumber());
+
+    IMSMSG objMsg(TestUcePublishManager::PUBLISH_FAILED, 0, 0);
+
+    IMS_UINT32 maxCount = UceConfig::GetInstance()->GetIntValue(
+            UceConfig::KEY_IMMEDIATELY_RETRY_PUBLISH_RESPONSE_MAX_COUNT, 0);
+
+    for (IMS_UINT32 i = 0; i < maxCount; i++)
+    {
+        pUcePublishManager->PublishingFailed(objMsg);
+    }
+
+    // Attempt one more time to hit the limit
+    pUcePublishManager->PublishingFailed(objMsg);
+
     EXPECT_EQ(pUcePublishManager->GetStateInternal(), TestUcePublishManager::ON);
 }
