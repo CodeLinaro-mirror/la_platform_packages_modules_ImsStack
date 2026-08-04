@@ -497,11 +497,56 @@ enum class AosReasonCode
     DATA_DISCONNECTED = TO_UINT32(AosReasonCodeBase::BASE_DATA),
 
     /**
+     * @brief : BASE_RESP_3XX(13000) - Errors due to registration response 3XX.
+     */
+
+    REG_RESP_300 = TO_UINT32(AosReasonCodeBase::BASE_RESP_3XX) + 300,
+    REG_RESP_301 = TO_UINT32(AosReasonCodeBase::BASE_RESP_3XX) + 301,
+    REG_RESP_302 = TO_UINT32(AosReasonCodeBase::BASE_RESP_3XX) + 302,
+    REG_RESP_305 = TO_UINT32(AosReasonCodeBase::BASE_RESP_3XX) + 305,
+    REG_RESP_380 = TO_UINT32(AosReasonCodeBase::BASE_RESP_3XX) + 380,
+
+    /**
      * @brief : BASE_RESP_4XX(14000) - Errors due to registration response 4XX.
      */
 
-    /// Registration failed due to a 403 Forbidden response from the network.
+    REG_RESP_400 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 400,
     REG_RESP_403 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 403,
+    REG_RESP_404 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 404,
+    REG_RESP_405 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 405,
+    REG_RESP_407 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 407,
+    REG_RESP_408 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 408,
+    REG_RESP_413 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 413,
+    REG_RESP_414 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 414,
+    REG_RESP_420 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 420,
+    REG_RESP_422 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 422,
+    REG_RESP_480 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 480,
+    REG_RESP_481 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 481,
+    REG_RESP_482 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 482,
+    REG_RESP_483 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 483,
+    REG_RESP_484 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 484,
+    REG_RESP_485 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 485,
+    REG_RESP_486 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 486,
+    REG_RESP_487 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 487,
+    REG_RESP_488 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 488,
+    REG_RESP_491 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 491,
+    REG_RESP_493 = TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 493,
+
+    /**
+     * @brief : BASE_RESP_5XX(15000) - Errors due to registration response 5XX.
+     */
+
+    REG_RESP_500 = TO_UINT32(AosReasonCodeBase::BASE_RESP_5XX) + 500,
+    REG_RESP_503 = TO_UINT32(AosReasonCodeBase::BASE_RESP_5XX) + 503,
+    REG_RESP_504 = TO_UINT32(AosReasonCodeBase::BASE_RESP_5XX) + 504,
+    REG_RESP_505 = TO_UINT32(AosReasonCodeBase::BASE_RESP_5XX) + 505,
+
+    /**
+     * @brief : BASE_RESP_6XX(16000) - Errors due to registration response 6XX.
+     */
+
+    REG_RESP_603 = TO_UINT32(AosReasonCodeBase::BASE_RESP_6XX) + 603,
+    REG_RESP_604 = TO_UINT32(AosReasonCodeBase::BASE_RESP_6XX) + 604,
 
     /**
      * @brief : BASE_RESP_OTHER(17000) - Errors due to registration other response.
