@@ -554,6 +554,7 @@ void MtcService::SetServiceFilterCriteria() const
 
     SipMethod objOptionsMethod(SipMethod::OPTIONS);
     TriggerPoint objOptionsTp(objOptionsMethod);
+    piSfc->SetCalleePreference(objOptionsMethod);
     piSfc->AddTriggerPoint(objOptionsTp);
 }
 
