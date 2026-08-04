@@ -216,6 +216,7 @@ static IMS_UINTP GetCommandParam(IN JNIEnv* env, IN jint cmd, IN jbyteArray jDat
             pConfig->nVoLteEnabled = objData.readInt32();
             pConfig->nVtEnabled = objData.readInt32();
             pConfig->nWfcEnabled = objData.readInt32();
+            pConfig->nUceEnabled = objData.readInt32();
 
             pnParam = reinterpret_cast<IMS_UINTP>(pConfig);
             break;

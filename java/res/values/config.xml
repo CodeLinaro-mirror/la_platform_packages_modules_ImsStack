@@ -18,6 +18,9 @@
 <!-- ImsStack app resources that may need to be customized
      for different hardware or product builds. -->
 <resources>
+    <!-- Flag indicating whether the UCE(User Capability Exchange) service is available
+         on the device or not. -->
+    <bool name="config_device_uce_available">false</bool>
     <!--
         Provides a default device-specific configuration file name.
 

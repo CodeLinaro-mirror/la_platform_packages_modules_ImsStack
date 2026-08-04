@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#include "DeviceConfig.h"
 #include "ServiceMemory.h"
 #include "ServiceTrace.h"
 
@@ -23,7 +24,8 @@ __IMS_TRACE_TAG_UCE__;
 
 PUBLIC
 UceEnabler::UceEnabler(IN IMS_SINT32 nSlotId) :
-        Enabler(nSlotId)
+        Enabler(nSlotId),
+        m_bEnabledByDevice(DeviceConfig::IsUceEnabled())
 {
 }
 
@@ -35,13 +37,23 @@ UceEnabler::~UceEnabler()
 PUBLIC VIRTUAL
 void UceEnabler::Start()
 {
-    IMS_TRACE_D("Start", 0, 0, 0);
-    UceFactory::Start(GetSlotId());
+    if (m_bEnabledByDevice)
+    {
+        IMS_TRACE_D("Start", 0, 0, 0);
+        UceFactory::Start(GetSlotId());
+    }
+    else
+    {
+        IMS_TRACE_D("UCE is disabled", 0, 0, 0);
+    }
 }
 
 PUBLIC VIRTUAL
 void UceEnabler::Stop()
 {
-    IMS_TRACE_D("Stop", 0, 0, 0);
-    UceFactory::Stop(GetSlotId());
+    if (m_bEnabledByDevice)
+    {
+        IMS_TRACE_D("Stop", 0, 0, 0);
+        UceFactory::Stop(GetSlotId());
+    }
 }

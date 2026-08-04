@@ -13,12 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#include "DeviceConfig.h"
+
 #include "ConfigMtc.h"
 #include "ConfigMts.h"
 #include "ConfigUce.h"
 #include "ImsServiceConfig.h"
 
 static const ImsServiceIdentifier SERVICE_IDENTIFIERS[] = {
+        {ImsAppId::MTC, ImsServiceId::MTC},
+        {ImsAppId::MTS, ImsServiceId::MTS}
+};
+
+static const ImsServiceIdentifier SERVICE_IDENTIFIERS_3[] = {
         {ImsAppId::MTC, ImsServiceId::MTC},
         {ImsAppId::MTS, ImsServiceId::MTS},
         {ImsAppId::UCE, ImsServiceId::UCE}
@@ -118,8 +125,16 @@ PUBLIC GLOBAL ImsServiceProfile ImsServiceConfig::GetServiceProfile()
 {
     ImsServiceProfile objProfile = {0, IMS_NULL};
 
-    objProfile.nCount = sizeof(SERVICE_IDENTIFIERS) / sizeof(SERVICE_IDENTIFIERS[0]);
-    objProfile.pServiceIds = SERVICE_IDENTIFIERS;
+    if (DeviceConfig::IsUceEnabled())
+    {
+        objProfile.nCount = sizeof(SERVICE_IDENTIFIERS_3) / sizeof(SERVICE_IDENTIFIERS_3[0]);
+        objProfile.pServiceIds = SERVICE_IDENTIFIERS_3;
+    }
+    else
+    {
+        objProfile.nCount = sizeof(SERVICE_IDENTIFIERS) / sizeof(SERVICE_IDENTIFIERS[0]);
+        objProfile.pServiceIds = SERVICE_IDENTIFIERS;
+    }
 
     return objProfile;
 }

@@ -17,23 +17,27 @@ package com.android.imsstack.jni;
 
 import static com.android.imsstack.base.TestAppContext.SLOT0;
 
+import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import android.content.Context;
+import android.os.Parcel;
 
 import androidx.test.filters.SmallTest;
 
 import com.android.imsstack.ContextFixture;
+import com.android.imsstack.base.DeviceConfig;
+import com.android.imsstack.base.TestAppContext;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -41,28 +45,78 @@ import org.mockito.MockitoAnnotations;
 public class NativeCommandsTest {
     @Mock private JniIms mJniIms;
 
-    private Context mContext;
+    private TestAppContext mTestAppContext;
 
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
 
-        mContext = new ContextFixture().getTestDouble();
-        when(mContext.getResources().getBoolean(anyInt())).thenReturn(true);
+        mTestAppContext = new TestAppContext(new ContextFixture().getTestDouble());
+        mTestAppContext.setUp();
+        when(mTestAppContext.getContext().getResources().getBoolean(anyInt())).thenReturn(true);
         JniImsProxy.setJniIms(mJniIms);
     }
 
     @After
     public void tearDown() throws Exception {
         JniImsProxy.setJniIms(null);
-        mContext = null;
+        mTestAppContext.tearDown();
+        mTestAppContext = null;
     }
 
     @Test
     @SmallTest
     public void setDeviceConfig() {
-        NativeCommands.setDeviceConfig(mContext);
-        verify(mJniIms).sendCommand(eq(NativeCommands.CMD_SET_DEVICE_CONFIG), anyInt(), any());
+        ArgumentCaptor<byte[]> captor = ArgumentCaptor.forClass(byte[].class);
+        NativeCommands.setDeviceConfig(mTestAppContext.getContext());
+        verify(mJniIms).sendCommand(
+                eq(NativeCommands.CMD_SET_DEVICE_CONFIG), eq(-1), captor.capture());
+
+        byte[] data = captor.getValue();
+        Parcel p = Parcel.obtain();
+
+        try {
+            p.unmarshall(data, 0, data.length);
+            p.setDataPosition(0);
+
+            assertEquals(DeviceConfig.getSupportedSimCount(), p.readInt());
+            assertEquals(DeviceConfig.getActiveSimCount(), p.readInt());
+            assertEquals(1, p.readInt());
+            assertEquals(1, p.readInt());
+            assertEquals(1, p.readInt());
+            assertEquals(1, p.readInt());
+            assertEquals(1, p.readInt());
+        } finally {
+            p.recycle();
+        }
+    }
+
+    @Test
+    @SmallTest
+    public void setDeviceConfig_whenDisabled() {
+        when(mTestAppContext.getContext().getResources().getBoolean(anyInt())).thenReturn(false);
+        ArgumentCaptor<byte[]> captor = ArgumentCaptor.forClass(byte[].class);
+        NativeCommands.setDeviceConfig(mTestAppContext.getContext());
+        verify(mJniIms).sendCommand(
+                eq(NativeCommands.CMD_SET_DEVICE_CONFIG), eq(-1), captor.capture());
+
+        byte[] data = captor.getValue();
+        Parcel p = Parcel.obtain();
+
+        try {
+            p.unmarshall(data, 0, data.length);
+            p.setDataPosition(0);
+
+            assertEquals(DeviceConfig.getSupportedSimCount(), p.readInt());
+            assertEquals(DeviceConfig.getActiveSimCount(), p.readInt());
+            assertEquals(1, p.readInt());
+            assertEquals(0, p.readInt());
+            assertEquals(0, p.readInt());
+            assertEquals(0, p.readInt());
+            assertEquals(0, p.readInt());
+        } finally {
+            p.recycle();
+        }
     }
 
     @Test

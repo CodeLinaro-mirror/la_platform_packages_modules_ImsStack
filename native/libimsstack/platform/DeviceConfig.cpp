@@ -24,15 +24,15 @@ PUBLIC GLOBAL AString DeviceConfig::ToString()
 
     strDeviceConfig.Sprintf("DeviceConfig=[ supportedSimCount=%d, activeSimCount=%d, "
                             "imsEmergencyEnabled=%d, voLteEnabled=%d, "
-                            "vtEnabled=%d, wfcEnabled=%d ]",
+                            "vtEnabled=%d, wfcEnabled=%d, uceEnabled=%d ]",
             s_objConfig.nSupportedSimCount, s_objConfig.nActiveSimCount.load(),
             s_objConfig.nImsEmergencyEnabled, s_objConfig.nVoLteEnabled, s_objConfig.nVtEnabled,
-            s_objConfig.nWfcEnabled);
+            s_objConfig.nWfcEnabled, s_objConfig.nUceEnabled);
 
     return strDeviceConfig;
 }
 
-PRIVATE GLOBAL void DeviceConfig::SetConfig(IN const __DeviceConfig& objConfig)
+PROTECTED GLOBAL void DeviceConfig::SetConfig(IN const __DeviceConfig& objConfig)
 {
     s_objConfig = objConfig;
 }
