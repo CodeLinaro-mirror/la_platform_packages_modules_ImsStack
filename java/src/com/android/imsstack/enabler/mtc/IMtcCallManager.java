@@ -79,4 +79,14 @@ public interface IMtcCallManager {
      * @param callId a ID which wants to match
      */
     Call getCall(long callId);
+
+    /**
+     * Checks if there is a pending call with a different key.
+     */
+    boolean hasDifferentPendingCall(long nativeCallKey);
+
+    /**
+     * Gets pending {@code Call} by its native key.
+     */
+    Call getPendingCallByKey(long nativeCallKey);
 }
