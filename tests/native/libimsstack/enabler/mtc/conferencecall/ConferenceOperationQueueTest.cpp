@@ -249,4 +249,69 @@ TEST_F(ConferenceOperationQueueTest, CreateAndCompleteCurrentOperationRemovesOpe
     }
 }
 
+TEST_F(ConferenceOperationQueueTest, RemoveUserFromOperationsActiveOperationKeep)
+{
+    ConfUser objUser;
+    pOperationQueue->CreateNPutWithUser(CONTROL_OPERATION_REFER_INVITE, &objUser);
+
+    EXPECT_EQ(pOperationQueue->GetCurrentOperation()->GetUsers().GetSize(), 1);
+    EXPECT_EQ(pOperationQueue->GetCurrentOperation()->GetUsers().GetAt(0), &objUser);
+
+    pOperationQueue->RemoveUserFromOperations(&objUser);
+
+    EXPECT_NE(pOperationQueue->GetCurrentOperation(), nullptr);
+    EXPECT_EQ(pOperationQueue->GetCurrentOperation()->GetUsers().GetSize(), 0);
+}
+
+TEST_F(ConferenceOperationQueueTest, RemoveUserFromOperationsPendingSingleUserDelete)
+{
+    ConfUser objUser1;
+    ConfUser objUser2;
+
+    pOperationQueue->CreateNPutWithUser(CONTROL_OPERATION_REFER_INVITE, &objUser1);
+    pOperationQueue->CreateNPutWithUser(CONTROL_OPERATION_REFER_INVITE, &objUser2);
+
+    pOperationQueue->RemoveUserFromOperations(&objUser2);
+
+    pOperationQueue->CompleteCurrentOperation(CONTROL_OPERATION_REFER_INVITE);
+
+    EXPECT_EQ(pOperationQueue->GetTypeOfCurrentOperation(), CONTROL_OPERATION_NONE);
+}
+
+TEST_F(ConferenceOperationQueueTest, RemoveUserFromOperationsPendingMultipleUsersKeep)
+{
+    ConfUser objUser1;
+    ConfUser objUser2;
+    ConfUser objUser3;
+
+    pOperationQueue->CreateNPutWithUser(CONTROL_OPERATION_REFER_INVITE, &objUser1);
+
+    ImsList<ConfUser*> objUsers;
+    objUsers.Append(&objUser2);
+    objUsers.Append(&objUser3);
+    pOperationQueue->CreateNPutWithUsers(CONTROL_OPERATION_REFER_INVITE, objUsers);
+
+    pOperationQueue->RemoveUserFromOperations(&objUser2);
+
+    pOperationQueue->CompleteCurrentOperation(CONTROL_OPERATION_REFER_INVITE);
+
+    ConferenceOperationQueue::ConferenceOperation* pNextOp = pOperationQueue->GetCurrentOperation();
+    EXPECT_NE(pNextOp, nullptr);
+    EXPECT_EQ(pNextOp->GetUsers().GetSize(), 1);
+    EXPECT_EQ(pNextOp->GetUsers().GetAt(0), &objUser3);
+}
+
+TEST_F(ConferenceOperationQueueTest, RemoveUserFromOperationsNoMatchNoChange)
+{
+    ConfUser objUser1;
+    ConfUser objUser2;
+
+    pOperationQueue->CreateNPutWithUser(CONTROL_OPERATION_REFER_INVITE, &objUser1);
+
+    pOperationQueue->RemoveUserFromOperations(&objUser2);
+
+    EXPECT_NE(pOperationQueue->GetCurrentOperation(), nullptr);
+    EXPECT_EQ(pOperationQueue->GetCurrentOperation()->GetUsers().GetAt(0), &objUser1);
+}
+
 }  // namespace android

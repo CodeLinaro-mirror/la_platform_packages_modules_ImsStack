@@ -377,6 +377,12 @@ public final class ImsPrivateProperties {
         public static final String KEY_OVERALL_LAST_NETWORK_COUNTRY_ISO =
                 "overall_last_network_country_iso";
 
+        /**
+         * Maintains UCE enablement for testing purposes.
+         * Value : boolean
+         */
+        public static final String KEY_TEST_UCE_ENABLED = "test_uce_enabled";
+
         public static final String[] CONFIG_PROPERTIES = {
             KEY_CONFIG_PCSCF_ADDRESS_LIST,
             KEY_CONFIG_IMPI,
@@ -408,7 +414,8 @@ public final class ImsPrivateProperties {
             KEY_CONFIG_NR_DUPLEX_MODE,
             KEY_TEST_CARRIER_ID,
             KEY_TEST_SPECIFIC_CARRIER_ID,
-            KEY_TEST_LOG_OPTIONS
+            KEY_TEST_LOG_OPTIONS,
+            KEY_TEST_UCE_ENABLED
         };
 
         /**

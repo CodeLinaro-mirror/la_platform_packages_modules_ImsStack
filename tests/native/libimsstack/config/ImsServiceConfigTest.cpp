@@ -21,6 +21,8 @@
 #include "ConfigUce.h"
 #include "ImsServiceConfig.h"
 
+#include "TestDeviceConfig.h"
+
 using ::testing::AnyOf;
 
 namespace android
@@ -29,8 +31,11 @@ namespace android
 class ImsServiceConfigTest : public ::testing::Test
 {
 protected:
-    virtual void SetUp() override {}
-    virtual void TearDown() override {}
+    virtual void SetUp() override { m_objDeviceConfig.SetUp(); }
+    virtual void TearDown() override { m_objDeviceConfig.TearDown(); }
+
+protected:
+    TestDeviceConfig m_objDeviceConfig;
 };
 
 TEST_F(ImsServiceConfigTest, GetAppId)
@@ -152,8 +157,23 @@ TEST_F(ImsServiceConfigTest, GetServiceNameC)
     EXPECT_STREQ(pszServiceName, ConfigUce::SERVICE_NAME);
 }
 
-TEST_F(ImsServiceConfigTest, GetServiceProfile)
+TEST_F(ImsServiceConfigTest, GetServiceProfile_UceDisabled)
 {
+    m_objDeviceConfig.OverrideUceEnabled(IMS_FALSE);
+    ImsServiceProfile objServiceProfile = ImsServiceConfig::GetServiceProfile();
+
+    for (IMS_SINT32 i = 0; i < objServiceProfile.nCount; ++i)
+    {
+        const ImsServiceIdentifier& objServiceId = objServiceProfile.pServiceIds[i];
+
+        EXPECT_THAT(objServiceId.eAppId, AnyOf(ImsAppId::MTC, ImsAppId::MTS));
+        EXPECT_THAT(objServiceId.eServiceId, AnyOf(ImsServiceId::MTC, ImsServiceId::MTS));
+    }
+}
+
+TEST_F(ImsServiceConfigTest, GetServiceProfile_UceEnabled)
+{
+    m_objDeviceConfig.OverrideUceEnabled(IMS_TRUE);
     ImsServiceProfile objServiceProfile = ImsServiceConfig::GetServiceProfile();
 
     for (IMS_SINT32 i = 0; i < objServiceProfile.nCount; ++i)
@@ -180,8 +200,26 @@ TEST_F(ImsServiceConfigTest, GetEmergencyServiceProfile)
     }
 }
 
-TEST_F(ImsServiceConfigTest, GetServiceNamesForServiceProfile)
+TEST_F(ImsServiceConfigTest, GetServiceNamesForServiceProfile_UceDisabled)
 {
+    m_objDeviceConfig.OverrideUceEnabled(IMS_FALSE);
+    ImsServiceProfile objServiceProfile = ImsServiceConfig::GetServiceProfile();
+    ImsList<ImsServiceName> objServiceNames = ImsServiceConfig::GetServiceNames(objServiceProfile);
+
+    for (IMS_UINT32 i = 0; i < objServiceNames.GetSize(); ++i)
+    {
+        const ImsServiceName& objServiceName = objServiceNames.GetAt(i);
+
+        EXPECT_THAT(objServiceName.GetAppId(),
+                AnyOf(AString(ConfigMtc::APP_NAME), AString(ConfigMts::APP_NAME)));
+        EXPECT_THAT(objServiceName.GetServiceId(),
+                AnyOf(AString(ConfigMtc::SERVICE_NAME), AString(ConfigMts::SERVICE_NAME)));
+    }
+}
+
+TEST_F(ImsServiceConfigTest, GetServiceNamesForServiceProfile_UceEnabled)
+{
+    m_objDeviceConfig.OverrideUceEnabled(IMS_TRUE);
     ImsServiceProfile objServiceProfile = ImsServiceConfig::GetServiceProfile();
     ImsList<ImsServiceName> objServiceNames = ImsServiceConfig::GetServiceNames(objServiceProfile);
 

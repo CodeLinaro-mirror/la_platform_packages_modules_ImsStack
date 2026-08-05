@@ -30,6 +30,8 @@ import android.telephony.CarrierConfigManager;
 import androidx.test.filters.SmallTest;
 
 import com.android.imsstack.ContextFixture;
+import com.android.imsstack.base.ImsPrivateProperties;
+import com.android.imsstack.base.MSimUtils;
 import com.android.imsstack.base.SystemServiceProxy.CarrierConfigManagerProxy;
 import com.android.imsstack.base.TestAppContext;
 
@@ -57,6 +59,8 @@ public class ServiceCapsTest {
 
     @After
     public void tearDown() {
+        ImsPrivateProperties.Persistent.remove(
+                ImsPrivateProperties.Persistent.KEY_TEST_UCE_ENABLED, MSimUtils.DEFAULT_PHONE_ID);
         ServiceCaps.clear();
         mConfigBundle = null;
         mTestAppContext.tearDown();
@@ -118,5 +122,30 @@ public class ServiceCapsTest {
         mConfigBundle.putBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL, enabled);
         mConfigBundle.putBoolean(CarrierConfigManager.KEY_CARRIER_VT_AVAILABLE_BOOL, enabled);
         mConfigBundle.putBoolean(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL, enabled);
+    }
+
+    @Test
+    @SmallTest
+    public void testIsUceEnabledByDevice() {
+        // Resource config is set to `true`.
+        assertTrue(ServiceCaps.isUceEnabledByDevice(mTestAppContext.getContext()));
+
+        when(mTestAppContext.getContext().getResources().getBoolean(anyInt())).thenReturn(false);
+
+        // Resource config is set to `false`.
+        assertFalse(ServiceCaps.isUceEnabledByDevice(mTestAppContext.getContext()));
+
+        // Override via persistent test property when resource config is false.
+        ImsPrivateProperties.Persistent.setBoolean(
+                ImsPrivateProperties.Persistent.KEY_TEST_UCE_ENABLED,
+                true,
+                MSimUtils.DEFAULT_PHONE_ID);
+        assertTrue(ServiceCaps.isUceEnabledByDevice(mTestAppContext.getContext()));
+
+        ImsPrivateProperties.Persistent.setBoolean(
+                ImsPrivateProperties.Persistent.KEY_TEST_UCE_ENABLED,
+                false,
+                MSimUtils.DEFAULT_PHONE_ID);
+        assertFalse(ServiceCaps.isUceEnabledByDevice(mTestAppContext.getContext()));
     }
 }

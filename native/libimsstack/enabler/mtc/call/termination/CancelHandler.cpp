@@ -25,6 +25,9 @@ __IMS_TRACE_TAG_COM_MTC__;
 
 const LOCAL AString REASON_TEXT_CALL_BUSY_TYPE1 = "another device sent all devices busy response";
 const LOCAL AString REASON_TEXT_CALL_COMPLETED_TYPE1 = "call completion elsewhere";
+// Invalid Reason header texts from certain vendor's devices
+const LOCAL AString REASON_TEXT_INVALID_CALL_REJECTED_BY_USER = "call rejected by user";
+const LOCAL AString REASON_TEXT_INVALID_BUSY_HERE = "busy here";
 
 PUBLIC
 CancelHandler::CancelHandler(IN IMtcCallContext& objContext) :
@@ -82,9 +85,18 @@ IMS_SINT32 CancelHandler::GetCodeFromReason(
             switch (objReasonResult.nCause)
             {
                 case SipStatusCode::SC_200:
+                    if (strNormalizedText.Contains(REASON_TEXT_INVALID_CALL_REJECTED_BY_USER))
+                    {
+                        return CODE_USER_TERMINATED_BY_REMOTE;
+                    }
                     return CODE_ANSWERED_ELSEWHERE;
                 case SipStatusCode::SC_600:
+                    return CODE_REJECTED_ELSEWHERE;
                 case SipStatusCode::SC_603:
+                    if (strNormalizedText.Contains(REASON_TEXT_INVALID_BUSY_HERE))
+                    {
+                        return CODE_USER_TERMINATED_BY_REMOTE;
+                    }
                     return CODE_REJECTED_ELSEWHERE;
             }
         }
