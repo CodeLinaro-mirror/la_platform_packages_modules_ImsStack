@@ -191,3 +191,42 @@ TEST_F(MediaResourceManagerTest, testAcquirePortAvoidsSystemUsedRtcpPort)
 
     close(hSocket);
 }
+
+TEST_F(MediaResourceManagerTest, testAcquireSinglePortFailsIfInUse)
+{
+    IMS_UINT32 nTestPort = 50400;
+    int hSocket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    ASSERT_GE(hSocket, 0);
+
+    struct sockaddr_in stSockAddr;
+    memset(&stSockAddr, 0, sizeof(stSockAddr));
+    stSockAddr.sin_family = AF_INET;
+    stSockAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+    stSockAddr.sin_port = htons((unsigned short)nTestPort);
+
+    if (bind(hSocket, (struct sockaddr*)&stSockAddr, sizeof(stSockAddr)) < 0)
+    {
+        close(hSocket);
+        GTEST_SKIP() << "Could not bind test port " << nTestPort;
+    }
+
+    // Single port requested [50400, 50400]
+    IMS_UINT32 nPort = m_pManager->AcquireRtpPort(nTestPort, nTestPort);
+    EXPECT_EQ(nPort, 0);
+
+    close(hSocket);
+}
+
+TEST_F(MediaResourceManagerTest, testAcquireSinglePortFailsIfAlreadyAcquired)
+{
+    IMS_UINT32 nTestPort = 50410;
+
+    IMS_UINT32 nPort1 = m_pManager->AcquireRtpPort(nTestPort, nTestPort);
+    EXPECT_EQ(nPort1, nTestPort);
+
+    // Second call for the same single port should fail
+    IMS_UINT32 nPort2 = m_pManager->AcquireRtpPort(nTestPort, nTestPort);
+    EXPECT_EQ(nPort2, 0);
+
+    EXPECT_EQ(m_pManager->ReleaseRtpPort(nTestPort), IMS_TRUE);
+}

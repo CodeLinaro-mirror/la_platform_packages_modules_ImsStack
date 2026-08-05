@@ -48,7 +48,11 @@ std::shared_ptr<MediaBaseProfile> MediaProfileGenerator::Generate(MEDIA_SERVICE_
 
     auto pProfile = MediaProfileFactory::GetInstance()->CreateProfile(m_eType);
     SetPayloads(pProfile.get(), pConfig);
-    SetProfile(pProfile.get(), pConfig, eServiceType, pIService, nSlotId);
+    if (!SetProfile(pProfile.get(), pConfig, eServiceType, pIService, nSlotId))
+    {
+        IMS_TRACE_E(0, "Generate(): SetProfile failed", 0, 0, 0);
+        return IMS_NULL;
+    }
 
     return pProfile;
 }
@@ -88,30 +92,38 @@ PRIVATE void MediaProfileGenerator::SetPayloads(
 }
 
 PROTECTED
-void MediaProfileGenerator::SetCommonProfile(IN MediaBaseProfile* pProfile,
+IMS_BOOL MediaProfileGenerator::SetCommonProfile(IN MediaBaseProfile* pProfile,
         IN MediaConfiguration* pConfig, IN IService* pIService, IN IMS_SINT32 nSlotId)
 {
     if (pProfile == IMS_NULL || pConfig == IMS_NULL || pIService == IMS_NULL)
     {
-        return;
+        return IMS_FALSE;
     }
 
     MediaManager* pMediaManager = MediaManager::GetInstance(nSlotId);
 
     if (pMediaManager == IMS_NULL)
     {
-        return;
+        return IMS_FALSE;
     }
 
     MediaResourceManager* pResourceMngr = pMediaManager->GetResourceManager();
 
     if (pResourceMngr == IMS_NULL)
     {
-        return;
+        return IMS_FALSE;
     }
 
     pProfile->SetIpAddress(pIService->GetIpAddress());
-    pProfile->SetDataPort(pResourceMngr->AcquireRtpPort(pConfig, pProfile->GetIpAddress()));
+    IMS_UINT32 nAcquiredPort = pResourceMngr->AcquireRtpPort(pConfig, pProfile->GetIpAddress());
+    if (nAcquiredPort == 0)
+    {
+        IMS_TRACE_E(0,
+                "SetCommonProfile(): Failed to acquire RTP port (insufficient ports / exhausted)",
+                0, 0, 0);
+        return IMS_FALSE;
+    }
+    pProfile->SetDataPort(nAcquiredPort);
     pProfile->SetControlPort(pProfile->GetDataPort() + 1);
     pProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
     pProfile->SetBandwidthAs(pConfig->GetAsBandwidthKbps());
@@ -126,4 +138,6 @@ void MediaProfileGenerator::SetCommonProfile(IN MediaBaseProfile* pProfile,
             pProfile->GetBandwidthRr(), pProfile->GetBandwidthRs());
     IMS_TRACE_I("SetCommonProfile() - direction[%d], rtcp Interval[%d]", pProfile->GetDirection(),
             pProfile->GetRtcpInterval(), 0);
+
+    return IMS_TRUE;
 }

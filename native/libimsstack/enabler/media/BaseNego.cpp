@@ -372,8 +372,16 @@ PUBLIC IMS_BOOL BaseNego::SetLocalPort(IN IMS_UINT32 nPort)
 
     if (nPort != 0)
     {
-        m_pBaseProfile->SetDataPort(
-                MediaNegoUtil::AcquireRtpPort(GetSlotId(), nPort, m_pBaseProfile->GetIpAddress()));
+        IMS_UINT32 nAcquiredPort =
+                MediaNegoUtil::AcquireRtpPort(GetSlotId(), nPort, m_pBaseProfile->GetIpAddress());
+        if (nAcquiredPort == 0)
+        {
+            IMS_TRACE_E(0, "SetLocalPort(): Failed to acquire RTP port[%d]", nPort, 0, 0);
+            m_pBaseProfile->SetDataPort(0);
+            m_pBaseProfile->SetControlPort(0);
+            return IMS_FALSE;
+        }
+        m_pBaseProfile->SetDataPort(nAcquiredPort);
         m_pBaseProfile->SetControlPort(m_pBaseProfile->GetDataPort() + 1);
     }
     else
@@ -415,8 +423,21 @@ void BaseNego::Copy(IN const BaseNego* pNego)
 
     if (m_pBaseProfile && m_pBaseProfile->GetDataPort() != 0)
     {
-        MediaNegoUtil::AcquireRtpPort(
+        IMS_UINT32 nAcquiredPort = MediaNegoUtil::AcquireRtpPort(
                 GetSlotId(), m_pBaseProfile->GetDataPort(), m_pBaseProfile->GetIpAddress());
+        if (nAcquiredPort == 0)
+        {
+            IMS_TRACE_E(0, "Copy(): Failed to acquire RTP port[%d]", m_pBaseProfile->GetDataPort(),
+                    0, 0);
+            m_pBaseProfile->SetDataPort(0);
+            m_pBaseProfile->SetControlPort(0);
+            return;
+        }
+        else
+        {
+            m_pBaseProfile->SetDataPort(nAcquiredPort);
+            m_pBaseProfile->SetControlPort(nAcquiredPort + 1);
+        }
     }
 
     std::shared_ptr<OaModel> pNewOaModel = std::make_shared<OaModel>();
