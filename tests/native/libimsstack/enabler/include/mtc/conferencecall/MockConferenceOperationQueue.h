@@ -60,6 +60,7 @@ public:
     MOCK_METHOD(const ImsList<ConfUser*>&, GetUsersOfCurrentOperation, (), (const, override));
     MOCK_METHOD(IMS_BOOL, HasPendingOperation, (), (const, override));
     MOCK_METHOD(void, Clear, (), (override));
+    MOCK_METHOD(void, RemoveUserFromOperations, (IN ConfUser* pUser), (override));
 };
 
 #endif

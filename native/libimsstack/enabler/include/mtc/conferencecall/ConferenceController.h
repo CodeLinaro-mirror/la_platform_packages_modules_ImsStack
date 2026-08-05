@@ -27,6 +27,7 @@
 #include "conferencecall/ConferenceParticipantList.h"
 #include "conferencecall/ConferenceSubscription.h"
 #include "conferencecall/IConferenceController.h"
+#include "conferencecall/IParticipantListListener.h"
 #include "conferencecall/IConferenceControllerListener.h"
 #include "conferencecall/IConferenceOperationQueueListener.h"
 #include "conferencecall/IConferenceReference.h"
@@ -54,7 +55,8 @@ class ConferenceController :
         public IConferenceReferenceListener,
         public IConferenceController,
         public IConferenceOperationQueueListener,
-        public IMtcTimerListener
+        public IMtcTimerListener,
+        public IParticipantListListener
 {
 public:
     explicit ConferenceController(IN CallKey nConfCallKey, IMtcContext& objContext,
@@ -97,6 +99,9 @@ public:
 
     // IConferenceOperationQueueListener interfaces implementation
     void OnOperationReady() override;
+
+    // IParticipantListListener interfaces implementation
+    void OnUserRemoved(IN ConfUser* pUser) override;
 
     // The visibility of this internal method is currently public to allow for unit testing.
     IMS_SINT32 GetState() const;

@@ -841,6 +841,13 @@ IMS_BOOL ConferenceController::CompleteCurrentAndDoNextOperation(
     return bResult;
 }
 
+PUBLIC
+void ConferenceController::OnUserRemoved(IN ConfUser* pUser)
+{
+    IMS_TRACE_I("OnUserRemoved", 0, 0, 0);
+    m_pOperationQueue->RemoveUserFromOperations(pUser);
+}
+
 PROTECTED
 void ConferenceController::DoNextOperation()
 {
@@ -1069,6 +1076,7 @@ void ConferenceController::Init()
     IMS_TRACE_I("Initialize", 0, 0, 0);
 
     m_pOperationQueue->SetListener(this);
+    m_pParticipantList->SetListener(this);
     m_objContext.GetCallStateProxy().AddListener(this);
 
     AString strLocalId =

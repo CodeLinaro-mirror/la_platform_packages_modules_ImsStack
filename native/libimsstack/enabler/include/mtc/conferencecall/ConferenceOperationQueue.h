@@ -21,6 +21,7 @@
 #include "ITimer.h"
 #include "ImsList.h"
 #include "ImsTypeDef.h"
+#include "conferencecall/ConferenceDef.h"
 
 class IConferenceOperationQueueListener;
 class SuppService;
@@ -91,6 +92,7 @@ public:
         }
 
         inline void RemoveTimerValue() { m_nDelayMillisec = 0; }
+        inline void RemoveUser(IN ConfUser* pUser) { m_objConfUsers.Remove(pUser); }
 
         // getters
         inline IMS_UINT32 GetType() { return m_nType; }
@@ -146,6 +148,7 @@ public:
     virtual IMS_BOOL HasPendingOperation() const;
 
     virtual void Clear();
+    virtual void RemoveUserFromOperations(IN ConfUser* pUser);
 
 private:
     void ClearInternal();
@@ -158,6 +161,11 @@ private:
     void StopTimer();
 
     static const IMS_CHAR* ConvertOperationToString(IN IMS_SINT32 nOperation);
+
+    inline IMS_BOOL IsActiveOperation(IN IMS_SINT32 nIndex) const
+    {
+        return nIndex == static_cast<IMS_SINT32>(ACTIVE_OPERATION_NUMBER);
+    }
 
 private:
     static const IMS_UINT32 DELAY_IMMEDIATELY = 0;
