@@ -43,7 +43,7 @@ import com.android.imsstack.its.tests.call.CallTestBase;
 import com.android.imsstack.its.tests.registration.RegistrationHelper;
 import com.android.imsstack.its.tests.registration.RegistrationInfo;
 import com.android.imsstack.its.util.SingleLatch;
-import com.android.imsstack.its.util.bodyhelper.SscXmlTemplate;
+import com.android.imsstack.its.util.bodyhelper.SscXmlBuilder;
 import com.android.imsstack.util.Log;
 
 import java.net.InetAddress;
@@ -211,7 +211,7 @@ public class SscTestBase extends ImsStackTestBase {
                 .setMethodOrCode("200")
                 .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
                         "entire_doc_for_all",
-                        SscXmlTemplate.XML_ENTIRE_DOC_FOR_ALL)
+                        new SscXmlBuilder().build())
                 .setXml("entire_doc_for_all")
                 .build());
         generator.addMessage(new ClientMessage.Builder()

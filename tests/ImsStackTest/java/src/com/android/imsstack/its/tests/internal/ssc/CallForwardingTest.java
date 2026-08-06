@@ -21,6 +21,8 @@ import static android.telephony.ims.ImsCallForwardInfo.CDIV_CF_REASON_NOT_REACHA
 import static android.telephony.ims.ImsCallForwardInfo.CDIV_CF_REASON_UNCONDITIONAL;
 
 import static com.android.imsstack.its.base.TestConstants.SLOT0;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.DISABLED;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.ENABLED;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -34,7 +36,7 @@ import com.android.imsstack.its.servercontrol.ScenarioGeneratorUtils;
 import com.android.imsstack.its.tests.ssc.SscTestBase;
 import com.android.imsstack.its.tests.ssc.TestSsc;
 import com.android.imsstack.its.util.SingleLatch;
-import com.android.imsstack.its.util.bodyhelper.SscXmlTemplate;
+import com.android.imsstack.its.util.bodyhelper.SscXmlBuilder;
 
 import org.junit.After;
 import org.junit.Before;
@@ -69,7 +71,9 @@ public class CallForwardingTest extends SscTestBase {
     public void cfu_onLte_query_networkEnabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is enabled for CFU
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFU_ENABLED);
+        setupQueryDocument(generator, "query_cf",
+                new SscXmlBuilder().buildCfXml(
+                        CDIV_CF_REASON_UNCONDITIONAL, ENABLED, "tel:+1234567890"));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over LTE.
@@ -96,7 +100,9 @@ public class CallForwardingTest extends SscTestBase {
     public void cfu_onLte_query_networkDisabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is disabled for CFU
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFU_DISABLED);
+        setupQueryDocument(generator, "query_cf",
+                new SscXmlBuilder().buildCfXml(
+                        CDIV_CF_REASON_UNCONDITIONAL, DISABLED, "tel:+1234567890"));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over LTE.
@@ -122,7 +128,8 @@ public class CallForwardingTest extends SscTestBase {
     public void cfb_onNr_query_networkEnabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is enabled for CFB
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFB_ENABLED);
+        setupQueryDocument(generator, "query_cf",
+                new SscXmlBuilder().buildCfXml(CDIV_CF_REASON_BUSY, ENABLED, "tel:+1234567890"));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over NR.
@@ -149,7 +156,8 @@ public class CallForwardingTest extends SscTestBase {
     public void cfb_onNr_query_networkDisabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is disabled for CFB
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFB_DISABLED);
+        setupQueryDocument(generator, "query_cf",
+                new SscXmlBuilder().buildCfXml(CDIV_CF_REASON_BUSY, DISABLED, "tel:+1234567890"));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over NR.
@@ -175,7 +183,9 @@ public class CallForwardingTest extends SscTestBase {
     public void cfnr_onLte_query_networkEnabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is enabled for CFNR
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFNR_ENABLED);
+        setupQueryDocument(generator, "query_cf",
+                new SscXmlBuilder().buildCfXml(
+                        CDIV_CF_REASON_NO_REPLY, ENABLED, "tel:+1234567890"));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over LTE.
@@ -203,7 +213,9 @@ public class CallForwardingTest extends SscTestBase {
     public void cfnr_onLte_query_networkDisabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is disabled for CFNR
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFNR_DISABLED);
+        setupQueryDocument(generator, "query_cf",
+                new SscXmlBuilder().buildCfXml(
+                        CDIV_CF_REASON_NO_REPLY, DISABLED, "tel:+1234567890"));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over LTE.
@@ -229,7 +241,9 @@ public class CallForwardingTest extends SscTestBase {
     public void cfnrc_onNr_query_networkEnabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is enabled for CFNRC
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFNRC_ENABLED);
+        setupQueryDocument(generator, "query_cf",
+                new SscXmlBuilder().buildCfXml(
+                        CDIV_CF_REASON_NOT_REACHABLE, ENABLED, "tel:+1234567890"));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over NR.
@@ -256,7 +270,9 @@ public class CallForwardingTest extends SscTestBase {
     public void cfnrc_onNr_query_networkDisabled_succeeds() throws Exception {
         // 2. Set up a query call forwarding scenario where call forwarding is disabled for CFNRC
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cf", SscXmlTemplate.XML_CF_CFNRC_DISABLED);
+        setupQueryDocument(generator, "query_cf",
+                new SscXmlBuilder().buildCfXml(
+                        CDIV_CF_REASON_NOT_REACHABLE, DISABLED, "tel:+1234567890"));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration over NR.
