@@ -171,16 +171,7 @@ PUBLIC VIRTUAL const RegInfo* Registration::GetRegInfo() const
 
 PUBLIC VIRTUAL void Registration::RestoreSecurityHeaders()
 {
-    m_pRegParam->RemoveSecurityServers();
-
-    if (GetState() == STATE_INIT)
-    {
-        m_pRegParam->RemovePreferredSecurityHeaders();
-    }
-    else
-    {
-        m_pRegParam->RestoreSecurityHeaders();
-    }
+    RestoreSecurityHeaders(IMS_TRUE);
 }
 
 PUBLIC
@@ -371,7 +362,7 @@ PRIVATE VIRTUAL IMS_BOOL Registration::DispatchMessage(IN ImsMessage& objMsg)
 
             if (!RespondToPendingChallenge(m_objActiveCredential))
             {
-                RestoreSecurityHeaders();
+                RestoreSecurityHeaders(IMS_FALSE);
             }
             return IMS_TRUE;
         case AMSG_REGISTRATION_BINDING_STATE_CHANGED:
@@ -439,7 +430,7 @@ PRIVATE VIRTUAL void Registration::ClientConnection_NotifyResponse(
         // Respond to the authentication challenge
         if (!RespondToChallenge(piScc))
         {
-            RestoreSecurityHeaders();
+            RestoreSecurityHeaders(IMS_FALSE);
         }
 
         if (GetSubState() == SUB_STATE_IDLE)
@@ -1481,7 +1472,7 @@ PRIVATE VIRTUAL void Registration::Refreshable_RefreshCompleted(
             // Respond to the authentication challenge
             if (!RespondToChallenge(piScc))
             {
-                RestoreSecurityHeaders();
+                RestoreSecurityHeaders(IMS_FALSE);
             }
 
             if (GetSubState() == SUB_STATE_IDLE)
@@ -2160,7 +2151,9 @@ IMS_BOOL Registration::CreateSa(IN const Credential& objCredential, IN const Ims
         // If the result of AKA is not OK, clear the Security-Server headers
         if (!bResultOfSa || (objCredential.GetAkaResponse().m_nStatus != ImsAkaParam::RESULT_OK))
         {
-            RestoreSecurityHeaders();
+            // If AKA result is not OK during re-registration,
+            // the new Security-Client headers should be maintained as-is.
+            RestoreSecurityHeaders(IMS_FALSE);
         }
 
         // Updates the transport extension rules for SIP layer
@@ -2922,6 +2915,21 @@ void Registration::SetAuthenticationChallenge(IN const ISipGenericChallenge* piC
     m_piGenericChallenge = piChallenge->Clone();
 }
 // }
+
+PRIVATE
+void Registration::RestoreSecurityHeaders(IN IMS_BOOL bClearNewSecurityClients)
+{
+    m_pRegParam->RemoveSecurityServers();
+
+    if (GetState() == STATE_INIT)
+    {
+        m_pRegParam->RemovePreferredSecurityHeaders();
+    }
+    else
+    {
+        m_pRegParam->RestoreSecurityHeaders(bClearNewSecurityClients);
+    }
+}
 
 PRIVATE
 IMS_RESULT Registration::SetContactNExpiresHeader(
