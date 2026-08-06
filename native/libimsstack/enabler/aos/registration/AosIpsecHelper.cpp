@@ -396,6 +396,40 @@ PUBLIC VIRTUAL IMS_BOOL AosIpsecHelper::IsEstablished()
     return IMS_FALSE;
 }
 
+PUBLIC VIRTUAL IMS_UINT32 AosIpsecHelper::GetIpsecClientPort()
+{
+    if ((m_pCurrIpsec != IMS_NULL) && m_pCurrIpsec->IsSaEstablished())
+    {
+        return m_pCurrIpsec->GetUePort(AosIpsec::TYPE_CLIENT);
+    }
+    if ((m_pOldIpsec != IMS_NULL) && m_pOldIpsec->IsSaEstablished())
+    {
+        return m_pOldIpsec->GetUePort(AosIpsec::TYPE_CLIENT);
+    }
+    if ((m_pNewIpsec != IMS_NULL) && m_pNewIpsec->IsSaEstablished())
+    {
+        return m_pNewIpsec->GetUePort(AosIpsec::TYPE_CLIENT);
+    }
+    return 0;
+}
+
+PUBLIC VIRTUAL IMS_UINT32 AosIpsecHelper::GetIpsecServerPort()
+{
+    if ((m_pCurrIpsec != IMS_NULL) && m_pCurrIpsec->IsSaEstablished())
+    {
+        return m_pCurrIpsec->GetPcscfPort(AosIpsec::TYPE_SERVER);
+    }
+    if ((m_pOldIpsec != IMS_NULL) && m_pOldIpsec->IsSaEstablished())
+    {
+        return m_pOldIpsec->GetPcscfPort(AosIpsec::TYPE_SERVER);
+    }
+    if ((m_pNewIpsec != IMS_NULL) && m_pNewIpsec->IsSaEstablished())
+    {
+        return m_pNewIpsec->GetPcscfPort(AosIpsec::TYPE_SERVER);
+    }
+    return 0;
+}
+
 PUBLIC VIRTUAL void AosIpsecHelper::SetSecurityServerPortInRegContact()
 {
     IMS_BOOL bServerPortInRegContact =

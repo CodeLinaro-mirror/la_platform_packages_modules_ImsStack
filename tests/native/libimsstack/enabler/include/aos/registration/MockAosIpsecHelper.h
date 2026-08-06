@@ -42,6 +42,8 @@ public:
     MOCK_METHOD(IMS_BOOL, ProcessRegUpdated, (), (override));
     MOCK_METHOD(void, InitIpsec, (), (override));
     MOCK_METHOD(IMS_BOOL, IsEstablished, (), (override));
+    MOCK_METHOD(IMS_UINT32, GetIpsecClientPort, (), (override));
+    MOCK_METHOD(IMS_UINT32, GetIpsecServerPort, (), (override));
     MOCK_METHOD(void, SetSecurityServerPortInRegContact, (), (override));
     MOCK_METHOD(void, IgnoreCurrentPolicyExpired, (), (override));
     MOCK_METHOD(void, SetSecurityServerPortInRegistration, (), (override));

@@ -40,7 +40,8 @@ public final class ImsUtWrapper {
     @NonNull private final IImsUt mIImsUt;
     @NonNull private final IImsUtListenerProxy mImsUtListenerProxy;
     private volatile ImsCallForwardInfo[] mLastCfInfo = null;
-    private volatile ImsSsInfo[] mLastSsInfo = null;
+    private volatile ImsSsInfo[] mLastCwSsInfo = null;
+    private volatile ImsSsInfo[] mLastCbSsInfo = null;
     private volatile ImsSsInfo mLastLineIdSsInfo = null;
     private final SingleLatch mQueryLatch = new SingleLatch("queryLatch");
     private ImsUtListener mListener;
@@ -300,13 +301,21 @@ public final class ImsUtWrapper {
     }
 
     /**
-     * Retrieves query results for {@link ImsSsInfo}.
-     * The returned array contains information for call waiting and call barring.
+     * Retrieves query results for {@link ImsSsInfo} of Call Waiting.
      *
      * @return A list of {@link ImsSsInfo} for query result
      */
-    @Nullable public ImsSsInfo[] queryResult() {
-        return mLastSsInfo;
+    @Nullable public ImsSsInfo[] queryCwResult() {
+        return mLastCwSsInfo;
+    }
+
+    /**
+     * Retrieves query results for {@link ImsSsInfo} of Call Barring.
+     *
+     * @return A list of {@link ImsSsInfo} for query result
+     */
+    @Nullable public ImsSsInfo[] queryCbResult() {
+        return mLastCbSsInfo;
     }
 
     /**
@@ -345,7 +354,7 @@ public final class ImsUtWrapper {
     }
 
     private void saveQueryCwResultAndNotify(ImsSsInfo[] info) {
-        mLastSsInfo = info;
+        mLastCwSsInfo = info;
         mQueryLatch.countDown();
         if (mListener != null) {
             mListener.onResult();
@@ -353,7 +362,7 @@ public final class ImsUtWrapper {
     }
 
     private void saveQueryCbResultAndNotify(ImsSsInfo[] info) {
-        mLastSsInfo = info;
+        mLastCbSsInfo = info;
         mQueryLatch.countDown();
         if (mListener != null) {
             mListener.onResult();

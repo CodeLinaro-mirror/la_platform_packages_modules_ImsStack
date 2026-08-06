@@ -16,6 +16,8 @@
 package com.android.imsstack.its.tests.internal.ssc;
 
 import static com.android.imsstack.its.base.TestConstants.SLOT0;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.DISABLED;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.ENABLED;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -29,7 +31,7 @@ import com.android.imsstack.its.servercontrol.ScenarioGeneratorUtils;
 import com.android.imsstack.its.tests.ssc.SscTestBase;
 import com.android.imsstack.its.tests.ssc.TestSsc;
 import com.android.imsstack.its.util.SingleLatch;
-import com.android.imsstack.its.util.bodyhelper.SscXmlTemplate;
+import com.android.imsstack.its.util.bodyhelper.SscXmlBuilder;
 
 import org.junit.After;
 import org.junit.Before;
@@ -64,7 +66,7 @@ public class CallWaitingTest extends SscTestBase {
     public void cw_onLte_query_networkEnabled_succeeds() throws Exception {
         // 2. Set up a query call waiting scenario where call waiting is enabled
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cw", SscXmlTemplate.XML_CW_ENABLED);
+        setupQueryDocument(generator, "query_cw", new SscXmlBuilder().buildCwXml(ENABLED));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -78,7 +80,7 @@ public class CallWaitingTest extends SscTestBase {
         mSsc.queryCallWaiting();
         mSsc.expectResult(SingleLatch.SHORT_TIMEOUT_MS);
 
-        ImsSsInfo[] ssInfos = mUtWrapper.queryResult();
+        ImsSsInfo[] ssInfos = mUtWrapper.queryCwResult();
         assertNotNull("Query result is null!", ssInfos);
         assertTrue("Query result is empty!", ssInfos.length > 0);
 
@@ -90,7 +92,7 @@ public class CallWaitingTest extends SscTestBase {
     public void cw_onLte_query_networkDisabled_succeeds() throws Exception {
         // 2. Set up a query call waiting scenario where call waiting is disabled
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cw", SscXmlTemplate.XML_CW_DISABLED);
+        setupQueryDocument(generator, "query_cw", new SscXmlBuilder().buildCwXml(DISABLED));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -104,7 +106,7 @@ public class CallWaitingTest extends SscTestBase {
         mSsc.queryCallWaiting();
         mSsc.expectResult(SingleLatch.SHORT_TIMEOUT_MS);
 
-        ImsSsInfo[] ssInfos = mUtWrapper.queryResult();
+        ImsSsInfo[] ssInfos = mUtWrapper.queryCwResult();
         assertNotNull("Query result is null!", ssInfos);
         assertTrue("Query result is empty!", ssInfos.length > 0);
 
