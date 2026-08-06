@@ -61,6 +61,8 @@ public:
 
     virtual void InitIpsec();
     virtual IMS_BOOL IsEstablished();
+    virtual IMS_UINT32 GetIpsecClientPort();
+    virtual IMS_UINT32 GetIpsecServerPort();
     virtual void SetSecurityServerPortInRegContact();
 
     virtual void IgnoreCurrentPolicyExpired();

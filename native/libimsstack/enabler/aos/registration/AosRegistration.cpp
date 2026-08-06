@@ -457,11 +457,35 @@ PUBLIC VIRTUAL IMS_UINT32 AosRegistration::GetProperty(
     switch (nType)
     {
         case PROPERTY_LOCAL_PORT:
-            nValue = m_pUtil->GetLocalPort(m_nSlotId);
+            if (m_pIpsecHelper != IMS_NULL && m_pIpsecHelper->IsEstablished())
+            {
+                nValue = m_pIpsecHelper->GetIpsecClientPort();
+
+                if (nValue == 0)
+                {
+                    nValue = m_pUtil->GetLocalPort(m_nSlotId);
+                }
+            }
+            else
+            {
+                nValue = m_pUtil->GetLocalPort(m_nSlotId);
+            }
             break;
 
         case PROPERTY_PCSCF_PORT:
-            nValue = m_nPcscfPort;
+            if (m_pIpsecHelper != IMS_NULL && m_pIpsecHelper->IsEstablished())
+            {
+                nValue = m_pIpsecHelper->GetIpsecServerPort();
+
+                if (nValue == 0)
+                {
+                    nValue = m_nPcscfPort;
+                }
+            }
+            else
+            {
+                nValue = m_nPcscfPort;
+            }
             break;
 
         case PROPERTY_LOCAL_ADDRESS:
