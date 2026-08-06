@@ -78,7 +78,7 @@ public class CallWaitingTest extends SscTestBase {
         mSsc.queryCallWaiting();
         mSsc.expectResult(SingleLatch.SHORT_TIMEOUT_MS);
 
-        ImsSsInfo[] ssInfos = mUtWrapper.queryResult();
+        ImsSsInfo[] ssInfos = mUtWrapper.queryCwResult();
         assertNotNull("Query result is null!", ssInfos);
         assertTrue("Query result is empty!", ssInfos.length > 0);
 
@@ -104,7 +104,7 @@ public class CallWaitingTest extends SscTestBase {
         mSsc.queryCallWaiting();
         mSsc.expectResult(SingleLatch.SHORT_TIMEOUT_MS);
 
-        ImsSsInfo[] ssInfos = mUtWrapper.queryResult();
+        ImsSsInfo[] ssInfos = mUtWrapper.queryCwResult();
         assertNotNull("Query result is null!", ssInfos);
         assertTrue("Query result is empty!", ssInfos.length > 0);
 
