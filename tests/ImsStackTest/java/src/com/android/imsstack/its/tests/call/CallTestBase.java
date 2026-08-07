@@ -29,6 +29,8 @@ import com.android.imsstack.its.util.SingleLatch;
 
 public class CallTestBase extends ImsStackTestBase {
     protected final SingleLatch mEventLatch = new SingleLatch(CallTestBase.class.getSimpleName());
+    @NonNull protected final ServerFailureHandler mServerFailureHandler =
+            new ServerFailureHandler();
 
     @NonNull protected ControlConnection mServerControlConnection = null;
     @NonNull protected RegistrationHelper mRegistrationHelper = null;
@@ -55,9 +57,9 @@ public class CallTestBase extends ImsStackTestBase {
     public void tearDownCallTest() throws Exception {
     }
 
-    protected void createControlConnection(ServerFailureHandler serverFailureHandler) {
+    protected void createControlConnection() {
         mServerControlConnection =
-                new ControlConnection(serverFailureHandler, getPcscfAddresses().get(0));
+                new ControlConnection(mServerFailureHandler, getPcscfAddresses().get(0));
     }
 
     protected void performRegistration() {

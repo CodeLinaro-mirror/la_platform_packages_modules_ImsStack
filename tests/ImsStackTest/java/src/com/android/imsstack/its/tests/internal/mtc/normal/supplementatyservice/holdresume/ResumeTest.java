@@ -57,8 +57,8 @@ public class ResumeTest extends CallTestBase {
         setUpBase(SLOT0);
         setUpCallTest();
         mMmTelFeature = Objects.requireNonNull(mImsServiceConnector.getMmTelFeature());
-        mCall = new TestCall(mMmTelFeature);
-        createControlConnection(mCall);
+        mCall = new TestCall(mMmTelFeature, mServerFailureHandler);
+        createControlConnection();
         turnOffQosAndPrecondition();
     }
 

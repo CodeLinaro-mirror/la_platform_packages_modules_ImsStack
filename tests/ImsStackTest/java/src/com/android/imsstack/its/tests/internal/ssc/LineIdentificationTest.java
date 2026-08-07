@@ -50,9 +50,9 @@ public class LineIdentificationTest extends SscTestBase {
         setUpBase(SLOT0);
 
         mUtWrapper = mImsServiceConnector.getUt();
-        mSsc = new TestSsc(mUtWrapper);
+        mSsc = new TestSsc(mUtWrapper, mServerFailureHandler);
 
-        createControlConnection(mSsc);
+        createControlConnection();
         setUpSscTest();
     }
 
