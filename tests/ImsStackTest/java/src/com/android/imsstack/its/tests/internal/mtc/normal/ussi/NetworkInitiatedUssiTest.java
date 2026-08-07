@@ -60,8 +60,8 @@ public class NetworkInitiatedUssiTest extends CallTestBase {
         setUpCallTest();
 
         mMmTelFeature = Objects.requireNonNull(mImsServiceConnector.getMmTelFeature());
-        mCall = new TestCall(mMmTelFeature);
-        createControlConnection(mCall);
+        mCall = new TestCall(mMmTelFeature, mServerFailureHandler);
+        createControlConnection();
     }
 
     @After

@@ -49,9 +49,8 @@ public class CallWaitingTest extends SscTestBase {
         setUpBase(SLOT0);
 
         mUtWrapper = mImsServiceConnector.getUt();
-        mSsc = new TestSsc(mUtWrapper);
-
-        createControlConnection(mSsc);
+        mSsc = new TestSsc(mUtWrapper, mServerFailureHandler);
+        createControlConnection();
         setUpSscTest();
     }
 

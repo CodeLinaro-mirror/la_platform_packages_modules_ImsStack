@@ -54,9 +54,8 @@ public class CallForwardingTest extends SscTestBase {
         setUpBase(SLOT0);
 
         mUtWrapper = mImsServiceConnector.getUt();
-        mSsc = new TestSsc(mUtWrapper);
-
-        createControlConnection(mSsc);
+        mSsc = new TestSsc(mUtWrapper, mServerFailureHandler);
+        createControlConnection();
         setUpSscTest();
     }
 

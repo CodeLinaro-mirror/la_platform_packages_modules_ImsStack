@@ -230,11 +230,13 @@ TEST_F(RegistrationTest, ErrorNotifyError_IncreasesCSeq)
     EXPECT_EQ(nFinalCSeq, nInitialCSeq + 1);
 }
 
-TEST_F(RegistrationTest, RestoreSecurityHeaders_CallsRegParamRestore)
+TEST_F(RegistrationTest, RestoreSecurityHeaders_InStateActive_CallsRegParamRestoreWithTrue)
 {
     IRegistration* piRegistration = m_pRegistration;
     RegParameter* pRegParam = static_cast<RegParameter*>(piRegistration->GetParameter());
     ASSERT_NE(pRegParam, nullptr);
+
+    m_pRegistration->SetState(Registration::STATE_ACTIVE);
 
     // Verify initially no security association is required
     EXPECT_FALSE(pRegParam->IsSecurityAssociationRequired());
@@ -248,8 +250,190 @@ TEST_F(RegistrationTest, RestoreSecurityHeaders_CallsRegParamRestore)
     // Call RestoreSecurityHeaders on Registration
     m_pRegistration->RestoreSecurityHeaders();
 
-    // Verify that the security client lists were cleared
+    // Verify that the new security client lists were cleared
     EXPECT_FALSE(pRegParam->IsSecurityAssociationRequired());
+    EXPECT_EQ(0u, pRegParam->GetNewSecurityClients().GetSize());
+}
+
+TEST_F(RegistrationTest, RestoreSecurityHeaders_InStateInit_RemovesPreferredSecurityHeaders)
+{
+    IRegistration* piRegistration = m_pRegistration;
+    RegParameter* pRegParam = static_cast<RegParameter*>(piRegistration->GetParameter());
+    ASSERT_NE(pRegParam, nullptr);
+
+    m_pRegistration->SetState(Registration::STATE_INIT);
+
+    SipSecurityHeader objHeader;
+    IRegParameter* piRegParam = static_cast<IRegParameter*>(pRegParam);
+    EXPECT_TRUE(piRegParam->AddSecurityClient(objHeader));
+    EXPECT_TRUE(pRegParam->IsSecurityAssociationRequired());
+
+    // Call RestoreSecurityHeaders on Registration in STATE_INIT
+    m_pRegistration->RestoreSecurityHeaders();
+
+    // In STATE_INIT, RemovePreferredSecurityHeaders is called
+    EXPECT_EQ(nullptr, piRegParam->GetPreferredSecurityClient());
+    EXPECT_EQ(nullptr, piRegParam->GetPreferredSecurityServer());
+}
+
+TEST_F(RegistrationTest, CreateSa_WhenAkaAuthFailsWithSyncFailure_MaintainsNewSecurityClients)
+{
+    IRegistration* piRegistration = m_pRegistration;
+    RegParameter* pRegParam = static_cast<RegParameter*>(piRegistration->GetParameter());
+    ASSERT_NE(pRegParam, nullptr);
+
+    m_pRegistration->SetState(Registration::STATE_ACTIVE);
+    m_pRegistration->SetListener(&m_objListener);
+
+    RcPtr<SipProfile> pProfile = new SipProfile();
+    pProfile->SetSipFeatureCaps(ISipConfig::SIP_FEATURE_CAPS_IPSEC);
+    m_pRegistration->SetSipProfile(pProfile.Get());
+
+    // Add a security client header (as during re-registration proposal)
+    SipSecurityHeader objHeader;
+    IRegParameter* piRegParam = static_cast<IRegParameter*>(pRegParam);
+    EXPECT_TRUE(piRegParam->AddSecurityClient(objHeader));
+    EXPECT_TRUE(pRegParam->IsSecurityAssociationRequired());
+
+    // Setup AKA response indicating synchronization failure (AUTS)
+    Credential objCredential;
+    objCredential.SetType(Credential::TYPE_AKAv1_MD5);
+    ByteArray objAuts("AUTS_SYNC_FAIL");
+    objCredential.SetAkaResponse(
+            ImsAkaParam::RESULT_NOK_SQN_SYNC_FAILED, ByteArray::ConstNull(), objAuts);
+
+    ImsSaKey objSaKey;
+    objSaKey.SetIk(ByteArray("test_ik"));
+    objSaKey.SetCk(ByteArray("test_ck"));
+
+    // Expect listener to be notified with the AKA response
+    EXPECT_CALL(m_objListener,
+            Registration_NotifyAkaResponse(ImsAkaParam::RESULT_NOK_SQN_SYNC_FAILED, _, _, _))
+            .Times(1);
+
+    // CreateSa should call RestoreSecurityHeaders(IMS_FALSE) internally
+    IMS_BOOL bResult = m_pRegistration->CreateSa(objCredential, objSaKey);
+    EXPECT_TRUE(bResult);
+
+    // Verify new security clients are maintained as-is during re-registration AKA failure
+    EXPECT_TRUE(pRegParam->IsSecurityAssociationRequired());
+    EXPECT_EQ(1u, pRegParam->GetNewSecurityClients().GetSize());
+}
+
+TEST_F(RegistrationTest, CreateSa_WhenAkaAuthFailsWithMacInvalid_MaintainsNewSecurityClients)
+{
+    IRegistration* piRegistration = m_pRegistration;
+    RegParameter* pRegParam = static_cast<RegParameter*>(piRegistration->GetParameter());
+    ASSERT_NE(pRegParam, nullptr);
+
+    m_pRegistration->SetState(Registration::STATE_ACTIVE);
+    m_pRegistration->SetListener(&m_objListener);
+
+    RcPtr<SipProfile> pProfile = new SipProfile();
+    pProfile->SetSipFeatureCaps(ISipConfig::SIP_FEATURE_CAPS_IPSEC);
+    m_pRegistration->SetSipProfile(pProfile.Get());
+
+    // Add a security client header
+    SipSecurityHeader objHeader;
+    IRegParameter* piRegParam = static_cast<IRegParameter*>(pRegParam);
+    EXPECT_TRUE(piRegParam->AddSecurityClient(objHeader));
+    EXPECT_TRUE(pRegParam->IsSecurityAssociationRequired());
+
+    // Setup AKA response indicating MAC failure
+    Credential objCredential;
+    objCredential.SetType(Credential::TYPE_AKAv1_MD5);
+    objCredential.SetAkaResponse(ImsAkaParam::RESULT_NOK_MAC_INVALID, ByteArray::ConstNull());
+
+    ImsSaKey objSaKey;
+    objSaKey.SetIk(ByteArray("test_ik"));
+    objSaKey.SetCk(ByteArray("test_ck"));
+
+    EXPECT_CALL(m_objListener,
+            Registration_NotifyAkaResponse(ImsAkaParam::RESULT_NOK_MAC_INVALID, _, _, _))
+            .Times(1);
+
+    IMS_BOOL bResult = m_pRegistration->CreateSa(objCredential, objSaKey);
+    EXPECT_TRUE(bResult);
+
+    // Verify new security clients are maintained as-is
+    EXPECT_TRUE(pRegParam->IsSecurityAssociationRequired());
+    EXPECT_EQ(1u, pRegParam->GetNewSecurityClients().GetSize());
+}
+
+TEST_F(RegistrationTest, CreateSa_WhenSaCreationFails_MaintainsNewSecurityClients)
+{
+    IRegistration* piRegistration = m_pRegistration;
+    RegParameter* pRegParam = static_cast<RegParameter*>(piRegistration->GetParameter());
+    ASSERT_NE(pRegParam, nullptr);
+
+    m_pRegistration->SetState(Registration::STATE_ACTIVE);
+    m_pRegistration->SetListener(&m_objListener);
+
+    RcPtr<SipProfile> pProfile = new SipProfile();
+    pProfile->SetSipFeatureCaps(ISipConfig::SIP_FEATURE_CAPS_IPSEC);
+    m_pRegistration->SetSipProfile(pProfile.Get());
+
+    // Add a security client header
+    SipSecurityHeader objHeader;
+    IRegParameter* piRegParam = static_cast<IRegParameter*>(pRegParam);
+    EXPECT_TRUE(piRegParam->AddSecurityClient(objHeader));
+    EXPECT_TRUE(pRegParam->IsSecurityAssociationRequired());
+
+    Credential objCredential;
+    objCredential.SetType(Credential::TYPE_AKAv1_MD5);
+    ByteArray objRes;
+    objCredential.SetAkaResponse(ImsAkaParam::RESULT_OK, objRes);
+
+    ImsSaKey objSaKey;
+    objSaKey.SetIk(ByteArray("test_ik"));
+    objSaKey.SetCk(ByteArray("test_ck"));
+
+    // Listener fails SA creation by setting bResultOfSa (4th argument) to IMS_FALSE
+    EXPECT_CALL(m_objListener, Registration_NotifyAkaResponse(ImsAkaParam::RESULT_OK, _, _, _))
+            .WillOnce(DoAll(SetArgReferee<3>(IMS_FALSE), Return()));
+
+    IMS_BOOL bResult = m_pRegistration->CreateSa(objCredential, objSaKey);
+    EXPECT_FALSE(bResult);
+
+    // Verify new security clients are maintained as-is
+    EXPECT_TRUE(pRegParam->IsSecurityAssociationRequired());
+    EXPECT_EQ(1u, pRegParam->GetNewSecurityClients().GetSize());
+}
+
+TEST_F(RegistrationTest, CreateSa_WhenAkaAuthSucceeds_DoesNotCallRestoreSecurityHeaders)
+{
+    IRegistration* piRegistration = m_pRegistration;
+    RegParameter* pRegParam = static_cast<RegParameter*>(piRegistration->GetParameter());
+    ASSERT_NE(pRegParam, nullptr);
+
+    m_pRegistration->SetState(Registration::STATE_ACTIVE);
+    m_pRegistration->SetListener(&m_objListener);
+
+    RcPtr<SipProfile> pProfile = new SipProfile();
+    pProfile->SetSipFeatureCaps(ISipConfig::SIP_FEATURE_CAPS_IPSEC);
+    m_pRegistration->SetSipProfile(pProfile.Get());
+
+    SipSecurityHeader objHeader;
+    IRegParameter* piRegParam = static_cast<IRegParameter*>(pRegParam);
+    EXPECT_TRUE(piRegParam->AddSecurityClient(objHeader));
+    EXPECT_TRUE(pRegParam->IsSecurityAssociationRequired());
+
+    Credential objCredential;
+    objCredential.SetType(Credential::TYPE_AKAv1_MD5);
+    ByteArray objRes;
+    objCredential.SetAkaResponse(ImsAkaParam::RESULT_OK, objRes);
+
+    ImsSaKey objSaKey;
+    objSaKey.SetIk(ByteArray("test_ik"));
+    objSaKey.SetCk(ByteArray("test_ck"));
+
+    EXPECT_CALL(m_objListener, Registration_NotifyAkaResponse(ImsAkaParam::RESULT_OK, _, _, _))
+            .Times(1);
+
+    IMS_BOOL bResult = m_pRegistration->CreateSa(objCredential, objSaKey);
+    EXPECT_TRUE(bResult);
+
+    EXPECT_TRUE(pRegParam->IsSecurityAssociationRequired());
 }
 
 }  // namespace android

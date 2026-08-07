@@ -2575,6 +2575,14 @@ public:
          */
         static const IMS_CHAR
                 KEY_CALL_TERMINATE_REASON_HEADER_USER_ENDS_AND_SIP_RESPONSE_TIMEOUT_STRING[];
+
+        /**
+         * Specifies the mapping between emergency numbers and service URNs based on PLMN.
+         *
+         * Format: "MCC,MNC,Number,URN"
+         * An empty MNC acts as a wildcard for the given MCC.
+         */
+        static const IMS_CHAR KEY_NUMBER_AND_SERVICE_URN_SET_PER_PLMN_STRING_ARRAY[];
     };
 
     class ImsRtt

@@ -53,8 +53,9 @@ public class IpsecEnabledRegistrationTest extends RegistrationTestBase {
     public void setUp() throws Exception {
         setUpBase(SLOT0);
 
-        mRegistration = new TestRegistration(mImsServiceConnector.getRegistration());
-        createControlConnection(mRegistration);
+        mRegistration = new TestRegistration(
+                mImsServiceConnector.getRegistration(), mServerFailureHandler);
+        createControlConnection();
 
         mRegistrationHelper = new RegistrationHelper();
         mConfig = new PersistableBundle();

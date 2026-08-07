@@ -59,8 +59,8 @@ public class PreconditionEnabledMtCallTest extends CallTestBase {
         setUpCallTest();
 
         mMmTelFeature = Objects.requireNonNull(mImsServiceConnector.getMmTelFeature());
-        mCall = new TestCall(mMmTelFeature);
-        createControlConnection(mCall);
+        mCall = new TestCall(mMmTelFeature, mServerFailureHandler);
+        createControlConnection();
         turnOnQosAndPrecondition();
     }
 

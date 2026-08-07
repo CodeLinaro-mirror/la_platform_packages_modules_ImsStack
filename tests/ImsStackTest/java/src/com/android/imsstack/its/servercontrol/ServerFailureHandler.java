@@ -15,40 +15,59 @@
  */
 package com.android.imsstack.its.servercontrol;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
+
 /**
- * Abstract class to handle server failures. This class is designed to process failure messages
- * received via a socket connection and provide a mechanism for subclasses to implement their own
- * failure handling logic.
+ * Class to dispatch server failures to registered listeners.
  *
- * <p>Subclasses must implement the {@link #handleServerFailure()} method to define how the failure
- * should be handled after the failure detail is set.</p>
+ * <p>Receives failure messages via socket connection (`handleFailure`) and broadcasts
+ * them (`onServerFailure`) to all registered {@link ServerFailureListener} instances.</p>
  */
-public abstract class ServerFailureHandler {
-    /**
-     * The detailed message describing the failure received from the server.
-     */
-    protected String mFailureDetail;
+public class ServerFailureHandler {
+    public interface ServerFailureListener {
+        /**
+         * Called when a server failure occurs.
+         *
+         * @param failureDetail Details about the failure.
+         */
+        void onServerFailure(@Nullable String failureDetail);
+    }
+
+    private final CopyOnWriteArrayList<ServerFailureListener> mListeners =
+            new CopyOnWriteArrayList<>();
 
     /**
-     * Sets the failure detail and invokes the failure handling mechanism.
+     * Registers a listener to receive server failure notifications.
      *
-     * <p>This method should be called when a failure is detected, and it will store the provided
-     * failure detail and trigger the {@link #handleServerFailure()} method, which must be
-     * implemented by subclasses.</p>
-     *
-     * @param failureDetail The detailed failure message to set.
+     * @param listener The {@link ServerFailureListener} to register.
      */
-    public final void handleFailure(String failureDetail) {
-        mFailureDetail = failureDetail;
-        handleServerFailure();
+    public void registerListener(@NonNull ServerFailureListener listener) {
+        Objects.requireNonNull(listener, "listener must not be null");
+        mListeners.addIfAbsent(listener);
     }
 
     /**
-     * Abstract method to be implemented by subclasses to handle the failure.
+     * Unregisters a previously registered listener.
      *
-     * <p>This method is called after the failure detail has been set using
-     * {@link #handleFailure(String)}. Subclasses should provide the specific logic for
-     * handling the failure.</p>
+     * @param listener The {@link ServerFailureListener} to unregister.
      */
-    protected abstract void handleServerFailure();
+    public void unregisterListener(@NonNull ServerFailureListener listener) {
+        Objects.requireNonNull(listener, "listener must not be null");
+        mListeners.remove(listener);
+    }
+
+    /**
+     * Handles a server failure by broadcasting to all registered listeners.
+     *
+     * @param failureDetail Details about the failure.
+     */
+    public final void handleFailure(@Nullable String failureDetail) {
+        for (ServerFailureListener listener : mListeners) {
+            listener.onServerFailure(failureDetail);
+        }
+    }
 }

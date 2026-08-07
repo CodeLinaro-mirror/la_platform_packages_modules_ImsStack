@@ -15,6 +15,7 @@
  */
 package com.android.imsstack.its.tests.registration.tests;
 
+import android.annotation.NonNull;
 import android.os.PersistableBundle;
 import android.telephony.ims.ImsReasonInfo;
 import android.telephony.ims.RegistrationManager;
@@ -38,6 +39,9 @@ import com.android.imsstack.its.util.SingleLatch;
 public class RegistrationTestBase extends ImsStackTestBase {
     protected final SingleLatch mEventLatch = new SingleLatch(
             RegistrationTestBase.class.getSimpleName());
+    @NonNull protected final ServerFailureHandler mServerFailureHandler =
+            new ServerFailureHandler();
+
     protected static final int REG_ERROR_CODE_403 = 403;
     protected static final int REG_ERROR_CODE_404 = 404;
     protected static final int REG_ERROR_CODE_406 = 406;
@@ -71,15 +75,12 @@ public class RegistrationTestBase extends ImsStackTestBase {
     protected PersistableBundle mConfig;
     protected RegistrationInfo.Builder mInfoBuilder;
 
-
     /**
      * Initializes the {@link #mServerControlConnection} using the primary P-CSCF address.
-     *
-     * @param serverFailureHandler The handler to notify if the server connection failures.
      */
-    protected void createControlConnection(ServerFailureHandler serverFailureHandler) {
+    protected void createControlConnection() {
         mServerControlConnection =
-                new ControlConnection(serverFailureHandler, getPcscfAddresses().get(0));
+                new ControlConnection(mServerFailureHandler, getPcscfAddresses().get(0));
     }
 
     /**
