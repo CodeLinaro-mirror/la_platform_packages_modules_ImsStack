@@ -669,6 +669,8 @@ const IMS_CHAR CarrierConfig::ImsEmergency::
         KEY_CALL_TERMINATE_REASON_HEADER_USER_ENDS_AND_SIP_RESPONSE_TIMEOUT_STRING[] =
                 KEY_IMS_EMERGENCY_PREFIX
         "call_terminate_reason_header_user_ends_and_sip_response_timeout_string";
+const IMS_CHAR CarrierConfig::ImsEmergency::KEY_NUMBER_AND_SERVICE_URN_SET_PER_PLMN_STRING_ARRAY[] =
+        KEY_IMS_EMERGENCY_PREFIX "number_and_service_urn_set_per_plmn_string_array";
 
 //// ImsRtt
 #define KEY_IMS_RTT_PREFIX "imsrtt."
