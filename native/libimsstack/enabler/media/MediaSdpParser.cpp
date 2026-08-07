@@ -21,6 +21,31 @@
 #include "ServiceTrace.h"
 #include "MediaSdpParser.h"
 #include "MediaProfileFactory.h"
+#include <cctype>
+
+namespace {
+
+bool IsDigitString(const AString& str) {
+    if (str.IsEmpty() || str.GetLength() > 9) {
+        return false;
+    }
+
+    for (IMS_SINT32 i = 0; i < str.GetLength(); ++i) {
+        if (!isdigit(static_cast<unsigned char>(str[i]))) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+constexpr int MIN_CAPABILITY_NUM = 1;
+constexpr int MAX_CAPABILITY_NUM = 256;
+// RFC 3551 Section 3 & GSMA PRD IR.92 dynamic payload type range [96, 127]
+constexpr int MIN_DYNAMIC_PAYLOAD_TYPE = 96;
+constexpr int MAX_DYNAMIC_PAYLOAD_TYPE = 127;
+
+}  // namespace
 
 __IMS_TRACE_TAG_MEDIA__;
 
@@ -149,7 +174,21 @@ IMS_BOOL MediaSdpParser::ParseTcap(
         {
             if (j == 0)
             {
+                if (!IsDigitString(lstSplitSpace.GetAt(j)))
+                {
+                    IMS_TRACE_E(0, "ParseTcap() - Invalid non-numeric tcap token[%s]",
+                            lstSplitSpace.GetAt(j).GetStr(), 0, 0);
+                    return IMS_FALSE;
+                }
+
                 nTcapInitNum = lstSplitSpace.GetAt(j).ToInt32();
+                if (nTcapInitNum < MIN_CAPABILITY_NUM || nTcapInitNum > MAX_CAPABILITY_NUM)
+                {
+                    IMS_TRACE_E(0, "ParseTcap() - tcap initial number out of bounds [%d]",
+                            nTcapInitNum, 0, 0);
+                    return IMS_FALSE;
+                }
+
                 IMS_TRACE_I("ParseTcap() - media[%d], nTcapInitNum[%d]", m_eType, nTcapInitNum, 0);
             }
             else
@@ -160,6 +199,14 @@ IMS_BOOL MediaSdpParser::ParseTcap(
                 pObjCapaNego->GetMapTcap().Add(nTcapInitNum, strTcap);
                 IMS_TRACE_I("ParseTcap() - media[%d], add map[%d - %s]", m_eType, nTcapInitNum,
                         strTcap.GetStr());
+
+                if (nTcapInitNum >= MAX_CAPABILITY_NUM)
+                {
+                    IMS_TRACE_E(0, "ParseTcap() - tcap index exceeded max capability range",
+                            0, 0, 0);
+                    break;
+                }
+
                 nTcapInitNum++;
             }
         }
@@ -170,6 +217,7 @@ IMS_BOOL MediaSdpParser::ParseTcap(
         IMS_TRACE_I("ParseTcap() - media[%d], no tcap value in SDP", m_eType, 0, 0);
         return IMS_FALSE;
     }
+
     return IMS_TRUE;
 }
 
@@ -196,7 +244,20 @@ IMS_BOOL MediaSdpParser::ParseAcap(
         {
             if (j == 0)
             {
+                if (!IsDigitString(lstSplitSpace.GetAt(j)))
+                {
+                    IMS_TRACE_E(0, "ParseAcap() - Invalid non-numeric acap token[%s]",
+                            lstSplitSpace.GetAt(j).GetStr(), 0, 0);
+                    return IMS_FALSE;
+                }
+
                 nAcapNum = lstSplitSpace.GetAt(j).ToInt32();
+                if (nAcapNum < MIN_CAPABILITY_NUM || nAcapNum > MAX_CAPABILITY_NUM)
+                {
+                    IMS_TRACE_E(0, "ParseAcap() - acap initial number out of bounds [%d]",
+                            nAcapNum, 0, 0);
+                    return IMS_FALSE;
+                }
             }
             else
             {
@@ -210,6 +271,7 @@ IMS_BOOL MediaSdpParser::ParseAcap(
                 }
             }
         }
+
         // save Acap String...
         if (strAcap.GetLength() != 0)
         {
@@ -270,7 +332,20 @@ void MediaSdpParser::ParsePayloadTypeNumber(
     for (IMS_SINT32 i = 0; i < formats.GetCount(); ++i)
     {
         AString strPayload = formats.GetElementAt(i);
+        if (!IsDigitString(strPayload))
+        {
+            IMS_TRACE_E(0, "ParsePayloadTypeNumber(): Malformed non-numeric payload[%s]",
+                    strPayload.GetStr(), 0, 0);
+            continue;
+        }
+
         IMS_SINT32 nPayloadNum = strPayload.ToInt32();
+        if (nPayloadNum < MIN_DYNAMIC_PAYLOAD_TYPE || nPayloadNum > MAX_DYNAMIC_PAYLOAD_TYPE)
+        {
+            IMS_TRACE_E(0, "ParsePayloadTypeNumber(): Dynamic payload out of bounds [96-127]: [%d]",
+                    nPayloadNum, 0, 0);
+            continue;
+        }
 
         MediaBaseProfile::BasePayload* pPayload =
                 MediaProfileFactory::GetInstance()->CreatePayload(m_eType);
