@@ -182,6 +182,39 @@ public class SscXmlParserTest {
     }
 
     @Test
+    public void getSscServiceFromDoc_entireDocQueryForUpdatingXmlFormatWithXcapAndUrnNamespace() {
+        String xml = "<xcap:simservs xmlns:xcap=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\""
+                + " xmlns:urn=\"urn:ietf:params:xml:ns:common-policy\">"
+                + "<xcap:communication-diversion active=\"true\">"
+                + "<urn:ruleset>"
+                + "<urn:rule id=\"call-diversion-unconditional\">"
+                + "<urn:conditions>"
+                + "</urn:conditions>"
+                + "<urn:actions>"
+                + "<xcap:forward-to>"
+                + "<xcap:target>tel:+1234567890</xcap:target>"
+                + "</xcap:forward-to>"
+                + "</urn:actions>"
+                + "</urn:rule>"
+                + "</urn:ruleset>"
+                + "</xcap:communication-diversion>"
+                + "</xcap:simservs>";
+
+        SscServiceQueryData documentQueryData = getDocumentQueryData();
+        documentQueryData.setResponseCode(SscConstant.HTTP_OK);
+        mSscXmlParser.getSscServiceFromDoc(documentQueryData, getDocumentFromString(xml), null);
+
+        assertEquals("xcap:communication-diversion",
+                SscXmlFormat.getSsElement(SLOT_0, SscXmlFormat.CD));
+        assertEquals("xcap:rule-deactivated",
+                SscXmlFormat.getSsElement(SLOT_0, SscXmlFormat.RULE_DEACTIVATED));
+        assertEquals("urn:ruleset", SscXmlFormat.getCpElement(SLOT_0, SscXmlFormat.RULESET));
+        assertEquals("urn:rule", SscXmlFormat.getCpElement(SLOT_0, SscXmlFormat.RULE));
+        assertEquals("urn:conditions", SscXmlFormat.getCpElement(SLOT_0, SscXmlFormat.CONDITIONS));
+        assertEquals("urn:actions", SscXmlFormat.getCpElement(SLOT_0, SscXmlFormat.ACTIONS));
+    }
+
+    @Test
     public void getSscServiceFromDoc_oip() {
         String xml = "<ss:originating-identity-presentation active=\"true\"/>";
 
@@ -1518,6 +1551,47 @@ public class SscXmlParserTest {
         assertEquals(SscConstant.CONDITION_ACR, ruleData.getSsCondition());
         assertEquals(SscServiceClassUtil.SERVICE_CLASS_NONE, ruleData.getServiceClass());
         assertEquals(SscConstant.STATUS_ENABLE, ruleData.getState());
+    }
+
+    @Test
+    public void getSscServiceFromDoc_icbWithXcapAndUrnNamespace() {
+        String xml = "<xcap:simservs xmlns:xcap=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\""
+                + " xmlns:urn=\"urn:ietf:params:xml:ns:common-policy\">"
+                + "<xcap:incoming-communication-barring active=\"true\">"
+                + "<urn:ruleset>"
+                + "<urn:rule id=\"call-barring-all-incoming\">"
+                + "<urn:conditions>"
+                + "<xcap:rule-deactivated/>"
+                + "</urn:conditions>"
+                + "<urn:actions>"
+                + "<xcap:allow>false</xcap:allow>"
+                + "</urn:actions>"
+                + "</urn:rule>"
+                + "</urn:ruleset>"
+                + "</xcap:incoming-communication-barring>"
+                + "</xcap:simservs>";
+
+        // Update tags first by parsing as document query
+        SscServiceQueryData documentQueryData = getDocumentQueryData();
+        documentQueryData.setResponseCode(SscConstant.HTTP_OK);
+        mSscXmlParser.getSscServiceFromDoc(documentQueryData, getDocumentFromString(xml), null);
+
+        SscServiceQueryData queryData = getQueryData(ESsType.ICB, SscConstant.CONDITION_BAIC,
+                SscServiceClassUtil.SERVICE_CLASS_NONE);
+        queryData.setResponseCode(SscConstant.HTTP_OK);
+        CbServiceData data = (CbServiceData) mSscXmlParser.getSscServiceFromDoc(queryData,
+                getDocumentFromString(xml), null);
+
+        assertNotNull(data);
+        assertEquals(SscConstant.CONDITION_BAIC, data.getCondition());
+        assertEquals(mTransactionId, data.getTransactionId());
+        assertEquals(ESsType.ICB, data.getSsType());
+        assertNotNull(data.getRuleSet());
+        assertEquals(1, data.getRuleSet().size());
+        SscRuleData ruleData = data.getRuleSet().getFirst();
+        assertEquals(SscConstant.CONDITION_BAIC, ruleData.getSsCondition());
+        assertEquals(SscServiceClassUtil.SERVICE_CLASS_NONE, ruleData.getServiceClass());
+        assertEquals(SscConstant.STATUS_DISABLE, ruleData.getState());
     }
 
     @Test

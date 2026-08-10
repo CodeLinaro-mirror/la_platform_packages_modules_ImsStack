@@ -264,6 +264,22 @@ public class SscUrlTest {
     }
 
     @Test
+    public void getQueryUri_includingXcapAndUrnNamespace() {
+        String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
+                + "/~~/xcap:simservs/xcap:communication-diversion"
+                + "?xmlns(xcap=http://uri.etsi.org/ngn/params/xml/simservs/xcap)"
+                + "xmlns(urn=urn:ietf:params:xml:ns:common-policy)";
+
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.SIMSERVS, "xcap");
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.RULESET, "urn");
+
+        SscServiceQueryData queryData = getQueryData(ESsType.CF);
+        String queryUri = mSscUrl.getQueryUri(queryData, mXui);
+
+        assertEquals(expectedUri, queryUri);
+    }
+
+    @Test
     public void getQueryUri_omitNamespaceOfSimservsInUri_enabled() {
         String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
                 + "/~~/simservs/ss:communication-diversion"
@@ -617,6 +633,70 @@ public class SscUrlTest {
 
         SscXmlFormat.setTag(SLOT_0, SscXmlFormat.SIMSERVS, "ss");
         SscXmlFormat.setTag(SLOT_0, SscXmlFormat.RULESET, "cp");
+        SscXmlFormat.setRuleId(SLOT_0, SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.CD,
+                SscConstant.CONDITION_CFU, "cfu");
+
+        SscServiceData updateData = getUpdateData(ESsType.CF, SscConstant.ACTION_DEACTIVATION,
+                SscConstant.CONDITION_CFU, SscServiceClassUtil.SERVICE_CLASS_NONE);
+        String updateUri = mSscUrl.getUpdateUri(updateData, mXui);
+
+        assertEquals(expectedUri, updateUri);
+    }
+
+    @Test
+    public void getUpdateUri_includingXcapNamespace() {
+        String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
+                + "/~~/xcap:simservs/xcap:communication-diversion/ruleset/"
+                + "rule%5B@id=%22cfu%22%5D/conditions"
+                + "?xmlns(xcap=http://uri.etsi.org/ngn/params/xml/simservs/xcap)";
+
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_OMIT_UNUSED_NAMESPACE_BINDING_BOOL))
+                .thenReturn(true);
+
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.SIMSERVS, "xcap");
+        SscXmlFormat.setRuleId(SLOT_0, SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.CD,
+                SscConstant.CONDITION_CFU, "cfu");
+
+        SscServiceData updateData = getUpdateData(ESsType.CF, SscConstant.ACTION_DEACTIVATION,
+                SscConstant.CONDITION_CFU, SscServiceClassUtil.SERVICE_CLASS_NONE);
+        String updateUri = mSscUrl.getUpdateUri(updateData, mXui);
+
+        assertEquals(expectedUri, updateUri);
+    }
+
+    @Test
+    public void getUpdateUri_includingUrnNamespace() {
+        String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
+                + "/~~/simservs/communication-diversion/urn:ruleset/"
+                + "urn:rule%5B@id=%22cfu%22%5D/urn:conditions"
+                + "?xmlns(urn=urn:ietf:params:xml:ns:common-policy)";
+
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_OMIT_UNUSED_NAMESPACE_BINDING_BOOL))
+                .thenReturn(true);
+
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.RULESET, "urn");
+        SscXmlFormat.setRuleId(SLOT_0, SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.CD,
+                SscConstant.CONDITION_CFU, "cfu");
+
+        SscServiceData updateData = getUpdateData(ESsType.CF, SscConstant.ACTION_DEACTIVATION,
+                SscConstant.CONDITION_CFU, SscServiceClassUtil.SERVICE_CLASS_NONE);
+        String updateUri = mSscUrl.getUpdateUri(updateData, mXui);
+
+        assertEquals(expectedUri, updateUri);
+    }
+
+    @Test
+    public void getUpdateUri_includingXcapAndUrnNamespace() {
+        String expectedUri = "/simservs.ngn.etsi.org/users/" + mXui + "/simservs.xml"
+                + "/~~/xcap:simservs/xcap:communication-diversion/urn:ruleset/"
+                + "urn:rule%5B@id=%22cfu%22%5D/urn:conditions"
+                + "?xmlns(xcap=http://uri.etsi.org/ngn/params/xml/simservs/xcap)"
+                + "xmlns(urn=urn:ietf:params:xml:ns:common-policy)";
+
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.SIMSERVS, "xcap");
+        SscXmlFormat.setTag(SLOT_0, SscXmlFormat.RULESET, "urn");
         SscXmlFormat.setRuleId(SLOT_0, SscXmlFormat.MEDIA_TYPE_AUDIO, SscXmlFormat.CD,
                 SscConstant.CONDITION_CFU, "cfu");
 

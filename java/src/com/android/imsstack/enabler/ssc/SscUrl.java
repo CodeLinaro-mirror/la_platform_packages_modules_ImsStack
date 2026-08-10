@@ -237,21 +237,23 @@ public class SscUrl {
     private String appendNamespaceBindings(int slotId, String uri) {
         boolean includeSsNamespace = SscXmlFormat.isNamespaceSsSupported(slotId);
         if (includeSsNamespace && SscConfig.isOmitUnusedNamespaceBinding(slotId)) {
-            includeSsNamespace = uri.contains(SscXmlFormat.NS_SS_PREFIX);
+            includeSsNamespace = uri.contains(SscXmlFormat.NS_SS_PREFIX)
+                    || uri.contains(SscXmlFormat.NS_XCAP_PREFIX);
         }
 
         boolean includeCpNamespace = SscXmlFormat.isNamespaceCpSupported(slotId);
         if (includeCpNamespace && SscConfig.isOmitUnusedNamespaceBinding(slotId)) {
-            includeCpNamespace = uri.contains(SscXmlFormat.NS_CP_PREFIX);
+            includeCpNamespace = uri.contains(SscXmlFormat.NS_CP_PREFIX)
+                    || uri.contains(SscXmlFormat.NS_URN_PREFIX);
         }
 
         if (includeSsNamespace || includeCpNamespace) {
             uri += "?";
             if (includeSsNamespace) {
-                uri += SscXmlFormat.NS_SS_URI;
+                uri += SscXmlFormat.getSsNamespaceUri(slotId);
             }
             if (includeCpNamespace) {
-                uri += SscXmlFormat.NS_CP_URI;
+                uri += SscXmlFormat.getCpNamespaceUri(slotId);
             }
         }
 

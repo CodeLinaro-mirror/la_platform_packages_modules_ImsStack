@@ -934,6 +934,49 @@ public class SscXmlCreatorTest {
     }
 
     @Test
+    public void createXml_updateCfRegistrationWithXcapAndUrnNamespace() {
+        String target = "+1234567890";
+        String xmlData = "<xcap:simservs xmlns:xcap=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\""
+                + " xmlns:urn=\"urn:ietf:params:xml:ns:common-policy\">"
+                + "<xcap:communication-diversion active=\"true\">"
+                + "<urn:ruleset>"
+                + "<urn:rule id=\"call-diversion-no-reply\">"
+                + "<urn:conditions>"
+                + "<xcap:rule-deactivated/>"
+                + "<xcap:no-answer/>"
+                + "</urn:conditions>"
+                + "<urn:actions>"
+                + "<xcap:forward-to>"
+                + "<xcap:target>tel:+1234567890</xcap:target>"
+                + "</xcap:forward-to>"
+                + "</urn:actions>"
+                + "</urn:rule>"
+                + "</urn:ruleset>"
+                + "</xcap:communication-diversion>"
+                + "</xcap:simservs>";
+
+        Document doc = getDocumentFromString(xmlData);
+        updateTagsAndRules(doc);
+
+        when(mMockSscUtils.getUriFromNumber(SLOT_0, target)).thenReturn(target);
+
+        SscServiceData updateData = getCfUpdateData(ESsType.CF, SscConstant.ACTION_REGISTRATION,
+                SscConstant.CONDITION_CFNR, target, SscServiceClassUtil.SERVICE_CLASS_NONE, 0);
+
+        Element xml = mSscXmlCreator.createXml(doc, updateData);
+
+        assertNotNull(xml);
+        assertEquals("urn:rule", xml.getTagName());
+
+        NodeList forwardToList = xml.getElementsByTagName("xcap:forward-to");
+        assertEquals(1, forwardToList.getLength());
+
+        Element targetElement = (Element) forwardToList.item(0).getFirstChild();
+        assertEquals("xcap:target", targetElement.getTagName());
+        assertEquals(target, targetElement.getTextContent());
+    }
+
+    @Test
     public void createXml_updateCfErasure() {
         SscServiceData updateData = getCfUpdateData(ESsType.CF, SscConstant.ACTION_ERASURE,
                 SscConstant.CONDITION_CFB, null, SscServiceClassUtil.SERVICE_CLASS_NONE, 0);
@@ -1057,6 +1100,46 @@ public class SscXmlCreatorTest {
         NodeList nodeList = xml.getElementsByTagName(
                 SscXmlFormat.getSsElement(SLOT_0, SscXmlFormat.RULE_DEACTIVATED));
         assertEquals(1, nodeList.getLength());
+    }
+
+    @Test
+    public void createXml_updateIcbWithXcapAndUrnNamespace() {
+        String xmlData = "<xcap:simservs xmlns:xcap=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\""
+                + " xmlns:urn=\"urn:ietf:params:xml:ns:common-policy\">"
+                + "<xcap:incoming-communication-barring active=\"true\">"
+                + "<urn:ruleset>"
+                + "<urn:rule id=\"call-barring-all-incoming\">"
+                + "<urn:conditions>"
+                + "</urn:conditions>"
+                + "<urn:actions>"
+                + "<xcap:allow>false</xcap:allow>"
+                + "</urn:actions>"
+                + "</urn:rule>"
+                + "</urn:ruleset>"
+                + "</xcap:incoming-communication-barring>"
+                + "</xcap:simservs>";
+
+        Document doc = getDocumentFromString(xmlData);
+        SscXmlFormat.init(SLOT_0);
+        updateTagsAndRules(doc);
+
+        when(mMockCarrierConfig.getBoolean(
+                CarrierConfig.ImsSs.KEY_UT_UPDATE_CB_WITH_CONDITIONS_ELEMENT_BOOL))
+                .thenReturn(false);
+
+        SscServiceData updateData = getCbUpdateData(ESsType.ICB, SscConstant.ACTION_DEACTIVATION,
+                SscConstant.CONDITION_BAIC, SscServiceClassUtil.SERVICE_CLASS_NONE);
+
+        Element xml = mSscXmlCreator.createXml(doc, updateData);
+
+        assertNotNull(xml);
+        assertEquals(SscXmlFormat.getSsElement(SLOT_0, SscXmlFormat.RULE), xml.getTagName());
+        assertEquals("call-barring-all-incoming", xml.getAttribute(SscXmlFormat.ID));
+
+        NodeList nodeList = xml.getElementsByTagName(
+                SscXmlFormat.getSsElement(SLOT_0, SscXmlFormat.RULE_DEACTIVATED));
+        assertEquals(1, nodeList.getLength()); // Deactivation.
+        assertEquals("xcap:rule-deactivated", nodeList.item(0).getNodeName());
     }
 
     @Test

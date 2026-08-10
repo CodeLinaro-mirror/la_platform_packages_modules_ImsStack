@@ -133,9 +133,14 @@ public final class SscXmlFormat {
     public static final String NS_SS_PREFIX = "ss:";
     public static final String NS_CP_PREFIX = "cp:";
     public static final String NS_XE_PREFIX = "xe:";
-    public static final String NS_SS_URI
-            = "xmlns(ss=http://uri.etsi.org/ngn/params/xml/simservs/xcap)";
+    public static final String NS_XCAP_PREFIX = "xcap:";
+    public static final String NS_URN_PREFIX = "urn:";
+    public static final String NS_SS_URI =
+            "xmlns(ss=http://uri.etsi.org/ngn/params/xml/simservs/xcap)";
     public static final String NS_CP_URI = "xmlns(cp=urn:ietf:params:xml:ns:common-policy)";
+    public static final String NS_XCAP_URI =
+            "xmlns(xcap=http://uri.etsi.org/ngn/params/xml/simservs/xcap)";
+    public static final String NS_URN_URI = "xmlns(urn=urn:ietf:params:xml:ns:common-policy)";
 
     // SS Service Elements
     public static final String SIMSERVS = "simservs";
@@ -298,12 +303,17 @@ public final class SscXmlFormat {
             return;
         }
 
-        if (NS_SS_PREFIX.equals(namespace + ":")) {
+        String nsWithColon = namespace + ":";
+        if (NS_SS_PREFIX.equals(nsWithColon)) {
             xsf.mNsSsPrefix = NS_SS_PREFIX;
+        } else if (NS_XCAP_PREFIX.equals(nsWithColon)) {
+            xsf.mNsSsPrefix = NS_XCAP_PREFIX;
         }
 
-        if (NS_CP_PREFIX.equals(namespace + ":")) {
+        if (NS_CP_PREFIX.equals(nsWithColon)) {
             xsf.mNsCpPrefix = NS_CP_PREFIX;
+        } else if (NS_URN_PREFIX.equals(nsWithColon)) {
+            xsf.mNsCpPrefix = NS_URN_PREFIX;
         }
 
         xsf.getTags().put(tagName, namespace);
@@ -611,7 +621,7 @@ public final class SscXmlFormat {
             return false;
         }
 
-        return NS_SS_PREFIX.equals(xsf.mNsSsPrefix);
+        return NS_SS_PREFIX.equals(xsf.mNsSsPrefix) || NS_XCAP_PREFIX.equals(xsf.mNsSsPrefix);
     }
 
     static boolean isNamespaceCpSupported(int slotId) {
@@ -620,7 +630,25 @@ public final class SscXmlFormat {
             return false;
         }
 
-        return NS_CP_PREFIX.equals(xsf.mNsCpPrefix);
+        return NS_CP_PREFIX.equals(xsf.mNsCpPrefix) || NS_URN_PREFIX.equals(xsf.mNsCpPrefix);
+    }
+
+    static String getSsNamespaceUri(int slotId) {
+        XcapServerFormat xsf = getXcapServerFormat(slotId);
+        if (xsf == null) {
+            return NS_SS_URI;
+        }
+
+        return NS_XCAP_PREFIX.equals(xsf.mNsSsPrefix) ? NS_XCAP_URI : NS_SS_URI;
+    }
+
+    static String getCpNamespaceUri(int slotId) {
+        XcapServerFormat xsf = getXcapServerFormat(slotId);
+        if (xsf == null) {
+            return NS_CP_URI;
+        }
+
+        return NS_URN_PREFIX.equals(xsf.mNsCpPrefix) ? NS_URN_URI : NS_CP_URI;
     }
 
     static boolean getMediaCapability(int slotId, String serviceName, int mediaType) {
