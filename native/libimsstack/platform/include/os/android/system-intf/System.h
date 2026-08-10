@@ -25,17 +25,17 @@ class SystemCallback;
 
 class System : public ISystem
 {
-private:
+protected:
     System();
     ~System() override;
 
+private:
     System(IN const System&) = delete;
     System& operator=(IN const System&) = delete;
 
 public:
     static System* GetInstance();
 
-public:
     void SetCallback(IN SystemCallback* pCallback);
     // It's called from the JNI to notify the system events
     void NotifyData(IN const android::Parcel& in, OUT android::Parcel& out);
