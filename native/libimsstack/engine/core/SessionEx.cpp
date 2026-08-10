@@ -1256,25 +1256,11 @@ PROTECTED VIRTUAL IMS_RESULT SessionEx::HandleRequestToUpdate(IN ISipServerConne
             }
         }
         // 140818, CONDITION_ACK_WAITING_STATE
+        // [b/494796864] In STATE_REESTABLISHING (re-INVITE 200 OK sent), incoming UPDATE
+        // is accepted and handled in Session::HandleRequestToUpdate as an early ACK confirmation.
         else if (nState == STATE_REESTABLISHING)
         {
-            if ((piSipMsg != IMS_NULL) && (piSipMsg->GetSdpBodyPart() != IMS_NULL))
-            {
-                const IMessage* piMessage = GetPreviousRequest(IMessage::SESSION_UPDATE);
-
-                // re-INVITE only case
-                if (piMessage != IMS_NULL)
-                {
-                    if (piMessage->GetState() == IMessage::STATE_RECEIVED)
-                    {
-                        nStatusCode = SipStatusCode::SC_500;
-                    }
-                    else
-                    {
-                        nStatusCode = SipStatusCode::SC_491;
-                    }
-                }
-            }
+            IMS_TRACE_D("UPDATE received in STATE_REESTABLISHING; delegate to Session", 0, 0, 0);
         }
         else if (IsSdpOaInPreviewMode())
         {
