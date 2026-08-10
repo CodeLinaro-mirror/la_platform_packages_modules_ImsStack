@@ -44,6 +44,19 @@ using ::testing::Unused;
 namespace android
 {
 
+class TestSystem : public System
+{
+public:
+    TestSystem() :
+            System()
+    {
+    }
+
+    ~TestSystem() override {}
+
+    void Destroy() override { delete this; }
+};
+
 class SystemTest : public ::testing::Test
 {
 public:
@@ -60,12 +73,12 @@ public:
         testing::Mock::AllowLeak(&m_objMockSystemCallback);
     }
 
-    System* m_pSystem;
+    TestSystem* m_pSystem;
 
 protected:
     virtual void SetUp() override
     {
-        m_pSystem = System::GetInstance();
+        m_pSystem = new TestSystem();
         ASSERT_TRUE(m_pSystem != nullptr);
         m_pSystem->SetCallback(&m_objMockSystemCallback);
     }

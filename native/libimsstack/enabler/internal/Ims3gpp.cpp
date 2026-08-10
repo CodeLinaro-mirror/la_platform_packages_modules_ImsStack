@@ -68,9 +68,9 @@ IMS_BOOL Ims3gpp::Parse(IN const AString& str3gppIms)
         return IMS_FALSE;
     }
 
-    IElement* piElement = piDocument->GetDocumentElement();
+    IElement* piRootElement = piDocument->GetDocumentElement();
 
-    if (piElement == IMS_NULL)
+    if (piRootElement == IMS_NULL)
     {
         piDocument->DestroyDocument();
         pBuilderFactory->DestroyDocumentBuilder(pDocumentBuilder);
@@ -79,11 +79,12 @@ IMS_BOOL Ims3gpp::Parse(IN const AString& str3gppIms)
         return IMS_FALSE;
     }
 
-    const AString& strIms3gpp = piElement->GetTagName();
+    IElement* piElement = FindIms3gppElement(piRootElement);
 
-    if (!strIms3gpp.EqualsIgnoreCase(ELEMENT_IMS_3GPP))
+    if (piElement == IMS_NULL)
     {
-        IMS_TRACE_E(0, "Root element (%s) is not matched in '3gpp-ims'", strIms3gpp.GetStr(), 0, 0);
+        IMS_TRACE_E(0, "Root element (%s) is not matched in '3gpp-ims'",
+                piRootElement->GetTagName().GetStr(), 0, 0);
 
         piDocument->DestroyDocument();
         pBuilderFactory->DestroyDocumentBuilder(pDocumentBuilder);
@@ -98,7 +99,7 @@ IMS_BOOL Ims3gpp::Parse(IN const AString& str3gppIms)
     // "service-info" / "alternative-service" element
     const INode* piNode = piElement->GetFirstChild();
 
-    if (piNode != IMS_NULL)
+    while (piNode != IMS_NULL)
     {
         const AString& strName = piNode->GetLocalName();
 
@@ -106,16 +107,20 @@ IMS_BOOL Ims3gpp::Parse(IN const AString& str3gppIms)
         {
             m_nType = TYPE_ALTERNATIVE_SERVICE;
             CreateAlternativeService(piNode);
+            break;
         }
         else if (strName.EqualsIgnoreCase(ELEMENT_SERVICE_INFO))
         {
             m_nType = TYPE_SERVICE_INFO;
             CreateServiceInfo(piNode);
+            break;
         }
         else
         {
             IMS_TRACE_D("ims-3gpp :: unknown element (%s)", strName.GetStr(), 0, 0);
         }
+
+        piNode = piNode->GetNextSibling();
     }
 
     piDocument->DestroyDocument();
@@ -227,4 +232,36 @@ void Ims3gpp::CreateServiceInfo(IN const INode* piNode)
 
     IMS_TRACE_I("ims-3gpp :: service-info :: service-info=%s",
             m_objServiceInfo.m_strServiceInfo.GetStr(), 0, 0);
+}
+
+PRIVATE
+IElement* Ims3gpp::FindIms3gppElement(IN IElement* piElement, IN IMS_SINT32 nDepth /* = 0*/)
+{
+    if (piElement == IMS_NULL || nDepth >= MAX_SEARCH_DEPTH)
+    {
+        return IMS_NULL;
+    }
+
+    if (piElement->GetTagName().EqualsIgnoreCase(ELEMENT_IMS_3GPP))
+    {
+        return piElement;
+    }
+
+    INode* piChild = piElement->GetFirstChild();
+
+    while (piChild != IMS_NULL)
+    {
+        if (piChild->GetNodeType() == INode::ELEMENT_NODE)
+        {
+            IElement* piChildElement = static_cast<IElement*>(piChild);
+            IElement* piIms3gppElement = FindIms3gppElement(piChildElement, nDepth + 1);
+            if (piIms3gppElement != IMS_NULL)
+            {
+                return piIms3gppElement;
+            }
+        }
+        piChild = piChild->GetNextSibling();
+    }
+
+    return IMS_NULL;
 }

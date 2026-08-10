@@ -18,6 +18,7 @@
 
 #include "AString.h"
 
+class IElement;
 class INode;
 
 /**
@@ -119,6 +120,7 @@ public:
 private:
     void CreateAlternativeService(IN const INode* piNode);
     void CreateServiceInfo(IN const INode* piNode);
+    IElement* FindIms3gppElement(IN IElement* piElement, IN IMS_SINT32 nDepth = 0);
 
 public:
     /// "alternative-service" or "service-info"
@@ -136,6 +138,7 @@ public:
     static const IMS_CHAR ELEMENT_SERVICE_INFO[];
     static const IMS_CHAR ELEMENT_TYPE[];
     static const IMS_CHAR ATTR_VERSION[];
+    static constexpr IMS_SINT32 MAX_SEARCH_DEPTH = 16;
 
 private:
     IMS_SINT32 m_nType;

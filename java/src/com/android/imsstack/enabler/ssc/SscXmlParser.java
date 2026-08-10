@@ -1059,8 +1059,11 @@ public class SscXmlParser {
     }
 
     private static boolean isNamespaceValid(String namespace) {
-        return SscXmlFormat.NS_SS_PREFIX.equals(namespace + ":")
-                || SscXmlFormat.NS_CP_PREFIX.equals(namespace + ":")
-                || SscXmlFormat.NS_XE_PREFIX.equals(namespace + ":");
+        String nsWithColon = namespace + ":";
+        return SscXmlFormat.NS_SS_PREFIX.equals(nsWithColon)
+                || SscXmlFormat.NS_CP_PREFIX.equals(nsWithColon)
+                || SscXmlFormat.NS_XE_PREFIX.equals(nsWithColon)
+                || SscXmlFormat.NS_XCAP_PREFIX.equals(nsWithColon)
+                || SscXmlFormat.NS_URN_PREFIX.equals(nsWithColon);
     }
 }
