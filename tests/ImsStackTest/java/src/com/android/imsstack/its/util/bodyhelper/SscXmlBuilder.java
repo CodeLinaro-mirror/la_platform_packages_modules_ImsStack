@@ -21,21 +21,32 @@ import static android.telephony.ims.ImsCallForwardInfo.CDIV_CF_REASON_NO_REPLY;
 import static android.telephony.ims.ImsCallForwardInfo.CDIV_CF_REASON_NOT_REACHABLE;
 import static android.telephony.ims.ImsCallForwardInfo.CDIV_CF_REASON_UNCONDITIONAL;
 
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.CF_QUERY_RESP_TEMPLATE;
 import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.CF_RULE_TEMPLATE;
 import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.CF_SECTION_TEMPLATE;
 import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.CF_SERV_CAP_TEMPLATE;
-import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.CF_QUERY_RESP_TEMPLATE;
 import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.CW_TEMPLATE;
-import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.DEFAULT_CFU_EXTRA_ACTIONS;
 import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.DEFAULT_CF_EXTRA_ACTIONS;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.DEFAULT_CFU_EXTRA_ACTIONS;
 import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.DISABLED;
 import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.ENTIRE_DOC_TEMPLATE;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.ICB_QUERY_RESP_TEMPLATE;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.ICB_RULE_TEMPLATE;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.ICB_SECTION_TEMPLATE;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.OCB_QUERY_RESP_TEMPLATE;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.OCB_RULE_TEMPLATE;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.OCB_SECTION_TEMPLATE;
 import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.OIP_TEMPLATE;
 import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.OIR_TEMPLATE;
 import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.PRESENTATION_RESTRICTED;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.RULE_ID_BAOC_AUDIO;
 import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.TIP_TEMPLATE;
 import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.TIR_TEMPLATE;
 import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.XMLNS_SS;
+
+import android.telephony.ims.stub.ImsUtImplBase;
+
+import com.android.imsstack.enabler.ssc.SscXmlFormat;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -56,9 +67,13 @@ public class SscXmlBuilder {
     private boolean mTipActive = true;
     private boolean mTirActive = true;
     private String mTirDefaultBehaviour = PRESENTATION_RESTRICTED;
+    private boolean mIcbActive = true;
+    private boolean mOcbActive = true;
 
     // Use LinkedHashMap to preserve order of rules as in original XML
     private final Map<String, CfRuleState> mCfRules = new LinkedHashMap<>();
+    private final Map<String, CbRuleState> mIcbRules = new LinkedHashMap<>();
+    private final Map<String, CbRuleState> mOcbRules = new LinkedHashMap<>();
 
     private static class CfRuleState {
         final String mId;
@@ -73,8 +88,22 @@ public class SscXmlBuilder {
         }
     }
 
+    private static class CbRuleState {
+        final String mId;
+        boolean mEnabled = false;
+        String mCondition;
+        String mMedia;
+
+        CbRuleState(String id, String condition, String media) {
+            mId = id;
+            mCondition = condition;
+            mMedia = media;
+        }
+    }
+
     public SscXmlBuilder() {
         initDefaultCfRules();
+        initDefaultCbRules();
     }
 
     private void initDefaultCfRules() {
@@ -116,6 +145,25 @@ public class SscXmlBuilder {
         rule.mTarget = target;
         rule.mExtraActions = extraActions;
         mCfRules.put(id, rule);
+    }
+
+    private void initDefaultCbRules() {
+        // ICB
+        mIcbRules.put(SscXmlFormat.RULE_ID_BAIC,
+                new CbRuleState(SscXmlFormat.RULE_ID_BAIC, null, null));
+        mIcbRules.put(SscXmlFormat.RULE_ID_BIC_WR,
+                new CbRuleState(SscXmlFormat.RULE_ID_BIC_WR, "roaming", null));
+        mIcbRules.put(SscXmlFormat.RULE_ID_ACR,
+                new CbRuleState(SscXmlFormat.RULE_ID_ACR, "anonymous", null));
+
+        // OCB
+        mOcbRules.put(RULE_ID_BAOC_AUDIO,
+                new CbRuleState(RULE_ID_BAOC_AUDIO, null, "audio"));
+        mOcbRules.put(SscXmlFormat.RULE_ID_BOIC,
+                new CbRuleState(SscXmlFormat.RULE_ID_BOIC, "international", null));
+        mOcbRules.put(SscXmlFormat.RULE_ID_BOIC_EXHC,
+                new CbRuleState(SscXmlFormat.RULE_ID_BOIC_EXHC,
+                        "international-exHC", null));
     }
 
     /**
@@ -218,8 +266,11 @@ public class SscXmlBuilder {
                 .replace("{oip_section}", buildOipSection())
                 .replace("{oir_section}", buildOirSection())
                 .replace("{tip_section}", buildTipSection())
-                .replace("{tir_section}", buildTirSection());
+                .replace("{tir_section}", buildTirSection())
+                .replace("{icb_section}", buildIcbSection())
+                .replace("{ocb_section}", buildOcbSection());
     }
+
 
     /**
      * Builds the {@code <ss:communication-diversion>} XML element for Call Forwarding
@@ -302,6 +353,50 @@ public class SscXmlBuilder {
                 .replace("{xmlns_decls}", XMLNS_SS);
     }
 
+    /**
+     * Builds Incoming Call Barring XML fragment for query response.
+     */
+    public String buildIcbXml(int cbType, boolean enabled) {
+        String ruleId = mapIcbTypeToRuleId(cbType);
+        if (ruleId == null) {
+            return "";
+        }
+        CbRuleState rule = mIcbRules.get(ruleId);
+        String conditionTag = rule.mCondition != null ? "<ss:" + rule.mCondition + "/>" : "";
+        String mediaTag = rule.mMedia != null ? "<ss:media>" + rule.mMedia + "</ss:media>" : "";
+
+        String ruleXml = ICB_RULE_TEMPLATE
+                .replace("{rule_id}", ruleId)
+                .replace("{rule_deactivated}", !enabled ? "<ss:rule-deactivated/>" : "")
+                .replace("{condition}", conditionTag)
+                .replace("{media}", mediaTag);
+
+        return ICB_QUERY_RESP_TEMPLATE
+                .replace("{icb_rule}", ruleXml);
+    }
+
+    /**
+     * Builds Outgoing Call Barring XML fragment for query response.
+     */
+    public String buildOcbXml(int cbType, boolean enabled) {
+        String ruleId = mapOcbTypeToRuleId(cbType);
+        if (ruleId == null) {
+            return "";
+        }
+        CbRuleState rule = mOcbRules.get(ruleId);
+        String conditionTag = rule.mCondition != null ? "<ss:" + rule.mCondition + "/>" : "";
+        String mediaTag = rule.mMedia != null ? "<ss:media>" + rule.mMedia + "</ss:media>" : "";
+
+        String ruleXml = OCB_RULE_TEMPLATE
+                .replace("{rule_id}", ruleId)
+                .replace("{rule_deactivated}", !enabled ? "<ss:rule-deactivated/>" : "")
+                .replace("{condition}", conditionTag)
+                .replace("{media}", mediaTag);
+
+        return OCB_QUERY_RESP_TEMPLATE
+                .replace("{ocb_rule}", ruleXml);
+    }
+
     private String buildCwSection() {
         return CW_TEMPLATE
                 .replace("{cw_active}", String.valueOf(mCwActive))
@@ -358,12 +453,66 @@ public class SscXmlBuilder {
                 .replace("{xmlns_decls}", "");
     }
 
+    private String buildIcbSection() {
+        StringBuilder rulesBuilder = new StringBuilder();
+        for (CbRuleState rule : mIcbRules.values()) {
+            String ruleXml = ICB_RULE_TEMPLATE
+                    .replace("{rule_id}", rule.mId)
+                    .replace("{rule_deactivated}", !rule.mEnabled ? "<ss:rule-deactivated/>" : "")
+                    .replace("{condition}",
+                            rule.mCondition != null ? "<ss:" + rule.mCondition + "/>" : "")
+                    .replace("{media}",
+                            rule.mMedia != null ? "<ss:media>" + rule.mMedia + "</ss:media>" : "");
+            rulesBuilder.append(ruleXml);
+        }
+        return ICB_SECTION_TEMPLATE
+                .replace("{icb_active}", String.valueOf(mIcbActive))
+                .replace("{icb_rules}", rulesBuilder.toString());
+    }
+
+    private String buildOcbSection() {
+        StringBuilder rulesBuilder = new StringBuilder();
+        for (CbRuleState rule : mOcbRules.values()) {
+            String ruleXml = OCB_RULE_TEMPLATE
+                    .replace("{rule_id}", rule.mId)
+                    .replace("{rule_deactivated}", !rule.mEnabled ? "<ss:rule-deactivated/>" : "")
+                    .replace("{condition}",
+                            rule.mCondition != null ? "<ss:" + rule.mCondition + "/>" : "")
+                    .replace("{media}",
+                            rule.mMedia != null ? "<ss:media>" + rule.mMedia + "</ss:media>" : "");
+            rulesBuilder.append(ruleXml);
+        }
+        return OCB_SECTION_TEMPLATE
+                .replace("{ocb_active}", String.valueOf(mOcbActive))
+                .replace("{ocb_rules}", rulesBuilder.toString());
+    }
+
     private String mapConditionToRuleId(int condition) {
         return switch (condition) {
             case CDIV_CF_REASON_UNCONDITIONAL -> "call-diversion-unconditional-audio";
             case CDIV_CF_REASON_BUSY -> "call-diversion-busy";
             case CDIV_CF_REASON_NO_REPLY -> "call-diversion-no-reply";
             case CDIV_CF_REASON_NOT_REACHABLE -> "call-diversion-not-reachable";
+            default -> null;
+        };
+    }
+
+    private String mapIcbTypeToRuleId(int cbType) {
+        return switch (cbType) {
+            case ImsUtImplBase.CALL_BARRING_ALL_INCOMING -> SscXmlFormat.RULE_ID_BAIC;
+            case ImsUtImplBase.CALL_BLOCKING_INCOMING_WHEN_ROAMING ->
+                    SscXmlFormat.RULE_ID_BIC_WR;
+            case ImsUtImplBase.CALL_BARRING_ANONYMOUS_INCOMING -> SscXmlFormat.RULE_ID_ACR;
+            default -> null;
+        };
+    }
+
+    private String mapOcbTypeToRuleId(int cbType) {
+        return switch (cbType) {
+            case ImsUtImplBase.CALL_BARRING_ALL_OUTGOING -> RULE_ID_BAOC_AUDIO;
+            case ImsUtImplBase.CALL_BARRING_OUTGOING_INTL -> SscXmlFormat.RULE_ID_BOIC;
+            case ImsUtImplBase.CALL_BARRING_OUTGOING_INTL_EXCL_HOME ->
+                    SscXmlFormat.RULE_ID_BOIC_EXHC;
             default -> null;
         };
     }

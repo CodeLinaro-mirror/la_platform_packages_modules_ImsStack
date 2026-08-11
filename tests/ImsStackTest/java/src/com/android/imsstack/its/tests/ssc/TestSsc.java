@@ -73,6 +73,17 @@ public class TestSsc implements ServerFailureHandler.ServerFailureListener {
     }
 
     /**
+     * Triggers {@link ImsUtWrapper#queryCallBarring}
+     *
+     * @param cbType The call barring type.
+     * @return The token for the request.
+     */
+    public int queryCallBarring(int cbType) {
+        mLatch.init();
+        return mImsUtWrapper.queryCallBarring(cbType);
+    }
+
+    /**
      * Triggers {@link ImsUtWrapper#queryCallForward}
      *
      * @param condition The call forward condition.
