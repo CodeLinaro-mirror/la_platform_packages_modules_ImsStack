@@ -27,6 +27,8 @@ public class SscXmlTemplate {
     public static final String PRESENTATION_RESTRICTED = "presentation-restricted";
     public static final String PRESENTATION_NOT_RESTRICTED = "presentation-not-restricted";
 
+    public static final String RULE_ID_BAOC_AUDIO = "call-barring-all-outgoing-audio";
+
     public static final String XMLNS_SS =
             " xmlns:ss=\"http://uri.etsi.org/ngn/params/xml/simservs/xcap\"";
     public static final String XMLNS_CP =
@@ -54,6 +56,8 @@ public class SscXmlTemplate {
             + "{oir_section}"
             + "{tip_section}"
             + "{tir_section}"
+            + "{icb_section}"
+            + "{ocb_section}"
             + "</ss:simservs>";
 
     // CW
@@ -162,4 +166,60 @@ public class SscXmlTemplate {
             + "active=\"{tir_active}\"{xmlns_decls}>"
             + "<ss:default-behaviour>{tir_default_behaviour}</ss:default-behaviour>"
             + "</ss:terminating-identity-presentation-restriction>";
+
+    // ICB
+    public static final String ICB_SECTION_TEMPLATE =
+            "<ss:incoming-communication-barring active=\"{icb_active}\">"
+            + "<cp:ruleset>"
+            + "{icb_rules}"
+            + "</cp:ruleset>"
+            + "</ss:incoming-communication-barring>";
+
+    public static final String ICB_RULE_TEMPLATE =
+            "<cp:rule id=\"{rule_id}\">"
+            + "<cp:conditions>"
+            + "{rule_deactivated}"
+            + "{condition}"
+            + "{media}"
+            + "</cp:conditions>"
+            + "<cp:actions>"
+            + "<ss:allow>false</ss:allow>"
+            + "</cp:actions>"
+            + "</cp:rule>";
+
+    public static final String ICB_QUERY_RESP_TEMPLATE =
+            "<ss:incoming-communication-barring active=\"true\""
+            + XMLNS_CP + XMLNS_SS + ">"
+            + "<cp:ruleset>"
+            + "{icb_rule}"
+            + "</cp:ruleset>"
+            + "</ss:incoming-communication-barring>";
+
+    // OCB
+    public static final String OCB_SECTION_TEMPLATE =
+            "<ss:outgoing-communication-barring active=\"{ocb_active}\">"
+            + "<cp:ruleset>"
+            + "{ocb_rules}"
+            + "</cp:ruleset>"
+            + "</ss:outgoing-communication-barring>";
+
+    public static final String OCB_RULE_TEMPLATE =
+            "<cp:rule id=\"{rule_id}\">"
+            + "<cp:conditions>"
+            + "{rule_deactivated}"
+            + "{condition}"
+            + "{media}"
+            + "</cp:conditions>"
+            + "<cp:actions>"
+            + "<ss:allow>false</ss:allow>"
+            + "</cp:actions>"
+            + "</cp:rule>";
+
+    public static final String OCB_QUERY_RESP_TEMPLATE =
+            "<ss:outgoing-communication-barring active=\"true\""
+            + XMLNS_CP + XMLNS_SS + ">"
+            + "<cp:ruleset>"
+            + "{ocb_rule}"
+            + "</cp:ruleset>"
+            + "</ss:outgoing-communication-barring>";
 }
