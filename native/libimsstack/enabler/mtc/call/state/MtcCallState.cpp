@@ -18,6 +18,7 @@
 #include "IMessage.h"
 #include "INetworkWatcher.h"
 #include "ISipClientConnection.h"
+#include "ISipHeader.h"
 #include "ISipMessage.h"
 #include "ISipServerConnection.h"
 #include "IWifiWatcher.h"
@@ -341,11 +342,39 @@ PUBLIC VIRTUAL CallStateName MtcCallState::SessionRprReceived(
 PUBLIC VIRTUAL CallStateName MtcCallState::SessionTransactionReceived(
         IN ISession* /* piSession */, IN ISipServerConnection* piSipServerConnection)
 {
-    if (CurrentLocationDiscoveryController::IsCurrentLocationDiscoveryInfoReceived(
-            *piSipServerConnection))
+    if (piSipServerConnection == IMS_NULL)
     {
-        m_objContext.GetCurrentLocationDiscoveryController().OnCurrentLocationDiscoveryInfoReceived(
-                *piSipServerConnection);
+        return GetStateName();
+    }
+
+    const ISipMessage* piMessage = piSipServerConnection->GetMessage();
+    if (piMessage == IMS_NULL)
+    {
+        return GetStateName();
+    }
+
+    if (piMessage->GetMethod().Equals(SipMethod::INFO))
+    {
+        if (CurrentLocationDiscoveryController::IsCurrentLocationDiscoveryInfoReceived(
+                    *piSipServerConnection))
+        {
+            m_objContext.GetCurrentLocationDiscoveryController()
+                    .OnCurrentLocationDiscoveryInfoReceived(*piSipServerConnection);
+            return GetStateName();
+        }
+
+        if (piMessage->IsHeaderPresent(ISipHeader::INFO_PACKAGE))
+        {
+            SendTransactionResponse(piSipServerConnection, SipStatusCode::SC_469);
+        }
+        else if (piMessage->GetBodyParts().IsEmpty())
+        {
+            SendTransactionResponse(piSipServerConnection, SipStatusCode::SC_200);
+        }
+        else
+        {
+            SendTransactionResponse(piSipServerConnection, SipStatusCode::SC_415);
+        }
     }
 
     return GetStateName();
@@ -1037,12 +1066,13 @@ void MtcCallState::SendTransactionResponse(IN ISipServerConnection* piSipServerC
         return;
     }
 
+    piSipServerConnection->InitResponse(nResponseCode);
+
     if (strPhrase.GetLength() > 0)
     {
         piSipServerConnection->SetReasonPhrase(strPhrase);
     }
 
-    piSipServerConnection->InitResponse(nResponseCode);
     piSipServerConnection->Send();
     piSipServerConnection->Close();
 }
