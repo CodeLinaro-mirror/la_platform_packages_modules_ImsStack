@@ -33,7 +33,6 @@ public class SipPiiMaskerTest {
     public void mask_nullInput_throwsException() {
         assertThrows(NullPointerException.class, () -> SipPiiMasker.mask(null));
     }
-
     @Test
     public void mask_emptyInput_returnsEmpty() {
         assertEquals("", SipPiiMasker.mask(""));
@@ -70,7 +69,7 @@ public class SipPiiMaskerTest {
     @Test
     public void mask_userAgentServerOrganization() {
         assertEquals("User-Agent: [masked]", SipPiiMasker.mask("User-Agent: MySIP/1.0"));
-        assertEquals("Server: [masked]", SipPiiMasker.mask("Server: Cisco/v1"));
+        assertEquals("Server: [masked]", SipPiiMasker.mask("Server: ExampleServer/1.0"));
         assertEquals("Organization: [masked]", SipPiiMasker.mask("Organization: Google"));
     }
 
@@ -126,6 +125,13 @@ public class SipPiiMaskerTest {
     @Test
     public void mask_ipv6Standalone() {
         String message = "Origin: 2001:db8::1";
+        String expected = "Origin: [masked_ip]";
+        assertEquals(expected, SipPiiMasker.mask(message));
+    }
+
+    @Test
+    public void mask_ipv6AddressWithMacLikeSequence() {
+        String message = "Origin: 2607:fc:3d:cf:b9:ef:1d:4d";
         String expected = "Origin: [masked_ip]";
         assertEquals(expected, SipPiiMasker.mask(message));
     }
@@ -190,5 +196,31 @@ public class SipPiiMaskerTest {
         assertEquals("p=[masked_phone]", SipPiiMasker.maskSdpLine("p=+12345"));
         assertEquals("m=audio 4000 RTP/AVP 0", SipPiiMasker.maskSdpLine("m=audio 4000 RTP/AVP 0"));
         assertThrows(NullPointerException.class, () -> SipPiiMasker.maskSdpLine(null));
+    }
+
+    @Test
+    public void testMaskDisplayNameAndUri_multiValue() {
+        String headerValue = "\"Alice\" <sip:alice@example.com>, \"Bob\" <sip:bob@example.com>";
+        String expected = "\"[masked]\" <sip:[masked]@example.com>, "
+                + "\"[masked]\" <sip:[masked]@example.com>";
+        assertEquals(expected, SipPiiMasker.maskDisplayNameAndUri(headerValue));
+    }
+
+    @Test
+    public void testMaskDisplayNameAndUri_multiValueNoQuotes() {
+        String headerValue = "Alice <sip:alice@example.com>, Bob <sip:bob@example.com>";
+        String expected = "\"[masked]\" <sip:[masked]@example.com>, "
+                + "\"[masked]\" <sip:[masked]@example.com>";
+        assertEquals(expected, SipPiiMasker.maskDisplayNameAndUri(headerValue));
+    }
+
+    @Test
+    public void testMaskDisplayNameAndUri_multiValueMixed() {
+        String headerValue = "<sip:alice@example.com>, Bob <sip:bob@example.com>, "
+                + "\"Charlie\" <sip:charlie@example.com>";
+        String expected = "<sip:[masked]@example.com>, "
+                + "\"[masked]\" <sip:[masked]@example.com>, "
+                + "\"[masked]\" <sip:[masked]@example.com>";
+        assertEquals(expected, SipPiiMasker.maskDisplayNameAndUri(headerValue));
     }
 }
