@@ -2279,6 +2279,132 @@ TEST_F(AosRegistrationTest, DoNotSetReasonToRegResp403WhenStatusCodeIsNot403)
     EXPECT_NE(m_pAosRegistration->GetReasonCode(), AosReasonCode::REG_RESP_403);
 }
 
+TEST_F(AosRegistrationTest, SetReasonToRegResp300WhenStatusCodeIs300)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    m_pAosRegistration->NotifyFailureWithImsReason(
+            IRegistration::REASON_STATUS_CODE, SipStatusCode::SC_300);
+
+    EXPECT_EQ(m_pAosRegistration->GetReasonCode(), AosReasonCode::REG_RESP_300);
+}
+
+TEST_F(AosRegistrationTest, SetReasonTo3XXBaseCalculationWhenStatusCodeIs399)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    m_pAosRegistration->NotifyFailureWithImsReason(
+            IRegistration::REASON_STATUS_CODE, 399);
+
+    EXPECT_EQ(TO_UINT32(m_pAosRegistration->GetReasonCode()),
+            TO_UINT32(AosReasonCodeBase::BASE_RESP_3XX) + 399);
+}
+
+TEST_F(AosRegistrationTest, SetReasonTo4XXBaseCalculationWhenStatusCodeIs400)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    m_pAosRegistration->NotifyFailureWithImsReason(
+            IRegistration::REASON_STATUS_CODE, SipStatusCode::SC_400);
+
+    EXPECT_EQ(TO_UINT32(m_pAosRegistration->GetReasonCode()),
+            TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 400);
+}
+
+TEST_F(AosRegistrationTest, SetReasonToRegResp404WhenStatusCodeIs404)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    m_pAosRegistration->NotifyFailureWithImsReason(
+            IRegistration::REASON_STATUS_CODE, SipStatusCode::SC_404);
+
+    EXPECT_EQ(m_pAosRegistration->GetReasonCode(), AosReasonCode::REG_RESP_404);
+}
+
+TEST_F(AosRegistrationTest, SetReasonTo4XXBaseCalculationWhenStatusCodeIs499)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    m_pAosRegistration->NotifyFailureWithImsReason(
+            IRegistration::REASON_STATUS_CODE, 499);
+
+    EXPECT_EQ(TO_UINT32(m_pAosRegistration->GetReasonCode()),
+            TO_UINT32(AosReasonCodeBase::BASE_RESP_4XX) + 499);
+}
+
+TEST_F(AosRegistrationTest, SetReasonToRegResp500WhenStatusCodeIs500)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    m_pAosRegistration->NotifyFailureWithImsReason(
+            IRegistration::REASON_STATUS_CODE, SipStatusCode::SC_500);
+
+    EXPECT_EQ(m_pAosRegistration->GetReasonCode(), AosReasonCode::REG_RESP_500);
+}
+
+TEST_F(AosRegistrationTest, SetReasonTo5XXBaseCalculationWhenStatusCodeIs599)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    m_pAosRegistration->NotifyFailureWithImsReason(
+            IRegistration::REASON_STATUS_CODE, 599);
+
+    EXPECT_EQ(TO_UINT32(m_pAosRegistration->GetReasonCode()),
+            TO_UINT32(AosReasonCodeBase::BASE_RESP_5XX) + 599);
+}
+
+TEST_F(AosRegistrationTest, SetReasonTo6XXBaseCalculationWhenStatusCodeIs600)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    m_pAosRegistration->NotifyFailureWithImsReason(
+            IRegistration::REASON_STATUS_CODE, SipStatusCode::SC_600);
+
+    EXPECT_EQ(TO_UINT32(m_pAosRegistration->GetReasonCode()),
+            TO_UINT32(AosReasonCodeBase::BASE_RESP_6XX) + 600);
+}
+
+TEST_F(AosRegistrationTest, SetReasonToRegResp603WhenStatusCodeIs603)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    m_pAosRegistration->NotifyFailureWithImsReason(
+            IRegistration::REASON_STATUS_CODE, SipStatusCode::SC_603);
+
+    EXPECT_EQ(m_pAosRegistration->GetReasonCode(), AosReasonCode::REG_RESP_603);
+}
+
+TEST_F(AosRegistrationTest, SetReasonTo6XXBaseCalculationWhenStatusCodeIs699)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    m_pAosRegistration->NotifyFailureWithImsReason(
+            IRegistration::REASON_STATUS_CODE, SipStatusCode::SC_699);
+
+    EXPECT_EQ(TO_UINT32(m_pAosRegistration->GetReasonCode()),
+            TO_UINT32(AosReasonCodeBase::BASE_RESP_6XX) + 699);
+}
+
+TEST_F(AosRegistrationTest, DoNotMapReasonWhenStatusCodeIsLessThan300)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    m_pAosRegistration->NotifyFailureWithImsReason(
+            IRegistration::REASON_STATUS_CODE, 299);
+
+    EXPECT_EQ(m_pAosRegistration->GetReasonCode(), AosReasonCode::UNSPECIFIED);
+}
+
+TEST_F(AosRegistrationTest, DoNotMapReasonWhenStatusCodeIsMaxOrAbove)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    m_pAosRegistration->NotifyFailureWithImsReason(
+            IRegistration::REASON_STATUS_CODE, SipStatusCode::SC_MAX);
+
+    EXPECT_EQ(m_pAosRegistration->GetReasonCode(), AosReasonCode::UNSPECIFIED);
+}
+
 TEST_F(AosRegistrationTest, ClearRetryCountAndStartRetryTimerWhenRequestCmdWithUpdateStopRetryTimer)
 {
     m_pAosRegistration->SetConsecutiveFailureCount(2);

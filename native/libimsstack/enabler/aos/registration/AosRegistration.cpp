@@ -1198,9 +1198,26 @@ void AosRegistration::NotifyFailureWithImsReason(IN IMS_SINT32 nReason, IN IMS_S
             m_eImsReasonCode = AosReasonCode::REG_RESP_NETWORK_TIMEOUT;
             break;
         case IRegistration::REASON_STATUS_CODE:
-            if (nStatusCode == SipStatusCode::SC_403)
+            if (nStatusCode >= SipStatusCode::SC_300 && nStatusCode < SipStatusCode::SC_MAX)
             {
-                m_eImsReasonCode = AosReasonCode::REG_RESP_403;
+                AosReasonCodeBase base = AosReasonCodeBase::BASE_RESP_6XX;
+
+                switch (nStatusCode / 100)
+                {
+                    case 3:
+                        base = AosReasonCodeBase::BASE_RESP_3XX;
+                        break;
+                    case 4:
+                        base = AosReasonCodeBase::BASE_RESP_4XX;
+                        break;
+                    case 5:
+                        base = AosReasonCodeBase::BASE_RESP_5XX;
+                        break;
+                    default:
+                        break;
+                }
+                m_eImsReasonCode = static_cast<AosReasonCode>(
+                        TO_UINT32(base) + nStatusCode);
             }
             break;
         default:

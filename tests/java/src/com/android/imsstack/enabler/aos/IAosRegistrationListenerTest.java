@@ -245,6 +245,42 @@ public class IAosRegistrationListenerTest {
     }
 
     @Test
+    public void reasonCodeMap_getImsReasonPair_shouldReturnMappedSip300() {
+        Pair<Integer, Integer> expected = Pair.create(
+                ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                ImsReasonInfo.CODE_SIP_REDIRECTED
+        );
+        assertEquals(expected, ReasonCodeMap.getImsReasonPair(ReasonCode.REG_RESP_300, 0));
+    }
+
+    @Test
+    public void reasonCodeMap_getImsReasonPair_shouldReturnMappedSip404() {
+        Pair<Integer, Integer> expected = Pair.create(
+                ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                ImsReasonInfo.CODE_SIP_NOT_FOUND
+        );
+        assertEquals(expected, ReasonCodeMap.getImsReasonPair(ReasonCode.REG_RESP_404, 0));
+    }
+
+    @Test
+    public void reasonCodeMap_getImsReasonPair_shouldReturnMappedSip500() {
+        Pair<Integer, Integer> expected = Pair.create(
+                ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                ImsReasonInfo.CODE_SIP_SERVER_INTERNAL_ERROR
+        );
+        assertEquals(expected, ReasonCodeMap.getImsReasonPair(ReasonCode.REG_RESP_500, 0));
+    }
+
+    @Test
+    public void reasonCodeMap_getImsReasonPair_shouldReturnMappedSip603() {
+        Pair<Integer, Integer> expected = Pair.create(
+                ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                ImsReasonInfo.CODE_SIP_USER_REJECTED
+        );
+        assertEquals(expected, ReasonCodeMap.getImsReasonPair(ReasonCode.REG_RESP_603, 0));
+    }
+
+    @Test
     public void reasonCodeMap_getImsReasonPair_shouldReturnDefaultPairForUnknown() {
         // A key that does not exist in the map
         Pair<Integer, Integer> expectedDefault = Pair.create(
