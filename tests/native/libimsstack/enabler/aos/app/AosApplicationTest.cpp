@@ -259,6 +259,7 @@ enum
     using Base::ProcessRoamingState;                            \
     using Base::ProcessRegBlockedTimerExpired;                  \
     using Base::ProcessRegFailed_StateConnected;                \
+    using Base::ProcessRegFailed_StateUpdating;                 \
     using Base::ProcessRegStopTimerExpired;                     \
     using Base::ProcessPdnBlockedTimerExpired;                  \
     using Base::ProcessImsEstablishmentTimerExpired;            \
@@ -3181,6 +3182,58 @@ TEST_F(AosApplicationTest,
 
     // WHEN
     m_pAosApplication->ProcessRegFailed_StateConnected(IAosRegistration::REASON_FAILURE_FORBIDDEN);
+
+    // THEN: The GIVEN and below conditions should be met.
+    EXPECT_EQ(m_pAosApplication->GetState(), IAosApplication::STATE_NOTREADY);
+}
+
+TEST_F(AosApplicationTest,
+        ProcessRegNetworkTerminatedWhenRegFailedWithNetworkTerminatedReasonInConnectedState)
+{
+    // GIVEN
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+
+    EXPECT_CALL(m_objMockAosCondition, SetBlock(BLOCK_AUTHENTICATION_FAILED, IMS_TRUE));
+
+    // WHEN
+    m_pAosApplication->ProcessRegFailed_StateConnected(
+            IAosRegistration::REASON_FAILURE_NETWORK_TERMINATED);
+
+    // THEN: The GIVEN and below conditions should be met.
+    EXPECT_EQ(m_pAosApplication->GetState(), IAosApplication::STATE_NOTREADY);
+}
+
+TEST_F(AosApplicationTest,
+        ProcessRegNetworkTerminatedWhenRegFailedWithNetworkTerminatedReasonInUpdatingState)
+{
+    // GIVEN
+    m_pAosApplication->SetAppState(IAosApplication::STATE_UPDATING);
+
+    EXPECT_CALL(m_objMockAosCondition, SetBlock(BLOCK_AUTHENTICATION_FAILED, IMS_TRUE));
+
+    // WHEN
+    m_pAosApplication->ProcessRegFailed_StateUpdating(
+            IAosRegistration::REASON_FAILURE_NETWORK_TERMINATED);
+
+    // THEN: The GIVEN and below conditions should be met.
+    EXPECT_EQ(m_pAosApplication->GetState(), IAosApplication::STATE_NOTREADY);
+}
+
+TEST_F(AosApplicationTest, KeepPdnUpOnNetworkInitiatedDeregistrationWhenConditionIsTrue)
+{
+    // GIVEN
+    m_pAosApplication->SetReportState(IAosApplication::APP_CONNECTED);
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+
+    EXPECT_CALL(m_objMockIAosNConfiguration, ShouldKeepPdnUpOnNetworkInitiatedDeregistration())
+            .WillOnce(Return(IMS_TRUE));
+    EXPECT_CALL(m_objMockAosCondition, SetBlock(BLOCK_AUTHENTICATION_FAILED, IMS_TRUE));
+    EXPECT_CALL(m_objMockAosConnector, Stop(_)).Times(0);
+    EXPECT_CALL(m_objMockAosConnector, Stop()).Times(0);
+
+    // WHEN
+    m_pAosApplication->ProcessRegFailed_StateConnected(
+            IAosRegistration::REASON_FAILURE_NETWORK_TERMINATED);
 
     // THEN: The GIVEN and below conditions should be met.
     EXPECT_EQ(m_pAosApplication->GetState(), IAosApplication::STATE_NOTREADY);

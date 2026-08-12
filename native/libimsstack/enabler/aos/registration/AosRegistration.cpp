@@ -3983,7 +3983,7 @@ PROTECTED VIRTUAL void AosRegistration::ProcessRegTerminated()
 PROTECTED VIRTUAL void AosRegistration::ProcessRegTerminatedByNotify()
 {
     Destroy();
-    ReportStateChanged(RESULT_FAILURE, REASON_FAILURE_FORBIDDEN);
+    ReportStateChanged(RESULT_FAILURE, REASON_FAILURE_NETWORK_TERMINATED);
 }
 
 PROTECTED VIRTUAL void AosRegistration::ProcessRegForbbidenInWifi()
