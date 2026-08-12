@@ -515,9 +515,52 @@ public interface IAosRegistrationListener {
         DATA_EPDG_TUNNEL_IKEV2_AUTH_FAILURE(ReasonCode.BASE_DATA, 1),
 
         /**
+         * BASE_RESP_3XX : 13000 (Errors due to registration response 3XX.)
+         */
+        REG_RESP_300(ReasonCode.BASE_RESP_3XX, 300),
+        REG_RESP_301(ReasonCode.BASE_RESP_3XX, 301),
+        REG_RESP_302(ReasonCode.BASE_RESP_3XX, 302),
+        REG_RESP_305(ReasonCode.BASE_RESP_3XX, 305),
+        REG_RESP_380(ReasonCode.BASE_RESP_3XX, 380),
+
+        /**
          * BASE_RESP_4XX : 14000 (Errors due to registration response 4XX.)
          */
+        REG_RESP_400(ReasonCode.BASE_RESP_4XX, 400),
         REG_RESP_403(ReasonCode.BASE_RESP_4XX, 403),
+        REG_RESP_404(ReasonCode.BASE_RESP_4XX, 404),
+        REG_RESP_405(ReasonCode.BASE_RESP_4XX, 405),
+        REG_RESP_407(ReasonCode.BASE_RESP_4XX, 407),
+        REG_RESP_408(ReasonCode.BASE_RESP_4XX, 408),
+        REG_RESP_413(ReasonCode.BASE_RESP_4XX, 413),
+        REG_RESP_414(ReasonCode.BASE_RESP_4XX, 414),
+        REG_RESP_420(ReasonCode.BASE_RESP_4XX, 420),
+        REG_RESP_422(ReasonCode.BASE_RESP_4XX, 422),
+        REG_RESP_480(ReasonCode.BASE_RESP_4XX, 480),
+        REG_RESP_481(ReasonCode.BASE_RESP_4XX, 481),
+        REG_RESP_482(ReasonCode.BASE_RESP_4XX, 482),
+        REG_RESP_483(ReasonCode.BASE_RESP_4XX, 483),
+        REG_RESP_484(ReasonCode.BASE_RESP_4XX, 484),
+        REG_RESP_485(ReasonCode.BASE_RESP_4XX, 485),
+        REG_RESP_486(ReasonCode.BASE_RESP_4XX, 486),
+        REG_RESP_487(ReasonCode.BASE_RESP_4XX, 487),
+        REG_RESP_488(ReasonCode.BASE_RESP_4XX, 488),
+        REG_RESP_491(ReasonCode.BASE_RESP_4XX, 491),
+        REG_RESP_493(ReasonCode.BASE_RESP_4XX, 493),
+
+        /**
+         * BASE_RESP_5XX : 15000 (Errors due to registration response 5XX.)
+         */
+        REG_RESP_500(ReasonCode.BASE_RESP_5XX, 500),
+        REG_RESP_503(ReasonCode.BASE_RESP_5XX, 503),
+        REG_RESP_504(ReasonCode.BASE_RESP_5XX, 504),
+        REG_RESP_505(ReasonCode.BASE_RESP_5XX, 505),
+
+        /**
+         * BASE_RESP_6XX : 16000 (Errors due to registration response 6XX.)
+         */
+        REG_RESP_603(ReasonCode.BASE_RESP_6XX, 603),
+        REG_RESP_604(ReasonCode.BASE_RESP_6XX, 604),
 
         /**
          * BASE_RESP_OTHER : 17000 (Errors due to registration other response.)
@@ -715,7 +758,93 @@ public interface IAosRegistrationListener {
                         ExtraReason.CODE_RADIO_VOPS_NOT_SUPPORTED)),
                 Map.entry(ReasonCode.PLMN_BLOCK_WITH_TIMEOUT_BY_SSAC_BARRED, Pair.create(
                         ImsReasonInfo.CODE_REGISTRATION_ERROR,
-                        ExtraReason.CODE_SSAC_BARRED))
+                        ExtraReason.CODE_SSAC_BARRED)),
+                Map.entry(ReasonCode.REG_RESP_300, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR, ImsReasonInfo.CODE_SIP_REDIRECTED)),
+                Map.entry(ReasonCode.REG_RESP_301, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR, ImsReasonInfo.CODE_SIP_REDIRECTED)),
+                Map.entry(ReasonCode.REG_RESP_302, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR, ImsReasonInfo.CODE_SIP_REDIRECTED)),
+                Map.entry(ReasonCode.REG_RESP_305, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR, ImsReasonInfo.CODE_SIP_REDIRECTED)),
+                Map.entry(ReasonCode.REG_RESP_380, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR, ImsReasonInfo.CODE_SIP_REDIRECTED)),
+                Map.entry(ReasonCode.REG_RESP_400, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR, ImsReasonInfo.CODE_SIP_BAD_REQUEST)),
+                Map.entry(ReasonCode.REG_RESP_404, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR, ImsReasonInfo.CODE_SIP_NOT_FOUND)),
+                Map.entry(ReasonCode.REG_RESP_405, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_METHOD_NOT_ALLOWED)),
+                Map.entry(ReasonCode.REG_RESP_407, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_PROXY_AUTHENTICATION_REQUIRED)),
+                Map.entry(ReasonCode.REG_RESP_408, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_REQUEST_TIMEOUT)),
+                Map.entry(ReasonCode.REG_RESP_413, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_REQUEST_ENTITY_TOO_LARGE)),
+                Map.entry(ReasonCode.REG_RESP_414, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_REQUEST_URI_TOO_LARGE)),
+                Map.entry(ReasonCode.REG_RESP_420, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_EXTENSION_REQUIRED)),
+                Map.entry(ReasonCode.REG_RESP_422, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_INTERVAL_TOO_BRIEF)),
+                Map.entry(ReasonCode.REG_RESP_480, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_TEMPRARILY_UNAVAILABLE)),
+                Map.entry(ReasonCode.REG_RESP_481, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_CALL_OR_TRANS_DOES_NOT_EXIST)),
+                Map.entry(ReasonCode.REG_RESP_482, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_LOOP_DETECTED)),
+                Map.entry(ReasonCode.REG_RESP_483, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_TOO_MANY_HOPS)),
+                Map.entry(ReasonCode.REG_RESP_484, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_BAD_ADDRESS)),
+                Map.entry(ReasonCode.REG_RESP_485, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_AMBIGUOUS)),
+                Map.entry(ReasonCode.REG_RESP_486, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_BUSY)),
+                Map.entry(ReasonCode.REG_RESP_487, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_REQUEST_CANCELLED)),
+                Map.entry(ReasonCode.REG_RESP_488, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_NOT_ACCEPTABLE)),
+                Map.entry(ReasonCode.REG_RESP_491, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_REQUEST_PENDING)),
+                Map.entry(ReasonCode.REG_RESP_493, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_UNDECIPHERABLE)),
+                Map.entry(ReasonCode.REG_RESP_500, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_SERVER_INTERNAL_ERROR)),
+                Map.entry(ReasonCode.REG_RESP_503, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_SERVICE_UNAVAILABLE)),
+                Map.entry(ReasonCode.REG_RESP_504, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_SERVER_TIMEOUT)),
+                Map.entry(ReasonCode.REG_RESP_505, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_NOT_SUPPORTED)),
+                Map.entry(ReasonCode.REG_RESP_603, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_USER_REJECTED)),
+                Map.entry(ReasonCode.REG_RESP_604, Pair.create(
+                        ImsReasonInfo.CODE_REGISTRATION_ERROR,
+                        ImsReasonInfo.CODE_SIP_NOT_REACHABLE))
         );
 
         /**

@@ -887,8 +887,15 @@
     <int name="imsvoice.wait_video_text_qos_after_audio_qos_acquisition_timer_millis_int" value="1000"/>
     <int name="imsvoice.qos_lost_guard_timer_millis_int" value="5000"/>
     <int name="imsvoice.qos_forced_acquisition_timer_millis_int" value="500"/>
-    <string-array name="imsemergency.plmn_allowing_geolocation_pidf_in_sip_invite_no_uicc_string_array" num="27">
-        <item value="311480"/>
+    <string-array name="imsemergency.plmn_allowing_geolocation_pidf_in_sip_invite_no_uicc_string_array" num="16">
+        <!-- b/534772537: US Carriers SIMless PIDF-LO -->
+        <item value="310:"/>
+        <item value="311:"/>
+        <item value="312:"/>
+        <item value="313:"/>
+        <item value="314:"/>
+        <item value="315:"/>
+        <item value="316:"/>
         <!-- b/512064149 -->
         <item value="24001"/>
         <item value="24002"/>
@@ -899,24 +906,6 @@
         <item value="24012"/>
         <item value="24024"/>
         <item value="24050"/>
-        <!-- b/536776203 -->
-        <item value="310030"/>
-        <item value="310090"/>
-        <item value="310150"/>
-        <item value="310170"/>
-        <item value="310280"/>
-        <item value="310380"/>
-        <item value="310410"/>
-        <item value="310560"/>
-        <item value="310670"/>
-        <item value="310950"/>
-        <item value="311180"/>
-        <item value="312670"/>
-        <item value="313100"/>
-        <item value="313110"/>
-        <item value="313120"/>
-        <item value="313130"/>
-        <item value="313140"/>
     </string-array>
     <string-array name="imsemergency.plmn_allowing_pidf_in_sip_invite_serving_network_override_string_array" num="2">
         <item value="240:"/>
