@@ -585,6 +585,11 @@ PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::ShouldKeepExistingPcscfOnPcscfChangeD
     return m_objAsset.bKeepExistingPcscfOnPcscfChangeDuringTheCall;
 }
 
+PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::ShouldKeepPdnUpOnNetworkInitiatedDeregistration() const
+{
+    return m_objAsset.bKeepPdnUpOnNetworkInitiatedDeregistration;
+}
+
 PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetSipTimerT1()
 {
     return static_cast<IMS_SINT32>(m_objCarrierConfig.nSipTimerT1Millis);
@@ -1782,6 +1787,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             piCc->GetBoolean(CarrierConfig::ImsEmergency::KEY_KEEP_EREG_RETRY_ON_WLAN_BOOL);
     m_objAsset.bKeepExistingPcscfOnPcscfChangeDuringTheCall = piCc->GetBoolean(
             CarrierConfig::Ims::KEY_KEEP_EXISTING_PCSCF_ON_PCSCF_CHANGE_DURING_THE_CALL_BOOL);
+    m_objAsset.bKeepPdnUpOnNetworkInitiatedDeregistration = piCc->GetBoolean(
+            CarrierConfig::Ims::KEY_KEEP_PDN_UP_ON_NETWORK_INITIATED_DEREGISTRATION_BOOL);
     m_objAsset.bKeepRegRetryCntUponPdnReconnect =
             piCc->GetBoolean(CarrierConfig::Ims::KEY_KEEP_REG_RETRY_CNT_UPON_PDN_RECONNECT_BOOL);
     m_objAsset.bKeepRegRetryTimerOnAllEnablersDetached = piCc->GetBoolean(

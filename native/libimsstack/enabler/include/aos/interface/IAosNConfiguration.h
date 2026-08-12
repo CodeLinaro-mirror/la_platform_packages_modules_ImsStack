@@ -862,6 +862,15 @@ public:
     virtual IMS_BOOL ShouldKeepExistingPcscfOnPcscfChangeDuringTheCall() const = 0;
 
     /**
+     * @brief Determine whether to keep IMS PDN or release it when IMS registration is terminated by
+     * Network initiated deregistration.
+     *
+     * @return IMS_TRUE if keep IMS PDN, IMS_FALSE if release IMS PDN
+     * @see {@code ims.keep_pdn_up_on_network_initiated_deregistration_bool}
+     */
+    virtual IMS_BOOL ShouldKeepPdnUpOnNetworkInitiatedDeregistration() const = 0;
+
+    /**
      * @brief Get the SIP timer T1
      *
      *        This value is defined as per 3GPP TS 24.229 Table 7.7.1

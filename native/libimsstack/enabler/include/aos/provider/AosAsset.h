@@ -47,6 +47,7 @@ public:
             bKeepEPdnUponPcscfUnavailable(IMS_FALSE),
             bKeepERegRetryOnWlan(IMS_FALSE),
             bKeepExistingPcscfOnPcscfChangeDuringTheCall(IMS_FALSE),
+            bKeepPdnUpOnNetworkInitiatedDeregistration(IMS_FALSE),
             bKeepRegRetryCntUponPdnReconnect(IMS_FALSE),
             bKeepRegRetryTimerOnAllEnablersDetached(IMS_FALSE),
             bRegTimerForECallTimeoutAsFailure(IMS_TRUE),
@@ -182,6 +183,7 @@ public:
     IMS_BOOL bKeepEPdnUponPcscfUnavailable;
     IMS_BOOL bKeepERegRetryOnWlan;
     IMS_BOOL bKeepExistingPcscfOnPcscfChangeDuringTheCall;
+    IMS_BOOL bKeepPdnUpOnNetworkInitiatedDeregistration;
     IMS_BOOL bKeepRegRetryCntUponPdnReconnect;
     IMS_BOOL bKeepRegRetryTimerOnAllEnablersDetached;
     IMS_BOOL bRegTimerForECallTimeoutAsFailure;

@@ -457,6 +457,16 @@ public:
         static const IMS_CHAR KEY_KEEP_EXISTING_PCSCF_ON_PCSCF_CHANGE_DURING_THE_CALL_BOOL[];
 
         /**
+         * Specifies whether to keep IMS PDN or release it when IMS registration is terminated
+         * by Network initiated deregistration.
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_KEEP_PDN_UP_ON_NETWORK_INITIATED_DEREGISTRATION_BOOL[];
+
+        /**
          * Specifies whether to keep the count of IMS registrations failures even when PDN is
          * reconnected.
          *
