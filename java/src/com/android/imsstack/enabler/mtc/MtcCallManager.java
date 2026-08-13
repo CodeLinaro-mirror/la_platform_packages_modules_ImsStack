@@ -170,6 +170,29 @@ public final class MtcCallManager implements ICallStateTracker, IMtcCallManager 
         return (node != null) ? node.mCall : null;
     }
 
+    @Override
+    public boolean hasDifferentPendingCall(long nativeCallKey) {
+        for (CallNode node : mPendingCallNodes) {
+            if (node.mCall != null) {
+                long key = node.mCall.getNativeCallKey();
+                if (key != 0 && key != nativeCallKey) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public Call getPendingCallByKey(long nativeCallKey) {
+        for (CallNode node : mPendingCallNodes) {
+            if (node.mCall != null && node.mCall.getNativeCallKey() == nativeCallKey) {
+                return node.mCall;
+            }
+        }
+        return null;
+    }
+
     /**
      * Checks if there is at least one established call (in OFFHOOK state).
      *

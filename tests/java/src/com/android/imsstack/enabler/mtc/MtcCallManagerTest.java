@@ -452,4 +452,64 @@ public class MtcCallManagerTest extends ImsStackTest {
         verify(mMockCallStateListener, times(1)).onCallCreated(eq(mMockMtcCall));
         assertEquals(MtcStateUtils.STATE_ACTIVE, ImsStateStore.getCallState(mSlotId0).getState());
     }
+
+    @Test
+    public void testHasDifferentPendingCall_empty() {
+        assertFalse(mTestMtcCallManager.hasDifferentPendingCall(1L));
+    }
+
+    @Test
+    public void testHasDifferentPendingCall_sameKey() {
+        MtcCall call = Mockito.mock(MtcCall.class);
+        doReturn(1L).when(call).getNativeCallKey();
+        doReturn(1L).when(call).getNativeCallId();
+        mTestMtcCallManager.attachPreIncomingCall(call);
+        processAllMessages();
+
+        assertFalse(mTestMtcCallManager.hasDifferentPendingCall(1L));
+    }
+
+    @Test
+    public void testHasDifferentPendingCall_differentKey() {
+        MtcCall call = Mockito.mock(MtcCall.class);
+        doReturn(1L).when(call).getNativeCallKey();
+        doReturn(1L).when(call).getNativeCallId();
+        mTestMtcCallManager.attachPreIncomingCall(call);
+        processAllMessages();
+
+        assertTrue(mTestMtcCallManager.hasDifferentPendingCall(2L));
+    }
+
+    @Test
+    public void testHasDifferentPendingCall_ignoreKeyZero() {
+        MtcCall call = Mockito.mock(MtcCall.class);
+        doReturn(0L).when(call).getNativeCallKey();
+        doReturn(1L).when(call).getNativeCallId();
+        mTestMtcCallManager.attachPreIncomingCall(call);
+        processAllMessages();
+
+        assertFalse(mTestMtcCallManager.hasDifferentPendingCall(2L));
+    }
+
+    @Test
+    public void testGetPendingCallByKey_found() {
+        MtcCall call = Mockito.mock(MtcCall.class);
+        doReturn(1L).when(call).getNativeCallKey();
+        doReturn(1L).when(call).getNativeCallId();
+        mTestMtcCallManager.attachPreIncomingCall(call);
+        processAllMessages();
+
+        assertEquals(call, mTestMtcCallManager.getPendingCallByKey(1L));
+    }
+
+    @Test
+    public void testGetPendingCallByKey_notFound() {
+        MtcCall call = Mockito.mock(MtcCall.class);
+        doReturn(1L).when(call).getNativeCallKey();
+        doReturn(1L).when(call).getNativeCallId();
+        mTestMtcCallManager.attachPreIncomingCall(call);
+        processAllMessages();
+
+        assertNull(mTestMtcCallManager.getPendingCallByKey(2L));
+    }
 }

@@ -203,6 +203,10 @@ public class Call implements Closeable {
         return mNativeCallObject;
     }
 
+    public long getNativeCallKey() {
+        return 0;
+    }
+
     public int getCallType() {
         return mCallType;
     }
