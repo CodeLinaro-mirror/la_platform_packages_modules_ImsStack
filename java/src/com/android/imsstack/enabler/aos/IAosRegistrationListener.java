@@ -153,7 +153,8 @@ public interface IAosRegistrationListener {
 
         DEREGISTERED(0),
         REGISTERING(1),
-        REGISTERED(2);
+        REGISTERED(2),
+        DEREGISTERING(3);
 
         private final int mValue;
 

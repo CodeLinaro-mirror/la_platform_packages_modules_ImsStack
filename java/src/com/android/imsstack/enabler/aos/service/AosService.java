@@ -94,7 +94,6 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
     /** private members */
     private long mNativeObject = 0;
     private int mSlotId = MSimUtils.DEFAULT_SLOT_ID;
-    private RegistrationState mRegState = RegistrationState.DEREGISTERED;
     private NativeStateListener mNativeStateListener;
     private IPhoneStateNotifier mNotifier;
     private AosNativeHandler mNativeHandler;
@@ -107,6 +106,7 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
     /** package-private members */
     Handler mHandler;
     NetworkType mRegisteredNetworkType = NetworkType.NONE;
+    RegistrationState mRegState = RegistrationState.DEREGISTERED;
     int mFeatureTagBits = 0;
     int mPreciseCallState = PreciseCallState.PRECISE_CALL_STATE_IDLE;
     boolean mIsEmergencyAttached = false;
@@ -692,7 +692,7 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
 
         // update registered network type only when network is changed between IWLAN and CrossSim.
         // Changing between Cellular and IWLAN(and CrossSim) is updated after registration.
-        if (isNetworkTypeIwlan) {
+        if (isNetworkTypeIwlan && mRegState == RegistrationState.REGISTERED) {
             if ((mRegisteredNetworkType == NetworkType.CROSS_SIM) && !mIsConnectedOverCrossSim) {
                 updateRegisteredNetworkType(NetworkType.IWLAN);
             } else if ((mRegisteredNetworkType == NetworkType.IWLAN) && mIsConnectedOverCrossSim) {
@@ -980,6 +980,7 @@ public class AosService implements IAosRegistration, IAosInfo, Sim.Listener, Sim
     }
 
     private void onDeregistering(int regType) {
+        mRegState = RegistrationState.DEREGISTERING;
         for (IAosRegistrationListener l : mAosRegistrationListeners) {
             l.notifyDeregistering(regType);
         }

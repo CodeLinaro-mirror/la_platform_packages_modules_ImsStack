@@ -187,7 +187,9 @@ TEST(AosLogTest, AppTimerToString)
             "TIMER_IMS_ESTABLISHMENT");
     EXPECT_STREQ(AosProvider::GetLog()->AppTimerToString(ApplicationLog::TIMER_RAT_BLOCK),
             "TIMER_RAT_BLOCK");
-    EXPECT_STREQ(AosProvider::GetLog()->AppTimerToString(ApplicationLog::TIMER_RAT_BLOCK + 99),
+    EXPECT_STREQ(AosProvider::GetLog()->AppTimerToString(ApplicationLog::TIMER_FORCE_DEREG),
+            "TIMER_FORCE_DEREG");
+    EXPECT_STREQ(AosProvider::GetLog()->AppTimerToString(ApplicationLog::TIMER_FORCE_DEREG + 99),
             "__INVALID__");
 }
 

@@ -118,6 +118,7 @@ AosApplication::AosApplication(IN IAosAppContext* piAppContext, IN AString& strA
         m_piPdnBlockedTimer(IMS_NULL),
         m_piImsEstablishmentTimer(IMS_NULL),
         m_piRatBlockTimer(IMS_NULL),
+        m_piForceDeregTimer(IMS_NULL),
         m_strAppId(strAppId),
         m_nAppType(TYPE_NORMAL),
         m_nOffReason(AosReason::NONE),
@@ -629,6 +630,11 @@ IMS_BOOL AosApplication::IsTimerRunning(IN IMS_UINT32 nType) const
     if (nType == TIMER_RAT_BLOCK)
     {
         return (m_piRatBlockTimer != IMS_NULL);
+    }
+
+    if (nType == TIMER_FORCE_DEREG)
+    {
+        return (m_piForceDeregTimer != IMS_NULL);
     }
 
     return IMS_FALSE;
@@ -2707,6 +2713,19 @@ PROTECTED VIRTUAL void AosApplication::ProcessAppTerminatedTimerExpired()
     StopTimer(TIMER_APP_TERMINATED);
 }
 
+PROTECTED VIRTUAL void AosApplication::ProcessForceDeregTimerExpired()
+{
+    StopTimer(TIMER_FORCE_DEREG);
+    A_IMS_TRACE_I(APPID, "ProcessForceDeregTimerExpired  :: Force destroy", 0, 0, 0);
+
+    if (!IsNotReady())
+    {
+        CleanAll(GetOffReason());
+        Report_StateChanged();
+        ProcessStateStart(APP_START_WAITING_TIME_MILLIS);
+    }
+}
+
 PROTECTED VIRTUAL void AosApplication::ProcessReconfigTimerExpired()
 {
     StopTimer(TIMER_RECONFIG_GUARD);
@@ -3147,6 +3166,10 @@ PROTECTED VIRTUAL void AosApplication::StartTimer(IN IMS_UINT32 nType, IN IMS_UI
             ppiTimer = &m_piRatBlockTimer;
             break;
 
+        case TIMER_FORCE_DEREG:
+            ppiTimer = &m_piForceDeregTimer;
+            break;
+
         default:
             return;
     }
@@ -3206,6 +3229,10 @@ PROTECTED VIRTUAL void AosApplication::StopTimer(IN IMS_UINT32 nType)
             ppiTimer = &m_piRatBlockTimer;
             break;
 
+        case TIMER_FORCE_DEREG:
+            ppiTimer = &m_piForceDeregTimer;
+            break;
+
         default:
             return;
     }
@@ -3252,6 +3279,11 @@ PROTECTED VIRTUAL void AosApplication::ClearTimers()
     if (m_piAppTerminatedTimer != IMS_NULL)
     {
         StopTimer(TIMER_APP_TERMINATED);
+    }
+
+    if (m_piForceDeregTimer != IMS_NULL)
+    {
+        StopTimer(TIMER_FORCE_DEREG);
     }
 }
 
@@ -3550,6 +3582,11 @@ PROTECTED VIRTUAL void AosApplication::Condition_RequestCommand(
                 m_piRegistration->SetReasonCode(AosReasonCode::NORMAL_DEREGISTRATION);
                 ProcessDisconnectingState(nReason);
                 PostMessage(MSG_REG_STOP, 0, 0);
+
+                if (GetState() == STATE_DISCONNECTING)
+                {
+                    StartTimer(TIMER_FORCE_DEREG, FORCE_DEREG_WAITING_TIME_MILLIS);
+                }
             }
             break;
 
@@ -3834,6 +3871,12 @@ PROTECTED VIRTUAL void AosApplication::Timer_TimerExpired(IN ITimer* piTimer)
     if (piTimer == m_piRatBlockTimer)
     {
         ProcessRatBlockTimerExpired();
+        return;
+    }
+
+    if (piTimer == m_piForceDeregTimer)
+    {
+        ProcessForceDeregTimerExpired();
         return;
     }
 }
