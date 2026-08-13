@@ -138,16 +138,7 @@ public final class CallFeature {
                 .getBoolean(CarrierConfig.ImsVt.KEY_REQUIRE_SIP_SIGNALING_ON_MULTITASKING_BOOL);
     }
 
-    /**
-     * Checks if the carrier uses MtcCallManager for pending calls.
-     */
-    public static boolean useMtcCallManagerForPendingCalls(int slotId) {
-        return getConfigInterface(slotId).getCarrierConfig()
-                .getBoolean(
-                        CarrierConfig.ImsVoice
-                                .KEY_USE_MTC_CALL_MANAGER_FOR_PENDING_CALLS_BOOL,
-                        false);
-    }
+
 
     /**
      * Returns the configuration interface.

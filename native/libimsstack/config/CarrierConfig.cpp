@@ -1120,8 +1120,6 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_AUDIO_RTCP_INTERVAL_INT_ARRAY[] =
         KEY_IMS_VOICE_PREFIX "audio_rtcp_interval_int_array";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_EVS_AMRWB_IO_MODE_SET_INT[] =
         KEY_IMS_VOICE_PREFIX "evs_amrwb_io_mode_set_int";
-const IMS_CHAR CarrierConfig::ImsVoice::KEY_USE_MTC_CALL_MANAGER_FOR_PENDING_CALLS_BOOL[] =
-        KEY_IMS_VOICE_PREFIX "use_mtc_call_manager_for_pending_calls_bool";
 
 //// ImsVt
 #define KEY_IMS_VT_PREFIX "imsvt."

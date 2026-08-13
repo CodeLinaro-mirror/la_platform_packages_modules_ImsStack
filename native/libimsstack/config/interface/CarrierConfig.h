@@ -4853,14 +4853,6 @@ public:
             EVS_PRIMARY_MODE_BITRATE_96_0_KBPS = 10,
             EVS_PRIMARY_MODE_BITRATE_128_0_KBPS = 11
         };
-
-        /**
-         * Specifies whether to use MtcCallManager to track pending incoming calls.
-         *
-         * When enabled, MtcCallManager tracks pending calls by key, preventing leaks
-         * when calls are auto-rejected before being accepted.
-         */
-        static const IMS_CHAR KEY_USE_MTC_CALL_MANAGER_FOR_PENDING_CALLS_BOOL[];
     };
 
     class ImsVt
