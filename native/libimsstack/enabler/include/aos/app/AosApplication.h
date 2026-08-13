@@ -239,6 +239,7 @@ protected:
     virtual void ProcessRegForbiddenInWifi();
     virtual void ProcessRegUsimAuthenticationFailed();
     virtual void ProcessRegTerminated();
+    virtual void ProcessRegNetworkTerminated();
     virtual void ProcessPingCommand();
     virtual void ProcessRegTerminating();
     virtual void ProcessPdnDisconnect();

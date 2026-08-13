@@ -132,6 +132,7 @@ public:
     IMS_BOOL IsReleaseEPdnUponECallEndInFakeMode() const override;
     IMS_BOOL ShouldDisableN1ModeOnImsPduEstablishFailure() const override;
     IMS_BOOL ShouldKeepExistingPcscfOnPcscfChangeDuringTheCall() const override;
+    IMS_BOOL ShouldKeepPdnUpOnNetworkInitiatedDeregistration() const override;
 
     IMS_SINT32 GetSipTimerT1() override;
     IMS_UINT32 GetRegistrationRetryBaseTime() override;

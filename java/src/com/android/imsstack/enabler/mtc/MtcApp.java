@@ -503,22 +503,37 @@ public class MtcApp implements Closeable {
         }
 
         private void onMessageForCallApp(int msg, Parcel parcel) {
+            boolean useMtcCallManager =
+                    CallFeature.useMtcCallManagerForPendingCalls(mContext.getSlotId());
+
             if (msg == IUMtcService.PRE_INCOMING_CALL) {
                 long nativeCallKey = parcel.readLong();
 
-                if (mIncomingCallKey != 0 && mIncomingCallKey != nativeCallKey) {
-                    loge("Only one incoming call can be processed at a time");
-                    return;
+                if (useMtcCallManager) {
+                    if (mCM.hasDifferentPendingCall(nativeCallKey)) {
+                        loge("Only one incoming call can be processed at a time");
+                        return;
+                    }
+                } else {
+                    if (mIncomingCallKey != 0 && mIncomingCallKey != nativeCallKey) {
+                        loge("Only one incoming call can be processed at a time");
+                        return;
+                    }
+                    mIncomingCallKey = nativeCallKey;
                 }
-
-                mIncomingCallKey = nativeCallKey;
 
                 MtcCall call = createMtcCallAndAttach(0, parcel.readString());
                 call.attach(nativeCallKey);
 
                 if (mCallListener != null) {
-                    mPreIncomingNativeCallId = call.getNativeCallId();
-                    mCallListener.onPreIncomingCallReceived(MtcApp.this, mPreIncomingNativeCallId);
+                    if (useMtcCallManager) {
+                        mCallListener.onPreIncomingCallReceived(
+                                MtcApp.this, call.getNativeCallId());
+                    } else {
+                        mPreIncomingNativeCallId = call.getNativeCallId();
+                        mCallListener.onPreIncomingCallReceived(
+                                MtcApp.this, mPreIncomingNativeCallId);
+                    }
                 } else {
                     rejectAndCloseCall(call);
                 }
@@ -526,18 +541,36 @@ public class MtcApp implements Closeable {
                 long nativeCallKey = parcel.readLong();
 
                 MtcCall call;
-                if (mIncomingCallKey == nativeCallKey) {
-                    // PRE_INCOMING_CALL and AUTO_REJECTED_CALL for a same incoming call.
-                    parcel.readString();
-                    call = getPendingCall(mPreIncomingNativeCallId);
-                } else {
-                    // only AUTO_REJECTED_CALL for a differencet incoming call.
-                    call = createMtcCallAndAttach(0, parcel.readString());
-                    call.attach(nativeCallKey);
+                if (useMtcCallManager) {
+                    call = (MtcCall) mCM.getPendingCallByKey(nativeCallKey);
+                    if (call != null) {
+                        // PRE_INCOMING_CALL and AUTO_REJECTED_CALL for a same incoming call.
+                        parcel.readString();
+                    } else {
+                        // only AUTO_REJECTED_CALL for a different incoming call.
+                        call = createMtcCallAndAttach(0, parcel.readString());
+                        call.attach(nativeCallKey);
 
-                    if (mCallListener != null) {
-                        mCallListener.onPreIncomingCallReceived(
-                                MtcApp.this, call.getNativeCallId());
+                        if (mCallListener != null) {
+                            mCallListener.onPreIncomingCallReceived(
+                                    MtcApp.this, call.getNativeCallId());
+                        }
+                    }
+                } else {
+                    if (mIncomingCallKey == nativeCallKey) {
+                        // PRE_INCOMING_CALL and AUTO_REJECTED_CALL for a same incoming call.
+                        parcel.readString();
+                        call = getPendingCall(mPreIncomingNativeCallId);
+                    } else {
+                        // only AUTO_REJECTED_CALL for a different incoming call.
+                        call = createMtcCallAndAttach(0, parcel.readString());
+                        call.attach(nativeCallKey);
+
+                        if (mCallListener != null) {
+                            mPreIncomingNativeCallId = call.getNativeCallId();
+                            mCallListener.onPreIncomingCallReceived(
+                                    MtcApp.this, mPreIncomingNativeCallId);
+                        }
                     }
                 }
 

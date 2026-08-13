@@ -444,6 +444,7 @@ public class MtcCall extends Call implements ConferenceTracker {
     @VisibleForTesting int mOldCallTypeOnUpdateAccept = IUMtcCall.CALLTYPE_VOIP;
     /** It will be controlled when audio is in sendrecv & video direction is only changed */
     private int mVideoState = ONE_WAY_VIDEO_NONE;
+    private long mNativeCallKey = 0;
     private MtcJniProxy mMtcJniProxy;
     private boolean mUsingAlreadyOpenedEmergencyService = false;
 
@@ -970,13 +971,19 @@ public class MtcCall extends Call implements ConferenceTracker {
      * receiving pre-incoming event completed.
      */
     public void attach(long nativeCallKey) {
-        log("attach for incoming");
+        log("attach for incoming :: key=" + Long.toHexString(nativeCallKey));
+        mNativeCallKey = nativeCallKey;
 
         Parcel parcel = Parcel.obtain();
         parcel.writeInt(IUMtcCall.ATTACH);
         parcel.writeLong(nativeCallKey);
 
         sendRequest(parcel);
+    }
+
+    @Override
+    public long getNativeCallKey() {
+        return mNativeCallKey;
     }
 
     public void alertUser() {

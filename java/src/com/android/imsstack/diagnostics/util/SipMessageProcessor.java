@@ -51,8 +51,45 @@ public class SipMessageProcessor {
 
             // Metadata & Policy
             "geolocation", "permission-missing", "p-profile-key",
-            "p-refused-uri-list", "policy-contact", "policy-id"
+            "p-refused-uri-list", "policy-contact", "policy-id",
+
+            // Charging and Identity Extensions
+            "p-user-database", "p-charge-info",
+
+            // Redirect (Phase 2 additions)
+            "diversion", "accept-contact", "reject-contact",
+
+            // Feature Caps & Session Info
+            "feature-caps", "x-p-asserted-identity"
     ));
+
+    private static final Set<String> FULL_MASK_HEADERS = new HashSet<>(Arrays.asList(
+            "user-agent", "warning", "server", "organization", "subject",
+            "error-info", "alert-info", "call-info", "p-visited-network-id",
+            "identity-info"
+    ));
+
+    private static final Set<String> ID_MASK_HEADERS = new HashSet<>(Arrays.asList(
+            "call-id", "i", "in-reply-to", "replaces", "target-dialog", "join"
+    ));
+
+    private static final Set<String> LOCATION_HEADERS = new HashSet<>(Arrays.asList(
+            "p-access-network-info", "p-last-access-network-info",
+            "cellular-network-info", "p-cellular-network-info"
+    ));
+
+    private static final Pattern GENERIC_IMSI_IMEI_HEADER_PATTERN =
+            Pattern.compile("(?i)^p-.*[.-](imsi(-id)?|imei)$");
+    private static final Pattern GENERIC_DEVICE_INFO_PATTERN =
+            Pattern.compile("(?i)^p-.*device-info$");
+    private static final Pattern GENERIC_URI_EXTENSION_PATTERN =
+            Pattern.compile("(?i)^p-.*(session-info|calling-party-id)$");
+
+    private static final Pattern SIPS_URI_PATTERN = Pattern.compile("(?i)(<sips?:)([^@>]+)(>)");
+    private static final Pattern IMEI_PATTERN = Pattern.compile("(?i)(imei=)([^;\\s]+)");
+    private static final Pattern IMSI_PATTERN = Pattern.compile("(?i)(imsi=)([^;\\s]+)");
+    private static final Pattern REASON_TEXT_PATTERN =
+            Pattern.compile("(?i)(text\\s*=\\s*)(\"[^\"]*\"|[^;\\s]+)");
 
     /**
      * Decomposes a raw SIP message and applies targeted PII masking.
@@ -175,29 +212,54 @@ public class SipMessageProcessor {
     }
 
     private static String applyTargetedMasking(String headerName, String value) {
-        if (isUriHeader(headerName)) {
-            return SipPiiMasker.maskUri(value);
+        if ("P-User-Database".equalsIgnoreCase(headerName)) {
+            String temp = SipPiiMasker.maskDisplayNameAndUri(value);
+            return SIPS_URI_PATTERN.matcher(temp).replaceAll("$1[masked]$3");
         }
-        if ("Call-ID".equalsIgnoreCase(headerName) || "i".equalsIgnoreCase(headerName)) {
-            return "[masked_id]";
-        }
-        if ("User-Agent".equalsIgnoreCase(headerName)) {
+        String lowerName = headerName.toLowerCase(Locale.US);
+        if (GENERIC_IMSI_IMEI_HEADER_PATTERN.matcher(headerName).matches()) {
             return "[masked]";
         }
-        if ("P-Access-Network-Info".equalsIgnoreCase(headerName)
-                || "P-Last-Access-Network-Info".equalsIgnoreCase(headerName)
-                || "Cellular-Network-Info".equalsIgnoreCase(headerName)
-                || "P-Cellular-Network-Info".equalsIgnoreCase(headerName)) {
+        if (GENERIC_DEVICE_INFO_PATTERN.matcher(headerName).matches()) {
+            String masked = IMEI_PATTERN.matcher(value).replaceAll("$1[masked]");
+            return IMSI_PATTERN.matcher(masked).replaceAll("$1[masked]");
+        }
+        if ("x-correlation-dialog-id".equals(lowerName)) {
+            return SipPiiMasker.maskEncodedUri(value);
+        }
+        if (isUriHeader(headerName)) {
+            return SipPiiMasker.maskDisplayNameAndUri(value);
+        }
+        if (ID_MASK_HEADERS.contains(lowerName)) {
+            return "[masked_id]";
+        }
+        if ("reason".equals(lowerName)) {
+            return maskReasonHeader(value);
+        }
+        if (FULL_MASK_HEADERS.contains(lowerName)) {
+            return "[masked]";
+        }
+        if (LOCATION_HEADERS.contains(lowerName)) {
             // General PII mask to catch node-ids
             return SipPiiMasker.mask(value);
         }
         // Fallback: Best-effort masking for other headers
-        return SipPiiMasker.mask(value);
+        // Avoid full mask as it runs SDP parsers which cause false positives on headers.
+        return SipPiiMasker.maskHeaderValue(value);
+    }
+
+    private static String maskReasonHeader(String value) {
+        if (TextUtils.isEmpty(value)) {
+            return value;
+        }
+        // Replace text parameter with "[masked]" (quoted or unquoted)
+        return REASON_TEXT_PATTERN.matcher(value).replaceAll("$1\"[masked]\"");
     }
 
     private static boolean isUriHeader(String name) {
         String lower = name.toLowerCase(Locale.US);
-        return URI_HEADERS.contains(lower);
+        return URI_HEADERS.contains(lower)
+                || GENERIC_URI_EXTENSION_PATTERN.matcher(name).matches();
     }
 
     private static String[] processAndMaskBody(String body, String contentType) {
@@ -209,7 +271,8 @@ public class SipMessageProcessor {
         }
 
         if (!TextUtils.isEmpty(contentType)
-                && contentType.toLowerCase(Locale.US).contains("application/sdp")) {
+                && (contentType.toLowerCase(Locale.US).contains("application/sdp")
+                 || contentType.toLowerCase(Locale.US).contains("multipart/"))) {
             StringBuilder maskedSdp = new StringBuilder();
             String[] lines = body.split("\r\n");
             for (String line : lines) {

@@ -3281,8 +3281,8 @@ TEST_F(AosRegistrationTest, ReportFailureOnReceivingMessageThatRegTerminatedByNo
     m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERED);
 
     EXPECT_CALL(m_objMockIAosRegistrationListener,
-            Registration_StateChanged(
-                    IAosRegistration::RESULT_FAILURE, IAosRegistration::REASON_FAILURE_FORBIDDEN));
+            Registration_StateChanged(IAosRegistration::RESULT_FAILURE,
+                    IAosRegistration::REASON_FAILURE_NETWORK_TERMINATED));
 
     ImsMessage objMsg(AosRegistration::MSG_REG_TERMINATED_BY_NOTIFY, 0, 0);
     m_pAosRegistration->OnMessage(objMsg);

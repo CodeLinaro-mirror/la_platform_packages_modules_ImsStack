@@ -532,6 +532,8 @@ PUBLIC GLOBAL const IMS_CHAR* AosLog::RegReasonForResultToString(IN IMS_UINT32 n
             return "FAILURE_USIM_AUTHENTICATION";
         case RegistrationLog::REASON_FAILURE_TERMINATED:
             return "FAILURE_TERMINATED";
+        case RegistrationLog::REASON_FAILURE_NETWORK_TERMINATED:
+            return "FAILURE_NETWORK_TERMINATED";
         case RegistrationLog::REASON_FAILURE_INTERNAL:
             return "FAILURE_INTERNAL";
         case RegistrationLog::REASON_FAILURE_BANNDED:

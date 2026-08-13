@@ -457,6 +457,16 @@ public:
         static const IMS_CHAR KEY_KEEP_EXISTING_PCSCF_ON_PCSCF_CHANGE_DURING_THE_CALL_BOOL[];
 
         /**
+         * Specifies whether to keep IMS PDN or release it when IMS registration is terminated
+         * by Network initiated deregistration.
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_KEEP_PDN_UP_ON_NETWORK_INITIATED_DEREGISTRATION_BOOL[];
+
+        /**
          * Specifies whether to keep the count of IMS registrations failures even when PDN is
          * reconnected.
          *
@@ -4843,6 +4853,14 @@ public:
             EVS_PRIMARY_MODE_BITRATE_96_0_KBPS = 10,
             EVS_PRIMARY_MODE_BITRATE_128_0_KBPS = 11
         };
+
+        /**
+         * Specifies whether to use MtcCallManager to track pending incoming calls.
+         *
+         * When enabled, MtcCallManager tracks pending calls by key, preventing leaks
+         * when calls are auto-rejected before being accepted.
+         */
+        static const IMS_CHAR KEY_USE_MTC_CALL_MANAGER_FOR_PENDING_CALLS_BOOL[];
     };
 
     class ImsVt

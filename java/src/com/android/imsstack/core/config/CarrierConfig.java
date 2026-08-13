@@ -473,6 +473,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "init_sub_upon_sub_terminated_bool";
         public static final String KEY_KEEP_EXISTING_PCSCF_ON_PCSCF_CHANGE_DURING_THE_CALL_BOOL =
                 KEY_PREFIX + "keep_existing_pcscf_on_pcscf_change_during_the_call_bool";
+        public static final String KEY_KEEP_PDN_UP_ON_NETWORK_INITIATED_DEREGISTRATION_BOOL =
+                KEY_PREFIX + "keep_pdn_up_on_network_initiated_deregistration_bool";
         public static final String KEY_KEEP_REG_RETRY_CNT_UPON_PDN_RECONNECT_BOOL =
                 KEY_PREFIX + "keep_reg_retry_cnt_upon_pdn_reconnect_bool";
         public static final String KEY_KEEP_REG_RETRY_TIMER_ON_ALL_ENABLERS_DETACHED_BOOL =
@@ -1130,6 +1132,8 @@ public class CarrierConfig {
 
         public static final String KEY_IGNORE_SUBSEQUENT_SDP_ANSWER_IN_PREVIEW_MODE_BOOL =
                 KEY_PREFIX + "ignore_subsequent_sdp_answer_in_preview_mode_bool";
+        public static final String KEY_USE_MTC_CALL_MANAGER_FOR_PENDING_CALLS_BOOL =
+                KEY_PREFIX + "use_mtc_call_manager_for_pending_calls_bool";
         public static final String KEY_POLICY_FOR_SDP_PREVIEW_MODE_INT =
                 KEY_PREFIX + "policy_for_sdp_preview_mode_int";
 

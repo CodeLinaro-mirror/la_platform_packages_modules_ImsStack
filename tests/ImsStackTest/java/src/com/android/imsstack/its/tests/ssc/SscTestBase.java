@@ -31,6 +31,7 @@ import android.telephony.CarrierConfigManager;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 
+import com.android.imsstack.imsservice.mmtel.ut.UtFactory;
 import com.android.imsstack.its.imsservice.mmtel.ut.ImsUtWrapper;
 import com.android.imsstack.its.servercontrol.BasicScenarioTemplates;
 import com.android.imsstack.its.servercontrol.ClientMessage;
@@ -72,6 +73,12 @@ public class SscTestBase extends ImsStackTestBase {
         mConfig = new PersistableBundle();
         setSscConfig();
         mRegistrationHelper = new RegistrationHelper();
+
+        // Force stop SscServiceImpl to reset its state before the test starts it again.
+        // This ensures SscServiceImpl goes through full start() when ConfigAgent is ready.
+        if (UtFactory.getInstance().getUtInterface(SLOT0) != null) {
+            UtFactory.getInstance().getUtInterface(SLOT0).close();
+        }
     }
 
     /**
