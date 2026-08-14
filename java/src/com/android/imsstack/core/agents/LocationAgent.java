@@ -461,6 +461,7 @@ public class LocationAgent implements LocationInterface {
                     if (locationInfo == null) {
                         locationInfo = new String[13];
                     }
+                    locationInfo[5] = ImsUtils.getUtcTimeFormat(System.currentTimeMillis());
                     locationInfo[7] = cc;
                 }
             }
