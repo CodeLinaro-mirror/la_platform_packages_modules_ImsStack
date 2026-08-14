@@ -44,6 +44,7 @@ class TestableVideoSdpParser : public VideoSdpParser
 public:
     using MediaSdpParser::ParsePayloadTypeNumber;
     using MediaSdpParser::ParseAcap;
+    using MediaSdpParser::ParseTcap;
     using VideoSdpParser::GetResolutionFromSdp;
     using VideoSdpParser::ParseCvo;
     using VideoSdpParser::ParsePayloads;
@@ -427,3 +428,104 @@ TEST_F(VideoSdpParserTest, ParseAcapPreservesSpaces)
     AString strAcap = objProfile.GetCapaNego().GetMapAcap().GetValue(1);
     EXPECT_EQ(strAcap, "crypto dummy_params with spaces");
 }
+
+TEST_F(VideoSdpParserTest, ParseAcapMalformedNonNumericRejected)
+{
+    TestableVideoSdpParser objParser;
+    VideoProfile objProfile;
+    ImsList<AString> lstAcapAttr;
+    lstAcapAttr.Append("-1 crypto dummy_params");
+    lstAcapAttr.Append("abc crypto dummy_params");
+
+    ON_CALL(m_objMockMediaDescriptor, GetAttributes(SdpAttribute::ACAP, _))
+            .WillByDefault(Return(lstAcapAttr));
+
+    EXPECT_FALSE(objParser.ParseAcap(&m_objMockMediaDescriptor, &(objProfile.GetCapaNego())));
+    EXPECT_EQ(objProfile.GetCapaNego().GetMapAcap().GetSize(), 0);
+}
+
+TEST_F(VideoSdpParserTest, ParseAcapOutOfRangeRejected)
+{
+    TestableVideoSdpParser objParser;
+    VideoProfile objProfile;
+    ImsList<AString> lstAcapAttr;
+    lstAcapAttr.Append("2147483647 crypto dummy_params");
+    lstAcapAttr.Append("0 crypto dummy_params");
+    lstAcapAttr.Append("257 crypto dummy_params");
+
+    ON_CALL(m_objMockMediaDescriptor, GetAttributes(SdpAttribute::ACAP, _))
+            .WillByDefault(Return(lstAcapAttr));
+
+    EXPECT_FALSE(objParser.ParseAcap(&m_objMockMediaDescriptor, &(objProfile.GetCapaNego())));
+    EXPECT_EQ(objProfile.GetCapaNego().GetMapAcap().GetSize(), 0);
+}
+
+TEST_F(VideoSdpParserTest, ParseTcapMalformedNonNumericRejected)
+{
+    TestableVideoSdpParser objParser;
+    VideoProfile objProfile;
+    ImsList<AString> lstTcapAttr;
+    lstTcapAttr.Append("-1 RTP/AVP");
+    lstTcapAttr.Append("abc RTP/AVP");
+
+    ON_CALL(m_objMockMediaDescriptor, GetAttributes(SdpAttribute::TCAP, _))
+            .WillByDefault(Return(lstTcapAttr));
+
+    EXPECT_FALSE(objParser.ParseTcap(&m_objMockMediaDescriptor, &(objProfile.GetCapaNego())));
+    EXPECT_EQ(objProfile.GetCapaNego().GetMapTcap().GetSize(), 0);
+}
+
+TEST_F(VideoSdpParserTest, ParseTcapOutOfRangeRejected)
+{
+    TestableVideoSdpParser objParser;
+    VideoProfile objProfile;
+    ImsList<AString> lstTcapAttr;
+    lstTcapAttr.Append("0 RTP/AVP");
+    lstTcapAttr.Append("257 RTP/AVP");
+    lstTcapAttr.Append("2147483647 RTP/AVP");
+
+    ON_CALL(m_objMockMediaDescriptor, GetAttributes(SdpAttribute::TCAP, _))
+            .WillByDefault(Return(lstTcapAttr));
+
+    EXPECT_FALSE(objParser.ParseTcap(&m_objMockMediaDescriptor, &(objProfile.GetCapaNego())));
+    EXPECT_EQ(objProfile.GetCapaNego().GetMapTcap().GetSize(), 0);
+}
+
+TEST_F(VideoSdpParserTest, ParseTcapValidRangeAccepted)
+{
+    TestableVideoSdpParser objParser;
+    VideoProfile objProfile;
+    ImsList<AString> lstTcapAttr;
+    lstTcapAttr.Append("1 RTP/AVP");
+    lstTcapAttr.Append("256 RTP/AVPF");
+
+    ON_CALL(m_objMockMediaDescriptor, GetAttributes(SdpAttribute::TCAP, _))
+            .WillByDefault(Return(lstTcapAttr));
+
+    EXPECT_TRUE(objParser.ParseTcap(&m_objMockMediaDescriptor, &(objProfile.GetCapaNego())));
+    EXPECT_EQ(objProfile.GetCapaNego().GetMapTcap().GetSize(), 2);
+}
+
+TEST_F(VideoSdpParserTest, ParsePayloadTypeNumberDynamicBoundsRFC3551)
+{
+    TestableVideoSdpParser objParser;
+    VideoProfile objProfile;
+    SdpMedia objSdpMedia;
+    AStringArray formats;
+    formats.AddElement("abc");
+    formats.AddElement("0");
+    formats.AddElement("95");
+    formats.AddElement("128");
+    formats.AddElement("96");
+    formats.AddElement("127");
+    objSdpMedia.SetFormats(formats);
+
+    ON_CALL(m_objMockMediaDescriptor, GetMediaDescriptionEx())
+            .WillByDefault(Return(&objSdpMedia));
+
+    objParser.ParsePayloadTypeNumber(&m_objMockMediaDescriptor, &objProfile);
+
+    EXPECT_EQ(objProfile.GetPayloadList().GetSize(), 2);
+}
+
+
