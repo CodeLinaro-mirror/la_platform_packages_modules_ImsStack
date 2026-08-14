@@ -128,6 +128,7 @@ public class LocationAgentTest {
 
         AgentFactory.getInstance().setAgent(SubsInfoInterface.class, null, SLOT0);
         AgentFactory.getInstance().setAgent(ConfigInterface.class, null, SLOT0);
+        AgentFactory.getInstance().setAgent(TelephonyInterface.class, null, SLOT0);
         ServiceCaps.clear();
 
         mTestAppContext.tearDown();
@@ -634,6 +635,30 @@ public class LocationAgentTest {
 
         // Verify update was NOT triggered (rate limited)
         verify(lmp, never()).getCurrentLocation(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @SmallTest
+    public void testGetLastKnownLocation_deriveCountryCodeViaOtherScheme() {
+        LocationPolicy lp = new LocationPolicy();
+        lp.setPolicy(LocationPolicy.POLICY_UPDATE_COUNTRY_VIA_OTHER_SCHEME);
+        mLocationAgent.setLocationPolicy(lp);
+
+        TelephonyInterface telephony = mock(TelephonyInterface.class);
+        when(telephony.getNetworkCountryIso()).thenReturn("BE");
+        AgentFactory.getInstance().setAgent(TelephonyInterface.class, telephony, SLOT0);
+
+        LocationManagerProxy lmp = mTestAppContext.getSystemServiceProxy(
+                LocationManagerProxy.class);
+        when(lmp.isProviderEnabled(LocationManager.FUSED_PROVIDER)).thenReturn(true);
+        when(lmp.getLastKnownLocation(eq(LocationManager.FUSED_PROVIDER), any())).thenReturn(null);
+
+        String[] locationInfo =
+                mLocationAgent.getLastKnownLocation(LocationInterface.LOCATION_CATEGORY_ALL);
+
+        assertNotNull(locationInfo);
+        assertEquals("BE", locationInfo[7]);
+        assertNotNull(locationInfo[5]);
     }
 
     private void setLocationPolicyShape(String shape) {

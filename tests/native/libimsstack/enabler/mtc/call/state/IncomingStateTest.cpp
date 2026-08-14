@@ -433,6 +433,7 @@ TEST_F(IncomingStateTest, SessionPrackReceivedInvokesRespondToPrackAndSendsIncom
     EXPECT_CALL(objMtcSession, RespondToPrack(SipStatusCode::SC_200))
             .Times(1)
             .WillOnce(Return(IMS_SUCCESS));
+    EXPECT_CALL(objPreconditionManager, OnMessageReceived(&objISession, &objIMessage)).Times(1);
     ON_CALL(objMessageUtils, IsResponseExist(&objISession, SipStatusCode::SC_180))
             .WillByDefault(Return(IMS_FALSE));
 
@@ -474,6 +475,7 @@ TEST_F(IncomingStateTest, SessionPrackReceivedSendsIncomingCallReceivedIf180Exis
     EXPECT_CALL(objMtcSession, RespondToPrack(SipStatusCode::SC_200))
             .Times(1)
             .WillOnce(Return(IMS_SUCCESS));
+    EXPECT_CALL(objPreconditionManager, OnMessageReceived(&objISession, &objIMessage)).Times(1);
 
     ON_CALL(objMessageUtils, IsResponseExist(&objISession, SipStatusCode::SC_180))
             .WillByDefault(Return(IMS_TRUE));
@@ -507,6 +509,7 @@ TEST_F(IncomingStateTest, SessionPrackReceivedInvokesRejectIncomingIfOfferAnswer
     EXPECT_CALL(objTimer, Stop(MtcCallState::TimerType::TIMER_MT_PRACK_WAIT));
     const CallReasonInfo objReason(CODE_SIP_NOT_ACCEPTABLE);
     EXPECT_CALL(objMtcSession, RespondToPrack(SipStatusCode::SC_200));
+    EXPECT_CALL(objPreconditionManager, OnMessageReceived(&objISession, &objIMessage)).Times(0);
     EXPECT_CALL(objMtcSession, Reject(objReason));
     EXPECT_CALL(objUiNotifier, SendIncomingCallRejected(objReason));
     EXPECT_EQ(CallStateName::TERMINATING, pIncomingState->SessionPrackReceived(&objISession));

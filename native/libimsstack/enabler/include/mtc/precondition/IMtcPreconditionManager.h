@@ -177,7 +177,7 @@ public:
      * @param piSession The session that received the message.
      * @param piMessage The received SIP message.
      */
-    virtual void OnMessageReceived(IN ISession* piSession, IN IMessage* piMessage) = 0;
+    virtual void OnMessageReceived(IN ISession* piSession, const IN IMessage* piMessage) = 0;
 
     /**
      * @brief Handles the call established event.

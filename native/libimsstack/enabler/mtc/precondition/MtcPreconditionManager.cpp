@@ -205,8 +205,9 @@ PUBLIC VIRTUAL IMS_BOOL MtcPreconditionManager::IsAvailableToAlertUser(IN ISessi
 
     QosTimer* pQosTimer = GetQosTimer(piSession);
     IMS_BOOL bLocalReserved = IsLocalResourceReserved(piSession, !IsConfirmedDialog(piSession)) ||
-            (pQosTimer != IMS_NULL && pQosTimer->IsQosTimerActivated(
-                    QosTimerType::WAIT_AVAILABLE_AFTER_W2L_HANDOVER));
+            (pQosTimer != IMS_NULL &&
+                    pQosTimer->IsQosTimerActivated(
+                            QosTimerType::WAIT_AVAILABLE_AFTER_W2L_HANDOVER));
     if (!IsPreconditionSupported(piSession))
     {
         if (!bLocalReserved && IsFurtherQosBlocked(piSession))
@@ -350,10 +351,17 @@ PUBLIC VIRTUAL void MtcPreconditionManager::OnSdpSent(
 }
 
 PUBLIC VIRTUAL void MtcPreconditionManager::OnMessageReceived(
-        IN ISession* piSession, IN IMessage* piMessage)
+        IN ISession* piSession, const IN IMessage* piMessage)
 {
     if (!IsPreconditionSupportedInLocal())
     {
+        return;
+    }
+
+    if (piMessage->GetMethod().Equals(SipMethod::PRACK) &&
+            piMessage->GetMessage()->GetType() == ISipMessage::TYPE_REQUEST)
+    {
+        HandlePrackReceived(piSession);
         return;
     }
 
@@ -389,6 +397,15 @@ PUBLIC VIRTUAL void MtcPreconditionManager::OnMessageReceived(
             _TRACE_B_(bHasSupportedHeader), _TRACE_B_(bHasRequireHeader), _TRACE_B_(bSdpIncluded));
 
     UpdateSupportingPrecondition(piSession, bRemoteSupported);
+}
+
+PRIVATE void MtcPreconditionManager::HandlePrackReceived(IN ISession* piSession)
+{
+    IMS_TRACE_D("HandlePrackReceived", 0, 0, 0);
+    if (IsNeedToStartWaitAudioDedicatedBearerTimer(piSession, IMS_FALSE))
+    {
+        StartQosTimer(piSession, QosTimerType::WAIT_AUDIO_DEDICATED_BEARER);
+    }
 }
 
 PUBLIC VIRTUAL void MtcPreconditionManager::OnCallEstablished(IN ISession* piSession)
@@ -1358,6 +1375,27 @@ IMS_BOOL MtcPreconditionManager::IsNeedToStartWaitAudioDedicatedBearerTimer(
                     ConfigEmergency::KEY_SKIP_AUDIO_DEDICATED_BEARER_WAIT_TIMER_FOR_EMERGENCY_BOOL))
     {
         return IMS_FALSE;
+    }
+
+    if (m_objContext.GetCallInfo().ePeerType == PeerType::MT)
+    {
+        if (m_objContext.GetConfigurationProxy().GetBoolean(
+                    ConfigVoice::KEY_DELAY_DEDICATED_BEARER_WAIT_TIMER_UNTIL_PRACK_BOOL))
+        {
+            IMtcSession* pSession = m_objContext.GetSession();
+            if (pSession != IMS_NULL &&
+                    pSession->GetExtensionSet().IsAvailableOnBoth(MtcExtensionSet::OPTION_TAG_RPR))
+            {
+                if (piSession->GetPreviousRequest(IMessage::SESSION_PRACK) == IMS_NULL)
+                {
+                    IMS_TRACE_D(
+                            "IsNeedToStartWaitAudioDedicatedBearerTimer: PRACK not received yet "
+                            "for MT call with 100rel",
+                            0, 0, 0);
+                    return IMS_FALSE;
+                }
+            }
+        }
     }
 
     return IMS_TRUE;

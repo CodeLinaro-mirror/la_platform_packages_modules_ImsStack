@@ -2789,6 +2789,7 @@ public:
 
         static const IMS_CHAR KEY_VOICE_QOS_PRECONDITION_SUPPORTED_BOOL[];
         static const IMS_CHAR KEY_VOICE_ON_DEFAULT_BEARER_SUPPORTED_BOOL[];
+        static const IMS_CHAR KEY_DELAY_DEDICATED_BEARER_WAIT_TIMER_UNTIL_PRACK_BOOL[];
         static const IMS_CHAR KEY_DEDICATED_BEARER_WAIT_TIMER_MILLIS_INT[];
 
         static const IMS_CHAR KEY_SRVCC_TYPE_INT_ARRAY[];
@@ -4853,14 +4854,6 @@ public:
             EVS_PRIMARY_MODE_BITRATE_96_0_KBPS = 10,
             EVS_PRIMARY_MODE_BITRATE_128_0_KBPS = 11
         };
-
-        /**
-         * Specifies whether to use MtcCallManager to track pending incoming calls.
-         *
-         * When enabled, MtcCallManager tracks pending calls by key, preventing leaks
-         * when calls are auto-rejected before being accepted.
-         */
-        static const IMS_CHAR KEY_USE_MTC_CALL_MANAGER_FOR_PENDING_CALLS_BOOL[];
     };
 
     class ImsVt
