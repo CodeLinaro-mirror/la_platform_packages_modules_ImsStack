@@ -116,7 +116,7 @@ public:
     virtual void FormPreconditionSdp(IN ISession* piSession, IN IMS_BOOL bFailure) override;
     virtual void OnSdpReceived(IN ISession* piSession) override;
     virtual void OnSdpSent(IN ISession* piSession, IN IMS_BOOL bInitialInvite = IMS_FALSE) override;
-    virtual void OnMessageReceived(IN ISession* piSession, IN IMessage* piMessage) override;
+    virtual void OnMessageReceived(IN ISession* piSession, const IN IMessage* piMessage) override;
     virtual void OnCallEstablished(IN ISession* piSession) override;
     virtual void OnCallModified(IN ISession* piSession) override;
     virtual void OnRatChanged(IN IMS_SINT32 eRatType) override;
@@ -135,6 +135,7 @@ protected:
 
 private:
     void DestroyAllQosInfo();
+    void HandlePrackReceived(IN ISession* piSession);
     IMS_RESULT SetQosStatus(IN ISession* piSession, QosStatus eStatus, IN IMS_UINT32 eMediaType);
     QosStatus GetQosStatus(IN ISession* piSession, IN IMS_UINT32 eMediaType) const;
     QosTimer* GetQosTimer(IN ISession* piSession) const;
