@@ -3832,7 +3832,8 @@ PROTECTED VIRTUAL void AosApplication::ServicePhone_PlmnChanged(IN const AString
         }
         else
         {
-            PostMessage(MSG_REG_UPDATE, 0, 0);
+            m_pUtil->AddFeature(PENDING_REG_UPDATE_HELD, m_nRegPending);
+            Reconfig();
         }
     }
 }

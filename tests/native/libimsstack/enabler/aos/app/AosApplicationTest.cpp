@@ -4662,6 +4662,38 @@ TEST_F(AosApplicationTest,
     EXPECT_FALSE(m_pAosApplication->IsFeatureOn(PENDING_REG_UPDATE_HELD));
 }
 
+TEST_F(AosApplicationTest,
+        SetPendingRegUpdateAndReconfigWhenPlmnChangedOnSupportedRatAndReconfigTimerNotRunning)
+{
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+    m_pAosApplication->SetRat(NW_REPORT_RADIO_NR);
+    m_objRats.Clear();
+    m_objRats.Add(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN);
+
+    m_pAosApplication->RemoveFeature(PENDING_REG_UPDATE_HELD);
+
+    m_pAosApplication->ServicePhone_PlmnChanged(AString("123456"));
+
+    EXPECT_TRUE(m_pAosApplication->IsFeatureOn(PENDING_REG_UPDATE_HELD));
+    EXPECT_TRUE(m_pAosApplication->IsTimerRunning(TIMER_RECONFIG_GUARD));
+}
+
+TEST_F(AosApplicationTest,
+        NotSetPendingRegUpdateNorReconfigWhenPlmnChangedOnMismatchedRatAndReconfigTimerNotRunning)
+{
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+    m_pAosApplication->SetRat(NW_REPORT_RADIO_LTE);
+    m_objRats.Clear();
+    m_objRats.Add(CarrierConfig::Ims::ACCESS_NETWORK_TYPE_NGRAN);
+
+    m_pAosApplication->RemoveFeature(PENDING_REG_UPDATE_HELD);
+
+    m_pAosApplication->ServicePhone_PlmnChanged(AString("123456"));
+
+    EXPECT_FALSE(m_pAosApplication->IsFeatureOn(PENDING_REG_UPDATE_HELD));
+    EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_RECONFIG_GUARD));
+}
+
 TEST_F(AosApplicationTest, NotifyCrossSimStatusChangedWhenCallbackTrueForNormalType)
 {
     m_pAosApplication->SetAppType(AosRegistrationType::NORMAL);
