@@ -122,6 +122,8 @@ protected:
             delete pMockISipTransactionCallback;
             pMockISipTransactionCallback = SIP_NULL;
         }
+
+        SipStackManager::Destruct();
     }
 };
 
@@ -198,7 +200,7 @@ Via: SIP/2.0/TCP host;branch=test-br\r\n\
 From: <sip:user@host>;tag=abcd\r\n\
 To: <sip:user@host>;tag=dcba\r\n\
 Call-ID: callid\r\n\
-CSeq: 13 ACK\r\n\
+CSeq: 3 ACK\r\n\
 Content-Length: 0\r\n\
 \r\n";
 
@@ -251,7 +253,7 @@ Via: SIP/2.0/TCP host;branch=test-br\r\n\
 From: <sip:user@host>;tag=abcd\r\n\
 To: <sip:user@host>;tag=dcba\r\n\
 Call-ID: callid\r\n\
-CSeq: 2 INVITE\r\n\
+CSeq: 3 INVITE\r\n\
 Content-Length: 0\r\n\
 \r\n";
 
@@ -282,7 +284,6 @@ Content-Length: 0\r\n\
     pSipStackManager->TerminateTxn(pTxnKey);
 
     pTxnKey->SipDelete();
-    pSipStackManager->Destruct();
 }
 
 TEST_F(SipStackManagerTest, SendRecvMessage)
@@ -793,8 +794,6 @@ Content-Length: 0\r\n\
         pTxn = SIP_NULL;
     }
     /* Non-Invite Client with receive 1xx in completed state, ignore response, success - End*/
-
-    pSipStackManager->Destruct();
 }
 
 TEST_F(SipStackManagerTest, RecvResponseMessage)
@@ -1013,7 +1012,6 @@ RSeq: 20\r\n\
     EXPECT_EQ(SipTxn::STATUS_VALID_MESSAGE, eTxnStatus);
 
     pTxn->RemoveFromTxnPool();
-    pSipStackManager->Destruct();
 }
 
 TEST_F(SipStackManagerTest, OnRecvTanspError)
@@ -1067,8 +1065,6 @@ Content-Length: 0\r\n\
 
     pTxnKey->SipDelete();
     pTxnKey = SIP_NULL;
-
-    pSipStackManager->Destruct();
 }
 
 TEST_F(SipStackManagerTest, RecvMessage_AckRetransmission)
@@ -1221,7 +1217,6 @@ Content-Length: 0\r\n\
 
     pInvTxnKey->SipDelete();
     pSipMsg->SipDelete();
-    pSipStackManager->Destruct();
 }
 
 }  // namespace android
