@@ -993,7 +993,7 @@ IMS_BOOL SessionRefreshHelper::IsSessionTimerSupported(
         }
     }
 
-    // Check the additional headers: Require, Session-Expires
+    // Check the additional headers: Require
     AStringArray objRequire = piSipMsg->GetHeaders(ISipHeader::REQUIRE);
 
     if (!objRequire.IsEmpty())
@@ -1006,23 +1006,13 @@ IMS_BOOL SessionRefreshHelper::IsSessionTimerSupported(
         }
     }
 
-    // NON-STANDARD: for IMS client's flexibility
-    if (piSipMsg->IsHeaderPresent(ISipHeader::SESSION_EXPIRES))
-    {
-        IMS_TRACE_D("Session timer is supported by Session-Expires header", 0, 0, 0);
-        return IMS_TRUE;
-    }
-
     if (IsLocalSessionTimerRequired())
     {
         IMS_TRACE_D("Session timer is required by the local endpoint", 0, 0, 0);
         return IMS_TRUE;
     }
 
-    // UAC
-    // Remote: no "timer" option-tag in Supported and Session-Expires header
-    //  => Session timer may be supported by the local end.
-    return !bSent;
+    return IMS_FALSE;
 }
 
 PUBLIC
