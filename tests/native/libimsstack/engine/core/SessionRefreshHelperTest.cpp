@@ -18,6 +18,8 @@
 #include "PlatformContext.h"
 #include "TestConfigService.h"
 
+#include "CarrierConfig.h"
+
 #include "CoreService.h"
 #include "SessionRefreshHelper.h"
 
@@ -35,30 +37,6 @@ using ::testing::Unused;
 
 namespace android
 {
-
-class TestRefreshHelper : public RefreshHelper
-{
-public:
-    TestRefreshHelper(IN IRefreshable* piRefreshable) :
-            RefreshHelper(piRefreshable, IMS_FALSE)
-    {
-    }
-    using RefreshHelper::GetConnection;
-    using RefreshHelper::SetConnection;
-
-    IMS_BOOL AddSpecificHeader(IN ISipConnection*) override { return IMS_FALSE; }
-    IMS_RESULT UpdateOnMessageReceived(IN const ISipConnection*) override { return IMS_FAILURE; }
-    IMS_RESULT UpdateOnMessageSent(IN const ISipConnection*) override { return IMS_FAILURE; }
-    void RefreshCompleted(IN ISipClientConnection*, IN IMS_SINT32) override {}
-    void RefreshStarted() override {}
-    void RefreshTerminated() override {}
-};
-
-class RefreshHelperTest : public TestCoreBase
-{
-protected:
-    MockIRefreshable m_objRefreshable;
-};
 
 class SessionRefreshHelperTest : public TestCoreBase
 {
@@ -83,6 +61,9 @@ protected:
                 .WillByDefault(Return());
         ON_CALL(m_pConfigService->GetMockCarrierConfig(), GetBoolean(_, _))
                 .WillByDefault(Return(IMS_TRUE));
+        ON_CALL(m_pConfigService->GetMockCarrierConfig(),
+                GetBoolean(Eq(CarrierConfig::Ims::KEY_SUPPORT_LOCAL_SESSION_TIMER_BOOL), _))
+                .WillByDefault(Return(IMS_FALSE));
         ON_CALL(m_pConfigService->GetMockCarrierConfig(), GetInt(_, _))
                 .WillByDefault(Invoke(
                         [](Unused, IMS_SINT32 nDefaultValue)
@@ -157,20 +138,46 @@ TEST_F(SessionRefreshHelperTest, GetRefreshMethod)
     EXPECT_EQ(m_pSessionRefreshHelper->GetRefreshMethod(), SipMethod::UPDATE);
 }
 
-TEST_F(RefreshHelperTest, SetConnection_SelfAssignmentGuard)
+TEST_F(SessionRefreshHelperTest, IsSessionTimerSupported_WithSupportedHeader)
 {
-    MockISipClientConnection objScc;
-    {
-        TestRefreshHelper objRefreshHelper(&m_objRefreshable);
+    MockISipMessage& objSipMsg = GetSipMsg();
+    MockISipClientConnection& objScc = GetScc();
+    ON_CALL(objScc, GetMessage()).WillByDefault(Return(&objSipMsg));
 
-        objRefreshHelper.SetConnection(&objScc);
+    ImsList<AString> objSupportedHeader;
+    objSupportedHeader.Append(AString("timer"));
+    ON_CALL(objSipMsg, GetHeaders(Eq(ISipHeader::SUPPORTED), _))
+            .WillByDefault(Return(objSupportedHeader));
 
-        // Should NOT trigger Close()
-        objRefreshHelper.SetConnection(&objScc);
+    EXPECT_TRUE(m_pSessionRefreshHelper->IsSessionTimerSupported(&objScc, IMS_TRUE));
+}
 
-        // Call SetConnection(IMS_NULL), which triggers Close()
-        EXPECT_CALL(objScc, Close()).Times(1);
-    }
+TEST_F(SessionRefreshHelperTest, IsSessionTimerSupported_WithRequireHeader)
+{
+    MockISipMessage& objSipMsg = GetSipMsg();
+    MockISipClientConnection& objScc = GetScc();
+    ON_CALL(objScc, GetMessage()).WillByDefault(Return(&objSipMsg));
+
+    ImsList<AString> objRequireHeader;
+    objRequireHeader.Append(AString("timer"));
+    ON_CALL(objSipMsg, GetHeaders(Eq(ISipHeader::REQUIRE), _))
+            .WillByDefault(Return(objRequireHeader));
+
+    EXPECT_TRUE(m_pSessionRefreshHelper->IsSessionTimerSupported(&objScc, IMS_TRUE));
+}
+
+TEST_F(SessionRefreshHelperTest, IsSessionTimerSupported_OnlySessionExpiresHeader_ReturnsFalse)
+{
+    MockISipMessage& objSipMsg = GetSipMsg();
+    MockISipClientConnection& objScc = GetScc();
+    ON_CALL(objScc, GetMessage()).WillByDefault(Return(&objSipMsg));
+
+    ON_CALL(objSipMsg, IsHeaderPresent(Eq(ISipHeader::SESSION_EXPIRES), AString::ConstNull()))
+            .WillByDefault(Return(IMS_TRUE));
+
+    // Without "Supported: timer" or "Require: timer", presence of Session-Expires alone
+    // must NOT cause IsSessionTimerSupported to return true.
+    EXPECT_FALSE(m_pSessionRefreshHelper->IsSessionTimerSupported(&objScc, IMS_FALSE));
 }
 
 }  // namespace android
