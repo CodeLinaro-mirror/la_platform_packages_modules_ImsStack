@@ -1,0 +1,59 @@
+# This file contains a list of git SHAs of revisions to be ignored by git blame.
+# These revisions are considered "unimportant" in that they are unlikely to be
+# what you are interested in when blaming.
+#
+# Instructions:
+# - Only large (generally automated) reformatting or renaming CLs should be
+#   added to this list. Do not put things here just because you feel they are
+#   trivial or unimportant. If in doubt, do not put it on this list.
+# - Precede each revision with a comment containing the first line of its log.
+#   For bulk work over many commits, place all commits in a block with a single
+#   comment at the top describing the work done in those commits.
+# - Only put full 40-character hashes on this list (not short hashes or any
+#   other revision reference).
+# - Append to the bottom of the file (revisions should be in chronological order
+#   from oldest to newest).
+# - Because you must use a hash, you need to append to this list in a follow-up
+#   CL to the actual reformatting CL that you are trying to ignore.
+
+# apply clang-format to Uce
+e3dd4ab27144665fb154a6b652a5a65af1ad2eb8
+
+# (Mtc) clang-format : update MTC
+82eee4ed8ec3a4af1028322fd49fe06158f7d54c
+
+# apply clang-format to Uce
+08664721fc9615a0ad90b9054d84681f05006e34
+
+# (Aos) apply the clang format in native aos
+644bf3dcd20718784c7198ab97410a70cfc6928e
+
+# Apply clang-format in native Jni directory
+9fc6db988f0ea916c0dabc02b1f7ae941109e640
+
+# Apply clang-format - libimsstack/config
+680a4bfd3445f8483f3bd945d9f82a30e9e9c320
+
+# Apply clang-format - libimsstack/protocol/sdp
+060ee035cccdd2a2916eb4cd7274d389f18452df
+
+# Apply clang-format - libimsstack/protocol/xml
+67684f9191e037dda1a6fbf2d7305815571d3ade
+
+# Apply clang-format - libimsstack/platform
+98c721495345d1d733ed35d0c7fa4c3c2b25073a
+
+# Apply clang-format - libimsstack/engine
+d7c5841439c6071587cde3731c0746684febe744
+
+# (Media) clang-format : update Media Enabler
+c877814f1e95436f3b741a771f92c7cb4ecb52c5
+
+# sip: apply clang-format style to sip stack
+9ee14c62af0477ec34950bfddb537b7aead4d763
+
+# (Mts) adjust clang-format
+6b29d0afed373befff50b8a143121b373978dadf
+
+# sip: Apply clang code style
+aa8816e87b35cd8382b3eedfa1bd3a3fa75d36f1
