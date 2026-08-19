@@ -188,6 +188,10 @@ public class SscTestBase extends ImsStackTestBase {
     /**
      * Registers a receiver for SIM application state changes and returns a future
      * that completes when the expected state for the given slot is broadcast.
+     *
+     * @param slotId the slot ID
+     * @param expectedState the expected SIM application state (e.g. TelephonyManager.SIM_STATE_*)
+     * @return a {@link CompletableFuture} that completes when the expected state is broadcast
      */
     public CompletableFuture<Void> expectSimApplicationState(int slotId, int expectedState) {
         CompletableFuture<Void> future = new CompletableFuture<>();
@@ -210,10 +214,14 @@ public class SscTestBase extends ImsStackTestBase {
         return future;
     }
 
-    protected void setupQueryDocument(
-            ScenarioGeneratorUtils generator, String xmlName, String strXml) {
-        generator.addMessages(BasicScenarioTemplates.getNormalRegistrationSequence(true));
-
+    /**
+     * Adds the initial GET request and response for the entire simservs document.
+     *
+     * @param generator the scenario generator to append messages to
+     * @param builder the XML builder containing the configured simservs state
+     */
+    public void addInitialQuery(
+            ScenarioGeneratorUtils generator, SscXmlBuilder builder) {
         generator.addMessage(new ClientMessage.Builder()
                 .setMethodOrCode("GET")
                 .build());
@@ -221,9 +229,20 @@ public class SscTestBase extends ImsStackTestBase {
                 .setMethodOrCode("200")
                 .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
                         "entire_doc_for_all",
-                        new SscXmlBuilder().build())
+                        builder.build())
                 .setXml("entire_doc_for_all")
                 .build());
+    }
+
+    /**
+     * Adds the next query GET request and fragment response.
+     *
+     * @param generator the scenario generator to append messages to
+     * @param xmlName the name identifier for the XML content
+     * @param xmlContent the XML fragment string response
+     */
+    public void addNextQuery(
+            ScenarioGeneratorUtils generator, String xmlName, String xmlContent) {
         generator.addMessage(new ClientMessage.Builder()
                 .setMethodOrCode("GET")
                 .build());
@@ -231,8 +250,39 @@ public class SscTestBase extends ImsStackTestBase {
                 .setMethodOrCode("200")
                 .addBodyContent(ControlProtocolConstants.BODY_TYPE_HTTP,
                         xmlName,
-                        strXml)
+                        xmlContent)
                 .setXml(xmlName)
                 .build());
+    }
+
+    /**
+     * Sets up a query scenario ensuring the initial GET (entire simservs document)
+     * and the next GET (service fragment) states are aligned.
+     *
+     * @param generator the scenario generator to configure
+     * @param builder the XML builder containing the configured simservs state
+     * @param xmlName the name identifier for the XML content
+     * @param strXml the XML fragment string response for the next query
+     */
+    protected void setupQueryDocument(
+            ScenarioGeneratorUtils generator,
+            SscXmlBuilder builder,
+            String xmlName,
+            String strXml) {
+        generator.addMessages(BasicScenarioTemplates.getNormalRegistrationSequence(true));
+        addInitialQuery(generator, builder);
+        addNextQuery(generator, xmlName, strXml);
+    }
+
+    /**
+     * Sets up a query scenario with default builder configuration.
+     *
+     * @param generator the scenario generator to configure
+     * @param xmlName the name identifier for the XML content
+     * @param strXml the XML fragment string response for the next query
+     */
+    protected void setupQueryDocument(
+            ScenarioGeneratorUtils generator, String xmlName, String strXml) {
+        setupQueryDocument(generator, new SscXmlBuilder(), xmlName, strXml);
     }
 }

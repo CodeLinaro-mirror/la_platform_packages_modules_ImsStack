@@ -65,7 +65,8 @@ public class CallWaitingTest extends SscTestBase {
     public void cw_onLte_query_networkEnabled_succeeds() throws Exception {
         // 2. Set up a query call waiting scenario where call waiting is enabled
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cw", new SscXmlBuilder().buildCwXml(ENABLED));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallWaiting(ENABLED);
+        setupQueryDocument(generator, builder, "query_cw", builder.buildCwXml());
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -91,7 +92,8 @@ public class CallWaitingTest extends SscTestBase {
     public void cw_onLte_query_networkDisabled_succeeds() throws Exception {
         // 2. Set up a query call waiting scenario where call waiting is disabled
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cw", new SscXmlBuilder().buildCwXml(DISABLED));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallWaiting(DISABLED);
+        setupQueryDocument(generator, builder, "query_cw", builder.buildCwXml());
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.

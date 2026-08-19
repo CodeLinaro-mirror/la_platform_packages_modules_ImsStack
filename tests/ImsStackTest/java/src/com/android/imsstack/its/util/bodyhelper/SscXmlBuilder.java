@@ -168,6 +168,9 @@ public class SscXmlBuilder {
 
     /**
      * Sets whether Call Waiting is active in the configuration.
+     *
+     * @param active {@code true} to activate Call Waiting, {@code false} otherwise
+     * @return this builder instance
      */
     public SscXmlBuilder setCallWaiting(boolean active) {
         mCwActive = active;
@@ -176,6 +179,9 @@ public class SscXmlBuilder {
 
     /**
      * Sets whether Call Forwarding is active in the configuration.
+     *
+     * @param active {@code true} to activate Call Forwarding, {@code false} otherwise
+     * @return this builder instance
      */
     public SscXmlBuilder setCallForwardingActive(boolean active) {
         mCfActive = active;
@@ -184,6 +190,9 @@ public class SscXmlBuilder {
 
     /**
      * Sets the No Reply Timer value for Call Forwarding.
+     *
+     * @param seconds the timer value in seconds
+     * @return this builder instance
      */
     public SscXmlBuilder setNoReplyTimer(int seconds) {
         mNoReplyTimer = seconds;
@@ -192,23 +201,63 @@ public class SscXmlBuilder {
 
     /**
      * Configures a specific Call Forwarding rule using Android reason constants.
+     *
+     * @param condition the Call Forwarding reason constant (e.g. CDIV_CF_REASON_*)
+     * @param enabled {@code true} if the rule is enabled, {@code false} otherwise
+     * @param target the forwarding target URI/number, or {@code null}
+     * @return this builder instance
      */
     public SscXmlBuilder setCallForwarding(int condition, boolean enabled, String target) {
         String ruleId = mapConditionToRuleId(condition);
-        if (ruleId != null) {
-            CfRuleState rule = mCfRules.get(ruleId);
-            if (rule != null) {
-                rule.mEnabled = enabled;
-                if (target != null) {
-                    rule.mTarget = target;
-                }
-            }
+        if (ruleId == null) {
+            throw new IllegalArgumentException(
+                    "Unsupported or unmapped Call Forwarding condition: " + condition);
+        }
+        CfRuleState rule = mCfRules.get(ruleId);
+        if (rule == null) {
+            throw new IllegalStateException("CF rule not found for rule ID: " + ruleId);
+        }
+        rule.mEnabled = enabled;
+        if (target != null) {
+            rule.mTarget = target;
         }
         return this;
     }
 
     /**
+     * Configures a specific Call Barring rule using Android CB type constants.
+     *
+     * @param cbType the Call Barring type constant from {@link ImsUtImplBase}
+     * @param enabled {@code true} if the rule is enabled, {@code false} otherwise
+     * @return this builder instance
+     */
+    public SscXmlBuilder setCallBarring(int cbType, boolean enabled) {
+        String icbRuleId = mapIcbTypeToRuleId(cbType);
+        if (icbRuleId != null) {
+            CbRuleState rule = mIcbRules.get(icbRuleId);
+            if (rule == null) {
+                throw new IllegalStateException("ICB rule not found for rule ID: " + icbRuleId);
+            }
+            rule.mEnabled = enabled;
+            return this;
+        }
+        String ocbRuleId = mapOcbTypeToRuleId(cbType);
+        if (ocbRuleId != null) {
+            CbRuleState rule = mOcbRules.get(ocbRuleId);
+            if (rule == null) {
+                throw new IllegalStateException("OCB rule not found for rule ID: " + ocbRuleId);
+            }
+            rule.mEnabled = enabled;
+            return this;
+        }
+        throw new IllegalArgumentException("Unsupported or unmapped Call Barring type: " + cbType);
+    }
+
+    /**
      * Sets whether OIP is active in the configuration.
+     *
+     * @param active {@code true} to activate OIP, {@code false} otherwise
+     * @return this builder instance
      */
     public SscXmlBuilder setOipActive(boolean active) {
         mOipActive = active;
@@ -217,6 +266,9 @@ public class SscXmlBuilder {
 
     /**
      * Sets whether OIR is active in the configuration.
+     *
+     * @param active {@code true} to activate OIR, {@code false} otherwise
+     * @return this builder instance
      */
     public SscXmlBuilder setOirActive(boolean active) {
         mOirActive = active;
@@ -225,6 +277,9 @@ public class SscXmlBuilder {
 
     /**
      * Sets the default behaviour for OIR.
+     *
+     * @param behaviour the default presentation behaviour
+     * @return this builder instance
      */
     public SscXmlBuilder setOirDefaultBehaviour(String behaviour) {
         mOirDefaultBehaviour = behaviour;
@@ -233,6 +288,9 @@ public class SscXmlBuilder {
 
     /**
      * Sets whether TIP is active in the configuration.
+     *
+     * @param active {@code true} to activate TIP, {@code false} otherwise
+     * @return this builder instance
      */
     public SscXmlBuilder setTipActive(boolean active) {
         mTipActive = active;
@@ -241,6 +299,9 @@ public class SscXmlBuilder {
 
     /**
      * Sets whether TIR is active in the configuration.
+     *
+     * @param active {@code true} to activate TIR, {@code false} otherwise
+     * @return this builder instance
      */
     public SscXmlBuilder setTirActive(boolean active) {
         mTirActive = active;
@@ -249,6 +310,9 @@ public class SscXmlBuilder {
 
     /**
      * Sets the default behaviour for TIR.
+     *
+     * @param behaviour the default presentation behaviour
+     * @return this builder instance
      */
     public SscXmlBuilder setTirDefaultBehaviour(String behaviour) {
         mTirDefaultBehaviour = behaviour;
@@ -256,7 +320,54 @@ public class SscXmlBuilder {
     }
 
     /**
+     * Returns whether Call Waiting is active in the configuration.
+     *
+     * @return {@code true} if Call Waiting is active, {@code false} otherwise
+     */
+    public boolean isCwActive() {
+        return mCwActive;
+    }
+
+    /**
+     * Returns whether OIP is active in the configuration.
+     *
+     * @return {@code true} if OIP is active, {@code false} otherwise
+     */
+    public boolean isOipActive() {
+        return mOipActive;
+    }
+
+    /**
+     * Returns whether OIR is active in the configuration.
+     *
+     * @return {@code true} if OIR is active, {@code false} otherwise
+     */
+    public boolean isOirActive() {
+        return mOirActive;
+    }
+
+    /**
+     * Returns whether TIP is active in the configuration.
+     *
+     * @return {@code true} if TIP is active, {@code false} otherwise
+     */
+    public boolean isTipActive() {
+        return mTipActive;
+    }
+
+    /**
+     * Returns whether TIR is active in the configuration.
+     *
+     * @return {@code true} if TIR is active, {@code false} otherwise
+     */
+    public boolean isTirActive() {
+        return mTirActive;
+    }
+
+    /**
      * Builds the entire XML document.
+     *
+     * @return the full simservs XML document string
      */
     public String build() {
         return ENTIRE_DOC_TEMPLATE
@@ -275,14 +386,23 @@ public class SscXmlBuilder {
     /**
      * Builds the {@code <ss:communication-diversion>} XML element for Call Forwarding
      * query response.
+     *
+     * @param condition the Call Forwarding reason constant
+     * @param enabled {@code true} if the rule is enabled, {@code false} otherwise
+     * @param target the forwarding target URI/number
+     * @return the {@code <ss:communication-diversion>} XML fragment string
      */
     public String buildCfXml(int condition, boolean enabled, String target) {
         String ruleId = mapConditionToRuleId(condition);
         if (ruleId == null) {
-            return "";
+            throw new IllegalArgumentException(
+                    "Unsupported or unmapped Call Forwarding condition: " + condition);
         }
 
         CfRuleState defaultRule = mCfRules.get(ruleId);
+        if (defaultRule == null) {
+            throw new IllegalStateException("CF rule not found for rule ID: " + ruleId);
+        }
 
         // Create rule XML for fragment
         String ruleXml = CF_RULE_TEMPLATE
@@ -307,7 +427,30 @@ public class SscXmlBuilder {
     }
 
     /**
-     * Builds the Call Waiting XML fragment.
+     * Builds the {@code <ss:communication-diversion>} XML element for Call Forwarding
+     * query response using the current configured state.
+     *
+     * @param condition the Call Forwarding reason constant
+     * @return the {@code <ss:communication-diversion>} XML fragment string
+     */
+    public String buildCfXml(int condition) {
+        String ruleId = mapConditionToRuleId(condition);
+        if (ruleId == null) {
+            throw new IllegalArgumentException(
+                    "Unsupported or unmapped Call Forwarding condition: " + condition);
+        }
+        CfRuleState rule = mCfRules.get(ruleId);
+        if (rule == null) {
+            throw new IllegalStateException("CF rule not found for rule ID: " + ruleId);
+        }
+        return buildCfXml(condition, rule.mEnabled, rule.mTarget);
+    }
+
+    /**
+     * Builds the {@code <ss:communication-waiting>} XML fragment.
+     *
+     * @param active {@code true} if Call Waiting is active, {@code false} otherwise
+     * @return the {@code <ss:communication-waiting>} XML fragment string
      */
     public String buildCwXml(boolean active) {
         return CW_TEMPLATE
@@ -316,7 +459,20 @@ public class SscXmlBuilder {
     }
 
     /**
-     * Builds the OIP XML fragment.
+     * Builds the {@code <ss:communication-waiting>} XML fragment using the current configured
+     * state.
+     *
+     * @return the {@code <ss:communication-waiting>} XML fragment string
+     */
+    public String buildCwXml() {
+        return buildCwXml(mCwActive);
+    }
+
+    /**
+     * Builds the {@code <ss:originating-identity-presentation>} XML fragment.
+     *
+     * @param active {@code true} if OIP is active, {@code false} otherwise
+     * @return the {@code <ss:originating-identity-presentation>} XML fragment string
      */
     public String buildOipXml(boolean active) {
         return OIP_TEMPLATE
@@ -325,7 +481,21 @@ public class SscXmlBuilder {
     }
 
     /**
-     * Builds the OIR XML fragment.
+     * Builds the {@code <ss:originating-identity-presentation>} XML fragment using the current
+     * configured state.
+     *
+     * @return the {@code <ss:originating-identity-presentation>} XML fragment string
+     */
+    public String buildOipXml() {
+        return buildOipXml(mOipActive);
+    }
+
+    /**
+     * Builds the {@code <ss:originating-identity-presentation-restriction>} XML fragment.
+     *
+     * @param active {@code true} if OIR is active, {@code false} otherwise
+     * @param defaultBehaviour the default presentation behaviour
+     * @return the {@code <ss:originating-identity-presentation-restriction>} XML fragment string
      */
     public String buildOirXml(boolean active, String defaultBehaviour) {
         return OIR_TEMPLATE
@@ -335,7 +505,20 @@ public class SscXmlBuilder {
     }
 
     /**
-     * Builds the TIP XML fragment.
+     * Builds the {@code <ss:originating-identity-presentation-restriction>} XML fragment using
+     * the current configured state.
+     *
+     * @return the {@code <ss:originating-identity-presentation-restriction>} XML fragment string
+     */
+    public String buildOirXml() {
+        return buildOirXml(mOirActive, mOirDefaultBehaviour);
+    }
+
+    /**
+     * Builds the {@code <ss:terminating-identity-presentation>} XML fragment.
+     *
+     * @param active {@code true} if TIP is active, {@code false} otherwise
+     * @return the {@code <ss:terminating-identity-presentation>} XML fragment string
      */
     public String buildTipXml(boolean active) {
         return TIP_TEMPLATE
@@ -344,7 +527,21 @@ public class SscXmlBuilder {
     }
 
     /**
-     * Builds the TIR XML fragment.
+     * Builds the {@code <ss:terminating-identity-presentation>} XML fragment using the current
+     * configured state.
+     *
+     * @return the {@code <ss:terminating-identity-presentation>} XML fragment string
+     */
+    public String buildTipXml() {
+        return buildTipXml(mTipActive);
+    }
+
+    /**
+     * Builds the {@code <ss:terminating-identity-presentation-restriction>} XML fragment.
+     *
+     * @param active {@code true} if TIR is active, {@code false} otherwise
+     * @param defaultBehaviour the default presentation behaviour
+     * @return the {@code <ss:terminating-identity-presentation-restriction>} XML fragment string
      */
     public String buildTirXml(boolean active, String defaultBehaviour) {
         return TIR_TEMPLATE
@@ -354,14 +551,32 @@ public class SscXmlBuilder {
     }
 
     /**
-     * Builds Incoming Call Barring XML fragment for query response.
+     * Builds the {@code <ss:terminating-identity-presentation-restriction>} XML fragment using
+     * the current configured state.
+     *
+     * @return the {@code <ss:terminating-identity-presentation-restriction>} XML fragment string
+     */
+    public String buildTirXml() {
+        return buildTirXml(mTirActive, mTirDefaultBehaviour);
+    }
+
+    /**
+     * Builds the {@code <ss:incoming-communication-barring>} XML fragment for query response.
+     *
+     * @param cbType the Call Barring type constant
+     * @param enabled {@code true} if the rule is enabled, {@code false} otherwise
+     * @return the {@code <ss:incoming-communication-barring>} XML fragment string
      */
     public String buildIcbXml(int cbType, boolean enabled) {
         String ruleId = mapIcbTypeToRuleId(cbType);
         if (ruleId == null) {
-            return "";
+            throw new IllegalArgumentException(
+                    "Unsupported or unmapped ICB type: " + cbType);
         }
         CbRuleState rule = mIcbRules.get(ruleId);
+        if (rule == null) {
+            throw new IllegalStateException("ICB rule not found for rule ID: " + ruleId);
+        }
         String conditionTag = rule.mCondition != null ? "<ss:" + rule.mCondition + "/>" : "";
         String mediaTag = rule.mMedia != null ? "<ss:media>" + rule.mMedia + "</ss:media>" : "";
 
@@ -376,14 +591,22 @@ public class SscXmlBuilder {
     }
 
     /**
-     * Builds Outgoing Call Barring XML fragment for query response.
+     * Builds the {@code <ss:outgoing-communication-barring>} XML fragment for query response.
+     *
+     * @param cbType the Call Barring type constant
+     * @param enabled {@code true} if the rule is enabled, {@code false} otherwise
+     * @return the {@code <ss:outgoing-communication-barring>} XML fragment string
      */
     public String buildOcbXml(int cbType, boolean enabled) {
         String ruleId = mapOcbTypeToRuleId(cbType);
         if (ruleId == null) {
-            return "";
+            throw new IllegalArgumentException(
+                    "Unsupported or unmapped OCB type: " + cbType);
         }
         CbRuleState rule = mOcbRules.get(ruleId);
+        if (rule == null) {
+            throw new IllegalStateException("OCB rule not found for rule ID: " + ruleId);
+        }
         String conditionTag = rule.mCondition != null ? "<ss:" + rule.mCondition + "/>" : "";
         String mediaTag = rule.mMedia != null ? "<ss:media>" + rule.mMedia + "</ss:media>" : "";
 
@@ -395,6 +618,53 @@ public class SscXmlBuilder {
 
         return OCB_QUERY_RESP_TEMPLATE
                 .replace("{ocb_rule}", ruleXml);
+    }
+
+    /**
+     * Builds Call Barring ({@code <ss:incoming-communication-barring>} or
+     * {@code <ss:outgoing-communication-barring>}) XML fragment for query response.
+     *
+     * @param cbType the Call Barring type constant
+     * @param enabled {@code true} if the rule is enabled, {@code false} otherwise
+     * @return the Call Barring XML fragment string
+     */
+    public String buildCbXml(int cbType, boolean enabled) {
+        if (mapIcbTypeToRuleId(cbType) != null) {
+            return buildIcbXml(cbType, enabled);
+        } else if (mapOcbTypeToRuleId(cbType) != null) {
+            return buildOcbXml(cbType, enabled);
+        }
+        throw new IllegalArgumentException(
+                "Unsupported or unmapped Call Barring type: " + cbType);
+    }
+
+    /**
+     * Builds Call Barring ({@code <ss:incoming-communication-barring>} or
+     * {@code <ss:outgoing-communication-barring>}) XML fragment for query response using the
+     * current configured state.
+     *
+     * @param cbType the Call Barring type constant
+     * @return the Call Barring XML fragment string
+     */
+    public String buildCbXml(int cbType) {
+        String icbRuleId = mapIcbTypeToRuleId(cbType);
+        if (icbRuleId != null) {
+            CbRuleState rule = mIcbRules.get(icbRuleId);
+            if (rule == null) {
+                throw new IllegalStateException("ICB rule not found for rule ID: " + icbRuleId);
+            }
+            return buildIcbXml(cbType, rule.mEnabled);
+        }
+        String ocbRuleId = mapOcbTypeToRuleId(cbType);
+        if (ocbRuleId != null) {
+            CbRuleState rule = mOcbRules.get(ocbRuleId);
+            if (rule == null) {
+                throw new IllegalStateException("OCB rule not found for rule ID: " + ocbRuleId);
+            }
+            return buildOcbXml(cbType, rule.mEnabled);
+        }
+        throw new IllegalArgumentException(
+                "Unsupported or unmapped Call Barring type: " + cbType);
     }
 
     private String buildCwSection() {
