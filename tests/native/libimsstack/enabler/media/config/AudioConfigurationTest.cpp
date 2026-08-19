@@ -488,3 +488,20 @@ TEST_F(AudioConfigurationTest, GetMaxRed_UpdateSpecialValues)
     EXPECT_TRUE(m_pConfig->Update(m_pMockICarrierConfig));
     EXPECT_EQ(m_pConfig->GetMaxRed(), -1);
 }
+
+TEST_F(AudioConfigurationTest, GetAllowAnyDirectionInDualHoldAnswer)
+{
+    // Default should be false
+    GetReadyToCreate();
+    EXPECT_TRUE(m_pConfig->Create(m_pMockICarrierConfig));
+    EXPECT_FALSE(m_pConfig->IsAllowAnyDirectionInDualHoldAnswerEnabled());
+
+    // When configured to true in Create
+    ON_CALL(*m_pMockICarrierConfig,
+            GetBoolean(CarrierConfig::ImsVoice::KEY_ALLOW_ANY_DIRECTION_IN_DUAL_HOLD_ANSWER_BOOL,
+                    IMS_FALSE))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_TRUE(m_pConfig->Update(m_pMockICarrierConfig));
+    EXPECT_TRUE(m_pConfig->IsAllowAnyDirectionInDualHoldAnswerEnabled());
+}

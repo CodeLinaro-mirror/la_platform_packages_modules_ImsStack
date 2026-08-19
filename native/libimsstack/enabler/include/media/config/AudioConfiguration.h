@@ -207,6 +207,22 @@ public:
     virtual IMS_BOOL IsAcceptSendrecvAsRecvonlyForHoldEnabled() const;
 
     /**
+     * @brief Determines whether to allow non-RFC-compliant peer media directions in the SDP answer
+     * during dual hold (when local media direction is INACTIVE).
+     *
+     * RFC 3264 requires that an SDP answer to an INACTIVE offer must be INACTIVE. However, some
+     * non-compliant networks or peers respond with SENDONLY, RECVONLY, or SENDRECV.
+     * When this workaround is enabled:
+     * - Peer "inactive" -> Maintains INACTIVE.
+     * - Peer "sendonly" -> Defensively overrides peer to INACTIVE (negotiated as INACTIVE).
+     * - Peer "recvonly" -> Overrides negotiated direction to SENDONLY.
+     * - Peer "sendrecv" -> Overrides peer to RECVONLY (negotiated as SENDONLY).
+     *
+     * @return IMS_TRUE if the workaround is enabled, otherwise IMS_FALSE.
+     */
+    virtual IMS_BOOL IsAllowAnyDirectionInDualHoldAnswerEnabled() const;
+
+    /**
      * @brief Determines whether to enable codec-based dynamic AS value calculation.
      *
      * @return IMS_TRUE to enable dynamic AS calculation, IMS_FALSE to use the static value from
@@ -291,6 +307,7 @@ private:
     /** Indicates whether to treat amr codec payload format BE/OA as preferred */
     IMS_BOOL m_bAmrPayloadFormatRelaxedMatching;
     IMS_BOOL m_bAcceptSendrecvAsRecvonlyForHold;
+    IMS_BOOL m_bAllowAnyDirectionInDualHoldAnswer;
     /** The duration for playing a DTMF tone in milliseconds. */
     IMS_SINT32 m_nDtmfDuration;
     /** Indicates whether to enable codec-based dynamic AS value calculation. */

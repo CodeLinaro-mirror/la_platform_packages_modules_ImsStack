@@ -1015,6 +1015,7 @@
 
     <!-- Media -->
     <boolean name="imsvoice.accept_sendrecv_as_recvonly_for_hold_bool" value="false"/>
+    <boolean name="imsvoice.allow_any_direction_in_dual_hold_answer_bool" value="false"/>
     <boolean name="imsvoice.support_multi_config_in_early_session_bool" value="false"/>
     <boolean name="imsvoice.media_session_level_bandwidth_bool" value="false"/>
     <boolean name="imsvoice.media_add_c_line_for_each_media_bool" value="false"/>
