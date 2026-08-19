@@ -41,6 +41,7 @@ import android.telephony.PreciseDataConnectionState;
 import android.telephony.TelephonyManager;
 import android.telephony.data.ApnSetting;
 import android.testing.AndroidTestingRunner;
+import android.testing.PollingCheck;
 import android.testing.TestableLooper;
 
 import com.android.imsstack.base.AppContext;
@@ -73,6 +74,8 @@ import java.io.FileDescriptor;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper
@@ -163,6 +166,49 @@ public class DcApnTest {
         assertNull(mDcApn.getApnControl(EApnType.EMERGENCY.getType()));
         assertNull(mDcApn.getApnControl(EApnType.XCAP.getType()));
         assertNull(mDcApn.getApnControl(EApnType.INTERNET.getType()));
+    }
+
+    @Test
+    public void testConnectAndCleanupSynchronization() throws Exception {
+        when(mMockNativeStateInterface.isServiceReady()).thenReturn(true);
+        CountDownLatch lockAcquiredLatch = new CountDownLatch(1);
+        CountDownLatch finishConnectLatch = new CountDownLatch(1);
+
+        when(mMockIApn.connect()).thenAnswer(invocation -> {
+            lockAcquiredLatch.countDown();
+            finishConnectLatch.await();
+            return true;
+        });
+        mDcApn.setApn(EApnType.IMS.getType(), mMockIApn);
+
+        Thread connectThread = new Thread(() -> mDcApn.connect(EApnType.IMS.getType()));
+        connectThread.start();
+
+        // Wait until connect Thread has acquired mLock and called connect() inside the apn
+        assertTrue(lockAcquiredLatch.await(5, TimeUnit.SECONDS));
+
+        Thread cleanupThread = new Thread(() -> mDcApn.cleanup());
+        cleanupThread.start();
+
+        // Wait until cleanupThread is blocked trying to acquire mLock
+        PollingCheck.waitFor(5000, () -> cleanupThread.getState() == Thread.State.BLOCKED);
+        assertEquals(Thread.State.BLOCKED, cleanupThread.getState());
+
+        // Verifying that cleanup hasn't completed yet since it's blocked by connect()
+        assertNotNull(mDcApn.getApnControl(EApnType.IMS.getType()));
+
+        // Unblock connect()
+        finishConnectLatch.countDown();
+
+        // Wait for both threads to finish
+        connectThread.join(5000);
+        cleanupThread.join(5000);
+
+        // Verify that cleanup has now completed
+        assertNull(mDcApn.getApnControl(EApnType.IMS.getType()));
+        verify(mMockIApn).connect();
+        verify(mMockIApn).disconnect();
+        verify(mMockIApn).cleanup();
     }
 
     @Test
