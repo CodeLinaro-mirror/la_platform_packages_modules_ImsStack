@@ -54,11 +54,11 @@ protected:
      * @param eServiceType The service type to access the session configuration
      * @param pIService The object to get the network parameters
      * @param nSlotId The UICC slot id
-     * @return MediaBaseProfile* The media profile created
+     * @return IMS_BOOL IMS_TRUE if set successfully, IMS_FALSE otherwise
      */
-    virtual void SetProfile(IN MediaBaseProfile* pProfile, IN MediaConfiguration* pConfig,
+    virtual IMS_BOOL SetProfile(IN MediaBaseProfile* pProfile, IN MediaConfiguration* pConfig,
             MEDIA_SERVICE_TYPE eServiceType, IN IService* pIService, IN IMS_SINT32 nSlotId) = 0;
-    virtual void SetCommonProfile(IN MediaBaseProfile* pProfile, IN MediaConfiguration* pConfig,
+    virtual IMS_BOOL SetCommonProfile(IN MediaBaseProfile* pProfile, IN MediaConfiguration* pConfig,
             IN IService* pIService, IN IMS_SINT32 nSlotId);
     virtual void SetPayloads(IN MediaBaseProfile* pProfile, IN MediaConfiguration* pConfig);
     virtual void CreateCodecPayloads(IN MediaBaseProfile* pProfile, IN IMS_SINT32 nCodec,

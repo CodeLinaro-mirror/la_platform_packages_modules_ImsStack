@@ -59,6 +59,9 @@ public:
 
 protected:
     ImsList<IMS_UINT32> m_lstUsedRtpPort;
+
+private:
+    IMS_BOOL IsPortAvailable(IN IMS_UINT32 nPort, IN const IpAddress& objIpAddress);
 };
 
 #endif

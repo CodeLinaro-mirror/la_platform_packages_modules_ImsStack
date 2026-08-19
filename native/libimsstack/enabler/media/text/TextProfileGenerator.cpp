@@ -31,16 +31,21 @@ PUBLIC TextProfileGenerator::TextProfileGenerator() :
 PUBLIC VIRTUAL TextProfileGenerator::~TextProfileGenerator() {}
 
 PROTECTED
-void TextProfileGenerator::SetProfile(IN MediaBaseProfile* pProfile, IN MediaConfiguration* pConfig,
-        MEDIA_SERVICE_TYPE /*eServiceType*/, IN IService* pIService, IN IMS_SINT32 nSlotId)
+IMS_BOOL TextProfileGenerator::SetProfile(IN MediaBaseProfile* pProfile,
+        IN MediaConfiguration* pConfig, MEDIA_SERVICE_TYPE /*eServiceType*/, IN IService* pIService,
+        IN IMS_SINT32 nSlotId)
 {
     if (pProfile == IMS_NULL || pConfig == IMS_NULL || pIService == IMS_NULL)
     {
         IMS_TRACE_E(0, "SetProfile(): invalid arguments", 0, 0, 0);
-        return;
+        return IMS_FALSE;
     }
 
-    SetCommonProfile(pProfile, pConfig, pIService, nSlotId);
+    if (!SetCommonProfile(pProfile, pConfig, pIService, nSlotId))
+    {
+        IMS_TRACE_E(0, "SetProfile(): SetCommonProfile failed", 0, 0, 0);
+        return IMS_FALSE;
+    }
 
     auto pTextProfile = static_cast<TextProfile*>(pProfile);
     const TextConfiguration* pTextConfig = static_cast<TextConfiguration*>(pConfig);
@@ -50,6 +55,7 @@ void TextProfileGenerator::SetProfile(IN MediaBaseProfile* pProfile, IN MediaCon
 
     IMS_TRACE_I("SetProfile(): transport type[%s], keep red level[%d]",
             pTextProfile->GetTransportType().GetStr(), pTextProfile->GetKeepRedundantLevel(), 0);
+    return IMS_TRUE;
 }
 
 PROTECTED
