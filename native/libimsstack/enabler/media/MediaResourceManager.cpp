@@ -36,17 +36,16 @@ LOCAL IMS_BOOL CheckPortAvailability(IMS_UINT32 nPort, int nAf, const IpAddress&
         {
             return IMS_TRUE;
         }
-        IMS_TRACE_E(0, "CheckPortAvailability() - socket failed: %d(%s)", errno, strerror(errno),
-                0);
+        IMS_TRACE_E(
+                0, "CheckPortAvailability() - socket failed: %d(%s)", errno, strerror(errno), 0);
         return IMS_FALSE;
     }
 
     int nOptionValue = 1;
-    if (setsockopt(hSocket, SOL_SOCKET, SO_REUSEADDR, &nOptionValue,
-                sizeof(nOptionValue)) < 0)
+    if (setsockopt(hSocket, SOL_SOCKET, SO_REUSEADDR, &nOptionValue, sizeof(nOptionValue)) < 0)
     {
-        IMS_TRACE_E(0, "CheckPortAvailability() - setsockopt failed: %d(%s)",
-                errno, strerror(errno), 0);
+        IMS_TRACE_E(0, "CheckPortAvailability() - setsockopt failed: %d(%s)", errno,
+                strerror(errno), 0);
         close(hSocket);
         return IMS_FALSE;
     }
@@ -118,13 +117,37 @@ PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(
             pConfig->GetPortRtp(), pConfig->GetPortRtpEnd(), objIpAddress);
 }
 
+PRIVATE IMS_BOOL MediaResourceManager::IsPortAvailable(
+        IN IMS_UINT32 nPort, IN const IpAddress& objIpAddress)
+{
+    for (IMS_UINT32 i = 0; i < m_lstUsedRtpPort.GetSize(); i++)
+    {
+        IMS_UINT32 usedRtpPort = m_lstUsedRtpPort.GetAt(i);
+        if (usedRtpPort == nPort || (usedRtpPort + 1) == nPort || usedRtpPort == (nPort + 1))
+        {
+            IMS_TRACE_D("IsPortAvailable() - Port pair [%d, %d] collides with already used list",
+                    nPort, nPort + 1, 0);
+            return IMS_FALSE;
+        }
+    }
+
+    if (!CheckPortAvailability(nPort, AF_INET, objIpAddress) ||
+            !CheckPortAvailability(nPort, AF_INET6, objIpAddress) ||
+            !CheckPortAvailability(nPort + 1, AF_INET, objIpAddress) ||
+            !CheckPortAvailability(nPort + 1, AF_INET6, objIpAddress))
+    {
+        IMS_TRACE_D("IsPortAvailable() - Port[%d] or [%d] is used by another process", nPort,
+                nPort + 1, 0);
+        return IMS_FALSE;
+    }
+
+    return IMS_TRUE;
+}
+
 PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(
         IN IMS_UINT32 nRangeStart, IN IMS_UINT32 nRangeEnd, IN const IpAddress& objIpAddress)
 {
     const IMS_UINT32 RTP_PORT_MAX = 0xffff;
-    IMS_UINT32 nInitialPort = 0;
-    IMS_UINT32 nChosenPort = 0;
-    IMS_BOOL bFoundSamePort = IMS_FALSE;
 
     IMS_TRACE_D("AcquireRtpPort() - nRangeStart[%d], nRangeEnd[%d]", nRangeStart, nRangeEnd, 0);
 
@@ -134,91 +157,60 @@ PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(
         IMS_TRACE_E(0, "AcquireRtpPort() - out of start[%d], end[%d]", nRangeStart, nRangeEnd, 0);
         return 0;
     }
-    else if (nRangeStart > nRangeEnd)
-    {  // when Start Port is bigger than End Port, swapping them.
+
+    if (nRangeStart > nRangeEnd)
+    {
         IMS_UINT32 nTempPort = nRangeStart;
         nRangeStart = nRangeEnd;
         nRangeEnd = nTempPort;
     }
-    // Exception handling : Only One Case
-    else if (nRangeStart == nRangeEnd)
+
+    if (nRangeStart == nRangeEnd)
     {
-        m_lstUsedRtpPort.Append(nRangeStart);
-        return nRangeStart;
+        if (IsPortAvailable(nRangeStart, objIpAddress))
+        {
+            m_lstUsedRtpPort.Append(nRangeStart);
+            IMS_TRACE_D("AcquireRtpPort() - nChosenPort[%d]", nRangeStart, 0, 0);
+            return nRangeStart;
+        }
+        return 0;
     }
 
     // STEP 1. Get Number between start and end number according to random rule.
-    nInitialPort = nRangeStart + (IMS_SYS_GetRandom0() % (nRangeEnd - nRangeStart));
+    IMS_UINT32 nRangeLen = nRangeEnd - nRangeStart;
+    IMS_UINT32 nInitialPort =
+            nRangeStart + (nRangeLen > 0 ? (IMS_SYS_GetRandom0() % nRangeLen) : 0);
 
-    // STEP 2. Adjust selected RTP port to a even number
+    // STEP 2. Adjust selected RTP port to an even number
     if (nInitialPort % 2 == 1)
     {
         nInitialPort++;
     }
 
-    // STEP 3. Compare this number to activated RTP ports.
-    //      If found a same number, increase number and re-find.
-    nChosenPort = nInitialPort;
-
+    // STEP 3. Compare this number to activated RTP ports and system sockets
+    IMS_UINT32 nChosenPort = nInitialPort;
     do
     {
-        bFoundSamePort = IMS_FALSE;
-        for (IMS_UINT32 i = 0; i < m_lstUsedRtpPort.GetSize(); i++)
+        if (IsPortAvailable(nChosenPort, objIpAddress))
         {
-            IMS_UINT32 nPort = m_lstUsedRtpPort.GetAt(i);
-            if (nPort == nChosenPort)
-            {
-                IMS_TRACE_D("AcquireRtpPort() - Found same port[%d / %d]", i, nPort, 0);
-                bFoundSamePort = IMS_TRUE;
-                break;
-            }
+            m_lstUsedRtpPort.Append(nChosenPort);
+            IMS_TRACE_D("AcquireRtpPort() - nChosenPort[%d]", nChosenPort, 0, 0);
+            return nChosenPort;
         }
 
-        if (!bFoundSamePort)
+        nChosenPort += 2;
+        if (nChosenPort > nRangeEnd)
         {
-            // Check system port availability (both IPv4 and IPv6) for both RTP and RTCP
-            if (!CheckPortAvailability(nChosenPort, AF_INET, objIpAddress) ||
-                    !CheckPortAvailability(nChosenPort, AF_INET6, objIpAddress) ||
-                    !CheckPortAvailability(nChosenPort + 1, AF_INET, objIpAddress) ||
-                    !CheckPortAvailability(nChosenPort + 1, AF_INET6, objIpAddress))
+            nChosenPort = nRangeStart;
+            if (nChosenPort % 2 == 1)
             {
-                IMS_TRACE_D("AcquireRtpPort() - Port[%d] or [%d] is already used by other process",
-                        nChosenPort, nChosenPort + 1, 0);
-                bFoundSamePort = IMS_TRUE;
+                nChosenPort++;
             }
         }
+    } while (nChosenPort != nInitialPort);
 
-        if (bFoundSamePort)
-        {
-            // Increase RTP Port
-            nChosenPort += 2;
-            if (nChosenPort > nRangeEnd)
-            {
-                nChosenPort = nRangeStart;
-                if (nChosenPort % 2 == 1)
-                {
-                    nChosenPort++;
-                }
-            }
-
-            // No more exist usable port, then use the initial port.
-            if (nChosenPort == nInitialPort)
-            {
-                nChosenPort = 0;
-                break;
-            }
-        }
-    } while (bFoundSamePort);
-
-    // STEP 4. Save a selected RTP port to list
-    if (nChosenPort != 0)
-    {
-        m_lstUsedRtpPort.Append(nChosenPort);
-    }
-
-    IMS_TRACE_D("AcquireRtpPort() - nChosenPort[%d]", nChosenPort, 0, 0);
-
-    return nChosenPort;
+    IMS_TRACE_D("AcquireRtpPort() - nChosenPort[0]", 0, 0, 0);
+    return 0;
 }
 
 PUBLIC IMS_BOOL MediaResourceManager::ReleaseRtpPort(IN IMS_UINT32 nPort)

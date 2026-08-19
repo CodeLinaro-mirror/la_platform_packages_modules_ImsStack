@@ -33,17 +33,21 @@ PUBLIC VideoProfileGenerator::VideoProfileGenerator() :
 PUBLIC VIRTUAL VideoProfileGenerator::~VideoProfileGenerator() {}
 
 PROTECTED
-void VideoProfileGenerator::SetProfile(IN MediaBaseProfile* pProfile,
+IMS_BOOL VideoProfileGenerator::SetProfile(IN MediaBaseProfile* pProfile,
         IN MediaConfiguration* pConfig, MEDIA_SERVICE_TYPE /*eServiceType*/, IN IService* pIService,
         IN IMS_SINT32 nSlotId)
 {
     if (pProfile == IMS_NULL || pConfig == IMS_NULL || pIService == IMS_NULL)
     {
         IMS_TRACE_E(0, "SetProfile(): invalid argument", 0, 0, 0);
-        return;
+        return IMS_FALSE;
     }
 
-    SetCommonProfile(pProfile, pConfig, pIService, nSlotId);
+    if (!SetCommonProfile(pProfile, pConfig, pIService, nSlotId))
+    {
+        IMS_TRACE_E(0, "SetProfile(): SetCommonProfile failed", 0, 0, 0);
+        return IMS_FALSE;
+    }
 
     VideoProfile* pVideoProfile = static_cast<VideoProfile*>(pProfile);
     const VideoConfiguration* pVideoConfig = static_cast<VideoConfiguration*>(pConfig);
@@ -71,6 +75,7 @@ void VideoProfileGenerator::SetProfile(IN MediaBaseProfile* pProfile,
 
     IMS_TRACE_D("SetProfile(): SupportAvpf[%d], SupportCapaNegoForAvpf[%d]",
             pVideoProfile->IsAvpfSupported(), pVideoProfile->IsCapaNegoForAvpfSupported(), 0);
+    return IMS_TRUE;
 }
 
 PROTECTED IMS_SINT32 VideoProfileGenerator::SetTransportCapability(OUT VideoProfile* pVideoProfile)

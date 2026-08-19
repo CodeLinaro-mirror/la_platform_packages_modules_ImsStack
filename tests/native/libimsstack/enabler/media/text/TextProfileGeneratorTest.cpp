@@ -56,6 +56,8 @@ protected:
         ON_CALL(*m_pConfig, GetRrBandwidthBps()).WillByDefault(Return(1000));
         ON_CALL(*m_pConfig, GetRtcpIntervalOnActive()).WillByDefault(Return(5));
         ON_CALL(*m_pConfig, GetRtcpIntervalOnHold()).WillByDefault(Return(50));
+        ON_CALL(*m_pConfig, GetPortRtp()).WillByDefault(Return(50000));
+        ON_CALL(*m_pConfig, GetPortRtpEnd()).WillByDefault(Return(50100));
 
         m_objIpAddr = IpAddress(LOCAL_IP);
         ON_CALL(*m_pIService.get(), GetIpAddress()).WillByDefault(ReturnRef(m_objIpAddr));
@@ -173,4 +175,174 @@ TEST_F(TextProfileGeneratorTest, CreateRedPayload)
     ASSERT_NE(pRedFmtp, nullptr);
     EXPECT_EQ(pRedFmtp->GetRedLevel(), kRedLevel);
     EXPECT_EQ(pRedFmtp->GetRedPayload(), kT140PayloadType);
+}
+
+class TestTextProfileGenerator : public TextProfileGenerator
+{
+public:
+    using TextProfileGenerator::CreateCodecPayloads;
+    using TextProfileGenerator::CreateT140Payload;
+    using TextProfileGenerator::SetProfile;
+};
+
+/**
+ * @brief Verifies that SetProfile fails when invalid/null arguments are passed.
+ */
+TEST_F(TextProfileGeneratorTest, SetProfileInvalidArguments)
+{
+    TestTextProfileGenerator testGenerator;
+
+    EXPECT_FALSE(testGenerator.SetProfile(
+            IMS_NULL, m_pConfig.get(), MEDIA_SERVICE_DEFAULT, m_pIService.get(), SLOT_ID));
+    EXPECT_FALSE(testGenerator.SetProfile(
+            m_pProfile.get(), IMS_NULL, MEDIA_SERVICE_DEFAULT, m_pIService.get(), SLOT_ID));
+    EXPECT_FALSE(testGenerator.SetProfile(
+            m_pProfile.get(), m_pConfig.get(), MEDIA_SERVICE_DEFAULT, IMS_NULL, SLOT_ID));
+}
+
+/**
+ * @brief Verifies that KeepRedundantLevel is set to true when enabled in configuration.
+ */
+TEST_F(TextProfileGeneratorTest, SetProfileEmptyRedundantEnabled)
+{
+    // Arrange
+    EXPECT_CALL(*m_pConfig, IsTextCodecEmptyRedundantEnabled()).WillRepeatedly(Return(IMS_TRUE));
+
+    // Act
+    auto pBaseProfile = m_pGenerator->Generate(MEDIA_SERVICE_DEFAULT, m_pIService.get(),
+            m_pConfig.get(), TextProfileGeneratorTest::SLOT_ID);
+    auto pProfile = std::static_pointer_cast<TextProfile>(pBaseProfile);
+
+    // Assert
+    ASSERT_NE(pProfile, nullptr);
+    EXPECT_TRUE(pProfile->GetKeepRedundantLevel());
+}
+
+/**
+ * @brief Verifies that CreateCodecPayloads handles invalid arguments gracefully.
+ */
+TEST_F(TextProfileGeneratorTest, CreateCodecPayloadsInvalidArguments)
+{
+    TestTextProfileGenerator testGenerator;
+    auto pT140Config = std::make_unique<NiceMock<MockCodecT140Config>>(ImsCodec::TEXT_T140, 106);
+
+    testGenerator.CreateCodecPayloads(
+            IMS_NULL, ImsCodec::TEXT_T140, pT140Config.get(), m_pConfig.get());
+    testGenerator.CreateCodecPayloads(
+            m_pProfile.get(), ImsCodec::TEXT_T140, IMS_NULL, m_pConfig.get());
+    testGenerator.CreateCodecPayloads(
+            m_pProfile.get(), ImsCodec::TEXT_T140, pT140Config.get(), IMS_NULL);
+
+    EXPECT_EQ(m_pProfile->GetPayloadListSize(), 0);
+}
+
+/**
+ * @brief Verifies that CreateCodecPayloads ignores out-of-range codecs.
+ */
+TEST_F(TextProfileGeneratorTest, CreateCodecPayloadsOutOfRangeCodec)
+{
+    TestTextProfileGenerator testGenerator;
+    auto pT140Config = std::make_unique<NiceMock<MockCodecT140Config>>(ImsCodec::TEXT_T140, 106);
+
+    testGenerator.CreateCodecPayloads(
+            m_pProfile.get(), ImsCodec::TEXT_NONE, pT140Config.get(), m_pConfig.get());
+    EXPECT_EQ(m_pProfile->GetPayloadListSize(), 0);
+
+    testGenerator.CreateCodecPayloads(
+            m_pProfile.get(), ImsCodec::TEXT_MAX, pT140Config.get(), m_pConfig.get());
+    EXPECT_EQ(m_pProfile->GetPayloadListSize(), 0);
+
+    testGenerator.CreateCodecPayloads(m_pProfile.get(), -1, pT140Config.get(), m_pConfig.get());
+    EXPECT_EQ(m_pProfile->GetPayloadListSize(), 0);
+}
+
+/**
+ * @brief Verifies that CreateT140Payload returns null when invalid arguments are passed.
+ */
+TEST_F(TextProfileGeneratorTest, CreateT140PayloadInvalidArguments)
+{
+    TestTextProfileGenerator testGenerator;
+    auto pT140Config = std::make_unique<NiceMock<MockCodecT140Config>>(ImsCodec::TEXT_T140, 106);
+
+    EXPECT_EQ(testGenerator.CreateT140Payload(IMS_NULL, m_pConfig.get()), IMS_NULL);
+    EXPECT_EQ(testGenerator.CreateT140Payload(pT140Config.get(), IMS_NULL), IMS_NULL);
+}
+
+/**
+ * @brief Verifies that SetProfile fails when SetCommonProfile fails due to port allocation failure.
+ */
+TEST_F(TextProfileGeneratorTest, SetProfileCommonProfileFailure)
+{
+    TestTextProfileGenerator testGenerator;
+
+    EXPECT_CALL(*m_pConfig, GetPortRtp()).WillRepeatedly(Return(70000));
+    EXPECT_CALL(*m_pConfig, GetPortRtpEnd()).WillRepeatedly(Return(70000));
+
+    EXPECT_FALSE(testGenerator.SetProfile(
+            m_pProfile.get(), m_pConfig.get(), MEDIA_SERVICE_DEFAULT, m_pIService.get(), SLOT_ID));
+}
+
+/**
+ * @brief Verifies that KeepRedundantLevel is set to false when disabled in configuration.
+ */
+TEST_F(TextProfileGeneratorTest, SetProfileEmptyRedundantDisabled)
+{
+    // Arrange
+    EXPECT_CALL(*m_pConfig, IsTextCodecEmptyRedundantEnabled()).WillRepeatedly(Return(IMS_FALSE));
+
+    // Act
+    auto pBaseProfile = m_pGenerator->Generate(MEDIA_SERVICE_DEFAULT, m_pIService.get(),
+            m_pConfig.get(), TextProfileGeneratorTest::SLOT_ID);
+    auto pProfile = std::static_pointer_cast<TextProfile>(pBaseProfile);
+
+    // Assert
+    ASSERT_NE(pProfile, nullptr);
+    EXPECT_FALSE(pProfile->GetKeepRedundantLevel());
+}
+
+/**
+ * @brief Verifies that CreateCodecPayloads handles in-range unsupported text codecs.
+ */
+TEST_F(TextProfileGeneratorTest, CreateCodecPayloadsUnsupportedCodec)
+{
+    TestTextProfileGenerator testGenerator;
+    auto pT140Config = std::make_unique<NiceMock<MockCodecT140Config>>(ImsCodec::TEXT_T140, 106);
+
+    // Codec between TEXT_NONE and TEXT_MAX but not T140/RED (e.g. 5)
+    testGenerator.CreateCodecPayloads(m_pProfile.get(), 5, pT140Config.get(), m_pConfig.get());
+    EXPECT_EQ(m_pProfile->GetPayloadListSize(), 0);
+}
+
+/**
+ * @brief Verifies direct invocation of CreateT140Payload for T140 and RED configurations.
+ */
+TEST_F(TextProfileGeneratorTest, CreateT140PayloadDirectCalls)
+{
+    TestTextProfileGenerator testGenerator;
+
+    auto pT140Config = std::make_unique<NiceMock<MockCodecT140Config>>(ImsCodec::TEXT_T140, 106);
+    ON_CALL(*pT140Config, GetCodec()).WillByDefault(Return(ImsCodec::TEXT_T140));
+    ON_CALL(*pT140Config, GetPayloadType()).WillByDefault(Return(106));
+    ON_CALL(*pT140Config, GetSamplingRate()).WillByDefault(Return(1000));
+
+    TextProfile::Payload* pT140Payload =
+            testGenerator.CreateT140Payload(pT140Config.get(), m_pConfig.get());
+    ASSERT_NE(pT140Payload, IMS_NULL);
+    EXPECT_EQ(pT140Payload->GetRtpMap().GetPayloadNumber(), 106);
+    EXPECT_TRUE(pT140Payload->GetRtpMap().GetPayloadType().EqualsIgnoreCase("t140"));
+    delete pT140Payload;
+
+    auto pRedConfig = std::make_unique<NiceMock<MockCodecT140Config>>(ImsCodec::TEXT_RED, 107);
+    ON_CALL(*pRedConfig, GetCodec()).WillByDefault(Return(ImsCodec::TEXT_RED));
+    ON_CALL(*pRedConfig, GetPayloadType()).WillByDefault(Return(107));
+    ON_CALL(*pRedConfig, GetSamplingRate()).WillByDefault(Return(1000));
+    ON_CALL(*pRedConfig, GetRedLevel()).WillByDefault(Return(2));
+    ON_CALL(*m_pConfig, GetT140PayloadType()).WillByDefault(Return(106));
+
+    TextProfile::Payload* pRedPayload =
+            testGenerator.CreateT140Payload(pRedConfig.get(), m_pConfig.get());
+    ASSERT_NE(pRedPayload, IMS_NULL);
+    EXPECT_EQ(pRedPayload->GetRtpMap().GetPayloadNumber(), 107);
+    EXPECT_TRUE(pRedPayload->GetRtpMap().GetPayloadType().EqualsIgnoreCase("red"));
+    delete pRedPayload;
 }

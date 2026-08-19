@@ -31,11 +31,11 @@ public:
                     IN MediaConfiguration* pConfig, IN IMS_SINT32 nSlotId),
             (override));
 
-    MOCK_METHOD(void, SetProfile,
+    MOCK_METHOD(IMS_BOOL, SetProfile,
             (IN MediaBaseProfile * pProfile, IN MediaConfiguration* pConfig,
                     MEDIA_SERVICE_TYPE eServiceType, IN IService* pIService, IN IMS_SINT32 nSlotId),
             (override));
-    MOCK_METHOD(void, SetCommonProfile,
+    MOCK_METHOD(IMS_BOOL, SetCommonProfile,
             (IN MediaBaseProfile * pProfile, IN MediaConfiguration* pConfig, IN IService* pIService,
                     IN IMS_SINT32 nSlotId),
             (override));

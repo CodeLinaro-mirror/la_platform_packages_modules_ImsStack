@@ -78,6 +78,8 @@ protected:
         ON_CALL(*m_pConfig, GetRrBandwidthBps()).WillByDefault(Return(1000));
         ON_CALL(*m_pConfig, GetRtcpIntervalOnActive()).WillByDefault(Return(5));
         ON_CALL(*m_pConfig, GetRtcpIntervalOnHold()).WillByDefault(Return(50));
+        ON_CALL(*m_pConfig, GetPortRtp()).WillByDefault(Return(50000));
+        ON_CALL(*m_pConfig, GetPortRtpEnd()).WillByDefault(Return(50100));
 
         m_objIpAddr = IpAddress(LOCAL_IP);
         ON_CALL(*m_pIService.get(), GetIpAddress()).WillByDefault(ReturnRef(m_objIpAddr));
@@ -360,7 +362,7 @@ TEST_F(AudioProfileGeneratorTest, UpdateAudioProfileBandwidth_Fallback)
 TEST_F(AudioProfileGeneratorTest, SetProfile_IPVersionChange)
 {
     AudioProfile audioProfile;
-    MockICoreService mockService;
+    NiceMock<MockICoreService> mockService;
 
     // Mock the dynamic AS feature to be enabled for this test.
     ON_CALL(*m_pConfig, IsCodecBasedDynamicAsEnabled()).WillByDefault(Return(true));
@@ -376,7 +378,7 @@ TEST_F(AudioProfileGeneratorTest, SetProfile_IPVersionChange)
     audioProfile.AddPayload(std::shared_ptr<AudioProfile::Payload>(pAmrPayload));
 
     // 1. Test with IPv4
-    IpAddress ipv4Address("192.168.1.1");
+    IpAddress ipv4Address("127.0.0.1");
     ON_CALL(mockService, GetIpAddress()).WillByDefault(ReturnRef(ipv4Address));
 
     SetProfile(&audioProfile, m_pConfig.get(), MEDIA_SERVICE_DEFAULT, &mockService, DefaultSlotId);
@@ -386,7 +388,7 @@ TEST_F(AudioProfileGeneratorTest, SetProfile_IPVersionChange)
     EXPECT_FALSE(audioProfile.GetIpAddress().IsIPv6Address());
 
     // 2. Simulate IP version change to IPv6
-    IpAddress ipv6Address("2001:db8::1");
+    IpAddress ipv6Address("::1");
     ON_CALL(mockService, GetIpAddress()).WillByDefault(ReturnRef(ipv6Address));
 
     // Call SetProfile again to simulate profile regeneration
@@ -445,4 +447,18 @@ TEST_F(AudioProfileGeneratorTest, TestSetProfile_CodecBasedDynamicAs)
         // Verify that the AS value falls back to the one from AudioConfiguration.
         EXPECT_EQ(profile.GetBandwidthAs(), configAs);
     }
+}
+
+TEST_F(AudioProfileGeneratorTest, SetProfilePortExhaustion)
+{
+    // Arrange: mock PortRtp and PortRtpEnd to 0 to simulate port acquisition failure
+    EXPECT_CALL(*m_pConfig, GetPortRtp()).WillRepeatedly(Return(0));
+    EXPECT_CALL(*m_pConfig, GetPortRtpEnd()).WillRepeatedly(Return(0));
+
+    // Act
+    auto pBaseProfile =
+            m_pGenerator->Generate(MEDIA_SERVICE_DEFAULT, m_pIService.get(), m_pConfig.get(), 0);
+
+    // Assert
+    EXPECT_EQ(pBaseProfile, IMS_NULL);
 }
