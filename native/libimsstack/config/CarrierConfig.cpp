@@ -815,8 +815,6 @@ const IMS_CHAR CarrierConfig::ImsVoice::KEY_VOICE_QOS_PRECONDITION_SUPPORTED_BOO
         KEY_IMS_VOICE_PREFIX "voice_qos_precondition_supported_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_VOICE_ON_DEFAULT_BEARER_SUPPORTED_BOOL[] =
         KEY_IMS_VOICE_PREFIX "voice_on_default_bearer_supported_bool";
-const IMS_CHAR CarrierConfig::ImsVoice::KEY_DELAY_DEDICATED_BEARER_WAIT_TIMER_UNTIL_PRACK_BOOL[] =
-        KEY_IMS_VOICE_PREFIX "delay_dedicated_bearer_wait_timer_until_prack_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_DEDICATED_BEARER_WAIT_TIMER_MILLIS_INT[] =
         KEY_IMS_VOICE_PREFIX "dedicated_bearer_wait_timer_millis_int";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_SRVCC_TYPE_INT_ARRAY[] =

@@ -1379,21 +1379,17 @@ IMS_BOOL MtcPreconditionManager::IsNeedToStartWaitAudioDedicatedBearerTimer(
 
     if (m_objContext.GetCallInfo().ePeerType == PeerType::MT)
     {
-        if (m_objContext.GetConfigurationProxy().GetBoolean(
-                    ConfigVoice::KEY_DELAY_DEDICATED_BEARER_WAIT_TIMER_UNTIL_PRACK_BOOL))
+        IMtcSession* pSession = m_objContext.GetSession();
+        if (pSession != IMS_NULL &&
+                pSession->GetExtensionSet().IsAvailableOnBoth(MtcExtensionSet::OPTION_TAG_RPR))
         {
-            IMtcSession* pSession = m_objContext.GetSession();
-            if (pSession != IMS_NULL &&
-                    pSession->GetExtensionSet().IsAvailableOnBoth(MtcExtensionSet::OPTION_TAG_RPR))
+            if (piSession->GetPreviousRequest(IMessage::SESSION_PRACK) == IMS_NULL)
             {
-                if (piSession->GetPreviousRequest(IMessage::SESSION_PRACK) == IMS_NULL)
-                {
-                    IMS_TRACE_D(
-                            "IsNeedToStartWaitAudioDedicatedBearerTimer: PRACK not received yet "
-                            "for MT call with 100rel",
-                            0, 0, 0);
-                    return IMS_FALSE;
-                }
+                IMS_TRACE_D(
+                        "IsNeedToStartWaitAudioDedicatedBearerTimer: PRACK not received yet "
+                        "for MT call with 100rel",
+                        0, 0, 0);
+                return IMS_FALSE;
             }
         }
     }
