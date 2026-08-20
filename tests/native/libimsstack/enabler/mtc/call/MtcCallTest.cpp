@@ -32,6 +32,7 @@
 #include "MockIMtcContext.h"
 #include "MockIMtcImsEventReceiver.h"
 #include "MockIMtcService.h"
+#include "MockIPhoneInfoLocation.h"
 #include "MockIReference.h"
 #include "MockISession.h"
 #include "MockISipClientConnection.h"
@@ -72,6 +73,7 @@
 #include "helper/MockIMtcAosConnector.h"
 #include "helper/MockIPassiveTimerHolder.h"
 #include "helper/MockMtcTimerWrapper.h"
+#include "helper/MtcLocationRefresher.h"
 #include "helper/OperationAsyncRunner.h"
 #include "helper/UdpKeepAliveSender.h"
 #include "helper/sipinterfaceholder/MockIMtcSipInterfaceFactory.h"
@@ -106,6 +108,7 @@ public:
             pConfigurationProxy(IMS_NULL),
             pSessionInterfaceHolder(IMS_NULL),
             objMessageUtils(objContext),
+            pLocationRefresher(IMS_NULL),
             m_pOldConfigService(IMS_NULL),
             m_pConfigService(IMS_NULL),
             pConnector(IMS_NULL)
@@ -123,6 +126,8 @@ public:
     MockSessionInterfaceHolder* pSessionInterfaceHolder;
     MessageUtils objMessageUtils;
     MockIMtcCallManager objCallManager;
+    MockILocationInfo objLocationInfo;
+    MtcLocationRefresher* pLocationRefresher;
     PlatformService* m_pOldConfigService;
     TestConfigService* m_pConfigService;
     MockIJniEnabler objJniEnabler;
@@ -139,6 +144,9 @@ protected:
 
         pConfigurationProxy = new MockMtcConfigurationProxy();
         ON_CALL(objContext, GetConfigurationProxy).WillByDefault(ReturnRef(*pConfigurationProxy));
+
+        pLocationRefresher = new MtcLocationRefresher(objLocationInfo);
+        ON_CALL(objContext, GetLocationRefresher).WillByDefault(ReturnRef(*pLocationRefresher));
 
         ON_CALL(objService, GetAosConnector).WillByDefault(Return(&objAosConnector));
 
@@ -173,6 +181,7 @@ protected:
                 PlatformContext::SERVICE_CONFIG, m_pOldConfigService);
         delete m_pConfigService;
 
+        delete pLocationRefresher;
         delete pConfigurationProxy;
         delete pSessionInterfaceHolder;
         if (pConnector != IMS_NULL)

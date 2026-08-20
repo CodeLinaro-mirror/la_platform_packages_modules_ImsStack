@@ -17,8 +17,9 @@
 #ifndef CURRENT_LOCATION_DISCOVERY_CONTROLLER_H_
 #define CURRENT_LOCATION_DISCOVERY_CONTROLLER_H_
 
+#include "IPhoneInfoLocation.h"
+#include "ITimer.h"
 #include "ImsTypeDef.h"
-#include "RetryCmd.h"
 #include <memory>
 
 class IMessage;
@@ -28,7 +29,8 @@ class ISipMessage;
 class ISipServerConnection;
 class RetryTaskHelper;
 
-class CurrentLocationDiscoveryController : public RetryCmd
+class CurrentLocationDiscoveryController : public ILocationUpdateListener,
+                                           public ITimerListener
 {
 public:
     explicit CurrentLocationDiscoveryController(IN IMtcCallContext& objContext);
@@ -46,10 +48,15 @@ public:
             IN ISipServerConnection& objSipServerConnection);
     virtual void StartPeriodicLocationDiscovery();
 
-    // RetryCmd class
-    IMS_RESULT ExecuteCmd() override;
+    // ILocationUpdateListener class
+    void LocationUpdate_OnCompleted() override;
+
+    // ITimerListener class
+    void Timer_TimerExpired(IN ITimer* piTimer) override;
 
 private:
+    class LocationTransmissionCmd;
+
     static IMS_BOOL HasRequestForCurrentLocation(IN const ISipMessage& objSipMessage);
     void SendResponseForInfo(IN ISipServerConnection& objSipServerConnection,
             IN IMS_UINT32 nResponseCode);
@@ -59,10 +66,20 @@ private:
     IMS_BOOL CreatePublication();
     void DestroyPublication();
 
+    void UpdateLocationRefreshTimeout();
+    void StartLocationPreRefreshTimer();
+    void StopLocationPreRefreshTimer();
+    void SendPeriodicLocationUpdate();
+    void RefreshLocation();
+
 private:
     IMtcCallContext& m_objContext;
     IPublication* m_piPublication;
+    std::unique_ptr<LocationTransmissionCmd> m_pLocationTransmissionCmd;
     std::unique_ptr<RetryTaskHelper> m_pLocationTransmissionTask;
+    ITimer* m_piLocationPreRefreshTimer;
+    IMS_SINT32 m_nLocationPreRefreshInterval;
+    IMS_SINT32 m_nLocationRefreshTimeout;
 };
 
 #endif

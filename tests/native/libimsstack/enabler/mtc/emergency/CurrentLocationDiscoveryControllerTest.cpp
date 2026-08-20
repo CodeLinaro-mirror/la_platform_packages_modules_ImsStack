@@ -23,6 +23,7 @@
 #include "MockISipMessage.h"
 #include "MockISipMessageBodyPart.h"
 #include "MockISipServerConnection.h"
+#include "MockIPhoneInfoLocation.h"
 #include "RetryTaskHelper.h"
 #include "SipStatusCode.h"
 #include "call/IMtcCall.h"
@@ -32,6 +33,7 @@
 #include "configuration/MockMtcConfigurationProxy.h"
 #include "configuration/MtcConfigurationProxy.h"
 #include "emergency/CurrentLocationDiscoveryController.h"
+#include "helper/MtcLocationRefresher.h"
 #include "utility/MessageUtil.h"
 #include <gtest/gtest.h>
 
@@ -53,6 +55,8 @@ protected:
     MockISipServerConnection objSipServerConnection;
     MockISipMessage objISipMessage;
     MockISipMessageBodyPart objISipMessageBodyPart;
+    MockILocationInfo objLocationInfo;
+    MtcLocationRefresher* pLocationRefresher;
     ImsList<ISipMessageBodyPart*> objBodyParts;
     ByteArray objContent;
     CallInfo objCallInfo;
@@ -61,12 +65,14 @@ protected:
     virtual void SetUp() override
     {
         pConfigurationProxy = new MockMtcConfigurationProxy();
+        pLocationRefresher = new MtcLocationRefresher(objLocationInfo);
 
         ON_CALL(objContext, GetConfigurationProxy).WillByDefault(ReturnRef(*pConfigurationProxy));
         ON_CALL(objContext, GetSession()).WillByDefault(Return(&objMtcSession));
         ON_CALL(objMtcSession, GetISession).WillByDefault(ReturnRef(objISession));
         ON_CALL(objISession, CreatePublication).WillByDefault(Return(&objIPublication));
         ON_CALL(objSipServerConnection, GetMessage).WillByDefault(Return(&objISipMessage));
+        ON_CALL(objContext, GetLocationRefresher).WillByDefault(ReturnRef(*pLocationRefresher));
         ON_CALL(*pConfigurationProxy,
                 GetBoolean(ConfigEmergency::
                                 KEY_EMERGENCY_CALL_CURRENT_LOCATION_DISCOVERY_SUPPORTED_BOOL))
@@ -87,6 +93,7 @@ protected:
 
     virtual void TearDown() override
     {
+        delete pLocationRefresher;
         delete pConfigurationProxy;
     }
 };
@@ -155,37 +162,73 @@ TEST_F(CurrentLocationDiscoveryControllerTest, DoesNotSendPublish)
     ImsList<ISipMessageBodyPart*> objEmptyBodyParts;
     ON_CALL(objISipMessage, GetBodyParts).WillByDefault(Return(objEmptyBodyParts));
 
+    EXPECT_CALL(objLocationInfo, RequestLocationUpdate(_, _)).Times(0);
     EXPECT_CALL(objIPublication, Publish(_, _)).Times(0);
 
     objController.OnCurrentLocationDiscoveryInfoReceived(objSipServerConnection);
 }
 
-TEST_F(CurrentLocationDiscoveryControllerTest, SendPublish)
+TEST_F(CurrentLocationDiscoveryControllerTest, SendPublishOnLocationUpdateCompleted)
 {
     CurrentLocationDiscoveryController objController(objContext);
 
-    EXPECT_CALL(objIPublication, Publish(_, _)).Times(1);
+    EXPECT_CALL(objLocationInfo, RequestLocationUpdate(5000, pLocationRefresher)).Times(1);
+    EXPECT_CALL(objIPublication, Publish(_, _)).Times(0);
 
     objController.OnCurrentLocationDiscoveryInfoReceived(objSipServerConnection);
+
+    EXPECT_CALL(objIPublication, Publish(_, _)).Times(1);
+    pLocationRefresher->LocationUpdate_OnCompleted();
 }
 
-TEST_F(CurrentLocationDiscoveryControllerTest, StartPeriodicLocationDiscoveryStartsRetryTaskHelper)
+TEST_F(CurrentLocationDiscoveryControllerTest, SendPublishWithCustomTimeout)
 {
+    ON_CALL(*pConfigurationProxy,
+            GetInt(ConfigEmergency::KEY_REFRESH_GEOLOCATION_TIMEOUT_MILLIS_INT))
+            .WillByDefault(Return(3000));
+
     CurrentLocationDiscoveryController objController(objContext);
+
+    EXPECT_CALL(objLocationInfo, RequestLocationUpdate(3000, pLocationRefresher)).Times(1);
+    EXPECT_CALL(objIPublication, Publish(_, _)).Times(0);
+
+    objController.OnCurrentLocationDiscoveryInfoReceived(objSipServerConnection);
+
+    EXPECT_CALL(objIPublication, Publish(_, _)).Times(1);
+    pLocationRefresher->LocationUpdate_OnCompleted();
+}
+
+TEST_F(CurrentLocationDiscoveryControllerTest,
+        StartPeriodicLocationDiscoveryStartsTasksWithSufficientInterval)
+{
+    EXPECT_CALL(*pConfigurationProxy,
+            GetInt(ConfigEmergency::KEY_REFRESH_GEOLOCATION_TIMEOUT_MILLIS_INT))
+            .Times(1)
+            .WillOnce(Return(5000));
     EXPECT_CALL(*pConfigurationProxy,
             GetInt(ConfigEmergency::KEY_CALL_PERIODIC_LOCATION_DISCOVERY_TIMER_MILLIS_INT))
             .Times(1)
-            .WillRepeatedly(Return(30));
+            .WillOnce(Return(30000));
+
+    CurrentLocationDiscoveryController objController(objContext);
 
     objController.StartPeriodicLocationDiscovery();
     objController.StartPeriodicLocationDiscovery();
 }
 
-TEST_F(CurrentLocationDiscoveryControllerTest, ExecuteCmdSendsLocationUpdate)
+TEST_F(CurrentLocationDiscoveryControllerTest,
+        StartPeriodicLocationDiscoveryWithShortIntervalStartsTasks)
 {
+    EXPECT_CALL(*pConfigurationProxy,
+            GetInt(ConfigEmergency::KEY_REFRESH_GEOLOCATION_TIMEOUT_MILLIS_INT))
+            .Times(1)
+            .WillOnce(Return(5000));
+    EXPECT_CALL(*pConfigurationProxy,
+            GetInt(ConfigEmergency::KEY_CALL_PERIODIC_LOCATION_DISCOVERY_TIMER_MILLIS_INT))
+            .Times(1)
+            .WillOnce(Return(5000));
+
     CurrentLocationDiscoveryController objController(objContext);
 
-    EXPECT_CALL(objMtcSession, Update(UpdateType::LOCATION, IMS_FALSE, SipMethod::UPDATE)).Times(1);
-
-    objController.ExecuteCmd();
+    objController.StartPeriodicLocationDiscovery();
 }

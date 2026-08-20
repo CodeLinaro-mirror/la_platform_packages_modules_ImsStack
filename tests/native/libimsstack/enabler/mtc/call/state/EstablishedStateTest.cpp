@@ -23,6 +23,7 @@
 #include "MediaDef.h"
 #include "MockIMessage.h"
 #include "MockIMtcService.h"
+#include "MockIPhoneInfoLocation.h"
 #include "MockISession.h"
 #include "MockISipClientConnection.h"
 #include "MockISipMessage.h"
@@ -55,6 +56,7 @@
 #include "emergency/MockCurrentLocationDiscoveryController.h"
 #include "helper/ISrvccStateListener.h"
 #include "helper/MockMtcTimerWrapper.h"
+#include "helper/MtcLocationRefresher.h"
 #include "helper/MtcSupplementaryService.h"
 #include "media/MockIMtcMediaManager.h"
 #include "precondition/MockIMtcPreconditionManager.h"
@@ -107,6 +109,8 @@ public:
     MediaInfo objMediaInfo;
     CallInfo objCallInfo;
     TestPhoneInfoService objPhoneInfoService;
+    MockILocationInfo objLocationInfo;
+    MtcLocationRefresher* pLocationRefresher;
     MtcSupplementaryService* pSupplementaryService;
     MockIMtcCallManager objMockIMtcCallManager;
     MockUssiController* pMockUssiController;
@@ -132,6 +136,10 @@ protected:
         pConfigurationProxy = new MockMtcConfigurationProxy();
         ON_CALL(objMockCallContext, GetConfigurationProxy)
                 .WillByDefault(ReturnRef(*pConfigurationProxy));
+
+        pLocationRefresher = new MtcLocationRefresher(objLocationInfo);
+        ON_CALL(objMockCallContext, GetLocationRefresher)
+                .WillByDefault(ReturnRef(*pLocationRefresher));
 
         pUpdatingInfo = new UpdatingInfo(objMockCallContext);
         ON_CALL(objMockCallContext, GetUpdatingInfo).WillByDefault(ReturnRef(*pUpdatingInfo));
@@ -167,6 +175,7 @@ protected:
     virtual void TearDown() override
     {
         delete pConfigurationProxy;
+        delete pLocationRefresher;
         delete pUpdatingInfo;
         delete pEstablishedState;
         delete pSupplementaryService;
