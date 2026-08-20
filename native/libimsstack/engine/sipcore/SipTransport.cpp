@@ -47,6 +47,7 @@ SipTransport::SipTransport(IN IMS_SINT32 nSlotId, IN IMS_SINT32 nType) :
         m_bExplicitTargetProtocol(IMS_FALSE),
         m_bIsRetransmission(IMS_FALSE),
         m_bTxnFlowControlRequired(IMS_TRUE),
+        m_bSocketReusabilityCheckEnabled(IMS_FALSE),
         m_nNearEndPortC(Sip::PORT_UNSPECIFIED),
         m_pSendBuffer(IMS_NULL),
         m_nTransportExt(Sip::TRANSPORT_EXT_ANY),
@@ -102,6 +103,10 @@ SipSocket* SipTransport::CreateTcpClientSocket()
     if ((m_objFarEnd.GetProtocol() == SipTransportAddress::PROTOCOL_TCP) ||
             (m_objFarEnd.GetProtocol() == SipTransportAddress::PROTOCOL_TLS))
     {
+        IMS_BOOL bDedicatedPortRequired =
+                IsIpSecRequired() || IsFlowControlPortConfigured() || IsTcpConnectionOnlyRequired();
+        IMS_BOOL bShouldCheckReusability =
+                !bDedicatedPortRequired && IsSocketReusabilityCheckEnabled();
         SipSocketAddress objSockAddrFarEnd;
 
         objSockAddr.SetType(SipSocketAddress::SOCKET_TCP_CLIENT_BY_PEER);
@@ -118,7 +123,8 @@ SipSocket* SipTransport::CreateTcpClientSocket()
 
         if (pSocket == IMS_NULL)
         {
-            pSocket = pTransportHelper->OpenStreamSocket(objSockAddr, objSockAddrFarEnd);
+            pSocket = pTransportHelper->OpenStreamSocket(
+                    objSockAddr, objSockAddrFarEnd, bShouldCheckReusability);
         }
 
         if ((pSocket == IMS_NULL) && IsFlowControlPortConfigured() &&
@@ -136,27 +142,25 @@ SipSocket* SipTransport::CreateTcpClientSocket()
         // For port range configuration
         IMS_SINT32 nTcpPortC = 0;
 
-        if ((pSocket == IMS_NULL) && !IsIpSecRequired() && !IsFlowControlPortConfigured() &&
-                !IsTcpConnectionOnlyRequired())
+        if ((pSocket == IMS_NULL) && !bDedicatedPortRequired &&
+                SipRtConfigUtils::IsTcpPortRangeConfigured(GetSlotId()))
         {
-            if (SipRtConfigUtils::IsTcpPortRangeConfigured(GetSlotId()))
+            const SipPortManager* pPortMngr = SipPortManager::GetInstance();
+
+            if (pPortMngr->IsPortCProvisioned())
             {
-                const SipPortManager* pPortMngr = SipPortManager::GetInstance();
-
-                if (pPortMngr->IsPortCProvisioned())
+                // Make a local port number to zero to re-use the existing TCP socket.
+                if (nTempPortC == m_objNearEnd.GetPort())
                 {
-                    // Make a local port number to zero to re-use the existing TCP socket.
-                    if (nTempPortC == m_objNearEnd.GetPort())
-                    {
-                        objSockAddr.SetPort(0);
-                    }
+                    objSockAddr.SetPort(0);
+                }
 
-                    pSocket = pTransportHelper->OpenStreamSocket(objSockAddr, objSockAddrFarEnd);
+                pSocket = pTransportHelper->OpenStreamSocket(
+                        objSockAddr, objSockAddrFarEnd, bShouldCheckReusability);
 
-                    if (pSocket == IMS_NULL)
-                    {
-                        nTcpPortC = pPortMngr->GetPortC(objSockAddr.GetIpAddress());
-                    }
+                if (pSocket == IMS_NULL)
+                {
+                    nTcpPortC = pPortMngr->GetPortC(objSockAddr.GetIpAddress());
                 }
             }
         }
@@ -199,7 +203,8 @@ SipSocket* SipTransport::CreateTcpClientSocket()
                 pTransportHelper->RemoveIpSecFromClosingStreamSockets();
             }
 
-            pSocket = pTransportHelper->CreateStreamSocket(objSockAddr, objSockAddrFarEnd);
+            pSocket =
+                    pTransportHelper->CreateStreamSocket(objSockAddr, objSockAddrFarEnd, IMS_TRUE);
 
             if (pSocket == IMS_NULL)
             {

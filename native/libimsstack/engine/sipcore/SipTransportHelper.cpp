@@ -181,14 +181,18 @@ PUBLIC VIRTUAL SipSocket* SipTransportHelper::Create(IN const SipSocketAddress& 
 }
 
 PUBLIC VIRTUAL SipSocket* SipTransportHelper::CreateStreamSocket(
-        IN const SipSocketAddress& objSockAddr, IN const SipSocketAddress& objFarEnd)
+        IN const SipSocketAddress& objSockAddr, IN const SipSocketAddress& objFarEnd,
+        IN IMS_BOOL bForceCreate /*= IMS_FALSE*/)
 {
-    SipSocket* pSocket = OpenStreamSocket(objSockAddr, objFarEnd);
-
-    if (pSocket != IMS_NULL)
+    if (!bForceCreate)
     {
-        SipPrivate::SetLastError(SipError::NO_ERROR);
-        return pSocket;
+        SipSocket* pSocket = OpenStreamSocket(objSockAddr, objFarEnd);
+
+        if (pSocket != IMS_NULL)
+        {
+            SipPrivate::SetLastError(SipError::NO_ERROR);
+            return pSocket;
+        }
     }
 
     if (objSockAddr.GetType() != SipSocketAddress::SOCKET_TCP_CLIENT)
@@ -390,8 +394,8 @@ SipSocket* SipTransportHelper::Open(IN const SipSocketAddress& objSockAddr)
 }
 
 PUBLIC
-SipSocket* SipTransportHelper::OpenStreamSocket(
-        IN const SipSocketAddress& objSockAddr, IN const SipSocketAddress& objFarEnd)
+SipSocket* SipTransportHelper::OpenStreamSocket(IN const SipSocketAddress& objSockAddr,
+        IN const SipSocketAddress& objFarEnd, IN IMS_BOOL bShouldCheckReusability /*= IMS_FALSE*/)
 {
     SipSocket* pSocket = IMS_NULL;
 
@@ -407,6 +411,13 @@ SipSocket* SipTransportHelper::OpenStreamSocket(
 
     if (pSocket != IMS_NULL)
     {
+        if (bShouldCheckReusability && !pSocket->IsReusable())
+        {
+            pSocket->LogDebugInfo();
+            IMS_TRACE_D("Existing TCP client socket is not reusable", 0, 0, 0);
+            return IMS_NULL;
+        }
+
         SipStreamSocket* pStreamSocket = DYNAMIC_CAST(SipStreamSocket*, pSocket);
 
         if (pStreamSocket != IMS_NULL)
@@ -943,7 +954,7 @@ PRIVATE
 SipSocket* SipTransportHelper::LookupSocket(
         IN const SipSocketAddress& objSockAddr, IN IMS_BOOL bDetach /*= IMS_FALSE*/)
 {
-    for (IMS_UINT32 i = 0; i < m_objSockets.GetSize(); ++i)
+    for (IMS_SINT32 i = static_cast<IMS_SINT32>(m_objSockets.GetSize()) - 1; i >= 0; --i)
     {
         SipSocket* pSocket = m_objSockets.GetAt(i);
 
@@ -965,7 +976,7 @@ PRIVATE
 SipSocket* SipTransportHelper::LookupSocket(
         IN const SipSocket& objSocket, IN IMS_BOOL bDetach /*= IMS_FALSE*/)
 {
-    for (IMS_UINT32 i = 0; i < m_objSockets.GetSize(); ++i)
+    for (IMS_SINT32 i = static_cast<IMS_SINT32>(m_objSockets.GetSize()) - 1; i >= 0; --i)
     {
         SipSocket* pSocket = m_objSockets.GetAt(i);
 
@@ -1023,7 +1034,7 @@ SipSocket* SipTransportHelper::LookupStreamSocket(IN const SipSocketAddress& obj
             "Near(%s|%d)", SipDebug::GetIp(objSockAddr.GetIpAddress()), objSockAddr.GetPort());
 
     // Find a socket using the source address & port again
-    for (IMS_UINT32 i = 0; i < m_objSockets.GetSize(); ++i)
+    for (IMS_SINT32 i = static_cast<IMS_SINT32>(m_objSockets.GetSize()) - 1; i >= 0; --i)
     {
         SipSocket* pSocket = m_objSockets.GetAt(i);
 
@@ -1073,13 +1084,13 @@ SipSocket* SipTransportHelper::LookupStreamSocket(
             objFarEnd.GetPort());
 
     // Find a socket using the destination address & port
-    for (IMS_UINT32 i = 0; i < m_objSockets.GetSize(); ++i)
+    for (IMS_SINT32 i = static_cast<IMS_SINT32>(m_objSockets.GetSize()) - 1; i >= 0; --i)
     {
         SipSocket* pSocket = m_objSockets.GetAt(i);
 
         if (pSocket->Equals(objFarEnd) && !pSocket->IsClosedOrBeingClosed())
         {
-            objCandidates.Prepend(pSocket);
+            objCandidates.Append(pSocket);
         }
     }
 

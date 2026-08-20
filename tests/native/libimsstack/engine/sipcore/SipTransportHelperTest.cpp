@@ -22,6 +22,8 @@
 
 #include "private/ConfigurationManager.h"
 
+#include "SipError.h"
+#include "SipPrivate.h"
 #include "SipSocketAddress.h"
 #include "SipStreamSocket.h"
 #include "SipTransportHelper.h"
@@ -44,6 +46,7 @@ protected:
     void SetUp() override
     {
         ConfigurationManager::GetInstance()->Initialize();
+        SipPrivate::Init();
 
         PlatformContext::GetInstance()->SetService(
                 PlatformContext::SERVICE_NETWORK, &m_objNetworkService);
@@ -55,6 +58,62 @@ protected:
     {
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_NETWORK, IMS_NULL);
         PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_THREAD, IMS_NULL);
+    }
+
+    void VerifySocketReusability(IMS_BOOL bUnreusableSocket, IMS_BOOL bShouldCheckReusability,
+            IMS_BOOL bExpectSocketReused)
+    {
+        MockISocket objMockSocket;
+
+        ON_CALL(objMockSocket, Open(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+        ON_CALL(objMockSocket, Bind(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+        ON_CALL(objMockSocket, GetSockName(_, _))
+                .WillByDefault(Invoke(
+                        [](OUT IpAddress& objAddr, OUT IMS_UINT32& nPort)
+                        {
+                            objAddr = IpAddress("192.168.1.1");
+                            nPort = 38001;
+                            return ISocket::RESULT_SUCCESS;
+                        }));
+        ON_CALL(objMockSocket, IsClosedOrBeingClosed()).WillByDefault(Return(IMS_FALSE));
+
+        ISocket::TcpInfo objTcpInfo;
+
+        if (bUnreusableSocket)
+        {
+            // Simulate socket with high RTO (> MAX_RTO_MILLIS) indicating network blockage
+            objTcpInfo.nRetransmits = SipStreamSocket::MAX_RETRANSMITS - 1;
+            objTcpInfo.nBackoff = SipStreamSocket::MAX_BACKOFF - 1;
+            objTcpInfo.nRtoMillis = SipStreamSocket::MAX_RTO_MILLIS + 2000;
+        }
+        else
+        {
+            // Healthy socket
+            objTcpInfo.nRetransmits = 0;
+            objTcpInfo.nBackoff = 0;
+            objTcpInfo.nRtoMillis = SipStreamSocket::MAX_RTO_MILLIS - 100;
+        }
+        ON_CALL(objMockSocket, GetTcpInfo()).WillByDefault(Return(objTcpInfo));
+
+        SipTransportHelper objHelper;
+
+        m_objNetworkService.SetSocket(&objMockSocket);
+        SipSocketAddress objNearAddr(SipSocketAddress::SOCKET_TCP_CLIENT, 38001, "192.168.1.1");
+        SipSocketAddress objFarAddr(SipSocketAddress::SOCKET_TCP_CLIENT, 5060, "192.168.1.2");
+        SipSocket* pSocket = objHelper.CreateStreamSocket(objNearAddr, objFarAddr);
+        ASSERT_NE(pSocket, nullptr);
+
+        SipSocket* pResultSocket =
+                objHelper.OpenStreamSocket(objNearAddr, objFarAddr, bShouldCheckReusability);
+
+        if (bExpectSocketReused)
+        {
+            EXPECT_EQ(pResultSocket, pSocket);
+        }
+        else
+        {
+            EXPECT_EQ(pResultSocket, nullptr);
+        }
     }
 
 protected:
@@ -124,6 +183,166 @@ TEST_F(SipTransportHelperTest, RemoveIpSecFromClosingStreamSockets_CleansUpClose
     EXPECT_CALL(m_objNetworkService.GetMockIpSec(), RemoveIpSecTransforms(nSocketId2)).Times(0);
 
     objHelper.RemoveIpSecFromClosingStreamSockets();
+}
+
+TEST_F(SipTransportHelperTest, LookupSocket_ReturnsLatestSocket)
+{
+    MockISocket objMockSocket1;
+    MockISocket objMockSocket2;
+
+    ON_CALL(objMockSocket1, Open(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+    ON_CALL(objMockSocket1, Bind(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+
+    ON_CALL(objMockSocket2, Open(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+    ON_CALL(objMockSocket2, Bind(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+
+    SipTransportHelper objHelper;
+
+    m_objNetworkService.SetSocket(&objMockSocket1);
+    SipSocketAddress objNearAddr(SipSocketAddress::SOCKET_TCP_CLIENT, 38001, "192.168.1.1");
+    SipSocketAddress objFarAddr1(SipSocketAddress::SOCKET_TCP_CLIENT, 5060, "192.168.1.2");
+    SipSocket* pSocket1 = objHelper.CreateStreamSocket(objNearAddr, objFarAddr1);
+    ASSERT_NE(pSocket1, nullptr);
+
+    m_objNetworkService.SetSocket(&objMockSocket2);
+    SipSocketAddress objFarAddr2(SipSocketAddress::SOCKET_TCP_CLIENT, 5060, "192.168.1.3");
+    SipSocket* pSocket2 = objHelper.CreateStreamSocket(objNearAddr, objFarAddr2);
+    ASSERT_NE(pSocket2, nullptr);
+    ASSERT_NE(pSocket1, pSocket2);
+
+    SipStreamSocket* pStreamSocket = static_cast<SipStreamSocket*>(pSocket2);
+    ASSERT_NE(pStreamSocket, nullptr);
+    // Make the same destination address after creation
+    pStreamSocket->SetFarEnd(objFarAddr1.GetIpAddress(), objFarAddr1.GetPort());
+
+    // LookupSocket via Open(objFarAddr1) should return the latest socket (pSocket2)
+    EXPECT_EQ(objHelper.Open(objFarAddr1), pSocket2);
+}
+
+TEST_F(SipTransportHelperTest, LookupStreamSocket_ReturnsLatestMatchingCandidate)
+{
+    MockISocket objMockSocket1;
+    MockISocket objMockSocket2;
+
+    ON_CALL(objMockSocket1, Open(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+    ON_CALL(objMockSocket1, Bind(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+    ON_CALL(objMockSocket1, GetSockName(_, _))
+            .WillByDefault(Invoke(
+                    [](OUT IpAddress& objAddr, OUT IMS_UINT32& nPort)
+                    {
+                        objAddr = IpAddress("192.168.1.1");
+                        nPort = 38001;
+                        return ISocket::RESULT_SUCCESS;
+                    }));
+
+    ON_CALL(objMockSocket2, Open(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+    ON_CALL(objMockSocket2, Bind(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+    ON_CALL(objMockSocket2, GetSockName(_, _))
+            .WillByDefault(Invoke(
+                    [](OUT IpAddress& objAddr, OUT IMS_UINT32& nPort)
+                    {
+                        objAddr = IpAddress("192.168.1.1");
+                        nPort = 38002;
+                        return ISocket::RESULT_SUCCESS;
+                    }));
+
+    SipTransportHelper objHelper;
+    SipSocketAddress objFarAddr(SipSocketAddress::SOCKET_TCP_CLIENT, 5060, "192.168.1.2");
+
+    m_objNetworkService.SetSocket(&objMockSocket1);
+    SipSocketAddress objNearAddr1(SipSocketAddress::SOCKET_TCP_CLIENT, 38001, "192.168.1.1");
+    SipSocket* pSocket1 = objHelper.CreateStreamSocket(objNearAddr1, objFarAddr);
+    ASSERT_NE(pSocket1, nullptr);
+
+    m_objNetworkService.SetSocket(&objMockSocket2);
+    SipSocketAddress objNearAddr2(SipSocketAddress::SOCKET_TCP_CLIENT, 38002, "192.168.1.1");
+    SipSocket* pSocket2 = objHelper.CreateStreamSocket(objNearAddr2, objFarAddr);
+    ASSERT_NE(pSocket2, nullptr);
+
+    // Look up with random port (port = 0) returns the latest candidate (pSocket2)
+    SipSocketAddress objNearAddrRandom(SipSocketAddress::SOCKET_TCP_CLIENT, 0, "192.168.1.1");
+    EXPECT_EQ(objHelper.OpenStreamSocket(objNearAddrRandom, objFarAddr), pSocket2);
+}
+
+TEST_F(SipTransportHelperTest, OpenStreamSocket_WithReusabilityCheck_UnusableSocket_ReturnsNull)
+{
+    VerifySocketReusability(/*bUnreusableSocket=*/IMS_TRUE, /*bShouldCheckReusability=*/IMS_TRUE,
+            /*bExpectSocketReused=*/IMS_FALSE);
+}
+
+TEST_F(SipTransportHelperTest, OpenStreamSocket_WithoutReusabilityCheck_ReturnsUnusableSocket)
+{
+    VerifySocketReusability(/*bUnreusableSocket=*/IMS_TRUE, /*bShouldCheckReusability=*/IMS_FALSE,
+            /*bExpectSocketReused=*/IMS_TRUE);
+}
+
+TEST_F(SipTransportHelperTest, OpenStreamSocket_WithReusabilityCheck_HealthySocket_ReturnsSocket)
+{
+    VerifySocketReusability(/*bUnreusableSocket=*/IMS_FALSE, /*bShouldCheckReusability=*/IMS_TRUE,
+            /*bExpectSocketReused=*/IMS_TRUE);
+}
+
+TEST_F(SipTransportHelperTest,
+        CreateStreamSocket_ForceCreateTrue_ExistingSocketExists_CreatesNewSocket)
+{
+    MockISocket objMockSocket1;
+    MockISocket objMockSocket2;
+
+    ON_CALL(objMockSocket1, Open(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+    ON_CALL(objMockSocket1, Bind(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+    ON_CALL(objMockSocket1, GetSockName(_, _))
+            .WillByDefault(Invoke(
+                    [](OUT IpAddress& objAddr, OUT IMS_UINT32& nPort)
+                    {
+                        objAddr = IpAddress("192.168.1.1");
+                        nPort = 38001;
+                        return ISocket::RESULT_SUCCESS;
+                    }));
+    ON_CALL(objMockSocket1, IsClosedOrBeingClosed()).WillByDefault(Return(IMS_FALSE));
+
+    ON_CALL(objMockSocket2, Open(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+    ON_CALL(objMockSocket2, Bind(_, _)).WillByDefault(Return(ISocket::RESULT_SUCCESS));
+    ON_CALL(objMockSocket2, GetSockName(_, _))
+            .WillByDefault(Invoke(
+                    [](OUT IpAddress& objAddr, OUT IMS_UINT32& nPort)
+                    {
+                        objAddr = IpAddress("192.168.1.1");
+                        nPort = 38002;
+                        return ISocket::RESULT_SUCCESS;
+                    }));
+    ON_CALL(objMockSocket2, IsClosedOrBeingClosed()).WillByDefault(Return(IMS_FALSE));
+
+    SipTransportHelper objHelper;
+
+    SipSocketAddress objNearAddr(SipSocketAddress::SOCKET_TCP_CLIENT, 38001, "192.168.1.1");
+    SipSocketAddress objFarAddr(SipSocketAddress::SOCKET_TCP_CLIENT, 5060, "192.168.1.2");
+
+    // Pre-create socket 1
+    m_objNetworkService.SetSocket(&objMockSocket1);
+    SipSocket* pSocket1 =
+            objHelper.CreateStreamSocket(objNearAddr, objFarAddr, /*bForceCreate=*/IMS_FALSE);
+    ASSERT_NE(pSocket1, nullptr);
+
+    // With bForceCreate = IMS_TRUE, a new socket is created even if matching socket exists
+    m_objNetworkService.SetSocket(&objMockSocket2);
+    SipSocket* pSocket2 =
+            objHelper.CreateStreamSocket(objNearAddr, objFarAddr, /*bForceCreate=*/IMS_TRUE);
+    ASSERT_NE(pSocket2, nullptr);
+    EXPECT_NE(pSocket1, pSocket2);
+    EXPECT_EQ(SipPrivate::GetLastError(), SipError::NO_ERROR);
+}
+
+TEST_F(SipTransportHelperTest, CreateStreamSocket_InvalidSocketType_ReturnsNullAndSetsError)
+{
+    SipTransportHelper objHelper;
+
+    SipSocketAddress objInvalidNearAddr(SipSocketAddress::SOCKET_UDP, 5060, "192.168.1.1");
+    SipSocketAddress objFarAddr(SipSocketAddress::SOCKET_TCP_CLIENT, 5060, "192.168.1.2");
+
+    SipSocket* pSocket =
+            objHelper.CreateStreamSocket(objInvalidNearAddr, objFarAddr, /*bForceCreate=*/IMS_TRUE);
+    EXPECT_EQ(pSocket, nullptr);
+    EXPECT_EQ(SipPrivate::GetLastError(), SipError::ILLEGAL_ARGUMENT);
 }
 
 }  // namespace android

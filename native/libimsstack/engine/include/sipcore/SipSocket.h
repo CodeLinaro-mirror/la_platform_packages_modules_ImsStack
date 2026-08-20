@@ -61,6 +61,7 @@ public:
     }
     virtual void NotifyForceClosed();
     inline virtual void LogDebugInfo() const {}
+    inline virtual IMS_BOOL IsReusable() const { return !IsClosedOrBeingClosed(); }
 
     void GetPeerName(OUT IpAddress& objIp, OUT IMS_UINT32& nPort);
     IMS_SINT32 RemoveListener(IN const ISipSocketListener* piListener);
