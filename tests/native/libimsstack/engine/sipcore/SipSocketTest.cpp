@@ -193,4 +193,32 @@ TEST_F(SipSocketTest, RemoveIpSec_CallsRemoveIpSecTransforms)
     objSipSocket.SetSocket(IMS_NULL);
 }
 
+TEST_F(SipSocketTest, SipSocket_IsReusable_DefaultReturnsTrue)
+{
+    TestSipSocket objSipSocket(IMS_SLOT_0, SipSocketAddress::SOCKET_UDP);
+    MockISocket objMockSocket;
+    ON_CALL(objMockSocket, IsClosedOrBeingClosed()).WillByDefault(Return(IMS_FALSE));
+    objSipSocket.SetSocket(&objMockSocket);
+
+    EXPECT_TRUE(objSipSocket.IsReusable());
+
+    objSipSocket.SetSocket(IMS_NULL);
+}
+
+TEST_F(SipSocketTest, SipSocket_IsReusable_ClosedSocket_ReturnsFalse)
+{
+    TestSipSocket objSipSocket(IMS_SLOT_0, SipSocketAddress::SOCKET_UDP);
+
+    // No ISocket object
+    EXPECT_FALSE(objSipSocket.IsReusable());
+
+    MockISocket objMockSocket;
+    ON_CALL(objMockSocket, IsClosedOrBeingClosed()).WillByDefault(Return(IMS_TRUE));
+    objSipSocket.SetSocket(&objMockSocket);
+
+    EXPECT_FALSE(objSipSocket.IsReusable());
+
+    objSipSocket.SetSocket(IMS_NULL);
+}
+
 }  // namespace android

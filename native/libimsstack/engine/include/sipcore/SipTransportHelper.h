@@ -50,15 +50,15 @@ public:
     IMS_BOOL DispatchMessage(IN ImsMessage& objMsg) override;
 
     virtual SipSocket* Create(IN const SipSocketAddress& objSockAddr);
-    virtual SipSocket* CreateStreamSocket(
-            IN const SipSocketAddress& objSockAddr, IN const SipSocketAddress& objFarEnd);
+    virtual SipSocket* CreateStreamSocket(IN const SipSocketAddress& objSockAddr,
+            IN const SipSocketAddress& objFarEnd, IN IMS_BOOL bForceCreate = IMS_FALSE);
     virtual void Destroy(IN SipSocket*& pSocket, IN const ISipSocketListener* piListener);
     void DestroyStreamSocket(
             IN const SipSocketAddress& objSockAddr, IN const SipSocketAddress& objFarEnd);
     IMS_BOOL IsSocketPresent(IN SipSocket* pSocket) const;
     SipSocket* Open(IN const SipSocketAddress& objSockAddr);
-    SipSocket* OpenStreamSocket(
-            IN const SipSocketAddress& objSockAddr, IN const SipSocketAddress& objFarEnd);
+    SipSocket* OpenStreamSocket(IN const SipSocketAddress& objSockAddr,
+            IN const SipSocketAddress& objFarEnd, IN IMS_BOOL bShouldCheckReusability = IMS_FALSE);
     inline void SetMessageListener(IN ISipTransportMessageListener* piListener)
     {
         m_piMessageListener = piListener;

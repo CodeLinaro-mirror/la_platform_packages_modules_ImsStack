@@ -539,9 +539,9 @@ IMS_BOOL SipClientTransactionState::InitRequest(IN const SipMethod& objMethod)
         return IMS_FALSE;
     }
 
-    // FORKED_RESPONSE
     if (objMethod.Equals(SipMethod::INVITE))
     {
+        // FORKED_RESPONSE
         m_pForkedTxnMngr = new SipForkedTransactionManager();
 
         if (m_pForkedTxnMngr.IsNull())
@@ -554,6 +554,8 @@ IMS_BOOL SipClientTransactionState::InitRequest(IN const SipMethod& objMethod)
         // FORKED_RESPONSE_TO_SUPPORT_EARLY_DIALOG_TERMINATION
         // Grab the forked response manager when initiating the INVITE transaction
         m_pPersistentForkedTxnMngr = m_pForkedTxnMngr;
+
+        m_pTransport->SetSocketReusabilityCheckEnabled(IMS_TRUE);
     }
 
     return IMS_TRUE;

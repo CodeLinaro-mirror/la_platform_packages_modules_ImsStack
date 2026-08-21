@@ -331,4 +331,29 @@ TEST_F(SipClientTransactionStateTest, UpdateTransportDetails_ImplicitRouteByConf
     SipStack::FreeAddrSpec(pAddrSpec);
 }
 
+TEST_F(SipClientTransactionStateTest, InitRequest_InviteMethod_EnablesSocketReusabilityCheck)
+{
+    ::SipMessage* pSipMsg = SipStack::CreateMessage(::SipMessage::REQ_TYPE);
+    m_pCtState->UpdateMessage(pSipMsg);
+
+    EXPECT_FALSE(m_pCtState->GetSipTransport()->IsSocketReusabilityCheckEnabled());
+
+    EXPECT_TRUE(m_pCtState->InitRequest(SipMethod(SipMethod::INVITE)));
+
+    EXPECT_TRUE(m_pCtState->GetSipTransport()->IsSocketReusabilityCheckEnabled());
+}
+
+TEST_F(SipClientTransactionStateTest,
+        InitRequest_NonInviteMethod_KeepsSocketReusabilityCheckDisabled)
+{
+    ::SipMessage* pSipMsg = SipStack::CreateMessage(::SipMessage::REQ_TYPE);
+    m_pCtState->UpdateMessage(pSipMsg);
+
+    EXPECT_FALSE(m_pCtState->GetSipTransport()->IsSocketReusabilityCheckEnabled());
+
+    EXPECT_TRUE(m_pCtState->InitRequest(SipMethod(SipMethod::REGISTER)));
+
+    EXPECT_FALSE(m_pCtState->GetSipTransport()->IsSocketReusabilityCheckEnabled());
+}
+
 }  // namespace android

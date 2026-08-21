@@ -289,6 +289,35 @@ PUBLIC VIRTUAL void SipStreamSocket::LogDebugInfo() const
     IMS_TRACE_I("StreamSocket(%d): %s", m_piSocket->GetSocketId(), strLog.GetStr(), 0);
 }
 
+PUBLIC VIRTUAL IMS_BOOL SipStreamSocket::IsReusable() const
+{
+    if (IsClosedOrBeingClosed())
+    {
+        return IMS_FALSE;
+    }
+
+    if (GetType() != TYPE_TCP_CLIENT)
+    {
+        // Server sockets, or sockets that were not initiated by this UA, are always reusable.
+        return IMS_TRUE;
+    }
+
+    ISocket::TcpInfo objTcpInfo = m_piSocket->GetTcpInfo();
+
+    // If one of the following cases is met,
+    // it's considered as "severe network blockage or dead peer".
+    //    - when the same TCP packet is retransmitted MAX_RETRANSMITS or more times
+    //    - when the retransmission backoff count reached MAX_BACKOFF or more
+    //    - when the RTO (Retransmission Timeout) is MAX_RTO_MILLIS milliseconds or longer
+    if (objTcpInfo.nRetransmits >= MAX_RETRANSMITS || objTcpInfo.nBackoff >= MAX_BACKOFF ||
+            objTcpInfo.nRtoMillis >= MAX_RTO_MILLIS)
+    {
+        return IMS_FALSE;
+    }
+
+    return IMS_TRUE;
+}
+
 PUBLIC
 void SipStreamSocket::DisableKeepAlive()
 {
