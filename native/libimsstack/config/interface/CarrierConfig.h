@@ -518,6 +518,15 @@ public:
         static const IMS_CHAR KEY_REG_RETRY_WITH_IP_VER_FALLBACK_BOOL[];
 
         /**
+         * Specifies whether network request should be removed when VoLTE is off.
+         *
+         * Possible Values:
+         *   {@code true}
+         *   {@code false}
+         */
+        static const IMS_CHAR KEY_REMOVE_NETWORK_REQUEST_ON_VOLTE_OFF_BOOL[];
+
+        /**
          * Specifies whether it should be removed old security association information during
          * establishing security association.
          *

@@ -485,6 +485,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "reg_contact_validation_bool";
         public static final String KEY_REG_RETRY_WITH_IP_VER_FALLBACK_BOOL =
                 KEY_PREFIX + "reg_retry_with_ip_ver_fallback_bool";
+        public static final String KEY_REMOVE_NETWORK_REQUEST_ON_VOLTE_OFF_BOOL =
+                KEY_PREFIX + "remove_network_request_on_volte_off_bool";
         public static final String KEY_REMOVE_OLD_SA_ON_ESTABLISHING_SA_BOOL =
                 KEY_PREFIX + "remove_old_sa_on_establishing_sa_bool";
         public static final String KEY_REQUEST_IMS_PDN_WITHOUT_MMTEL_BOOL =

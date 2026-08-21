@@ -60,6 +60,7 @@ public:
             bReleaseEPdnOfUnavailableNetwork(IMS_TRUE),
             bReleaseEPdnUponECallEndIfEAttach(IMS_FALSE),
             bReleaseEPdnUponECallEndInFakeMode(IMS_TRUE),
+            bRemoveNetworkRequestOnVolteOff(IMS_FALSE),
             bRemoveOldSaOnEstablishingSa(IMS_FALSE),
             bRequiredCdmalessFeatureTag(IMS_FALSE),
             bRequiredInitRegAfterImsCallEndOnRegHeld(IMS_FALSE),
@@ -196,6 +197,7 @@ public:
     IMS_BOOL bReleaseEPdnOfUnavailableNetwork;
     IMS_BOOL bReleaseEPdnUponECallEndIfEAttach;
     IMS_BOOL bReleaseEPdnUponECallEndInFakeMode;
+    IMS_BOOL bRemoveNetworkRequestOnVolteOff;
     IMS_BOOL bRemoveOldSaOnEstablishingSa;
     IMS_BOOL bRequiredCdmalessFeatureTag;
     IMS_BOOL bRequiredInitRegAfterImsCallEndOnRegHeld;
