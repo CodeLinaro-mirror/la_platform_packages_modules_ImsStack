@@ -181,6 +181,23 @@ TEST_F(SilentRedialHelperTest, CreateHelperWithErrorResponseType)
     EXPECT_EQ(pRedialHelper->GetType(), EXTRA_CODE_REDIAL_BY_ERROR_RESPONSE);
 }
 
+TEST_F(SilentRedialHelperTest, CreateHelperWithEmergencyErrorResponseType)
+{
+    EXPECT_CALL(
+            *pConfigurationProxy, GetInt(ConfigVoice::KEY_SILENT_REDIAL_MAX_DURATION_MILLIS_INT))
+            .WillOnce(Return(20000));
+    EXPECT_CALL(*pConfigurationProxy,
+            GetInt(ConfigEmergency::KEY_SILENT_REDIAL_INTERVAL_MILLIS_INT))
+            .WillOnce(Return(2000));
+    EXPECT_CALL(*pConfigurationProxy, GetInt(ConfigVoice::KEY_SILENT_REDIAL_MAX_RETRY_COUNT_INT))
+            .WillOnce(Return(3));
+
+    const CallReasonInfo objReason(
+            CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_EMERGENCY_BY_ERROR_RESPONSE);
+    pRedialHelper = new SilentRedialHelper(objContext, objReason);
+    EXPECT_EQ(pRedialHelper->GetType(), EXTRA_CODE_REDIAL_EMERGENCY_BY_ERROR_RESPONSE);
+}
+
 TEST_F(SilentRedialHelperTest, CreateHelperWithRedirectionType)
 {
     EXPECT_CALL(

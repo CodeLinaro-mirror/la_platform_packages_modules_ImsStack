@@ -2247,6 +2247,18 @@ public:
         static const IMS_CHAR KEY_EMERGENCY_18X_TIMER_MILLIS_INT[];
 
         /**
+         * Specifies the interval in milliseconds between silent redial attempts on the same P-CSCF
+         * for emergency calls.
+         *
+         * This is the wait time before the UE tries to redial the emergency call after a failure
+         * that triggers the silent redial mechanism (e.g., specific error codes).
+         *
+         * Possible Values:
+         *   Positive integer (e.g., {@code 2000})
+         */
+        static const IMS_CHAR KEY_SILENT_REDIAL_INTERVAL_MILLIS_INT[];
+
+        /**
          * Specifies the duration in milliseconds of the guard timer for automatically upgrading
          * incoming Voice Calls to RTT calls after an RTT emergency call ends.
          *
@@ -2450,6 +2462,8 @@ public:
          *      Silently redials to an alternate P-CSCF, but only tries once.
          *   8: {@code START_ERROR_ACTION_SILENT_REINVITE_TO_ALTERNATE_PCSCF} -
          *      Silently redials to an alternate P-CSCF.
+         *   9: {@code START_ERROR_ACTION_SILENT_REINVITE} -
+         *      Silently redials on the same P-CSCF with configured retry limits.
          */
         static const IMS_CHAR KEY_REJECT_CODE_AND_ACTION_SET_STRING_ARRAY[];
         enum
@@ -2462,7 +2476,8 @@ public:
             START_ERROR_ACTION_CROSS_SIM_PERM_FAILURE = 5,
             START_ERROR_ACTION_TERMINATE = 6,
             START_ERROR_ACTION_SILENT_REINVITE_TO_ALTERNATE_PCSCF_ONCE = 7,
-            START_ERROR_ACTION_SILENT_REINVITE_TO_ALTERNATE_PCSCF = 8
+            START_ERROR_ACTION_SILENT_REINVITE_TO_ALTERNATE_PCSCF = 8,
+            START_ERROR_ACTION_SILENT_REINVITE = 9
         };
 
         /**

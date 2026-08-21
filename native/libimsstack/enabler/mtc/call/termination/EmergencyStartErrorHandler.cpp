@@ -55,6 +55,8 @@ const std::unordered_map<IMS_SINT32, EmergencyStartErrorHandler::ActionFunc>
             &EmergencyStartErrorHandler::HandleSilentReinviteToAlternatePcscfOnce},
     {ConfigEmergency::START_ERROR_ACTION_SILENT_REINVITE_TO_ALTERNATE_PCSCF,
             &EmergencyStartErrorHandler::HandleSilentReinviteToAlternatePcscf},
+    {ConfigEmergency::START_ERROR_ACTION_SILENT_REINVITE,
+            &EmergencyStartErrorHandler::HandleSilentReinvite},
 };
 // clang-format on
 
@@ -284,6 +286,15 @@ CallReasonInfo EmergencyStartErrorHandler::HandleSilentReinviteToAlternatePcscf(
 {
     IMS_TRACE_D("HandleSilentReinviteToAlternatePcscf", 0, 0, 0);
     return HandleSilentReinviteToAlternatePcscfInternal(EXTRA_CODE_REDIAL_WITH_NEXT_PCSCF);
+}
+
+PRIVATE
+CallReasonInfo EmergencyStartErrorHandler::HandleSilentReinvite(
+        IN [[maybe_unused]] const IMessage* piMessage) const
+{
+    IMS_TRACE_D("HandleSilentReinvite", 0, 0, 0);
+    // Redial on the same P-CSCF with retry limit
+    return CallReasonInfo(CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_EMERGENCY_BY_ERROR_RESPONSE);
 }
 
 PRIVATE

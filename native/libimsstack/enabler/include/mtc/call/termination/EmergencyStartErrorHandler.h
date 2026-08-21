@@ -80,6 +80,7 @@ private:
     CallReasonInfo HandleTerminate(IN const IMessage* piMessage) const;
     CallReasonInfo HandleSilentReinviteToAlternatePcscfOnce(IN const IMessage* piMessage) const;
     CallReasonInfo HandleSilentReinviteToAlternatePcscf(IN const IMessage* piMessage) const;
+    CallReasonInfo HandleSilentReinvite(IN const IMessage* piMessage) const;
     CallReasonInfo HandleSilentReinviteToAlternatePcscfInternal(IN IMS_SINT32 nExtraCode) const;
 
     IMS_SINT32 GetExtraCode(IN IMS_SINT32 nCode, IN const IMessage* piMessage) const;

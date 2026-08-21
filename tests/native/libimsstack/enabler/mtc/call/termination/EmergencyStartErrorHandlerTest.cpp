@@ -444,6 +444,18 @@ TEST_F(EmergencyStartErrorHandlerTest, HandleSilentReinviteToAlternatePcscfSucce
     EXPECT_TRUE(CheckHandleResult(CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_WITH_NEXT_PCSCF));
 }
 
+TEST_F(EmergencyStartErrorHandlerTest, HandleSilentReinviteSuccess)
+{
+    const IMS_SINT32 ANY_REJECT_CODE = SipStatusCode::SC_480;
+    SetMessageCode(ANY_REJECT_CODE);
+    SetActionConfig(ANY_REJECT_CODE,
+            ConfigEmergency::START_ERROR_ACTION_SILENT_REINVITE);
+
+    EXPECT_CALL(objAosConnector, RegisterWithNextPcscf(_)).Times(0);
+    EXPECT_TRUE(CheckHandleResult(
+            CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_EMERGENCY_BY_ERROR_RESPONSE));
+}
+
 TEST_F(EmergencyStartErrorHandlerTest, HandleSetsHadInviteTransactionTimeoutIfTransactionTimeout)
 {
     EXPECT_CALL(objCallContext, SetHadInviteTransactionTimeout(IMS_TRUE)).Times(1);
