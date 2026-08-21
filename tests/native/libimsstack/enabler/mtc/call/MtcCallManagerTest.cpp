@@ -129,7 +129,7 @@ TEST_F(MtcCallManagerTest, CreateCallReturnsNullCallIfServiceIsNull)
     EXPECT_EQ(DYNAMIC_CAST(IMtcCall*, MtcCallManager::s_pNullCall), pCall);
 }
 
-TEST_F(MtcCallManagerTest, CreateCallReturnsNullCallIfServiceIsSuspended)
+TEST_F(MtcCallManagerTest, CreateCallReturnsNewCallIfServiceIsSuspended)
 {
     ON_CALL(objService, GetStatus).WillByDefault(Return(ServiceStatus::SERVICE_SUSPENDED));
 
@@ -137,7 +137,7 @@ TEST_F(MtcCallManagerTest, CreateCallReturnsNullCallIfServiceIsSuspended)
     const IMtcCall* pCall =
             pCallManager->CreateCall(ServiceType::NORMAL, objCallInfo, TEST_CALL_LOG_TAG);
 
-    EXPECT_EQ(DYNAMIC_CAST(IMtcCall*, MtcCallManager::s_pNullCall), pCall);
+    EXPECT_NE(DYNAMIC_CAST(IMtcCall*, MtcCallManager::s_pNullCall), pCall);
 }
 
 TEST_F(MtcCallManagerTest, CreateCallReturnsNullCallIfServiceIsIdle)
@@ -154,6 +154,16 @@ TEST_F(MtcCallManagerTest, CreateCallReturnsNullCallIfServiceIsIdle)
 TEST_F(MtcCallManagerTest, CreateCallNotAddsNullCallIfServiceIsNull)
 {
     ON_CALL(objContext, GetServiceByType(_)).WillByDefault(Return(nullptr));
+
+    CallInfo objCallInfo;
+    pCallManager->CreateCall(ServiceType::NORMAL, objCallInfo, TEST_CALL_LOG_TAG);
+
+    EXPECT_EQ(0, pCallManager->GetCalls().GetSize());
+}
+
+TEST_F(MtcCallManagerTest, CreateCallNotAddsNullCallIfServiceIsIdle)
+{
+    ON_CALL(objService, GetStatus).WillByDefault(Return(ServiceStatus::SERVICE_IDLE));
 
     CallInfo objCallInfo;
     pCallManager->CreateCall(ServiceType::NORMAL, objCallInfo, TEST_CALL_LOG_TAG);

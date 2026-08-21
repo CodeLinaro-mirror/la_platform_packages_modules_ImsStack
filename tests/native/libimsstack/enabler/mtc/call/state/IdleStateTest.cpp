@@ -2237,3 +2237,72 @@ TEST_F(IdleStateTest, NonEmergencyCallStartFailsNoDeregistration)
     EXPECT_EQ(CallStateName::TERMINATING,
             pIdleState->Start(eCallType, strTarget, objInputMediaInfo, objInputSuppServices));
 }
+
+TEST_F(IdleStateTest, StartWhenServiceIsSuspendedStartsTimerAndStaysInIdleState)
+{
+    CallType eCallType = CallType::VOIP;
+    AString strTarget("some_target");
+
+    ON_CALL(objService, GetStatus).WillByDefault(Return(ServiceStatus::SERVICE_SUSPENDED));
+
+    EXPECT_CALL(
+            objTimerWrapper, Start(MtcCallState::TimerType::TIMER_SERVICE_SUSPENDED_WAIT, 1000));
+
+    EXPECT_EQ(CallStateName::IDLE,
+            pIdleState->Start(eCallType, strTarget, objInputMediaInfo, objInputSuppServices));
+}
+
+TEST_F(IdleStateTest, OnTimerExpiredServiceSuspendedWaitDoesNothingIfNoPendingStartParams)
+{
+    EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(0);
+
+    EXPECT_EQ(CallStateName::IDLE,
+            pIdleState->OnTimerExpired(MtcCallState::TimerType::TIMER_SERVICE_SUSPENDED_WAIT));
+}
+
+TEST_F(IdleStateTest, OnTimerExpiredServiceSuspendedWaitFailsCallIfServiceStillNotActive)
+{
+    CallType eCallType = CallType::VOIP;
+    AString strTarget("some_target");
+
+    ON_CALL(objService, GetStatus).WillByDefault(Return(ServiceStatus::SERVICE_SUSPENDED));
+
+    EXPECT_CALL(
+            objTimerWrapper, Start(MtcCallState::TimerType::TIMER_SERVICE_SUSPENDED_WAIT, 1000));
+
+    pIdleState->Start(eCallType, strTarget, objInputMediaInfo, objInputSuppServices);
+
+    EXPECT_CALL(objUiNotifier, SendStartFailed(CallReasonInfo(CODE_LOCAL_NETWORK_NO_SERVICE)));
+
+    EXPECT_EQ(CallStateName::TERMINATING,
+            pIdleState->OnTimerExpired(MtcCallState::TimerType::TIMER_SERVICE_SUSPENDED_WAIT));
+}
+
+TEST_F(IdleStateTest, HandleAosConnectedContinuesStartIfWaitingForSuspendedService)
+{
+    CallType eCallType = CallType::VOIP;
+    AString strTarget("some_target");
+
+    ON_CALL(objService, GetStatus).WillByDefault(Return(ServiceStatus::SERVICE_SUSPENDED));
+
+    EXPECT_CALL(
+            objTimerWrapper, Start(MtcCallState::TimerType::TIMER_SERVICE_SUSPENDED_WAIT, 1000));
+
+    pIdleState->Start(eCallType, strTarget, objInputMediaInfo, objInputSuppServices);
+
+    ON_CALL(objService, GetStatus).WillByDefault(Return(ServiceStatus::SERVICE_ACTIVE));
+    ON_CALL(objCallContext, IsUssi).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(*pBlockChecker, Check)
+            .WillByDefault(
+                    Return(IMtcBlockChecker::Result(IMtcBlockChecker::Result::Status::UNBLOCKED)));
+    ON_CALL(objCallContext, CreateSession()).WillByDefault(Return(&objMtcSession));
+    ON_CALL(objMtcSession, Start).WillByDefault(Return(IMS_SUCCESS));
+
+    ON_CALL(objTimerWrapper, IsActive(MtcCallState::TimerType::TIMER_SERVICE_SUSPENDED_WAIT))
+            .WillByDefault(Return(IMS_TRUE));
+    EXPECT_CALL(objTimerWrapper, Stop(MtcCallState::TimerType::TIMER_SERVICE_SUSPENDED_WAIT));
+    EXPECT_CALL(objTimerWrapper,
+            Start(MtcCallState::TimerType::TIMER_MO_RESPONSE_TIMEOUT_FOR_REASON, _));
+
+    EXPECT_EQ(CallStateName::OUTGOING, pIdleState->OnAosStateChanged(MtcAosState::CONNECTED, 0, 0));
+}

@@ -103,6 +103,7 @@ public:
                  "TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK"                                             },
                 {MtcCallState::TIMER_DELAY_UPDATE_AFTER_CONNECTED,
                  "TIMER_DELAY_UPDATE_AFTER_CONNECTED"                                                               },
+                {MtcCallState::TIMER_SERVICE_SUSPENDED_WAIT,                         "TIMER_SERVICE_SUSPENDED_WAIT" },
         };
 
         auto it = objTimerTypeStrings.find(nTimerType);

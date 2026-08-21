@@ -166,6 +166,7 @@ public:
         TIMER_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK,
 
         TIMER_DELAY_UPDATE_AFTER_CONNECTED,
+        TIMER_SERVICE_SUSPENDED_WAIT,
     };
 
 protected:
@@ -229,6 +230,7 @@ private:
     }
 
     static const IMS_SINT32 TIMER_C_WITH_MARGIN_TIME_MS = 180000 + 20000;
+    static const IMS_SINT32 TIMER_SERVICE_SUSPENDED_WAIT_MS = 1000;
 
     const CallStateName m_eStateName;
 };

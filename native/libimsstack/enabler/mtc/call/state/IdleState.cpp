@@ -70,6 +70,7 @@
 #include "ussi/UssiController.h"
 #include "utility/CallTypeUtil.h"
 #include "utility/IMessageUtils.h"
+#include "utility/SuppServiceUtils.h"
 #include <memory>
 
 __IMS_TRACE_TAG_COM_MTC__;
@@ -81,11 +82,18 @@ IdleState::IdleState(IN IMtcCallContext& objContext) :
         MtcCallState(CallStateName::IDLE, objContext),
         m_pBlockChecker(nullptr),
         m_objOperationAfterBlockCheck(nullptr),
+        m_pPendingStartParams(nullptr),
         m_pConfUsers(ImsList<std::shared_ptr<ConfUser>>())
 {
 }
 
-PUBLIC VIRTUAL IdleState::~IdleState() {}
+PUBLIC VIRTUAL IdleState::~IdleState()
+{
+    if (m_pPendingStartParams)
+    {
+        SuppServiceUtils::DeleteServices(m_pPendingStartParams->lstSuppServices);
+    }
+}
 
 PUBLIC VIRTUAL void IdleState::OnEnter()
 {
@@ -103,6 +111,12 @@ PUBLIC VIRTUAL CallStateName IdleState::Start(IN CallType eCallType, IN const AS
         IN MediaInfo& objMediaInfo, IN const ImsList<SuppService*>& objSuppServices)
 {
     IMS_TRACE_D("Start [%s]", strTarget.GetStr(), 0, 0);
+
+    if (DeferStartIfServiceIsSuspended(eCallType, strTarget, objMediaInfo, objSuppServices))
+    {
+        return GetStateName();
+    }
+
     m_objContext.GetSupplementaryService().UpdateServices(objSuppServices);
     MediaInfo objMediaInfoToStart;
     if (IsCallPull())
@@ -355,6 +369,15 @@ PUBLIC VIRTUAL CallStateName IdleState::OnTimerExpired(IN IMS_SINT32 nType)
 {
     switch (nType)
     {
+        case TIMER_SERVICE_SUSPENDED_WAIT:
+        {
+            if (!m_pPendingStartParams)
+            {
+                break;
+            }
+            IMS_TRACE_E(0, "Service is still not active", 0, 0, 0);
+            return Terminate(CallReasonInfo(CODE_LOCAL_NETWORK_NO_SERVICE));
+        }
         case TIMER_MO_CALL_SETUP_WATCHDOG:
         {
             IMS_TRACE_E(0, "call setup watchdog timer expired.", 0, 0, 0);
@@ -400,8 +423,18 @@ PUBLIC VIRTUAL CallStateName IdleState::OnRatChanged(
 
 PROTECTED VIRTUAL CallStateName IdleState::HandleAosConnected()
 {
+    if (m_pPendingStartParams)
+    {
+        // Can occur before block check
+        StopTimer(TIMER_SERVICE_SUSPENDED_WAIT);
+        std::unique_ptr<PendingStartParams> pParams = std::move(m_pPendingStartParams);
+        return Start(pParams->eCallType, pParams->strTarget, pParams->objMediaInfo,
+                pParams->lstSuppServices);
+    }
+
     if (m_objContext.GetEpsFallbackTrigger().IsWaitingRegistration())
     {
+        // Can occur after block check
         m_objContext.GetEpsFallbackTrigger().OnEpsFallbackCompleted();
 
         m_pBlockChecker = std::unique_ptr<IMtcBlockChecker>(
@@ -768,6 +801,24 @@ void IdleState::PerformPreRadioCheckForMo()
                 m_objContext.GetService().GetRatType(), objCallInfo.bUssi,
                 m_objContext.GetCallKey());
     }
+}
+
+PRIVATE
+IMS_BOOL IdleState::DeferStartIfServiceIsSuspended(IN CallType eCallType,
+        IN const AString& strTarget, IN MediaInfo& objMediaInfo,
+        IN const ImsList<SuppService*>& objSuppServices)
+{
+    if (m_pPendingStartParams != IMS_NULL ||
+            m_objContext.GetService().GetStatus() != ServiceStatus::SERVICE_SUSPENDED)
+    {
+        return IMS_FALSE;
+    }
+
+    IMS_TRACE_D("Service is suspended, waiting", 0, 0, 0);
+    m_pPendingStartParams = std::make_unique<PendingStartParams>(
+            PendingStartParams{eCallType, strTarget, objMediaInfo, objSuppServices});
+    StartTimer(TIMER_SERVICE_SUSPENDED_WAIT);
+    return IMS_TRUE;
 }
 
 PRIVATE

@@ -1005,6 +1005,8 @@ IMS_SINT32 MtcCallState::GetTimeInMilliseconds(IN IMS_UINT32 nType) const
             pszKey = ConfigVoice::
                     KEY_SILENT_REDIAL_WITH_NEXT_PCSCF_TO_200_FOR_PRACK_TIMER_MILLIS_INT;
             break;
+        case TIMER_SERVICE_SUSPENDED_WAIT:
+            return TIMER_SERVICE_SUSPENDED_WAIT_MS;
         default:
             return -1;
     }
