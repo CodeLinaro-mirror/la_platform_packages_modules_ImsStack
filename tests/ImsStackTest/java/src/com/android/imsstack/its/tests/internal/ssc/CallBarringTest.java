@@ -16,6 +16,8 @@
 package com.android.imsstack.its.tests.internal.ssc;
 
 import static com.android.imsstack.its.base.TestConstants.SLOT0;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.DISABLED;
+import static com.android.imsstack.its.util.bodyhelper.SscXmlTemplate.ENABLED;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -68,7 +70,8 @@ public class CallBarringTest extends SscTestBase {
         // 2. Set up a query call barring scenario where BAIC is enabled
         int cbType = ImsUtImplBase.CALL_BARRING_ALL_INCOMING;
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cb", new SscXmlBuilder().buildIcbXml(cbType, true));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallBarring(cbType, ENABLED);
+        setupQueryDocument(generator, builder, "query_cb", builder.buildCbXml(cbType));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -90,7 +93,8 @@ public class CallBarringTest extends SscTestBase {
         // 2. Set up a query call barring scenario where BAIC is disabled
         int cbType = ImsUtImplBase.CALL_BARRING_ALL_INCOMING;
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cb", new SscXmlBuilder().buildIcbXml(cbType, false));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallBarring(cbType, DISABLED);
+        setupQueryDocument(generator, builder, "query_cb", builder.buildCbXml(cbType));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -112,7 +116,8 @@ public class CallBarringTest extends SscTestBase {
         // 2. Set up a query call barring scenario where BIC-WR is enabled
         int cbType = ImsUtImplBase.CALL_BLOCKING_INCOMING_WHEN_ROAMING;
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cb", new SscXmlBuilder().buildIcbXml(cbType, true));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallBarring(cbType, ENABLED);
+        setupQueryDocument(generator, builder, "query_cb", builder.buildCbXml(cbType));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -134,7 +139,8 @@ public class CallBarringTest extends SscTestBase {
         // 2. Set up a query call barring scenario where BIC-WR is disabled
         int cbType = ImsUtImplBase.CALL_BLOCKING_INCOMING_WHEN_ROAMING;
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cb", new SscXmlBuilder().buildIcbXml(cbType, false));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallBarring(cbType, DISABLED);
+        setupQueryDocument(generator, builder, "query_cb", builder.buildCbXml(cbType));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -156,7 +162,8 @@ public class CallBarringTest extends SscTestBase {
         // 2. Set up a query call barring scenario where ACR is enabled
         int cbType = ImsUtImplBase.CALL_BARRING_ANONYMOUS_INCOMING;
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cb", new SscXmlBuilder().buildIcbXml(cbType, true));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallBarring(cbType, ENABLED);
+        setupQueryDocument(generator, builder, "query_cb", builder.buildCbXml(cbType));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -178,7 +185,8 @@ public class CallBarringTest extends SscTestBase {
         // 2. Set up a query call barring scenario where ACR is disabled
         int cbType = ImsUtImplBase.CALL_BARRING_ANONYMOUS_INCOMING;
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cb", new SscXmlBuilder().buildIcbXml(cbType, false));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallBarring(cbType, DISABLED);
+        setupQueryDocument(generator, builder, "query_cb", builder.buildCbXml(cbType));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -202,7 +210,8 @@ public class CallBarringTest extends SscTestBase {
         // 2. Set up a query call barring scenario where BAOC is enabled
         int cbType = ImsUtImplBase.CALL_BARRING_ALL_OUTGOING;
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cb", new SscXmlBuilder().buildOcbXml(cbType, true));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallBarring(cbType, ENABLED);
+        setupQueryDocument(generator, builder, "query_cb", builder.buildCbXml(cbType));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -224,7 +233,8 @@ public class CallBarringTest extends SscTestBase {
         // 2. Set up a query call barring scenario where BAOC is disabled
         int cbType = ImsUtImplBase.CALL_BARRING_ALL_OUTGOING;
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cb", new SscXmlBuilder().buildOcbXml(cbType, false));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallBarring(cbType, DISABLED);
+        setupQueryDocument(generator, builder, "query_cb", builder.buildCbXml(cbType));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -246,7 +256,8 @@ public class CallBarringTest extends SscTestBase {
         // 2. Set up a query call barring scenario where BOIC is enabled
         int cbType = ImsUtImplBase.CALL_BARRING_OUTGOING_INTL;
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cb", new SscXmlBuilder().buildOcbXml(cbType, true));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallBarring(cbType, ENABLED);
+        setupQueryDocument(generator, builder, "query_cb", builder.buildCbXml(cbType));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -268,7 +279,8 @@ public class CallBarringTest extends SscTestBase {
         // 2. Set up a query call barring scenario where BOIC is disabled
         int cbType = ImsUtImplBase.CALL_BARRING_OUTGOING_INTL;
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cb", new SscXmlBuilder().buildOcbXml(cbType, false));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallBarring(cbType, DISABLED);
+        setupQueryDocument(generator, builder, "query_cb", builder.buildCbXml(cbType));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -290,7 +302,8 @@ public class CallBarringTest extends SscTestBase {
         // 2. Set up a query call barring scenario where BOIC-exHC is enabled
         int cbType = ImsUtImplBase.CALL_BARRING_OUTGOING_INTL_EXCL_HOME;
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cb", new SscXmlBuilder().buildOcbXml(cbType, true));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallBarring(cbType, ENABLED);
+        setupQueryDocument(generator, builder, "query_cb", builder.buildCbXml(cbType));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -312,7 +325,8 @@ public class CallBarringTest extends SscTestBase {
         // 2. Set up a query call barring scenario where BOIC-exHC is disabled
         int cbType = ImsUtImplBase.CALL_BARRING_OUTGOING_INTL_EXCL_HOME;
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_cb", new SscXmlBuilder().buildOcbXml(cbType, false));
+        SscXmlBuilder builder = new SscXmlBuilder().setCallBarring(cbType, DISABLED);
+        setupQueryDocument(generator, builder, "query_cb", builder.buildCbXml(cbType));
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.

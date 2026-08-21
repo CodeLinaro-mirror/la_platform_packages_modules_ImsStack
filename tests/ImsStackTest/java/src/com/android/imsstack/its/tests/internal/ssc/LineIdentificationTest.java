@@ -67,7 +67,8 @@ public class LineIdentificationTest extends SscTestBase {
     public void oip_onLte_query_enabled_succeeds() throws Exception {
         // 2. Set up a query OIP scenario where OIP is enabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_id", new SscXmlBuilder().buildOipXml(ENABLED));
+        SscXmlBuilder builder = new SscXmlBuilder().setOipActive(ENABLED);
+        setupQueryDocument(generator, builder, "query_id", builder.buildOipXml());
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -90,7 +91,8 @@ public class LineIdentificationTest extends SscTestBase {
     public void oip_onLte_query_disabled_succeeds() throws Exception {
         // 2. Set up a query OIP scenario where OIP is disabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_id", new SscXmlBuilder().buildOipXml(DISABLED));
+        SscXmlBuilder builder = new SscXmlBuilder().setOipActive(DISABLED);
+        setupQueryDocument(generator, builder, "query_id", builder.buildOipXml());
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -113,8 +115,9 @@ public class LineIdentificationTest extends SscTestBase {
     public void oir_onLte_query_enabled_succeeds() throws Exception {
         // 2. Set up a query OIR scenario where OIR is enabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_id",
-                new SscXmlBuilder().buildOirXml(ENABLED, PRESENTATION_RESTRICTED));
+        SscXmlBuilder builder = new SscXmlBuilder().setOirActive(ENABLED)
+                .setOirDefaultBehaviour(PRESENTATION_RESTRICTED);
+        setupQueryDocument(generator, builder, "query_id", builder.buildOirXml());
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -140,8 +143,9 @@ public class LineIdentificationTest extends SscTestBase {
     public void oir_onLte_query_disabled_succeeds() throws Exception {
         // 2. Set up a query OIR scenario where OIR is disabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_id",
-                new SscXmlBuilder().buildOirXml(DISABLED, PRESENTATION_NOT_RESTRICTED));
+        SscXmlBuilder builder = new SscXmlBuilder().setOirActive(DISABLED)
+                .setOirDefaultBehaviour(PRESENTATION_NOT_RESTRICTED);
+        setupQueryDocument(generator, builder, "query_id", builder.buildOirXml());
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -167,7 +171,8 @@ public class LineIdentificationTest extends SscTestBase {
     public void tip_onLte_query_enabled_succeeds() throws Exception {
         // 2. Set up a query TIP scenario where TIP is enabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_id", new SscXmlBuilder().buildTipXml(ENABLED));
+        SscXmlBuilder builder = new SscXmlBuilder().setTipActive(ENABLED);
+        setupQueryDocument(generator, builder, "query_id", builder.buildTipXml());
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -190,7 +195,8 @@ public class LineIdentificationTest extends SscTestBase {
     public void tip_onLte_query_disabled_succeeds() throws Exception {
         // 2. Set up a query TIP scenario where TIP is disabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_id", new SscXmlBuilder().buildTipXml(DISABLED));
+        SscXmlBuilder builder = new SscXmlBuilder().setTipActive(DISABLED);
+        setupQueryDocument(generator, builder, "query_id", builder.buildTipXml());
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -213,8 +219,9 @@ public class LineIdentificationTest extends SscTestBase {
     public void tir_onLte_query_enabled_succeeds() throws Exception {
         // 2. Set up a query TIR scenario where TIR is enabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_id",
-                new SscXmlBuilder().buildTirXml(ENABLED, PRESENTATION_RESTRICTED));
+        SscXmlBuilder builder = new SscXmlBuilder().setTirActive(ENABLED)
+                .setTirDefaultBehaviour(PRESENTATION_RESTRICTED);
+        setupQueryDocument(generator, builder, "query_id", builder.buildTirXml());
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -238,8 +245,9 @@ public class LineIdentificationTest extends SscTestBase {
     public void tir_onLte_query_disabled_succeeds() throws Exception {
         // 2. Set up a query TIR scenario where TIR is disabled.
         ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
-        setupQueryDocument(generator, "query_id",
-                new SscXmlBuilder().buildTirXml(DISABLED, PRESENTATION_NOT_RESTRICTED));
+        SscXmlBuilder builder = new SscXmlBuilder().setTirActive(DISABLED)
+                .setTirDefaultBehaviour(PRESENTATION_NOT_RESTRICTED);
+        setupQueryDocument(generator, builder, "query_id", builder.buildTirXml());
         mServerControlConnection.sendControlCommand(generator.build().toString());
 
         // 1. Complete the normal registration.
@@ -258,5 +266,4 @@ public class LineIdentificationTest extends SscTestBase {
         assertEquals(ImsSsInfo.DISABLED, ssInfo.getStatus());
         assertEquals(ImsSsInfo.SERVICE_NOT_PROVISIONED, ssInfo.getProvisionStatus());
     }
-
 }
