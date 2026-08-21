@@ -85,6 +85,14 @@ public:
     {
         m_bTxnFlowControlRequired = bFlowControlRequired;
     }
+    inline void SetSocketReusabilityCheckEnabled(IN IMS_BOOL bEnabled)
+    {
+        m_bSocketReusabilityCheckEnabled = bEnabled;
+    }
+    inline IMS_BOOL IsSocketReusabilityCheckEnabled() const
+    {
+        return m_bSocketReusabilityCheckEnabled;
+    }
     void SetTransportTuple(IN const IpAddress& objIp, IN IMS_SINT32 nPortS, IN IMS_SINT32 nPortC,
             IN IMS_SINT32 nPortFc = Sip::PORT_UNSPECIFIED,
             IN IMS_SINT32 nTransportExt = Sip::TRANSPORT_EXT_ANY);
@@ -193,6 +201,8 @@ private:
     // By using this information, the transport layer can make a decision
     // whether TCP connection SHOULD be created or opened(just refers).
     IMS_BOOL m_bTxnFlowControlRequired;
+    // Indicates whether socket reusability check should be performed.
+    IMS_BOOL m_bSocketReusabilityCheckEnabled;
     // Device's client port number to send an outgoing request
     IMS_SINT32 m_nNearEndPortC;
     SipTransportAddress m_objNearEnd;

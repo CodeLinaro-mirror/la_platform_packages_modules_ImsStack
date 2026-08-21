@@ -644,6 +644,8 @@ const IMS_CHAR CarrierConfig::ImsEmergency::KEY_EMERGENCY_RINGBACK_TIMER_MILLIS_
         KEY_IMS_EMERGENCY_PREFIX "emergency_ringback_timer_millis_int";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_EMERGENCY_18X_TIMER_MILLIS_INT[] =
         KEY_IMS_EMERGENCY_PREFIX "emergency_18x_timer_millis_int";
+const IMS_CHAR CarrierConfig::ImsEmergency::KEY_SILENT_REDIAL_INTERVAL_MILLIS_INT[] =
+        KEY_IMS_EMERGENCY_PREFIX "silent_redial_interval_millis_int";
 const IMS_CHAR CarrierConfig::ImsEmergency::KEY_CALL_PERIODIC_LOCATION_DISCOVERY_METHOD_INT[] =
         KEY_IMS_EMERGENCY_PREFIX "call_periodic_location_discovery_method_int";
 const IMS_CHAR

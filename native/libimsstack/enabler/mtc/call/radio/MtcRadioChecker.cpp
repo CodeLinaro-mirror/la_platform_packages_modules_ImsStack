@@ -22,9 +22,11 @@
 #include "ISession.h"
 #include "ImsList.h"
 #include "ImsTypeDef.h"
+#include "MtcContextRepository.h"
 #include "ServiceImsRadio.h"
 #include "ServicePhoneInfo.h"
 #include "ServiceTrace.h"
+#include "SystemConfig.h"
 #include "call/EpsFallbackTrigger.h"
 #include "call/IMtcCall.h"
 #include "call/IMtcCallContext.h"
@@ -97,6 +99,19 @@ PUBLIC VIRTUAL void MtcRadioChecker::OnTerminatedBeforeCreatingSession(IN CallKe
     RemoveCallKeyAndStopTrafficCheckingIfNeeded(nCallKey);
 }
 
+PUBLIC VIRTUAL void MtcRadioChecker::StopAllTrafficChecking()
+{
+    IMS_TRACE_I("StopAllTrafficChecking", 0, 0, 0);
+
+    while (!m_objMtcTrafficInfos.IsEmpty())
+    {
+        MtcTrafficInfo* pMtcTrafficInfo = m_objMtcTrafficInfos.GetAt(0);
+        m_objMtcTrafficInfos.RemoveAt(0);
+        StopTrafficChecking(*pMtcTrafficInfo);
+        delete pMtcTrafficInfo;
+    }
+}
+
 PUBLIC VIRTUAL IMtcRadioChecker::CheckResult MtcRadioChecker::Check(IN CallType eCallType,
         IN IMS_BOOL bEmergency, IN PeerType ePeerType, IN IMS_SINT32 eRatType, IN IMS_BOOL bUssi,
         IN CallKey nCallKey)
@@ -111,11 +126,16 @@ PUBLIC VIRTUAL IMtcRadioChecker::CheckResult MtcRadioChecker::Check(IN CallType 
             ePeerType == PeerType::MO ? IImsRadio::DIRECTION_MO : IImsRadio::DIRECTION_MT;
     TrafficType eTrafficType = ConvertCallTypeToTrafficType(eCallType, bEmergency);
 
-    if (eCallDirection == IImsRadio::DIRECTION_MO &&
-            !m_piImsRadio->IsImsTrafficAllowed(eTrafficType))
+    if (eCallDirection == IImsRadio::DIRECTION_MO)
     {
-        IMS_TRACE_D("Check : blocked - traffic hasn't been allowed", 0, 0, 0);
-        return IMtcRadioChecker::CheckResult::Blocked();
+        StopOtherSlotTrafficIfTerminating();
+
+        // Could return false if another slot is occupying the IMS traffic
+        if (!m_piImsRadio->IsImsTrafficAllowed(eTrafficType))
+        {
+            IMS_TRACE_D("Check : blocked - traffic hasn't been allowed", 0, 0, 0);
+            return IMtcRadioChecker::CheckResult::Blocked();
+        }
     }
 
     MtcTrafficInfo* pMtcTrafficInfo = GetCallTrafficInfo(eTrafficType, eCallDirection);
@@ -284,17 +304,7 @@ PRIVATE void MtcRadioChecker::DeInit()
         pEmergencyService->RemoveNetworkWatcherListener(this);
     }
 
-    for (IMS_UINT32 nIndex = 0; nIndex < m_objMtcTrafficInfos.GetSize(); nIndex++)
-    {
-        MtcTrafficInfo* pMtcTrafficInfo = m_objMtcTrafficInfos.GetAt(nIndex);
-        if (pMtcTrafficInfo)
-        {
-            StopTrafficChecking(*pMtcTrafficInfo);
-            delete pMtcTrafficInfo;
-        }
-    }
-
-    m_objMtcTrafficInfos.Clear();
+    StopAllTrafficChecking();
 }
 
 PRIVATE TrafficType MtcRadioChecker::ConvertCallTypeToTrafficType(
@@ -477,6 +487,47 @@ PRIVATE IMS_BOOL MtcRadioChecker::IsInEpsfbSilentRedial(ImsList<CallKey>& objCal
     }
 
     return IMS_FALSE;
+}
+
+PRIVATE void MtcRadioChecker::StopOtherSlotTrafficIfTerminating()
+{
+    for (IMS_SINT32 nSlotId = 0; nSlotId < SystemConfig::GetSupportedSimCount(); ++nSlotId)
+    {
+        if (nSlotId == m_objContext.GetSlotId())
+        {
+            continue;
+        }
+
+        IMtcContext* pOtherContext = MtcContextRepository::GetContext(nSlotId);
+        if (pOtherContext == IMS_NULL)
+        {
+            continue;
+        }
+
+        ImsList<IMtcCall*> lstOtherCalls = pOtherContext->GetCallManager().GetCalls();
+        IMS_BOOL bAllTerminatingOrNoCall = IMS_TRUE;
+        for (IMS_UINT32 i = 0; i < lstOtherCalls.GetSize(); ++i)
+        {
+            if (lstOtherCalls.GetAt(i)->GetState() != IMtcCall::State::TERMINATING)
+            {
+                bAllTerminatingOrNoCall = IMS_FALSE;
+                break;
+            }
+        }
+
+        if (!bAllTerminatingOrNoCall)
+        {
+            IMS_TRACE_D(
+                    "StopOtherSlotTrafficIfTerminating : slot[%d] has active calls", nSlotId, 0, 0);
+            continue;
+        }
+
+        IMS_TRACE_D("StopOtherSlotTrafficIfTerminating : slot[%d] has no active calls, stop all "
+                    "traffic",
+                nSlotId, 0, 0);
+
+        pOtherContext->GetRadioChecker().StopAllTrafficChecking();
+    }
 }
 
 PUBLIC void MtcTrafficInfo::ImsRadio_OnConnectionFailed(

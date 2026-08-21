@@ -152,10 +152,13 @@ TEST_F(MtcCallStringUtilsTest, ConvertTimerType)
     EXPECT_STREQ(
             MtcCallStringUtils::ConvertTimerType(nTimerType), "TIMER_DELAY_UPDATE_AFTER_CONNECTED");
 
+    nTimerType = MtcCallState::TIMER_SERVICE_SUSPENDED_WAIT;
+    EXPECT_STREQ(MtcCallStringUtils::ConvertTimerType(nTimerType), "TIMER_SERVICE_SUSPENDED_WAIT");
+
     nTimerType = MtcCallState::TIMER_MO_CALL_SETUP_WATCHDOG - 1;
     EXPECT_STREQ(MtcCallStringUtils::ConvertTimerType(nTimerType), "OUT_OF_RANGE");
 
-    nTimerType = MtcCallState::TIMER_DELAY_UPDATE_AFTER_CONNECTED + 1;
+    nTimerType = MtcCallState::TIMER_SERVICE_SUSPENDED_WAIT + 1;
     EXPECT_STREQ(MtcCallStringUtils::ConvertTimerType(nTimerType), "OUT_OF_RANGE");
 }
 

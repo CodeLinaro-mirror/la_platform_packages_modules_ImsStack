@@ -60,10 +60,16 @@ PUBLIC VIRTUAL IMtcCall* MtcCallManager::CreateCall(
         IN ServiceType eServiceType, IN CallInfo& objCallInfo, IN const AString& strLogTag)
 {
     IMtcService* pService = m_objContext.GetServiceByType(eServiceType);
-    if (pService == IMS_NULL || pService->GetStatus() != ServiceStatus::SERVICE_ACTIVE)
+    if (!pService)
     {
-        IMS_TRACE_E(
-                0, "Service not active - type[%d]", static_cast<IMS_SINT32>(eServiceType), 0, 0);
+        IMS_TRACE_E(0, "Service is null - type[%d]", static_cast<IMS_SINT32>(eServiceType), 0, 0);
+        return s_pNullCall;
+    }
+    const ServiceStatus eStatus = pService->GetStatus();
+    if (eStatus != ServiceStatus::SERVICE_ACTIVE && eStatus != ServiceStatus::SERVICE_SUSPENDED)
+    {
+        IMS_TRACE_E(0, "Service not active - type[%d] status[%d]",
+                static_cast<IMS_SINT32>(eServiceType), static_cast<IMS_SINT32>(eStatus), 0);
         return s_pNullCall;
     }
 

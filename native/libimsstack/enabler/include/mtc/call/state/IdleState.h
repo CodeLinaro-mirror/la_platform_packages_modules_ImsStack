@@ -83,11 +83,23 @@ private:
     AString RemoveCallerIdServiceCodeAndUpdateSuppService(IN const AString& strTarget);
     const CallReasonInfo GetInternalErrorReason() const;
     void PerformPreRadioCheckForMo();
+    IMS_BOOL DeferStartIfServiceIsSuspended(IN CallType eCallType, IN const AString& strTarget,
+            IN MediaInfo& objMediaInfo, IN const ImsList<SuppService*>& objSuppServices);
     IMS_BOOL MaybeStopEmergencyRegistration();
     AString ExtractAdditionalSipInviteFields(IN const IMessage* piMessage) const;
 
     std::unique_ptr<IMtcBlockChecker> m_pBlockChecker;
     std::function<CallStateName()> m_objOperationAfterBlockCheck;
+
+    struct PendingStartParams
+    {
+        CallType eCallType;
+        AString strTarget;
+        MediaInfo objMediaInfo;
+        ImsList<SuppService*> lstSuppServices;
+    };
+
+    std::unique_ptr<PendingStartParams> m_pPendingStartParams;
     ImsList<std::shared_ptr<ConfUser>> m_pConfUsers;
 };
 

@@ -23,13 +23,24 @@
 class MockSipTransportHelper : public SipTransportHelper
 {
 public:
-    MockSipTransportHelper() = default;
+    MockSipTransportHelper()
+    {
+        ON_CALL(*this, Destroy(testing::_, testing::_))
+                .WillByDefault(
+                        [this](SipSocket*& pSocket, const ISipSocketListener* piListener)
+                        {
+                            SipTransportHelper::Destroy(pSocket, piListener);
+                        });
+    }
     ~MockSipTransportHelper() override = default;
+
+    void ClearAllSockets() { SipTransportHelper::DestroyAllSockets(); }
 
     MOCK_METHOD(IMS_BOOL, DispatchMessage, (IN ImsMessage & objMsg), (override));
     MOCK_METHOD(SipSocket*, Create, (IN const SipSocketAddress& objSockAddr), (override));
     MOCK_METHOD(SipSocket*, CreateStreamSocket,
-            (IN const SipSocketAddress& objSockAddr, IN const SipSocketAddress& objFarEnd),
+            (IN const SipSocketAddress& objSockAddr, IN const SipSocketAddress& objFarEnd,
+                    IN IMS_BOOL bForceCreate),
             (override));
     MOCK_METHOD(void, Destroy, (IN SipSocket * &pSocket, IN const ISipSocketListener* piListener),
             (override));

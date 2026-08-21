@@ -186,6 +186,11 @@ void SilentRedialHelper::SetRedialDetail()
                     ConfigVoice::KEY_SILENT_REDIAL_INTERVAL_MILLIS_INT);
             LoadRetryLimitsFromConfiguration();
             return;
+        case EXTRA_CODE_REDIAL_EMERGENCY_BY_ERROR_RESPONSE:
+            m_nInterval = m_objContext.GetConfigurationProxy().GetInt(
+                    ConfigEmergency::KEY_SILENT_REDIAL_INTERVAL_MILLIS_INT);
+            LoadRetryLimitsFromConfiguration();
+            return;
         case EXTRA_CODE_REDIAL_FOR_REDIRECTION:
         case EXTRA_CODE_REDIAL_BY_EPS_FALLBACK:
         case EXTRA_CODE_REDIAL_BY_EPS_FALLBACK_WITH_REG:

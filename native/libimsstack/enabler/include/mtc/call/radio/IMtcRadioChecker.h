@@ -100,6 +100,11 @@ public:
     virtual void OnTerminatedBeforeCreatingSession(IN CallKey nCallKey) = 0;
 
     /**
+     * Stops all traffic checking managed by this checker.
+     */
+    virtual void StopAllTrafficChecking() = 0;
+
+    /**
      * Checks the radio traffic.
      *
      * @param eCallType the call type

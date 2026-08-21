@@ -95,6 +95,7 @@ public:
     void AddTrafficCheckerListener(IN IMtcRadioCheckerListener& objListener) override;
     void RemoveTrafficCheckerListener(IN IMtcRadioCheckerListener& objListener) override;
     void OnTerminatedBeforeCreatingSession(IN CallKey nCallKey) override;
+    void StopAllTrafficChecking() override;
     CheckResult Check(IN CallType eCallType, IN IMS_BOOL bEmergency, IN PeerType ePeerType,
             IN IMS_SINT32 eRatType, IN IMS_BOOL bUssi, IN CallKey nCallKey) override;
     inline IMS_UINT32 GetRegistrationThrottlingTimeMillis() const override
@@ -136,6 +137,7 @@ private:
     IMS_BOOL IsCallTerminated(IN CallKey nKey);
     void UpdateTrafficIfRatChanged(IN_OUT MtcTrafficInfo& objTrafficInfo, IN IMS_SINT32 m_eRat);
     IMS_BOOL IsInEpsfbSilentRedial(ImsList<CallKey>& objCallKeys) const;
+    void StopOtherSlotTrafficIfTerminating();
 
 private:
     IMtcContext& m_objContext;
