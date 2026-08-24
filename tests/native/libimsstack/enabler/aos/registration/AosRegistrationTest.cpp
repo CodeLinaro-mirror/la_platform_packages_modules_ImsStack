@@ -3888,6 +3888,21 @@ TEST_F(AosRegistrationTest, AddTxnPendingFeatureIfCallExistWhenRegTerminated)
     EXPECT_TRUE(m_pAosRegistration->IsTxnPendingOn(AosRegistration::PENDING_TRANSACTION));
 }
 
+TEST_F(AosRegistrationTest, IgnoreCurrentPolicyExpiredIfCallExistWhenRegTerminated)
+{
+    m_pAosRegistration->SetFeature(AosRegistration::FEATURE_IPSEC);
+    m_pAosRegistration->CreateIpsecHelper();
+    m_pAosRegistration->SetImsCall(IMS_TRUE);
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERED);
+
+    EXPECT_CALL(m_objMockAosIpsecHelper, IgnoreCurrentPolicyExpired());
+
+    m_pAosRegistration->ProcessRegTerminated();
+
+    EXPECT_EQ(m_pAosRegistration->GetState(), IAosRegistration::STATE_OFFLINE);
+    EXPECT_TRUE(m_pAosRegistration->IsTxnPendingOn(AosRegistration::PENDING_TRANSACTION));
+}
+
 TEST_F(AosRegistrationTest, NotReportFailureIfRetryTimerExistWhenRegTerminated)
 {
     m_pAosRegistration->StartTimer(AosRegistration::TIMER_STOP_RETRY, 10000);
