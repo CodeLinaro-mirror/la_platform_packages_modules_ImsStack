@@ -196,15 +196,15 @@ protected:
         return CreateStateFactory(new MockIMtcCallState());
     }
 
-    void SetIsCsfbAvailable(IN IMS_BOOL bIfEpsOnlyAttachBlocked, IN IMS_BOOL bEpsOnlyAttach,
+    void SetIsCsfbAvailable(IN IMS_BOOL bInLteWithoutCsVoiceBlocked, IN IMS_BOOL bEpsOnlyAttach,
             IN IMS_BOOL bInNrBlocked, IN IMS_BOOL bNr, IN IMS_BOOL bInWifiBlocked,
             IN IMS_BOOL bWlanIpCanType, IN IMS_BOOL bInRoamingBlocked, IN IMS_BOOL bRoaming,
-            IN IMS_BOOL bInHomeBlocked)
+            IN IMS_BOOL bInHomeBlocked, IN IMS_BOOL bCombinedAttachWithSmsOnly = IMS_FALSE)
     {
         ON_CALL(*pConfigurationProxy,
                 Contains(ConfigVoice::KEY_CSFB_BLOCK_CONDITION_INT_ARRAY,
-                        ConfigVoice::CSFB_BLOCK_CONDITION_IF_EPS_ONLY_ATTACH))
-                .WillByDefault(Return(bIfEpsOnlyAttachBlocked));
+                        ConfigVoice::CSFB_BLOCK_CONDITION_IN_LTE_WITHOUT_CS_VOICE))
+                .WillByDefault(Return(bInLteWithoutCsVoiceBlocked));
         ON_CALL(*pConfigurationProxy,
                 Contains(ConfigVoice::KEY_CSFB_BLOCK_CONDITION_INT_ARRAY,
                         ConfigVoice::CSFB_BLOCK_CONDITION_IN_NR))
@@ -223,6 +223,8 @@ protected:
                 .WillByDefault(Return(bInHomeBlocked));
 
         ON_CALL(objService, IsEpsOnlyAttach).WillByDefault(Return(bEpsOnlyAttach));
+        ON_CALL(objService, IsEpsCombinedAttachWithSmsOnly)
+                .WillByDefault(Return(bCombinedAttachWithSmsOnly));
         ON_CALL(objService, IsNr).WillByDefault(Return(bNr));
         ON_CALL(objService, IsWlanIpCanType).WillByDefault(Return(bWlanIpCanType));
         ON_CALL(objService, IsRoaming).WillByDefault(Return(bRoaming));
@@ -786,6 +788,14 @@ TEST_F(MtcCallTest, IsCsfbAvailableReturnsFalseIfEpsOnlyAttachBlocked)
     EXPECT_EQ(objCall.IsCsfbAvailable(), IMS_FALSE);
 }
 
+TEST_F(MtcCallTest, IsCsfbAvailableReturnsFalseIfEpsCombinedAttachWithSmsOnlyBlocked)
+{
+    MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
+    SetIsCsfbAvailable(IMS_TRUE, IMS_FALSE, IMS_FALSE, IMS_FALSE, IMS_FALSE, IMS_FALSE, IMS_FALSE,
+            IMS_FALSE, IMS_FALSE, IMS_TRUE);
+    EXPECT_EQ(objCall.IsCsfbAvailable(), IMS_FALSE);
+}
+
 TEST_F(MtcCallTest, IsCsfbAvailableReturnsFalseIfInNrBlocked)
 {
     MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
@@ -835,6 +845,18 @@ TEST_F(MtcCallTest, IsCsfbAvailableReturnsTrueIfEpsOnlyAttachNotBlocked)
 
     SetIsCsfbAvailable(IMS_FALSE, IMS_TRUE, IMS_FALSE, IMS_FALSE, IMS_FALSE, IMS_FALSE, IMS_FALSE,
             IMS_FALSE, IMS_FALSE);
+    EXPECT_EQ(objCall.IsCsfbAvailable(), IMS_TRUE);
+}
+
+TEST_F(MtcCallTest, IsCsfbAvailableReturnsTrueIfEpsCombinedAttachWithSmsOnlyNotBlocked)
+{
+    MtcCall objCall(objContext, objService, objCallInfo, CreateStateFactory(), TEST_CALL_LOG_TAG);
+    SetIsCsfbAvailable(IMS_TRUE, IMS_FALSE, IMS_FALSE, IMS_FALSE, IMS_FALSE, IMS_FALSE, IMS_FALSE,
+            IMS_FALSE, IMS_FALSE, IMS_FALSE);
+    EXPECT_EQ(objCall.IsCsfbAvailable(), IMS_TRUE);
+
+    SetIsCsfbAvailable(IMS_FALSE, IMS_FALSE, IMS_FALSE, IMS_FALSE, IMS_FALSE, IMS_FALSE, IMS_FALSE,
+            IMS_FALSE, IMS_FALSE, IMS_TRUE);
     EXPECT_EQ(objCall.IsCsfbAvailable(), IMS_TRUE);
 }
 
