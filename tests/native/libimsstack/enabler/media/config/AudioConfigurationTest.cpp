@@ -296,8 +296,8 @@ TEST_F(AudioConfigurationTest, GetConfigCandidateAttr)
 
 TEST_F(AudioConfigurationTest, GetAudioPort)
 {
-    IMS_SINT32 nAudioRtpStart = 50000;
-    IMS_SINT32 nAudioRtpEnd = 50500;
+    IMS_SINT32 nAudioRtpStart = 50176;
+    IMS_SINT32 nAudioRtpEnd = 51200;
     ImsVector<IMS_SINT32> objAudioPortRtp;
     objAudioPortRtp.Push(nAudioRtpStart);
     objAudioPortRtp.Push(nAudioRtpEnd);

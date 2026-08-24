@@ -1021,8 +1021,8 @@
     <boolean name="imsvoice.sdp_reoffer_full_capability_bool" value="false"/>
 
     <int-array name="imsvoice.audio_rtp_port_range_int_array" num="2">
-        <item value="50010"/>
-        <item value="50060"/>
+        <item value="50176"/>
+        <item value="51200"/>
     </int-array>
     <boolean name="imsvoice.audio_bw_nego_option_bool" value="true"/>
     <boolean name="imsvoice.audio_evs_support_bool" value="true"/>
@@ -1074,7 +1074,9 @@
     <int name="imsvt.video_cvo_value_int" value="0"/>
     <boolean name="imsvt.dynamic_video_quality_supported_bool" value="false"/>
     <boolean name="imsvt.video_codec_hevc_priority_order_bool" value="false"/>
-    <int-array name="imsvt.video_rtp_port_range_int_array" num="0">
+    <int-array name="imsvt.video_rtp_port_range_int_array" num="2">
+        <item value="51456"/>
+        <item value="52480"/>
     </int-array>
     <boolean name="imsvt.video_avpf_enable_bool" value="true"/>
     <int name="imsvt.video_sdp_offer_cap_nego_for_avpf_int" value="0"/>
@@ -1086,6 +1088,10 @@
     <int-array name="imsvt.video_rtcp_interval_int_array" num="0">
     </int-array>
     <int-array name="imsvt.video_codec_bitrate_int_array" num="0">
+    </int-array>
+    <int-array name="imsrtt.text_rtp_port_range_int_array" num="2">
+        <item value="52736"/>
+        <item value="53760"/>
     </int-array>
 
     <!-- Media additional for CallFeature-->
