@@ -62,6 +62,8 @@ public:
             IN IMS_SINT32 nType = IAosSubscriber::NORMAL) const override;
     SimState GetSimState() const override;
 
+    const AString& GetTemporaryHomeDomainName() const override;
+
 protected:
     /// Priority of Ims Identities
     enum class Index
@@ -155,7 +157,7 @@ protected:
         return ImsIdentity::CreateTemporaryPrivateUserId(m_nSlotId);
     }
 
-    virtual inline AString GetTemporaryHomeDomainName()
+    virtual inline AString GenerateTemporaryHomeDomainName()
     {
         return ImsIdentity::CreateTemporaryHomeDomainName(m_nSlotId);
     }
@@ -218,6 +220,7 @@ protected:
     AStringArray m_objPuidsForFake;
 
     AString m_strPriority;
+    AString m_strTemporaryHomeDomainName;
 
     IAosNConfiguration* m_piNConfig;
 

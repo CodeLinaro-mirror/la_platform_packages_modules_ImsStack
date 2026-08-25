@@ -57,6 +57,7 @@ AosSubscriberManager::AosSubscriberManager(IN IMS_SINT32 nSlotId) :
         m_nNotifyState(IAosSubscriber::NOT_READY),
         m_nNotifyStateForFake(IAosSubscriber::NOT_READY),
         m_eNotifyIsimState(AosIsimState::INVALID),
+        m_strTemporaryHomeDomainName(AString::ConstNull()),
         m_piNConfig(IMS_NULL),
         m_nIsimIndexForImpu(DEFAULT_ISIM_INDEX_FOR_IMPU),
         m_bSupportLimitedAdminSmsMode(IMS_FALSE),
@@ -215,6 +216,11 @@ SimState AosSubscriberManager::GetSimState() const
     return m_eSimState;
 }
 
+const AString& AosSubscriberManager::GetTemporaryHomeDomainName() const
+{
+    return m_strTemporaryHomeDomainName;
+}
+
 PROTECTED
 void AosSubscriberManager::Init()
 {
@@ -329,6 +335,7 @@ void AosSubscriberManager::ClearAll()
 {
     m_objPuids.RemoveAllElements();
     m_objOrderedPuids.RemoveAllElements();
+    m_strTemporaryHomeDomainName = AString::ConstNull();
 
     SetProvisioned(IMS_FALSE);
 }
@@ -657,8 +664,9 @@ IMS_BOOL AosSubscriberManager::UpdateSubscriberInfoWithTempImpu(
         return IMS_FALSE;
     }
 
-    AString strHdn(GetTemporaryHomeDomainName());
-    if (strHdn.GetLength() == 0)
+    m_strTemporaryHomeDomainName = GenerateTemporaryHomeDomainName();
+
+    if (m_strTemporaryHomeDomainName.GetLength() == 0)
     {
         A_IMS_TRACE_I(AOSTAG,
                 "UpdateSubscriberInfoWithTempImpu :: CreateTemporaryHomeDomainName fails", 0, 0, 0);
@@ -674,7 +682,8 @@ IMS_BOOL AosSubscriberManager::UpdateSubscriberInfoWithTempImpu(
 
     A_IMS_TRACE_I(AOSTAG, "UpdateSubscriberInfoWithTempImpu :: Update SubscriberInfo with %s",
             (bIsIsim) ? "ISIM" : "USIM", 0, 0);
-    m_piSubscriberConfig->UpdateSubscriberInfo(strHdn, strImpi, strImpu, bIsIsim);
+    m_piSubscriberConfig->UpdateSubscriberInfo(
+            m_strTemporaryHomeDomainName, strImpi, strImpu, bIsIsim);
 
     objImpus.AddElement(strImpu);
     return IMS_TRUE;

@@ -30,6 +30,11 @@ import com.android.imsstack.base.BroadcastReceiverProxy;
  * An implementation class to monitor the broadcast intent.
  */
 public class BroadcastReceiverProxyImpl implements BroadcastReceiverProxy {
+    private static final String ACTION_ALARM_NATIVE_TIMER =
+            "com.android.imsstack.action.ALARM_NATIVE_TIMER";
+    private static final String ACTION_ALARM_TIMER =
+            "com.android.imsstack.action.ALARM_TIMER";
+
     private final Context mContext;
     private final Handler mScheduler;
     private final ArraySet<ReceiverRecord> mReceiverRecords = new ArraySet<>();
@@ -49,6 +54,10 @@ public class BroadcastReceiverProxyImpl implements BroadcastReceiverProxy {
             @NonNull Handler scheduler) {
         if (receiver != null) {
             mReceiverRecords.add(new ReceiverRecord(receiver, filter, scheduler));
+            if (isTimerIntentFilter(filter)) {
+                return mContext.registerReceiver(receiver, filter, null, scheduler,
+                        Context.RECEIVER_EXPORTED);
+            }
         }
         return null;
     }
@@ -63,6 +72,12 @@ public class BroadcastReceiverProxyImpl implements BroadcastReceiverProxy {
         });
 
         recordsToRemove.forEach(mReceiverRecords::remove);
+
+        try {
+            mContext.unregisterReceiver(receiver);
+        } catch (IllegalArgumentException e) {
+            // In case the receiver was not registered with mContext
+        }
     }
 
     /**
@@ -74,6 +89,14 @@ public class BroadcastReceiverProxyImpl implements BroadcastReceiverProxy {
                 r.dispatchIntent(mContext, intent);
             }
         });
+    }
+
+    private static boolean isTimerIntentFilter(IntentFilter filter) {
+        if (filter == null) {
+            return false;
+        }
+        return filter.hasAction(ACTION_ALARM_NATIVE_TIMER)
+                || filter.hasAction(ACTION_ALARM_TIMER);
     }
 
     private static final class ReceiverRecord {

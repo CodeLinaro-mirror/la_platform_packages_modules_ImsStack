@@ -113,6 +113,7 @@ public:
     MOCK_METHOD(IMS_BOOL, IsRegSupportSmsBasedOnNetwork, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsVerstatForRegistrationSupported, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsVerstatSupportedBasedOnNetworkForReg, (), (const, override));
+    MOCK_METHOD(IMS_BOOL, IsUpdateHomeDomainNameFromPAssociatedUri, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsPlmnBlockWithTimeoutOnVoiceCallUnavailable, (), (const, override));
     MOCK_METHOD(IMS_BOOL, IsWfcErrorMessageSupported, (IN IMS_SINT32 nError), (const, override));
     MOCK_METHOD(IMS_BOOL, IsVideoSupportedForEmergencyReg, (), (const, override));
