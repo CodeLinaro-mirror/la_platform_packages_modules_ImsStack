@@ -246,6 +246,9 @@ protected:
 
     virtual void UpdateTransactionStarted();
     virtual void UpdateIpsecSupported(IN IMS_BOOL bSupported, IN IMS_UINT32 nReason = 0);
+    virtual void UpdateHomeDomainName();
+    virtual void RestoreHomeDomainName();
+    virtual IConfigurable* GetConfigurableForHomeDomainNameUpdate();
 
     /// Recovery
     virtual IMS_UINT32 GetActualWaitTime();

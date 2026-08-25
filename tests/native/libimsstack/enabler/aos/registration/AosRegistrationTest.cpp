@@ -44,6 +44,7 @@
 #include "../../../config/interface/common/MockIConfigurable.h"
 #include "../../../config/interface/common/MockISipConfig.h"
 #include "../../../config/interface/common/MockISipConfigV.h"
+#include "../../../config/interface/common/MockISubscriberConfig.h"
 #include "../../../config/interface/private/ConfigurationManager.h"
 #include "../../../config/interface/private/SipConfigV.h"
 #include "../../../engine/interface/TestEngine.h"
@@ -72,6 +73,7 @@
 #include "interface/MockIAosRegistrationListener.h"
 #include "interface/MockIAosRetryRepository.h"
 #include "interface/MockIAosSubscriber.h"
+#include "interface/MockIAosSubscriberManager.h"
 #include "interface/MockIAosTransaction.h"
 #include "registration/MockAosIpsecHelper.h"
 #include "registration/MockAosSubscription.h"
@@ -178,6 +180,7 @@ using ::testing::SetArgReferee;
     using Base::Registration_UpdateFailed;                          \
     using Base::RegistrationControl_UpdateDataFailureReason;        \
     using Base::RemoveFeatureTagForMtc;                             \
+    using Base::RestoreHomeDomainName;                              \
     using Base::SendRegisterEx;                                     \
     using Base::SetBlocked;                                         \
     using Base::SetDynamicIpQos;                                    \
@@ -212,6 +215,7 @@ using ::testing::SetArgReferee;
     using Base::TryNextPcscf;                                       \
     using Base::UpdateCallingNumberVerification;                    \
     using Base::UpdateFeatureTag;                                   \
+    using Base::UpdateHomeDomainName;                               \
     using Base::UpdateIpsecSupported;                               \
     using Base::UpdateNetworkFeatureRtt;                            \
     using Base::UpdateNetworkFeatureSms;                            \
@@ -526,6 +530,8 @@ public:
         AosProvider::GetInstance()->SetService(&m_objMockIAosService, SLOT_ID);
         m_piAosTransaction = AosProvider::GetInstance()->GetTransaction(SLOT_ID);
         AosProvider::GetInstance()->SetTransaction(&m_objMockIAosTransaction, SLOT_ID);
+        m_piAosSubscriberManager = AosProvider::GetInstance()->GetSubscriberManager(SLOT_ID);
+        AosProvider::GetInstance()->SetSubscriberManager(&m_objMockIAosSubscriberManager, SLOT_ID);
 
         m_objHandles.Add(m_strServiceId, &m_objMockIAosHandle);
         m_objAvailableImpus.AddElement(AString("sip:1111@ims.co.kr"));
@@ -571,6 +577,7 @@ public:
     IAosRetryRepository* m_piAosRetryRepository;
     IAosService* m_piAosService;
     IAosTransaction* m_piAosTransaction;
+    IAosSubscriberManager* m_piAosSubscriberManager;
     RcPtr<SipProfile> m_pSipProfile;
 
     MockAosIpsecHelper m_objMockAosIpsecHelper;
@@ -578,6 +585,7 @@ public:
     MockISipConfig m_objMockISipConfig;
     MockISipConfigV m_objMockISipConfigV;
     MockIConfigurable m_objMockIConfigurable;
+    MockISubscriberConfig m_objMockISubscriberConfig;
     MockISipMessage m_objMockISipMessage;
     MockILocationInfo m_objMockILocationInfo;
     MockILocationProperties m_objMockILocationProperties;
@@ -594,6 +602,7 @@ public:
     MockIAosNetTracker m_objMockIAosNetTracker;
     MockIAosService m_objMockIAosService;
     MockIAosSubscriber m_objMockIAosSubscriber;
+    MockIAosSubscriberManager m_objMockIAosSubscriberManager;
     MockIAosPcscf m_objMockIAosPcscf;
     MockIAosRegistrationListener m_objMockIAosRegistrationListener;
     MockIAosRetryRepository m_objMockIAosRetryRepository;
@@ -728,6 +737,8 @@ protected:
                 .WillByDefault(ReturnRef(m_objAvailableImpus));
         ON_CALL(m_objMockIAosSubscriber, GetFakeImpus())
                 .WillByDefault(ReturnRef(m_objAvailableImpus));
+        ON_CALL(m_objMockIAosSubscriber, GetSubscriberConfig(_))
+                .WillByDefault(Return(&m_objMockISubscriberConfig));
 
         // IAosHandle
         ON_CALL(m_objMockIAosHandle, GetAppId()).WillByDefault(ReturnRef(m_strAppId));
@@ -832,6 +843,7 @@ protected:
             delete m_pAosRegistration;
             m_pAosRegistration = IMS_NULL;
         }
+        AosProvider::GetInstance()->SetSubscriberManager(m_piAosSubscriberManager, SLOT_ID);
     }
 };
 
@@ -2517,6 +2529,74 @@ TEST_F(AosRegistrationTest, DoSetUserInfoForContactHeaderWhenAssociatedUriIsMatc
     EXPECT_CALL(m_objMockIRegistration, SetUserInfoForContactHeader(_)).Times(1);
 
     m_pAosRegistration->SetUserInfoWithAuthorizedImpu();
+}
+
+TEST_F(AosRegistrationTest, UpdateHomeDomainNameSuccessfully)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    ON_CALL(m_objMockIAosNConfiguration, IsUpdateHomeDomainNameFromPAssociatedUri())
+            .WillByDefault(Return(IMS_TRUE));
+
+    ON_CALL(m_objMockISubscriberConfig, IsIsimSupported()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockISubscriberConfig, GetConfigurable())
+            .WillByDefault(Return(&m_objMockIConfigurable));
+
+    m_objUris.RemoveAllElements();
+    m_objUris.AddElement(AString("sip:homedomain.com"));
+
+    EXPECT_CALL(m_objMockIConfigurable,
+            Update(IConfigurable::CP_I_HOME_DOMAIN_NAME, AString("homedomain.com")))
+            .WillOnce(Return(IMS_TRUE));
+
+    m_pAosRegistration->UpdateHomeDomainName();
+}
+
+TEST_F(AosRegistrationTest, DoNotUpdateHomeDomainNameIfConfigDisabled)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    ON_CALL(m_objMockIAosNConfiguration, IsUpdateHomeDomainNameFromPAssociatedUri())
+            .WillByDefault(Return(IMS_FALSE));
+
+    EXPECT_CALL(m_objMockIConfigurable, Update(IConfigurable::CP_I_HOME_DOMAIN_NAME, _)).Times(0);
+
+    m_pAosRegistration->UpdateHomeDomainName();
+}
+
+TEST_F(AosRegistrationTest, DoNotUpdateHomeDomainNameIfIsimSupported)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    ON_CALL(m_objMockIAosNConfiguration, IsUpdateHomeDomainNameFromPAssociatedUri())
+            .WillByDefault(Return(IMS_TRUE));
+
+    ON_CALL(m_objMockISubscriberConfig, IsIsimSupported()).WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(m_objMockIConfigurable, Update(IConfigurable::CP_I_HOME_DOMAIN_NAME, _)).Times(0);
+
+    m_pAosRegistration->UpdateHomeDomainName();
+}
+
+TEST_F(AosRegistrationTest, RestoreHomeDomainNameSuccessfully)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+
+    ON_CALL(m_objMockIAosNConfiguration, IsUpdateHomeDomainNameFromPAssociatedUri())
+            .WillByDefault(Return(IMS_TRUE));
+
+    ON_CALL(m_objMockISubscriberConfig, IsIsimSupported()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockISubscriberConfig, GetConfigurable())
+            .WillByDefault(Return(&m_objMockIConfigurable));
+
+    AString strTempDomain("temp.homedomain.com");
+    ON_CALL(m_objMockIAosSubscriberManager, GetTemporaryHomeDomainName())
+            .WillByDefault(ReturnRef(strTempDomain));
+
+    EXPECT_CALL(m_objMockIConfigurable, Update(IConfigurable::CP_I_HOME_DOMAIN_NAME, strTempDomain))
+            .WillOnce(Return(IMS_TRUE));
+
+    m_pAosRegistration->RestoreHomeDomainName();
 }
 
 TEST_F(AosRegistrationTest, IgnoreUpdatePreloadedRouteIfRegParameterIsNull)

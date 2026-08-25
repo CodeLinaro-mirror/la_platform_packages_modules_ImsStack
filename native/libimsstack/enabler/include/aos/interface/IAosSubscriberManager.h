@@ -44,6 +44,8 @@ public:
             IN IMS_SINT32 nType = IAosSubscriber::NORMAL) const = 0;
     virtual SimState GetSimState() const = 0;
 
+    virtual const AString& GetTemporaryHomeDomainName() const = 0;
+
 protected:
     friend class AosBuildDirector;
     friend class AosAppContext;

@@ -49,6 +49,7 @@ const IMS_UINT32 TIMER_PHONE_RESTART_RECOVERY = 101;
 
 #define DECLARE_USING(Base)                              \
     using Base::CheckIsimValues;                         \
+    using Base::ClearAll;                                \
     using Base::ConfigUpdate_NotifyUpdate;               \
     using Base::ConfigureAsDefault;                      \
     using Base::ConfigureAsFake;                         \
@@ -113,7 +114,10 @@ public:
 
     inline AString GetTemporaryPrivateUserId() override { return m_strTemporaryPrivateUserId; }
 
-    inline AString GetTemporaryHomeDomainName() override { return m_strTemporaryHomeDomainName; }
+    inline AString GenerateTemporaryHomeDomainName() override
+    {
+        return m_strTemporaryHomeDomainName;
+    }
 
     inline void SetSubscriberConfig(IN ISubscriberConfig* piSubscriberConfig)
     {
@@ -1145,7 +1149,7 @@ TEST_F(AosSubscriberManagerTest, UpdateSubscriberInfoWithTempImpuReturnsFalseWhe
 
     ASSERT_TRUE(m_pSubscriberManager->GetTemporaryPublicUserId().GetLength() == 0);
     ASSERT_FALSE(m_pSubscriberManager->GetTemporaryPrivateUserId().GetLength() == 0);
-    ASSERT_FALSE(m_pSubscriberManager->GetTemporaryHomeDomainName().GetLength() == 0);
+    ASSERT_FALSE(m_pSubscriberManager->GenerateTemporaryHomeDomainName().GetLength() == 0);
 
     AStringArray objPuids;
 
@@ -1163,7 +1167,7 @@ TEST_F(AosSubscriberManagerTest, UpdateSubscriberInfoWithTempImpuReturnsFalseWhe
 
     ASSERT_FALSE(m_pSubscriberManager->GetTemporaryPublicUserId().GetLength() == 0);
     ASSERT_TRUE(m_pSubscriberManager->GetTemporaryPrivateUserId().GetLength() == 0);
-    ASSERT_FALSE(m_pSubscriberManager->GetTemporaryHomeDomainName().GetLength() == 0);
+    ASSERT_FALSE(m_pSubscriberManager->GenerateTemporaryHomeDomainName().GetLength() == 0);
 
     AStringArray objPuids;
 
@@ -1181,7 +1185,7 @@ TEST_F(AosSubscriberManagerTest, UpdateSubscriberInfoWithTempImpuReturnsFalseWhe
 
     ASSERT_FALSE(m_pSubscriberManager->GetTemporaryPublicUserId().GetLength() == 0);
     ASSERT_FALSE(m_pSubscriberManager->GetTemporaryPrivateUserId().GetLength() == 0);
-    ASSERT_TRUE(m_pSubscriberManager->GetTemporaryHomeDomainName().GetLength() == 0);
+    ASSERT_TRUE(m_pSubscriberManager->GenerateTemporaryHomeDomainName().GetLength() == 0);
 
     AStringArray objPuids;
 
@@ -1190,6 +1194,22 @@ TEST_F(AosSubscriberManagerTest, UpdateSubscriberInfoWithTempImpuReturnsFalseWhe
 
     // THEN
     EXPECT_FALSE(bResult);
+}
+
+TEST_F(AosSubscriberManagerTest, ClearAllResetsTemporaryHomeDomainName)
+{
+    // GIVEN
+    m_pSubscriberManager->m_strTemporaryHomeDomainName =
+            AString("ims.mnc001.mcc001.3gppnetwork.org");
+    AStringArray objPuids;
+    ASSERT_TRUE(m_pSubscriberManager->UpdateSubscriberInfoWithTempImpu(objPuids));
+    EXPECT_GT(m_pSubscriberManager->GetTemporaryHomeDomainName().GetLength(), 0);
+
+    // WHEN
+    m_pSubscriberManager->ClearAll();
+
+    // THEN
+    EXPECT_EQ(m_pSubscriberManager->GetTemporaryHomeDomainName().GetLength(), 0);
 }
 
 TEST_F(AosSubscriberManagerTest, FailedUpdateImsiWhenSubsInfoIsNull)

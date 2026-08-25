@@ -534,6 +534,11 @@ PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsVerstatSupportedBasedOnNetworkForRe
     return m_objAsset.bSupportVerstatBasedOnNetworkForReg;
 }
 
+PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsUpdateHomeDomainNameFromPAssociatedUri() const
+{
+    return m_objAsset.bUpdateHomeDomainNameFromPAssociatedUri;
+}
+
 PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::IsPlmnBlockWithTimeoutOnVoiceCallUnavailable() const
 {
     return m_objAsset.bPlmnBlockWithTimeoutOnVoiceCallUnavailable;
@@ -1851,6 +1856,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             piCc->GetBoolean(CarrierConfig::Ims::KEY_SUPPORT_VERSTAT_BASED_ON_NETWORK_FOR_REG_BOOL);
     m_objAsset.bSupportVerstatForReg =
             piCc->GetBoolean(CarrierConfig::Ims::KEY_SUPPORT_VERSTAT_FOR_REG_BOOL);
+    m_objAsset.bUpdateHomeDomainNameFromPAssociatedUri = piCc->GetBoolean(
+            CarrierConfig::Ims::KEY_UPDATE_HOME_DOMAIN_NAME_FROM_P_ASSOCIATED_URI_BOOL);
     m_objAsset.bSupportVideoForEmergencyReg =
             piCc->GetBoolean(CarrierConfig::ImsEmergency::KEY_SUPPORT_VIDEO_FOR_EREG_BOOL);
     m_objAsset.bUpdateOngoingRegRetryTimerOnImsEstTimerExpiry = piCc->GetBoolean(
