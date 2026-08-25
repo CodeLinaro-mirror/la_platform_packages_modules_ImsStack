@@ -60,7 +60,6 @@ android_library {
     }),
     libs: [
         "framework-annotations-lib",
-        "ims-common",
         "telephony-common",
     ],
     errorprone: {
