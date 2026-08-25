@@ -340,8 +340,9 @@ public class ImsStackTestBase {
     public void tearDownBase(int slotId) {
         clearImsStackState(slotId);
         if (mImsMediaManager != null) {
-            mImsMediaManager.release();
+            ImsMediaManagerProxy manager = mImsMediaManager;
             mImsMediaManager = null;
+            manager.release();
         }
     }
 
@@ -639,24 +640,27 @@ public class ImsStackTestBase {
             mImsMediaManager = AppContext.getInstance()
                     .getSystemServiceProxy(ImsMediaManagerProxy.class);
             mImsMediaManager.initialize(AppContext.getInstance(),
-                Executors.newSingleThreadExecutor(), new ImsMediaManager.OnConnectedCallback() {
-                @Override
-                public void onConnected() {
-                    logi(this, "ImsMedia - connected");
-                    if (mImsMediaManager != null) {
-                        mImsMediaManager.setTestMode(DEFAULT_TEST_MODE);
-                        logi(this, "ImsMedia - setTestMode - " + DEFAULT_TEST_MODE);
-                    }
-                }
+                    Executors.newSingleThreadExecutor(),
+                    new ImsMediaManager.OnConnectedCallback() {
+                        @Override
+                        public void onConnected() {
+                            logi(this, "ImsMedia - connected");
+                            ImsMediaManagerProxy manager = mImsMediaManager;
+                            if (manager != null) {
+                                manager.setTestMode(DEFAULT_TEST_MODE);
+                                logi(this, "ImsMedia - setTestMode - " + DEFAULT_TEST_MODE);
+                            }
+                        }
 
-                @Override
-                public void onDisconnected() {
-                    logi(this, "ImsMedia - disconnected");
-                    if (mImsMediaManager != null) {
-                        mImsMediaManager.setTestMode(0);
-                    }
-                }
-                });
+                        @Override
+                        public void onDisconnected() {
+                            logi(this, "ImsMedia - disconnected");
+                            ImsMediaManagerProxy manager = mImsMediaManager;
+                            if (manager != null) {
+                                manager.setTestMode(0);
+                            }
+                        }
+                    });
         }
     }
 
