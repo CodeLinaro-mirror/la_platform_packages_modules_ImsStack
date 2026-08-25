@@ -47,14 +47,8 @@ PUBLIC VIRTUAL MtcFactory::~MtcFactory()
 
 PUBLIC GLOBAL MtcFactory* MtcFactory::GetInstance()
 {
-    static MtcFactory* pFactory = IMS_NULL;
-
-    if (pFactory == IMS_NULL)
-    {
-        pFactory = new MtcFactory();
-    }
-
-    return pFactory;
+    static MtcFactory objFactory;
+    return &objFactory;
 }
 
 PUBLIC

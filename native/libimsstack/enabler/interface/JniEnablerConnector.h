@@ -55,6 +55,7 @@ public:
 
     // For Unit Test
     inline IMS_UINT32 GetConnectionSize() const { return m_objConnections.GetSize(); }
+    void ClearConnections();
 
 private:
     JniConnection* GetConnection(IN IMS_SINT32 nSlotId, IN EnablerType eType) const;
@@ -65,7 +66,6 @@ public:
     static const IMS_ULONG KEY_UNIQUE = 0;
 
 private:
-    static JniEnablerConnector* s_pConnector;
     ImsList<JniConnection*> m_objConnections;
     IMutex* m_piLock;
 };

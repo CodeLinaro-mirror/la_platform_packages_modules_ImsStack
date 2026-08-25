@@ -175,7 +175,10 @@ protected:
 
         delete pConfigurationProxy;
         delete pSessionInterfaceHolder;
-        delete pConnector;
+        if (pConnector != IMS_NULL)
+        {
+            pConnector->ClearConnections();
+        }
     }
 
     std::unique_ptr<MockIMtcCallStateFactory> CreateStateFactory(IN IMtcCallState* pState)
