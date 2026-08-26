@@ -17,6 +17,7 @@
 package com.android.imsstack.metrics;
 
 import android.telephony.ims.diagnostics.ImsCallDiagnosticsInfo;
+import android.telephony.ims.diagnostics.ImsRegistrationDiagnosticsInfo;
 import android.telephony.ims.diagnostics.ImsSipDiagnosticsInfo;
 
 import com.android.imsstack.diagnostics.ImsDiagnosticService;
@@ -84,5 +85,34 @@ public final class ImsMetricsLogger {
         Log.d(ImsMetricsLogger.class, "Logging SIP message for slotId: " + slotId
                 + ", direction: " + direction);
         service.notifySipEvent(event);
+    }
+
+    /**
+     * Logs the registration state.
+     *
+     * @param registrationState The IMS registration state.
+     * @param slotId The SIM slot ID.
+     * @param reasonCode The reason code.
+     * @param reasonMessage The reason message.
+     * @param networkType The network type.
+     */
+    public static void logRegistrationState(int registrationState, int slotId, int reasonCode,
+            String reasonMessage, int networkType) {
+        ImsDiagnosticService service = ImsDiagnosticService.getInstance();
+        if (service == null) {
+            Log.d(ImsMetricsLogger.class,
+                    "ImsDiagnosticService not available to log registration state.");
+            return;
+        }
+
+        ImsRegistrationDiagnosticsInfo event = new ImsRegistrationDiagnosticsInfo(
+                registrationState, slotId, reasonCode,
+                reasonMessage != null ? reasonMessage : "",
+                networkType, System.currentTimeMillis());
+
+        Log.d(ImsMetricsLogger.class, "Logging registration state: " + registrationState
+                + ", slotId: " + slotId + ", reasonCode: " + reasonCode
+                + ", reasonMessage: " + reasonMessage + ", networkType: " + networkType);
+        service.notifyRegistrationEvent(event);
     }
 }
