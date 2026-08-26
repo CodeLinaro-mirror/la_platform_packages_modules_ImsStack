@@ -23,8 +23,10 @@ import android.net.Uri;
 import android.telephony.AccessNetworkConstants;
 import android.telephony.AccessNetworkConstants.AccessNetworkType;
 import android.telephony.CarrierConfigManager;
+import android.telephony.TelephonyManager;
 import android.telephony.ims.ImsMmTelManager;
 import android.telephony.ims.ProvisioningManager;
+import android.telephony.ims.RegistrationManager;
 import android.telephony.ims.feature.CapabilityChangeRequest.CapabilityPair;
 import android.telephony.ims.feature.ImsFeature;
 import android.telephony.ims.feature.MmTelFeature;
@@ -59,6 +61,7 @@ import com.android.imsstack.enabler.aos.IAosRegistrationListener.Capability;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener.FeatureTagMask;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener.NetworkType;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener.ReasonCode;
+import com.android.imsstack.enabler.aos.IAosRegistrationListener.ReasonCodeMap;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener.RegistrationType;
 import com.android.imsstack.imsservice.mmtel.base.TtyModeTracker;
 import com.android.imsstack.imsservice.mmtel.config.base.ConfigUtils;
@@ -66,6 +69,7 @@ import com.android.imsstack.imsservice.mmtel.config.base.ConfigurationListener;
 import com.android.imsstack.internal.ImsStackRegistry;
 import com.android.imsstack.internal.imsservice.ImsServiceRegistry;
 import com.android.imsstack.internal.imsservice.MmTelFeatureRegistry;
+import com.android.imsstack.metrics.ImsMetricsLogger;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.IndentingPrintWriter;
 import com.android.imsstack.util.LocalLog;
@@ -997,6 +1001,11 @@ public class ImsRegistrationTracker {
             }
 
             if (regType == RegistrationType.NORMAL) {
+                logRegistrationState(
+                        RegistrationManager.REGISTRATION_STATE_REGISTERED,
+                        networkType,
+                        0,
+                        "");
                 boolean networkTypeChanged = updateNetworkType(networkType);
                 boolean featureChanged = updateFeatures(featureTagBits);
 
@@ -1020,6 +1029,14 @@ public class ImsRegistrationTracker {
             } else {
                 mRegImpl.notifyRegistering(regType, radioTech, featureTags, pcscfAddress);
             }
+
+            if (regType == RegistrationType.NORMAL) {
+                logRegistrationState(
+                        RegistrationManager.REGISTRATION_STATE_REGISTERING,
+                        networkType,
+                        0,
+                        "");
+            }
         }
 
         @Override
@@ -1033,6 +1050,12 @@ public class ImsRegistrationTracker {
             mRegImpl.notifyDeregistered(regType, radioTech, reason, message, dataFailCause);
 
             if (regType == RegistrationType.NORMAL) {
+                int reasonCode = ReasonCodeMap.getImsReasonPair(reason, dataFailCause).first;
+                logRegistrationState(
+                        RegistrationManager.REGISTRATION_STATE_NOT_REGISTERED,
+                        networkType,
+                        reasonCode,
+                        message);
                 boolean networkTypeChanged = updateNetworkType(NetworkType.NONE);
                 boolean featureChanged = updateFeatures(FeatureTagMask.NONE);
 
@@ -1040,6 +1063,30 @@ public class ImsRegistrationTracker {
                     updateFeatureCapabilities();
                 }
             }
+        }
+
+        private void logRegistrationState(
+                @RegistrationManager.ImsRegistrationState int regState,
+                NetworkType networkType,
+                int reasonCode,
+                String reasonMessage) {
+            int telephonyNetworkType = convertToTelephonyManagerNetworkType(networkType);
+            ImsMetricsLogger.logRegistrationState(
+                    regState, mContext.getSlotId(), reasonCode, reasonMessage,
+                    telephonyNetworkType);
+        }
+
+        private int convertToTelephonyManagerNetworkType(NetworkType networkType) {
+            if (networkType == null) {
+                return TelephonyManager.NETWORK_TYPE_UNKNOWN;
+            }
+            return switch (networkType) {
+                case LTE -> TelephonyManager.NETWORK_TYPE_LTE;
+                case IWLAN, CROSS_SIM -> TelephonyManager.NETWORK_TYPE_IWLAN;
+                case NR -> TelephonyManager.NETWORK_TYPE_NR;
+                case UTRAN -> TelephonyManager.NETWORK_TYPE_UMTS;
+                default -> TelephonyManager.NETWORK_TYPE_UNKNOWN;
+            };
         }
 
         @Override
