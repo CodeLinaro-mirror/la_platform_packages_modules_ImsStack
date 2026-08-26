@@ -37,8 +37,7 @@ public:
 
     inline SIP_BOOL IsValidHeader() const override
     {
-        return ((m_pSignedIdentityDigest == SIP_NULL) || (m_pInfo == SIP_NULL)) ? SIP_FALSE
-                                                                                : SIP_TRUE;
+        return (m_pSignedIdentityDigest == SIP_NULL) ? SIP_FALSE : SIP_TRUE;
     }
 
     static SipHeaderBase* GetNewObj(SIP_INT32 eHeaderType, SipHeaderBase* pHeader);

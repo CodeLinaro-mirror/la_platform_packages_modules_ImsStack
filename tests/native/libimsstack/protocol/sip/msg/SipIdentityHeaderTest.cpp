@@ -50,13 +50,16 @@ TEST_F(SipIdentityHeaderTest, Encode)
 
     pHeader->SetSignedIdentityDigest("signed.digest");
 
-    /* Only signed identity digest present, fail */
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objValue, SIP_FALSE));
+    /* Only signed identity digest present (Plain string format), success */
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objValue, SIP_FALSE));
+    EXPECT_STREQ("signed.digest", objValue.GetCharString());
     memset(aBuffer, 0, BUFFER_SIZE);
     SipBuffer objSipBuffer2(aBuffer, BUFFER_SIZE);
-    EXPECT_EQ(SIP_FALSE, pHeader->Encode(objSipBuffer2));
+    EXPECT_EQ(SIP_TRUE, pHeader->Encode(objSipBuffer2));
+    EXPECT_STREQ("signed.digest", objSipBuffer2.GetCharBuffer());
 
     pHeader->SipDelete();
+    objValue = AString::ConstNull();
 
     pHeader = reinterpret_cast<SipIdentityHeader*>(
             SipIdentityHeader::GetNewObj(SipHeaderBase::IDENTITY, nullptr));
@@ -107,8 +110,23 @@ TEST_F(SipIdentityHeaderTest, Decode)
     /* Empty headers, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("", 0));
 
-    /* Only signed digest, fail */
-    EXPECT_EQ(SIP_FALSE, pHeader->Decode("eyJhbGci.VyaSI6WyJ-zJ6F1VOg", 27));
+    /* Dummy plain string format lacking semicolon or info, success */
+    EXPECT_EQ(SIP_TRUE, pHeader->Decode("eyJhbGci.VyaSI6WyJ-zJ6F1VOg", 27));
+    EXPECT_STREQ("eyJhbGci.VyaSI6WyJ-zJ6F1VOg", pHeader->GetSignedIdentityDigest());
+    EXPECT_EQ(nullptr, pHeader->GetInfo());
+    pHeader->SipDelete();
+
+    pHeader = reinterpret_cast<SipIdentityHeader*>(
+            SipIdentityHeader::GetNewObj(SipHeaderBase::IDENTITY, nullptr));
+    ASSERT_TRUE(pHeader != nullptr);
+
+    /* Trailing semicolon with no parameter, fail */
+    EXPECT_EQ(SIP_FALSE, pHeader->Decode("eyJhbGci.VyaSI6WyJ-zJ6F1VOg;", 28));
+    pHeader->SipDelete();
+
+    pHeader = reinterpret_cast<SipIdentityHeader*>(
+            SipIdentityHeader::GetNewObj(SipHeaderBase::IDENTITY, nullptr));
+    ASSERT_TRUE(pHeader != nullptr);
 
     /* info not present, fail */
     EXPECT_EQ(SIP_FALSE, pHeader->Decode("eyJhbGci.VyaSI6WyJ-zJ6F1VOg;NoInfo=abcd", 39));
