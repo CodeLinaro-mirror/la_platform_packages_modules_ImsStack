@@ -13,70 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "ServiceMemory.h"
-#include "ServiceMutex.h"
 #include "ServiceTrace.h"
 
-#include "ISipDialog.h"
-#include "ISipServerConnection.h"
 #include "util/ForkedDialogMethodManager.h"
 #include "util/IForkedDialogMethod.h"
 
 __IMS_TRACE_TAG_IMS_CORE__;
 
-PRIVATE
-ForkedDialogMethodManager::ForkedDialogMethodManager() :
-        m_piLock(IMS_NULL),
-        m_objDialogMethods(ImsMap<AString, IForkedDialogMethod*>())
-{
-    m_piLock = MutexService::GetMutexService()->CreateMutex();
-}
-
-PRIVATE
-ForkedDialogMethodManager::~ForkedDialogMethodManager()
-{
-    {
-        LockGuard objLock(m_piLock);
-        m_objDialogMethods.Clear();
-    }
-
-    MutexService::GetMutexService()->DestroyMutex(m_piLock);
-}
-
-PUBLIC
-void ForkedDialogMethodManager::AddMethod(
-        IN const AString& strName, IN IForkedDialogMethod* piMethod)
-{
-    LockGuard objLock(m_piLock);
-    m_objDialogMethods.SetValue(strName, piMethod);
-}
-
-PUBLIC
-void ForkedDialogMethodManager::RemoveMethod(IN const AString& strName)
-{
-    LockGuard objLock(m_piLock);
-
-    m_objDialogMethods.Remove(strName);
-}
-
-PUBLIC GLOBAL ForkedDialogMethodManager* ForkedDialogMethodManager::GetInstance()
-{
-    static ForkedDialogMethodManager* s_pForkedDialogMethodMngr = IMS_NULL;
-
-    if (s_pForkedDialogMethodMngr == IMS_NULL)
-    {
-        s_pForkedDialogMethodMngr = new ForkedDialogMethodManager();
-    }
-
-    return s_pForkedDialogMethodMngr;
-}
-
-PRIVATE
-IMS_BOOL ForkedDialogMethodManager::HandleRequestWithinDialog(
+PUBLIC VIRTUAL IMS_BOOL ForkedDialogMethodManager::HandleRequestWithinDialog(
         IN ISipServerConnection* piSsc, IN ISipDialog* piOrigDialog)
 {
-    LockGuard objLock(m_piLock);
-
     if (m_objDialogMethods.IsEmpty())
     {
         IMS_TRACE_D("There is no method to handle SIP request within a dialog (2nd)", 0, 0, 0);

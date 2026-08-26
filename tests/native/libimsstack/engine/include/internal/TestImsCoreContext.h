@@ -23,6 +23,9 @@
 #include "MockIRegInfoManager.h"
 #include "MockIRegistrationManager.h"
 #include "MockIServiceManager.h"
+#include "util/MockICancellableMethodManager.h"
+#include "util/MockIDialogMethodManager.h"
+#include "util/MockIForkedDialogMethodManager.h"
 #include "util/MockISipConnectionNotifierManager.h"
 
 class TestImsCoreContext : public IImsCoreContext
@@ -62,6 +65,21 @@ public:
     {
         return &m_objScnManager;
     }
+    inline ICancellableMethodManager* GetCancellableMethodManager(IN IMS_SINT32 nSlotId) override
+    {
+        (void)nSlotId;
+        return &m_objCancellableMethodManager;
+    }
+    inline IDialogMethodManager* GetDialogMethodManager(IN IMS_SINT32 nSlotId) override
+    {
+        (void)nSlotId;
+        return &m_objDialogMethodManager;
+    }
+    inline IForkedDialogMethodManager* GetForkedDialogMethodManager(IN IMS_SINT32 nSlotId) override
+    {
+        (void)nSlotId;
+        return &m_objForkedDialogMethodManager;
+    }
 
     inline MockISipConnectionNotifierManager& GetMockSipConnectionNotifierManager()
     {
@@ -76,6 +94,9 @@ private:
     MockIRegInfoManager m_objRegInfoManager;
 
     MockISipConnectionNotifierManager m_objScnManager;
+    MockICancellableMethodManager m_objCancellableMethodManager;
+    MockIDialogMethodManager m_objDialogMethodManager;
+    MockIForkedDialogMethodManager m_objForkedDialogMethodManager;
 };
 
 #endif

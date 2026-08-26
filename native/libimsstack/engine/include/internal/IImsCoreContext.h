@@ -18,7 +18,10 @@
 
 class CallControlHelper;
 class CallerPreferenceManager;
+class ICancellableMethodManager;
 class IConfiguration;
+class IDialogMethodManager;
+class IForkedDialogMethodManager;
 class IRegInfoManager;
 class IRegistrationManager;
 class IServiceManager;
@@ -77,6 +80,27 @@ public:
      * @brief Returns the ISipConnectionNotifierManager instance.
      */
     virtual ISipConnectionNotifierManager* GetSipConnectionNotifierManager() = 0;
+
+    /**
+     * @brief Returns the ICancellableMethodManager instance.
+     *
+     * @param nSlotId The slot-id to be retrieved.
+     */
+    virtual ICancellableMethodManager* GetCancellableMethodManager(IN IMS_SINT32 nSlotId) = 0;
+
+    /**
+     * @brief Returns the IDialogMethodManager instance.
+     *
+     * @param nSlotId The slot-id to be retrieved.
+     */
+    virtual IDialogMethodManager* GetDialogMethodManager(IN IMS_SINT32 nSlotId) = 0;
+
+    /**
+     * @brief Returns the IForkedDialogMethodManager instance.
+     *
+     * @param nSlotId The slot-id to be retrieved.
+     */
+    virtual IForkedDialogMethodManager* GetForkedDialogMethodManager(IN IMS_SINT32 nSlotId) = 0;
 };
 
 #endif

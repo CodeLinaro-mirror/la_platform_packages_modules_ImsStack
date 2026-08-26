@@ -16,11 +16,15 @@
 #ifndef IMS_CORE_CONTEXT_H_
 #define IMS_CORE_CONTEXT_H_
 
+#include "ImsMap.h"
 #include "ImsTypeDef.h"
 
 #include "IImsCoreContext.h"
 
+class CancellableMethodManager;
 class Configuration;
+class DialogMethodManager;
+class ForkedDialogMethodManager;
 class ImsCoreProtocol;
 class RegInfoManager;
 class RegistrationManager;
@@ -54,6 +58,9 @@ public:
     CallControlHelper* GetCallControlHelper() override;
     CallerPreferenceManager* GetCallerPreferenceManager() override;
     ISipConnectionNotifierManager* GetSipConnectionNotifierManager() override;
+    ICancellableMethodManager* GetCancellableMethodManager(IN IMS_SINT32 nSlotId) override;
+    IDialogMethodManager* GetDialogMethodManager(IN IMS_SINT32 nSlotId) override;
+    IForkedDialogMethodManager* GetForkedDialogMethodManager(IN IMS_SINT32 nSlotId) override;
 
     /**
      * @brief Sets the specific ims core context to return their own instances.
@@ -73,6 +80,18 @@ public:
     static void DestroyInstance();
 
 private:
+    struct SlotContext
+    {
+    public:
+        SlotContext();
+        ~SlotContext();
+
+    public:
+        CancellableMethodManager* pCancellableMethodManager;
+        DialogMethodManager* pDialogMethodManager;
+        ForkedDialogMethodManager* pForkedDialogMethodManager;
+    };
+
     // service
     Configuration* m_pConfiguration;
     ServiceManager* m_pServiceManager;
@@ -86,6 +105,9 @@ private:
     CallControlHelper* m_pCallControlHelper;
     CallerPreferenceManager* m_pCallerPreferenceManager;
     SipConnectionNotifierManager* m_pScnManager;
+
+    // For slot-based instances
+    ImsMap<IMS_SINT32, SlotContext*> m_objSlotContexts;
 
     IImsCoreContext* m_piImsCoreContext;
 

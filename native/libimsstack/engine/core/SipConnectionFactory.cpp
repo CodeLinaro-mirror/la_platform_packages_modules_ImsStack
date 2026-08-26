@@ -20,12 +20,13 @@
 #include "ISipConnectionFactoryListener.h"
 #include "ISipDialog.h"
 #include "ISipServerConnection.h"
+#include "ImsCoreContext.h"
 #include "Service.h"
 #include "SipConnectionFactory.h"
 #include "SipDebug.h"
 #include "SipStatusCode.h"
-#include "util/CancellableMethodManager.h"
-#include "util/DialogMethodManager.h"
+#include "util/ICancellableMethodManager.h"
+#include "util/IDialogMethodManager.h"
 
 __IMS_TRACE_TAG_IMS_CORE__;
 
@@ -37,7 +38,12 @@ SipConnectionFactory::SipConnectionFactory(IN Service* pService) :
         m_piInitialSsc(IMS_NULL),
         m_piInviteSsc(IMS_NULL)
 {
-    DialogMethodManager::GetInstance()->AddMethod(GetName(), this);
+    IDialogMethodManager* piDmm =
+            ImsCoreContext::GetInstance()->GetDialogMethodManager(GetSlotId());
+    if (piDmm != IMS_NULL)
+    {
+        piDmm->AddMethod(GetName(), this);
+    }
 }
 
 PUBLIC
@@ -48,8 +54,19 @@ SipConnectionFactory::SipConnectionFactory(IN Service* pService, IN ISipServerCo
         m_piInitialSsc(piSsc),
         m_piInviteSsc(IMS_NULL)
 {
-    DialogMethodManager::GetInstance()->AddMethod(GetName(), this);
-    CancellableMethodManager::GetInstance()->AddMethod(GetName(), this);
+    IDialogMethodManager* piDmm =
+            ImsCoreContext::GetInstance()->GetDialogMethodManager(GetSlotId());
+    if (piDmm != IMS_NULL)
+    {
+        piDmm->AddMethod(GetName(), this);
+    }
+
+    ICancellableMethodManager* piCmm =
+            ImsCoreContext::GetInstance()->GetCancellableMethodManager(GetSlotId());
+    if (piCmm != IMS_NULL)
+    {
+        piCmm->AddMethod(GetName(), this);
+    }
 }
 
 PUBLIC VIRTUAL SipConnectionFactory::~SipConnectionFactory()
@@ -179,8 +196,19 @@ PUBLIC VIRTUAL IMS_BOOL SipConnectionFactory::Cancellable_NotifyRequest(
 
 PUBLIC VIRTUAL void SipConnectionFactory::Destroy()
 {
-    DialogMethodManager::GetInstance()->RemoveMethod(GetName());
-    CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+    IDialogMethodManager* piDmm =
+            ImsCoreContext::GetInstance()->GetDialogMethodManager(GetSlotId());
+    if (piDmm != IMS_NULL)
+    {
+        piDmm->RemoveMethod(GetName());
+    }
+
+    ICancellableMethodManager* piCmm =
+            ImsCoreContext::GetInstance()->GetCancellableMethodManager(GetSlotId());
+    if (piCmm != IMS_NULL)
+    {
+        piCmm->RemoveMethod(GetName());
+    }
 
     PostMessage(AMSG_DESTROY, 0, 0);
 }

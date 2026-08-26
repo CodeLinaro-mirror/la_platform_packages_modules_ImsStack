@@ -63,8 +63,8 @@
 #include "media/Media.h"
 #include "media/MediaFactory.h"
 #include "util/CallerPreferenceManager.h"
-#include "util/CancellableMethodManager.h"
-#include "util/DialogMethodManager.h"
+#include "util/ICancellableMethodManager.h"
+#include "util/IDialogMethodManager.h"
 #include "util/OperatorFeatureResolver.h"
 #include "util/UserAgentHeader.h"
 
@@ -271,15 +271,11 @@ IMS_RESULT Session::Accept()
             SetState(STATE_TERMINATED);
             CleanupMedia();
 
-            CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+            RemoveCancellableMethod();
 
             PostMessage(AMSG_SESSION_START_FAILED, 0, 0);
             return IMS_FAILURE;
         }
-
-        // CANCEL_HANDLING_AFTER_200_OK_TO_INVITE
-        // INVITE_TXN_HANDLING_CORRECTION
-        // CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
 
         // Update the call state
         UpdateCallStateOnMessageSent(piSsc->GetMessage());
@@ -368,16 +364,12 @@ IMS_RESULT Session::Accept()
             CleanupMedia();
 
             // CANCEL for re-INVITE
-            CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+            RemoveCancellableMethod();
 
             PostMessage(AMSG_SESSION_UPDATE_FAILED, 0, 0);
 
             return IMS_FAILURE;
         }
-
-        // CANCEL_HANDLING_AFTER_200_OK_TO_INVITE
-        // INVITE_TXN_HANDLING_CORRECTION
-        // CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
 
         // Update the call state
         UpdateCallStateOnMessageSent(piSsc->GetMessage());
@@ -951,14 +943,14 @@ IMS_RESULT Session::Reject()
             Ims::SetLastError(ImsError::GENERAL_ERROR);
             SetState(STATE_TERMINATED);
             CleanupMedia();
-            CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+            RemoveCancellableMethod();
 
             PostMessage(AMSG_SESSION_START_FAILED, 0, 0);
 
             return IMS_FAILURE;
         }
 
-        CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+        RemoveCancellableMethod();
 
         // Update the call state
         UpdateCallStateOnMessageSent(piSsc->GetMessage());
@@ -982,7 +974,7 @@ IMS_RESULT Session::Reject()
             CleanupMedia();
 
             // CANCEL for re-INVITE
-            CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+            RemoveCancellableMethod();
 
             PostMessage(AMSG_SESSION_UPDATE_FAILED, 0, 0);
 
@@ -990,7 +982,7 @@ IMS_RESULT Session::Reject()
         }
 
         // CANCEL for re-INVITE
-        CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+        RemoveCancellableMethod();
 
         // Update the call state
         UpdateCallStateOnMessageSent(piSsc->GetMessage());
@@ -1070,14 +1062,14 @@ IMS_RESULT Session::Reject(IN IMS_SINT32 nStatusCode)
         Ims::SetLastError(ImsError::GENERAL_ERROR);
         SetState(STATE_TERMINATED);
         CleanupMedia();
-        CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+        RemoveCancellableMethod();
 
         PostMessage(AMSG_SESSION_START_FAILED, 0, 0);
 
         return IMS_FAILURE;
     }
 
-    CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+    RemoveCancellableMethod();
 
     // Update the call state
     UpdateCallStateOnMessageSent(piSsc->GetMessage());
@@ -1149,14 +1141,14 @@ IMS_RESULT Session::RejectEx(
             Ims::SetLastError(ImsError::GENERAL_ERROR);
             SetState(STATE_TERMINATED);
             CleanupMedia();
-            CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+            RemoveCancellableMethod();
 
             PostMessage(AMSG_SESSION_START_FAILED, 0, 0);
 
             return IMS_FAILURE;
         }
 
-        CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+        RemoveCancellableMethod();
 
         // Update the call state
         UpdateCallStateOnMessageSent(piSsc->GetMessage());
@@ -1180,7 +1172,7 @@ IMS_RESULT Session::RejectEx(
             CleanupMedia();
 
             // CANCEL for re-INVITE
-            CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+            RemoveCancellableMethod();
 
             PostMessage(AMSG_SESSION_UPDATE_FAILED, 0, 0);
 
@@ -1188,7 +1180,7 @@ IMS_RESULT Session::RejectEx(
         }
 
         // CANCEL for re-INVITE
-        CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+        RemoveCancellableMethod();
 
         // Update the call state
         UpdateCallStateOnMessageSent(piSsc->GetMessage());
@@ -1269,14 +1261,14 @@ IMS_RESULT Session::RejectWithDiversion(IN const AString& strAlternativeUserAddr
         Ims::SetLastError(ImsError::GENERAL_ERROR);
         SetState(STATE_TERMINATED);
         CleanupMedia();
-        CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+        RemoveCancellableMethod();
 
         PostMessage(AMSG_SESSION_START_FAILED, 0, 0);
 
         return IMS_FAILURE;
     }
 
-    CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+    RemoveCancellableMethod();
 
     // Update the call state
     UpdateCallStateOnMessageSent(piSsc->GetMessage());
@@ -2453,10 +2445,15 @@ PROTECTED VIRTUAL IMS_BOOL Session::InitInstance()
     // Session : MT
     else
     {
-        CancellableMethodManager::GetInstance()->AddMethod(GetName(), this);
+        AddCancellableMethod();
     }
 
-    DialogMethodManager::GetInstance()->AddMethod(GetName(), this);
+    IDialogMethodManager* piDmm =
+            ImsCoreContext::GetInstance()->GetDialogMethodManager(GetSlotId());
+    if (piDmm != IMS_NULL)
+    {
+        piDmm->AddMethod(GetName(), this);
+    }
 
     // CALLER_PREFERENCE_MANAGER
     ImsCoreContext::GetInstance()->GetCallerPreferenceManager()->CreatePreferenceWrapper(
@@ -5095,6 +5092,28 @@ IMS_RESULT Session::SendRequestToByeInternal()
     return IMS_SUCCESS;
 }
 
+PROTECTED
+void Session::AddCancellableMethod()
+{
+    ICancellableMethodManager* piCmm =
+            ImsCoreContext::GetInstance()->GetCancellableMethodManager(GetSlotId());
+    if (piCmm != IMS_NULL)
+    {
+        piCmm->AddMethod(GetName(), this);
+    }
+}
+
+PROTECTED
+void Session::RemoveCancellableMethod()
+{
+    ICancellableMethodManager* piCmm =
+            ImsCoreContext::GetInstance()->GetCancellableMethodManager(GetSlotId());
+    if (piCmm != IMS_NULL)
+    {
+        piCmm->RemoveMethod(GetName());
+    }
+}
+
 // REMOVE_RECORD_ROUTE_HEADERS
 PROTECTED GLOBAL void Session::RemoveRecordRouteHeaders(IN ISipMessage* piSipMsg)
 {
@@ -5184,9 +5203,14 @@ void Session::CleanupOnDestroy()
     }
 
     // Guard code for Cancellable & Dialog
-    CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+    RemoveCancellableMethod();
 
-    DialogMethodManager::GetInstance()->RemoveMethod(GetName());
+    IDialogMethodManager* piDmm =
+            ImsCoreContext::GetInstance()->GetDialogMethodManager(GetSlotId());
+    if (piDmm != IMS_NULL)
+    {
+        piDmm->RemoveMethod(GetName());
+    }
 
     // CALLER_PREFERENCE_MANAGER
     ImsCoreContext::GetInstance()->GetCallerPreferenceManager()->DestroyPreferenceWrapper(
@@ -5230,7 +5254,7 @@ IMS_RESULT Session::HandleRequestToAck(IN ISipServerConnection* piSsc)
 
     // CANCEL_HANDLING_AFTER_200_OK_TO_INVITE
     // INVITE_TXN_HANDLING_CORRECTION
-    CancellableMethodManager::GetInstance()->RemoveMethod(GetName());
+    RemoveCancellableMethod();
 
     UpdateRequestOnReceived(IMessage::SESSION_ACK, piSsc);
     // ACK transaction will be closed by the caller
@@ -5810,7 +5834,7 @@ IMS_RESULT Session::HandleRequestToInviteWithinDialog(IN ISipServerConnection* p
     PostMessage(AMSG_SESSION_UPDATE_RECEIVED, 0, 0);
 
     // To cancel re-INVITE request when it is received in the mid-dialog
-    CancellableMethodManager::GetInstance()->AddMethod(GetName(), this);
+    AddCancellableMethod();
 
     return IMS_SUCCESS;
 }

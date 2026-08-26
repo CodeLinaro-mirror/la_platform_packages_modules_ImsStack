@@ -16,39 +16,36 @@
 #ifndef DIALOG_METHOD_MANAGER_H_
 #define DIALOG_METHOD_MANAGER_H_
 
-#include "AString.h"
 #include "ImsMap.h"
 
-class IDialogMethod;
-class IMutex;
-class ISipServerConnection;
+#include "IDialogMethodManager.h"
 
-class DialogMethodManager
+class DialogMethodManager : public IDialogMethodManager
 {
-private:
-    DialogMethodManager();
-    ~DialogMethodManager();
+public:
+    inline DialogMethodManager() :
+            m_objDialogMethods(ImsMap<AString, IDialogMethod*>())
+    {
+    }
+    inline ~DialogMethodManager() override { m_objDialogMethods.Clear(); }
 
 public:
     DialogMethodManager(IN const DialogMethodManager&) = delete;
     DialogMethodManager& operator=(IN const DialogMethodManager&) = delete;
 
 public:
-    void AddMethod(IN const AString& strName, IN IDialogMethod* piMethod);
-    void RemoveMethod(IN const AString& strName);
-    IMS_BOOL IsEmpty() const;
-
-    static DialogMethodManager* GetInstance();
+    inline void AddMethod(IN const AString& strName, IN IDialogMethod* piMethod) override
+    {
+        m_objDialogMethods.SetValue(strName, piMethod);
+    }
+    inline void RemoveMethod(IN const AString& strName) override
+    {
+        m_objDialogMethods.Remove(strName);
+    }
+    inline IMS_BOOL IsEmpty() const override { return m_objDialogMethods.IsEmpty(); }
+    IMS_BOOL HandleRequestWithinDialog(IN ISipServerConnection* piSsc) override;
 
 private:
-    IMS_BOOL HandleRequestWithinDialog(IN ISipServerConnection* piSsc);
-    // In case of receiving a forked request.
-    IMS_BOOL HandleRequestWithinDialog(IN ISipServerConnection* piSsc, IN ISipDialog* piOrigDialog);
-
-private:
-    friend class SipConnectionNotifierManagerPrivate;
-
-    IMutex* m_piLock;
     // Name (identifier), Pointer of IDialogMethod
     ImsMap<AString, IDialogMethod*> m_objDialogMethods;
 };

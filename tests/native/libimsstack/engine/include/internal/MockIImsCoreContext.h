@@ -36,6 +36,11 @@ public:
     MOCK_METHOD(CallControlHelper*, GetCallControlHelper, (), (override));
     MOCK_METHOD(CallerPreferenceManager*, GetCallerPreferenceManager, (), (override));
     MOCK_METHOD(ISipConnectionNotifierManager*, GetSipConnectionNotifierManager, (), (override));
+    MOCK_METHOD(ICancellableMethodManager*, GetCancellableMethodManager, (IN IMS_SINT32 nSlotId),
+            (override));
+    MOCK_METHOD(IDialogMethodManager*, GetDialogMethodManager, (IN IMS_SINT32 nSlotId), (override));
+    MOCK_METHOD(IForkedDialogMethodManager*, GetForkedDialogMethodManager, (IN IMS_SINT32 nSlotId),
+            (override));
 };
 
 #endif
