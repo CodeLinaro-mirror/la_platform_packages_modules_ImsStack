@@ -166,7 +166,7 @@ protected:
     {
         delete pMtsDynamicLoader;
         delete pMtsMessageController;
-        delete pConnector;
+        pConnector->ClearConnections();
     }
 
     void SetUpForEmergencyMoSms(MtsServiceType eServiceType, const SipAddress& objSipAddress,

@@ -23,8 +23,6 @@
 
 __IMS_TRACE_TAG_USER_DECL__("JNI");
 
-JniEnablerConnector* JniEnablerConnector::s_pConnector = IMS_NULL;
-
 class JniConnection
 {
 public:
@@ -124,23 +122,14 @@ PRIVATE JniEnablerConnector::JniEnablerConnector() :
 PUBLIC JniEnablerConnector::~JniEnablerConnector()
 {
     IMS_TRACE_I("~JniEnablerConnector", 0, 0, 0);
+    ClearConnections();
     MutexService::GetMutexService()->DestroyMutex(m_piLock);
-
-    for (IMS_UINT32 i = 0; i < m_objConnections.GetSize(); ++i)
-    {
-        delete m_objConnections.GetAt(i);
-    }
-    m_objConnections.Clear();
-    s_pConnector = IMS_NULL;
 }
 
 PUBLIC GLOBAL JniEnablerConnector& JniEnablerConnector::GetInstance()
 {
-    if (s_pConnector == IMS_NULL)
-    {
-        s_pConnector = new JniEnablerConnector();
-    }
-    return *s_pConnector;
+    static JniEnablerConnector objConnector;
+    return objConnector;
 }
 
 PUBLIC
@@ -241,4 +230,14 @@ void JniEnablerConnector::CheckAndRemoveConnection(IN JniConnection* pConnection
             return;
         }
     }
+}
+
+PUBLIC void JniEnablerConnector::ClearConnections()
+{
+    LockGuard objLock(m_piLock);
+    for (IMS_UINT32 i = 0; i < m_objConnections.GetSize(); ++i)
+    {
+        delete m_objConnections.GetAt(i);
+    }
+    m_objConnections.Clear();
 }

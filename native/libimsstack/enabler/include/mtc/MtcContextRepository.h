@@ -40,7 +40,6 @@ public:
     void RemoveContext(IN IMS_SINT32 nSlotId);
 
 private:
-    static MtcContextRepository* s_pThis;
     static const IMS_SINT32 INVALID_SLOT_ID = -1;
     ImsMap<IMS_SINT32, IMtcContext*> m_objContexts;
 };

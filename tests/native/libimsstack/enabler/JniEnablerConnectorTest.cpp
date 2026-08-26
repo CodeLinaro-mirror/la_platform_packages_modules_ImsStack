@@ -44,7 +44,7 @@ protected:
     {
         delete pMockJniEnabler;
         delete pMockNativeEnabler;
-        delete pConnector;
+        pConnector->ClearConnections();
     }
 };
 
@@ -138,6 +138,17 @@ TEST_F(JniEnablerConnectorTest, AllJniEnablerIsNotifiedWhenNativeEnablerSet)
     pConnector->SetJniEnabler(SLOT_ID, EnablerType::MTC_SERVICE, pMockJniEnabler, 1);
     pConnector->SetJniEnabler(SLOT_ID, EnablerType::MTC_SERVICE, pMockJniEnabler, 2);
     pConnector->SetNativeEnabler(SLOT_ID, EnablerType::MTC_SERVICE, pMockNativeEnabler);
+}
+
+TEST_F(JniEnablerConnectorTest, ClearConnectionsClearsAllConnections)
+{
+    pConnector->SetJniEnabler(SLOT_ID, EnablerType::MTC_SERVICE, pMockJniEnabler, 1);
+    pConnector->SetNativeEnabler(SLOT_ID, EnablerType::MTC_SERVICE, pMockNativeEnabler);
+    EXPECT_EQ(pConnector->GetConnectionSize(), 1);
+
+    pConnector->ClearConnections();
+
+    EXPECT_EQ(pConnector->GetConnectionSize(), 0);
 }
 
 }  // namespace android

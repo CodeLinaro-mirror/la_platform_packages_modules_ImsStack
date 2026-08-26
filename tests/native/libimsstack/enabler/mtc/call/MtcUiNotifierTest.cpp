@@ -110,7 +110,7 @@ protected:
         objSuppServices.Clear();
         delete pSupplementaryService;
         delete pConfigurationProxy;
-        delete pConnector;
+        pConnector->ClearConnections();
         delete pNotifier;
         delete pUpdatingInfo;
         delete pParticipantInfo;

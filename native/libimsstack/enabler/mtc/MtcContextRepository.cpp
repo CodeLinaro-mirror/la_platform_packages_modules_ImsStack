@@ -19,8 +19,6 @@
 #include "MtcContextRepository.h"
 #include "ServiceThread.h"
 
-MtcContextRepository* MtcContextRepository::s_pThis = IMS_NULL;
-
 PUBLIC
 MtcContextRepository::MtcContextRepository() :
         m_objContexts(ImsMap<IMS_SINT32, IMtcContext*>())
@@ -32,11 +30,8 @@ MtcContextRepository::~MtcContextRepository() {}
 
 PUBLIC GLOBAL MtcContextRepository* MtcContextRepository::GetInstance()
 {
-    if (s_pThis == IMS_NULL)
-    {
-        s_pThis = new MtcContextRepository();
-    }
-    return s_pThis;
+    static MtcContextRepository objRepository;
+    return &objRepository;
 }
 
 PUBLIC GLOBAL IMtcContext* MtcContextRepository::GetContext(
