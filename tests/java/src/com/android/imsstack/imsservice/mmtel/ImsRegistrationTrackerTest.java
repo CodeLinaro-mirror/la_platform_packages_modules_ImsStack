@@ -43,8 +43,11 @@ import android.os.Handler;
 import android.telephony.AccessNetworkConstants.AccessNetworkType;
 import android.telephony.CarrierConfigManager;
 import android.telephony.DataFailCause;
+import android.telephony.TelephonyManager;
 import android.telephony.ims.ImsMmTelManager;
 import android.telephony.ims.ProvisioningManager;
+import android.telephony.ims.RegistrationManager;
+import android.telephony.ims.diagnostics.ImsRegistrationDiagnosticsInfo;
 import android.telephony.ims.feature.CapabilityChangeRequest.CapabilityPair;
 import android.telephony.ims.feature.ImsFeature;
 import android.telephony.ims.feature.MmTelFeature;
@@ -52,6 +55,11 @@ import android.util.ArraySet;
 import android.util.Pair;
 
 import androidx.test.filters.SmallTest;
+
+import com.android.imsstack.diagnostics.ImsDiagnosticService;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+import java.lang.reflect.Field;
 
 import com.android.imsstack.ContextFixture;
 import com.android.imsstack.base.AppContext;
@@ -2107,6 +2115,58 @@ public class ImsRegistrationTrackerTest {
         assertNotNull(newAosReg.getCapabilities());
         assertTrue(newAosReg.getCapabilities().getCapabilities().containsKey(
                 IAosRegistrationListener.NetworkType.IWLAN));
+    }
+
+    @Test
+    public void testRegistrationLogging() throws Exception {
+        ImsDiagnosticService mockService = Mockito.mock(ImsDiagnosticService.class);
+        Field instanceField = ImsDiagnosticService.class.getDeclaredField("sInstance");
+        instanceField.setAccessible(true);
+        instanceField.set(null, mockService);
+
+        try {
+            int features = (IAosRegistrationListener.FeatureTagMask.MMTEL
+                    | IAosRegistrationListener.FeatureTagMask.SMSIP);
+
+            // 1. notifyRegistering
+            mAosRegListener.notifyRegistering(
+                    IAosRegistrationListener.RegistrationType.NORMAL,
+                    IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>(),
+                    null);
+
+            ArgumentCaptor<ImsRegistrationDiagnosticsInfo> captor =
+                    ArgumentCaptor.forClass(ImsRegistrationDiagnosticsInfo.class);
+            verify(mockService).notifyRegistrationEvent(captor.capture());
+            assertEquals(RegistrationManager.REGISTRATION_STATE_REGISTERING,
+                    captor.getValue().registrationState);
+            assertEquals(TelephonyManager.NETWORK_TYPE_LTE, captor.getValue().networkType);
+
+            // 2. notifyRegistered
+            Mockito.reset(mockService);
+            mAosRegListener.notifyRegistered(
+                    IAosRegistrationListener.RegistrationType.NORMAL,
+                    IAosRegistrationListener.NetworkType.LTE, features, new ArraySet<String>(),
+                    null);
+
+            verify(mockService).notifyRegistrationEvent(captor.capture());
+            assertEquals(RegistrationManager.REGISTRATION_STATE_REGISTERED,
+                    captor.getValue().registrationState);
+            assertEquals(TelephonyManager.NETWORK_TYPE_LTE, captor.getValue().networkType);
+
+            // 3. notifyDeregistered
+            Mockito.reset(mockService);
+            mAosRegListener.notifyDeregistered(
+                    IAosRegistrationListener.RegistrationType.NORMAL,
+                    IAosRegistrationListener.NetworkType.LTE,
+                    IAosRegistrationListener.ReasonCode.NORMAL_DEREGISTRATION, "Deregistered", 0);
+
+            verify(mockService).notifyRegistrationEvent(captor.capture());
+            assertEquals(RegistrationManager.REGISTRATION_STATE_NOT_REGISTERED,
+                    captor.getValue().registrationState);
+            assertEquals("Deregistered", captor.getValue().reasonMessage);
+        } finally {
+            instanceField.set(null, null);
+        }
     }
 
     private class FakeImsRegistrationTracker extends ImsRegistrationTracker {

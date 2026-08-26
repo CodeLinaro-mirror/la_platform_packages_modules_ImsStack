@@ -117,7 +117,7 @@ protected:
         delete pAnyReason;
         delete pParticipantList;
         delete pParticipant;
-        delete pConnector;
+        pConnector->ClearConnections();
     }
 
     void SetUpMockParticipantList()

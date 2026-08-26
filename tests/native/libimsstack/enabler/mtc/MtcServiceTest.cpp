@@ -227,7 +227,7 @@ protected:
 
         delete pNormalMtcService;
         delete pEmergencyMtcService;
-        delete pConnector;
+        pConnector->ClearConnections();
         delete pConfigurationProxy;
     }
 

@@ -22,6 +22,7 @@
 #include "IMtcService.h"
 #include "MockICarrierConfig.h"
 #include "MtcApp.h"
+#include "JniEnablerConnector.h"
 #include "PlatformContext.h"
 #include "ServiceUtil.h"
 #include "TestConfigService.h"
@@ -81,11 +82,12 @@ protected:
 
     virtual void TearDown() override
     {
+        delete pMtcApp;
+        pMtcApp = nullptr;
+
         PlatformContext::GetInstance()->SetService(
                 PlatformContext::SERVICE_CONFIG, m_pOldConfigService);
         delete m_pConfigService;
-
-        delete pMtcApp;
     }
 };
 
@@ -333,6 +335,22 @@ TEST_F(MtcAppTest, CreateAndDestroyRttAutoUpgrader)
 
     objMtcApp.DestroyRttAutoUpgrader();
     EXPECT_EQ(objMtcApp.GetRttAutoUpgrader(), nullptr);
+}
+
+TEST_F(MtcAppTest, DestructorDeletesServicesIfStopNotCalled)
+{
+    pMtcApp->Start();
+
+    INativeEnabler* pEnabler =
+            JniEnablerConnector::GetInstance().GetNativeEnabler(SLOT_ID, EnablerType::MTC_SERVICE);
+    ASSERT_NE(pEnabler, nullptr);
+
+    delete pMtcApp;
+    pMtcApp = nullptr;  // Prevent double delete in TearDown
+
+    pEnabler =
+            JniEnablerConnector::GetInstance().GetNativeEnabler(SLOT_ID, EnablerType::MTC_SERVICE);
+    EXPECT_EQ(pEnabler, nullptr);
 }
 
 }  // namespace android

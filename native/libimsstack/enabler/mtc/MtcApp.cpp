@@ -89,13 +89,14 @@ MtcApp::MtcApp(IN IMS_SINT32 nSlotId) :
 PUBLIC VIRTUAL MtcApp::~MtcApp()
 {
     IMS_TRACE_I("~MtcApp [slot_%d]", m_nSlotId, 0, 0);
+    Stop();
     MtcContextRepository::GetInstance()->RemoveContext(m_nSlotId);
     JniEnablerConnector::GetInstance().SetNativeEnabler(m_nSlotId, EnablerType::MTC_CALL, IMS_NULL);
 }
 
 PUBLIC VIRTUAL void MtcApp::Start()
 {
-    IMS_TRACE_I("Start", 0, 0, 0);
+    IMS_TRACE_I("Start[%d]", m_nSlotId, 0, 0);
 
     CreateServices();
     InitCallManager();
@@ -111,7 +112,7 @@ PUBLIC VIRTUAL void MtcApp::Start()
 
 PUBLIC VIRTUAL void MtcApp::Stop()
 {
-    IMS_TRACE_I("Stop", 0, 0, 0);
+    IMS_TRACE_I("Stop[%d]", m_nSlotId, 0, 0);
     m_objCallManager.DeInit();
     DestroyServices();
     m_objPassiveTimerHolder.SetNormalService(IMS_NULL);

@@ -132,52 +132,54 @@ public class DcApn implements IDcApn {
 
     @Override
     public void cleanup() {
-        logd("cleanup");
+        synchronized (mLock) {
+            logd("cleanup");
 
-        if (mSimListener != null) {
-            SimInterface sim = AgentFactory.getInstance().getAgent(SimInterface.class, mSlotId);
-            if (sim != null) {
-                sim.removeListener(mSimListener);
+            if (mSimListener != null) {
+                SimInterface sim = AgentFactory.getInstance().getAgent(SimInterface.class, mSlotId);
+                if (sim != null) {
+                    sim.removeListener(mSimListener);
+                }
+                mSimListener = null;
             }
-            mSimListener = null;
-        }
 
-        if (mPreciseDcStateListener != null) {
-            mPreciseDcStateListener.unregister();
-            mPreciseDcStateListener = null;
-        }
+            if (mPreciseDcStateListener != null) {
+                mPreciseDcStateListener.unregister();
+                mPreciseDcStateListener = null;
+            }
 
-        cleanUpApns();
-        mMapLocalIP.clear();
+            cleanUpApns();
+            mMapLocalIP.clear();
+        }
     }
 
     @Override
     public boolean connect(int apnType) {
-        if (!isNativeServiceReady()) {
-            ImsLog.w(mSlotId, "native is not ready, apnType = " + apnType);
-            return false;
-        }
+        synchronized (mLock) {
+            if (!isNativeServiceReady()) {
+                ImsLog.w(mSlotId, "native is not ready, apnType = " + apnType);
+                return false;
+            }
 
-        // Finally, we can get APN.
-        IApn iApn = getApnControl(apnType);
+            // Finally, we can get APN.
+            IApn iApn = getApnControl(apnType);
 
-        if (iApn == null) {
-            ImsLog.w(mSlotId, "apn is null, apnType = " + apnType);
-            return false;
-        }
+            if (iApn == null) {
+                ImsLog.w(mSlotId, "apn is null, apnType = " + apnType);
+                return false;
+            }
 
-        if (apnType == EApnType.EMERGENCY.getType() && mSubId == MSimUtils.INVALID_SUB_ID) {
-            if (mPreciseDcStateListener == null) {
-                synchronized (mLock) {
+            if (apnType == EApnType.EMERGENCY.getType() && mSubId == MSimUtils.INVALID_SUB_ID) {
+                if (mPreciseDcStateListener == null) {
                     mPreciseDcStateListener = new PreciseDcStateListener();
                     TelephonyManagerProxy tmp = AppContext.getInstance()
                             .getSystemServiceProxy(TelephonyManagerProxy.class);
                     mPreciseDcStateListener.register(tmp);
                 }
             }
+            logd("connect, apnType = " + apnType);
+            return iApn.connect();
         }
-        logd("connect, apnType = " + apnType);
-        return iApn.connect();
     }
 
     @Override

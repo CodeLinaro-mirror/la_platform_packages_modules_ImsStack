@@ -21,7 +21,10 @@ import static org.mockito.Mockito.verify;
 
 import android.telephony.PreciseCallState;
 import android.telephony.TelephonyManager;
+import android.telephony.ims.ImsReasonInfo;
+import android.telephony.ims.RegistrationManager;
 import android.telephony.ims.diagnostics.ImsCallDiagnosticsInfo;
+import android.telephony.ims.diagnostics.ImsRegistrationDiagnosticsInfo;
 import android.telephony.ims.diagnostics.ImsSipDiagnosticsInfo;
 import android.testing.AndroidTestingRunner;
 
@@ -103,5 +106,50 @@ public class ImsMetricsLoggerTest {
         ImsSipDiagnosticsInfo event = captor.getValue();
         assertEquals(slotId, event.slotId);
         assertEquals(direction, event.direction);
+    }
+
+    @Test
+    public void testLogRegistrationState() {
+        int registrationState = RegistrationManager.REGISTRATION_STATE_REGISTERED;
+        int slotId = 0;
+        int reasonCode = ImsReasonInfo.CODE_UNSPECIFIED;
+        String reasonMessage = "Registration successful";
+        int networkType = TelephonyManager.NETWORK_TYPE_LTE;
+
+        ImsMetricsLogger.logRegistrationState(
+                registrationState, slotId, reasonCode, reasonMessage, networkType);
+
+        ArgumentCaptor<ImsRegistrationDiagnosticsInfo> captor =
+                ArgumentCaptor.forClass(ImsRegistrationDiagnosticsInfo.class);
+        verify(mMockService).notifyRegistrationEvent(captor.capture());
+
+        ImsRegistrationDiagnosticsInfo event = captor.getValue();
+        assertEquals(registrationState, event.registrationState);
+        assertEquals(slotId, event.slotId);
+        assertEquals(reasonCode, event.reasonCode);
+        assertEquals(reasonMessage, event.reasonMessage);
+        assertEquals(networkType, event.networkType);
+    }
+
+    @Test
+    public void testLogRegistrationState_nullReasonMessage() {
+        int registrationState = RegistrationManager.REGISTRATION_STATE_NOT_REGISTERED;
+        int slotId = 1;
+        int reasonCode = ImsReasonInfo.CODE_USER_TERMINATED;
+        int networkType = TelephonyManager.NETWORK_TYPE_UNKNOWN;
+
+        ImsMetricsLogger.logRegistrationState(
+                registrationState, slotId, reasonCode, null, networkType);
+
+        ArgumentCaptor<ImsRegistrationDiagnosticsInfo> captor =
+                ArgumentCaptor.forClass(ImsRegistrationDiagnosticsInfo.class);
+        verify(mMockService).notifyRegistrationEvent(captor.capture());
+
+        ImsRegistrationDiagnosticsInfo event = captor.getValue();
+        assertEquals(registrationState, event.registrationState);
+        assertEquals(slotId, event.slotId);
+        assertEquals(reasonCode, event.reasonCode);
+        assertEquals("", event.reasonMessage);
+        assertEquals(networkType, event.networkType);
     }
 }
