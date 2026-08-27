@@ -120,6 +120,7 @@ enum
     MSG_SCSCF_RESTORATION,
     MSG_PLMN_BLOCK_WITH_TIMEOUT,
     MSG_RETRY_COUNT_INCREASE,
+    MSG_CONNECTION_REQUEST,
     MSG_OTHERS
 };
 
@@ -1333,6 +1334,9 @@ TEST_F(AosApplicationTest, ShouldResetBlockEpsfbStartWhenNormalTypeAndFail)
 
 TEST_F(AosApplicationTest, IsPdnDisconnectRequired)
 {
+    EXPECT_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_VOLTE_DISABLED))
+            .WillRepeatedly(Return(IMS_FALSE));
+
     EXPECT_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_IMS_SERVICE_DISABLED))
             .WillOnce(Return(IMS_TRUE))
             .WillRepeatedly(Return(IMS_FALSE));
@@ -1346,6 +1350,22 @@ TEST_F(AosApplicationTest, IsPdnDisconnectRequired)
 
     // reason is NONE
     m_pAosApplication->SetOffReason(AosReason::NONE);
+    EXPECT_FALSE(m_pAosApplication->IsPdnDisconnectRequired());
+}
+
+TEST_F(AosApplicationTest, IsPdnDisconnectRequiredWithVolteDisabledBlock)
+{
+    EXPECT_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_IMS_SERVICE_DISABLED))
+            .WillRepeatedly(Return(IMS_FALSE));
+
+    EXPECT_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_VOLTE_DISABLED))
+            .WillOnce(Return(IMS_TRUE))
+            .WillRepeatedly(Return(IMS_FALSE));
+
+    // blocked with BLOCK_VOLTE_DISABLED
+    EXPECT_TRUE(m_pAosApplication->IsPdnDisconnectRequired());
+
+    // not blocked
     EXPECT_FALSE(m_pAosApplication->IsPdnDisconnectRequired());
 }
 
@@ -4095,6 +4115,26 @@ TEST_F(AosApplicationTest,
     EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_IMS_ESTABLISHMENT));
 }
 
+TEST_F(AosApplicationTest, StopRunningImsEstablishmentTimerWhenImsEstablishmentStartIfVolteDisabled)
+{
+    // GIVEN
+    m_pAosApplication->SetNetTrackerListener();
+    ON_CALL(m_objMockIAosNConfiguration, GetImsEstablishmentTimeForLte())
+            .WillByDefault(Return(120));
+    ON_CALL(m_objMockIAosRegistration, IsRegistered()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockIAosNetTracker, IsDataIn()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosNetTracker, IsImsVoiceCallSupported()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_VOLTE_DISABLED))
+            .WillByDefault(Return(IMS_TRUE));
+    m_pAosApplication->StartTimer(TIMER_IMS_ESTABLISHMENT, 1000);
+
+    // WHEN
+    m_pAosApplication->ProcessImsEstablishmentStart();
+
+    // THEN
+    EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_IMS_ESTABLISHMENT));
+}
+
 TEST_F(AosApplicationTest,
         KeepRunningImsEstablishmentTimerWhenImsEstablishmentStartIfRatIsNotChanged)
 {
@@ -4354,6 +4394,8 @@ TEST_F(AosApplicationTest, Callback)
     EXPECT_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_IMS_SERVICE_DISABLED))
             .WillOnce(Return(IMS_TRUE))
             .WillOnce(Return(IMS_FALSE));
+    EXPECT_CALL(m_objMockAosCondition, IsReasonBlocked(BLOCK_VOLTE_DISABLED))
+            .WillRepeatedly(Return(IMS_FALSE));
     // eCause is IMS_SERVICE - eType is START
     EXPECT_CALL(m_objMockAosCondition, ResetBlock(BLOCK_IMS_SERVICE_DISABLED, IMS_TRUE)).Times(1);
     m_pAosApplication->RegistrationControl_ControlRegistration(

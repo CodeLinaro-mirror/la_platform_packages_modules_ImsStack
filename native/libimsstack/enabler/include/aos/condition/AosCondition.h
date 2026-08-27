@@ -79,7 +79,8 @@ public:
         REQUEST_RECOVER,
         REQUEST_PDN_DISCONNECT,
         REQUEST_RESET_CONNECTION_RECOVERY,
-        REQUEST_REASON_UPDATE
+        REQUEST_REASON_UPDATE,
+        REQUEST_CONNECTION
     };
     // eReason : AosReason
 
@@ -119,6 +120,8 @@ protected:
 
     virtual void AddEventListener();
     virtual void RemoveEventListener();
+
+    virtual void UpdatePdnConnectionState();
 
     // IEventListener Interface
     void Event_NotifyEvent(
@@ -179,6 +182,7 @@ protected:
             IN IMS_BOOL bIsBlockSet, IN BLOCK_REASON eReason, IN IMS_BOOL bNotify = IMS_TRUE);
     void ProcessAosStartEvent();
     void ProcessAirPlaneEvent(IN IMS_BOOL bIsOn);
+    void ProcessVolteSettingEvent(IN IMS_BOOL bIsOn);
     void ProcessPowerEvent();
     void ProcessRoamingEvent(IN IMS_UINT32 nPsState, IN IMS_UINT32 nCsState);
     void ProcessPlmnEvent();
@@ -186,6 +190,7 @@ protected:
     void ProcessImsServiceEvent(IN ServiceSetting eState, IN IMS_UINT32 nServiceBits);
     void ProcessTtyEvent(IN IMS_BOOL bIsOn);
     void ProcessWifiSettingEvent(IN IMS_BOOL bIsOn);
+    void ProcessWfcSettingEvent(IN IMS_BOOL bIsOn);
     void ProcessLocationInfo(IN LocationInfo eState);
     void ProcessLteInfoEvent(IN IMS_UINT32 nState, IN IMS_UINT32 nStateEx);
     void ProcessTraceBlockEvent(IN const IMS_CHAR* pszPrefix, IN const IMS_CHAR* pszReason,
@@ -222,6 +227,8 @@ protected:
     IMS_BOOL m_bIsTtyOn;
     IMS_BOOL m_bAirplaneModeOn;
     IMS_BOOL m_bWifiSettingOn;
+    IMS_BOOL m_bWfcSettingOn;
+    IMS_BOOL m_bVolteSettingOn;
     IMS_UINT32 m_nHoldEvents;
     IMS_UINT32 m_nListeners;
 
