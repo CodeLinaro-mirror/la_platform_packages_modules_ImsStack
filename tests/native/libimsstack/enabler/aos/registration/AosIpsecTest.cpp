@@ -86,6 +86,21 @@ TEST_F(AosIpsecTest, IpSecPolicy_OnSecurityAssociationExpired)
     //        static_cast<IIpSecPolicy*>(&objMockIIpsecPolicy));
 }
 
+TEST_F(AosIpsecTest, DoNotNotifyListenerWhenPolicyExpiredIgnored)
+{
+    IIpSecPolicy* origpiPolicy = GetIpsecPolicy();
+    MockIIpSecPolicy objMockIIpsecPolicy;
+    SetIIpsecPolicy(static_cast<IIpSecPolicy*>(&objMockIIpsecPolicy));
+    SetIgnorePolicyExpired(IMS_TRUE);
+
+    EXPECT_CALL(objIAosIpsecListener, IPSecPolicyExpired(testing::_)).Times(0);
+
+    m_pAosIpsec->IpSecPolicy_OnSecurityAssociationExpired(
+            static_cast<IIpSecPolicy*>(&objMockIIpsecPolicy));
+
+    SetIIpsecPolicy(origpiPolicy);
+}
+
 TEST_F(AosIpsecTest, CreateUeSpi)
 {
     EXPECT_LE(1000000000, m_pAosIpsec->CreateUeSpi());
