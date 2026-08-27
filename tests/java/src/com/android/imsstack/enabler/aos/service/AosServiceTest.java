@@ -20,6 +20,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.never;
@@ -973,6 +974,7 @@ public class AosServiceTest extends ImsStackTest {
         mAosService.addListener(mMockAosRegistrationListener);
         mAosService.setConnectedOverCrossSim(false);
         mAosService.setRegisteredNetworkType(NetworkType.LTE);
+        mAosService.setRegistrationState(RegistrationState.REGISTERED);
 
         mAosService.onCrossSimStatusChanged(true, true);
         processAllMessages();
@@ -989,6 +991,7 @@ public class AosServiceTest extends ImsStackTest {
         mAosService.addListener(mMockAosRegistrationListener);
         mAosService.setConnectedOverCrossSim(true);
         mAosService.setRegisteredNetworkType(NetworkType.CROSS_SIM);
+        mAosService.setRegistrationState(RegistrationState.REGISTERED);
 
         mAosService.onCrossSimStatusChanged(false, false);
         processAllMessages();
@@ -1005,6 +1008,7 @@ public class AosServiceTest extends ImsStackTest {
         mAosService.addListener(mMockAosRegistrationListener);
         mAosService.setConnectedOverCrossSim(true);
         mAosService.setRegisteredNetworkType(NetworkType.CROSS_SIM);
+        mAosService.setRegistrationState(RegistrationState.REGISTERED);
 
         mAosService.onCrossSimStatusChanged(false, true);
         processAllMessages();
@@ -1023,6 +1027,7 @@ public class AosServiceTest extends ImsStackTest {
         mAosService.addListener(mMockAosRegistrationListener);
         mAosService.setConnectedOverCrossSim(false);
         mAosService.setRegisteredNetworkType(NetworkType.IWLAN);
+        mAosService.setRegistrationState(RegistrationState.REGISTERED);
 
         mAosService.onCrossSimStatusChanged(true, true);
         processAllMessages();
@@ -1033,6 +1038,21 @@ public class AosServiceTest extends ImsStackTest {
                 mAosService.getFeatureTags(), null);
 
         verify(mMockJniIms).sendData(mNativeObject, crossSimInfo);
+    }
+
+    @Test
+    public void onCrossSimStatusChanged_ignoreIfNotRegistered() {
+        mAosService.addListener(mMockAosRegistrationListener);
+        mAosService.setConnectedOverCrossSim(false);
+        mAosService.setRegisteredNetworkType(NetworkType.IWLAN);
+        mAosService.setRegistrationState(RegistrationState.DEREGISTERING);
+
+        mAosService.onCrossSimStatusChanged(true, true);
+        processAllMessages();
+
+        // Should not notify since state is not REGISTERED
+        verify(mMockAosRegistrationListener, never()).notifyRegistered(anyInt(),
+                any(), anyInt(), any(), any());
     }
 
     @Test
@@ -1917,6 +1937,10 @@ public class AosServiceTest extends ImsStackTest {
 
         public void setRegisteredNetworkType(NetworkType networkType) {
             mRegisteredNetworkType = networkType;
+        }
+
+        public void setRegistrationState(RegistrationState regState) {
+            mRegState = regState;
         }
 
         public int getFeatureTagBits() {

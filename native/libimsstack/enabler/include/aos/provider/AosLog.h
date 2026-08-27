@@ -101,7 +101,8 @@ public:
         TIMER_APP_TERMINATED,
         TIMER_PDN_BLOCKED,
         TIMER_IMS_ESTABLISHMENT,
-        TIMER_RAT_BLOCK
+        TIMER_RAT_BLOCK,
+        TIMER_FORCE_DEREG
     };
 
     // INTMSG CONNECTION wParam
