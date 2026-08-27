@@ -18,8 +18,9 @@ package com.android.imsstack.jni;
 import android.os.Parcel;
 import android.util.ArrayMap;
 
+import androidx.annotation.Keep;
+
 import com.android.imsstack.util.Log;
-import com.android.internal.annotations.Keep;
 
 import java.io.FileDescriptor;
 
