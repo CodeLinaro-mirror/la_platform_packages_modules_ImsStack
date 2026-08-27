@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 #include "ServiceMemory.h"
+#include "SystemConfig.h"
 
 #include "CallControlHelper.h"
 #include "Configuration.h"
@@ -23,7 +24,37 @@
 #include "RegistrationManager.h"
 #include "ServiceManager.h"
 #include "util/CallerPreferenceManager.h"
+#include "util/CancellableMethodManager.h"
+#include "util/DialogMethodManager.h"
+#include "util/ForkedDialogMethodManager.h"
 #include "util/SipConnectionNotifierManager.h"
+
+PRIVATE
+ImsCoreContext::SlotContext::SlotContext() :
+        pCancellableMethodManager(IMS_NULL),
+        pDialogMethodManager(IMS_NULL),
+        pForkedDialogMethodManager(IMS_NULL)
+{
+}
+
+PRIVATE
+ImsCoreContext::SlotContext::~SlotContext()
+{
+    if (pForkedDialogMethodManager != IMS_NULL)
+    {
+        delete pForkedDialogMethodManager;
+    }
+
+    if (pDialogMethodManager != IMS_NULL)
+    {
+        delete pDialogMethodManager;
+    }
+
+    if (pCancellableMethodManager != IMS_NULL)
+    {
+        delete pCancellableMethodManager;
+    }
+}
 
 PUBLIC GLOBAL ImsCoreContext* ImsCoreContext::s_pContext = IMS_NULL;
 
@@ -38,10 +69,28 @@ PRIVATE ImsCoreContext::ImsCoreContext() :
         m_pScnManager(IMS_NULL),
         m_piImsCoreContext(IMS_NULL)
 {
+    IMS_SINT32 nSimCount = SystemConfig::GetSupportedSimCount();
+
+    for (IMS_SINT32 i = 0; i < nSimCount; ++i)
+    {
+        m_objSlotContexts.SetValue(i, new SlotContext());
+    }
 }
 
 PRIVATE VIRTUAL ImsCoreContext::~ImsCoreContext()
 {
+    for (IMS_UINT32 i = 0; i < m_objSlotContexts.GetSize(); ++i)
+    {
+        SlotContext* pSlotContext = m_objSlotContexts.GetValueAt(i);
+
+        if (pSlotContext != IMS_NULL)
+        {
+            delete pSlotContext;
+        }
+    }
+
+    m_objSlotContexts.Clear();
+
     if (m_pCallerPreferenceManager != IMS_NULL)
     {
         delete m_pCallerPreferenceManager;
@@ -185,6 +234,80 @@ PUBLIC VIRTUAL ISipConnectionNotifierManager* ImsCoreContext::GetSipConnectionNo
     }
 
     return m_pScnManager;
+}
+
+PUBLIC VIRTUAL ICancellableMethodManager* ImsCoreContext::GetCancellableMethodManager(
+        IN IMS_SINT32 nSlotId)
+{
+    if (m_piImsCoreContext != IMS_NULL)
+    {
+        return m_piImsCoreContext->GetCancellableMethodManager(nSlotId);
+    }
+
+    IMS_SLONG nIndex = m_objSlotContexts.GetIndexOfKey(nSlotId);
+
+    if (nIndex < 0)
+    {
+        return IMS_NULL;
+    }
+
+    SlotContext* pSlotContext = m_objSlotContexts.GetValueAt(nIndex);
+
+    if (pSlotContext->pCancellableMethodManager == IMS_NULL)
+    {
+        pSlotContext->pCancellableMethodManager = new CancellableMethodManager();
+    }
+
+    return pSlotContext->pCancellableMethodManager;
+}
+
+PUBLIC VIRTUAL IDialogMethodManager* ImsCoreContext::GetDialogMethodManager(IN IMS_SINT32 nSlotId)
+{
+    if (m_piImsCoreContext != IMS_NULL)
+    {
+        return m_piImsCoreContext->GetDialogMethodManager(nSlotId);
+    }
+
+    IMS_SLONG nIndex = m_objSlotContexts.GetIndexOfKey(nSlotId);
+
+    if (nIndex < 0)
+    {
+        return IMS_NULL;
+    }
+
+    SlotContext* pSlotContext = m_objSlotContexts.GetValueAt(nIndex);
+
+    if (pSlotContext->pDialogMethodManager == IMS_NULL)
+    {
+        pSlotContext->pDialogMethodManager = new DialogMethodManager();
+    }
+
+    return pSlotContext->pDialogMethodManager;
+}
+
+PUBLIC VIRTUAL IForkedDialogMethodManager* ImsCoreContext::GetForkedDialogMethodManager(
+        IN IMS_SINT32 nSlotId)
+{
+    if (m_piImsCoreContext != IMS_NULL)
+    {
+        return m_piImsCoreContext->GetForkedDialogMethodManager(nSlotId);
+    }
+
+    IMS_SLONG nIndex = m_objSlotContexts.GetIndexOfKey(nSlotId);
+
+    if (nIndex < 0)
+    {
+        return IMS_NULL;
+    }
+
+    SlotContext* pSlotContext = m_objSlotContexts.GetValueAt(nIndex);
+
+    if (pSlotContext->pForkedDialogMethodManager == IMS_NULL)
+    {
+        pSlotContext->pForkedDialogMethodManager = new ForkedDialogMethodManager();
+    }
+
+    return pSlotContext->pForkedDialogMethodManager;
 }
 
 PUBLIC GLOBAL ImsCoreContext* ImsCoreContext::GetInstance()

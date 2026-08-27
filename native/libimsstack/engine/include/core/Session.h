@@ -244,6 +244,9 @@ protected:
     // UAC behavior
     IMS_RESULT SendRequestToByeInternal();
 
+    void AddCancellableMethod();
+    void RemoveCancellableMethod();
+
     static void RemoveRecordRouteHeaders(IN ISipMessage* piSipMsg);
 
     inline void AddSessionToCallControlHelperIfNotPresent()

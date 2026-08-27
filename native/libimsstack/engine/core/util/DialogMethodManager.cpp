@@ -13,76 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "ServiceMemory.h"
-#include "ServiceMutex.h"
 #include "ServiceTrace.h"
 
-#include "ISipDialog.h"
-#include "ISipServerConnection.h"
 #include "util/DialogMethodManager.h"
 #include "util/IDialogMethod.h"
 
 __IMS_TRACE_TAG_IMS_CORE__;
 
-PRIVATE
-DialogMethodManager::DialogMethodManager() :
-        m_piLock(IMS_NULL),
-        m_objDialogMethods(ImsMap<AString, IDialogMethod*>())
+PUBLIC VIRTUAL IMS_BOOL DialogMethodManager::HandleRequestWithinDialog(
+        IN ISipServerConnection* piSsc)
 {
-    m_piLock = MutexService::GetMutexService()->CreateMutex();
-}
-
-PRIVATE
-DialogMethodManager::~DialogMethodManager()
-{
-    {
-        LockGuard objLock(m_piLock);
-        m_objDialogMethods.Clear();
-    }
-
-    MutexService::GetMutexService()->DestroyMutex(m_piLock);
-}
-
-PUBLIC
-void DialogMethodManager::AddMethod(IN const AString& strName, IN IDialogMethod* piMethod)
-{
-    LockGuard objLock(m_piLock);
-    m_objDialogMethods.SetValue(strName, piMethod);
-}
-
-PUBLIC
-void DialogMethodManager::RemoveMethod(IN const AString& strName)
-{
-    LockGuard objLock(m_piLock);
-
-    m_objDialogMethods.Remove(strName);
-}
-
-PUBLIC
-IMS_BOOL DialogMethodManager::IsEmpty() const
-{
-    LockGuard objLock(m_piLock);
-
-    return m_objDialogMethods.IsEmpty();
-}
-
-PUBLIC GLOBAL DialogMethodManager* DialogMethodManager::GetInstance()
-{
-    static DialogMethodManager* s_pDialogMethodMngr = IMS_NULL;
-
-    if (s_pDialogMethodMngr == IMS_NULL)
-    {
-        s_pDialogMethodMngr = new DialogMethodManager();
-    }
-
-    return s_pDialogMethodMngr;
-}
-
-PRIVATE
-IMS_BOOL DialogMethodManager::HandleRequestWithinDialog(IN ISipServerConnection* piSsc)
-{
-    LockGuard objLock(m_piLock);
-
     if (m_objDialogMethods.IsEmpty())
     {
         IMS_TRACE_D("There is no method to handle SIP request within a dialog (2nd)", 0, 0, 0);

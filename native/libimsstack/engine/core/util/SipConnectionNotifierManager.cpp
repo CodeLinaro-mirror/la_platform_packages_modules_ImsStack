@@ -43,9 +43,9 @@
 #include "SipRoutingRejectNotifier.h"
 #include "SipStatusCode.h"
 #include "util/CallerPreference.h"
-#include "util/CancellableMethodManager.h"
-#include "util/DialogMethodManager.h"
-#include "util/ForkedDialogMethodManager.h"
+#include "util/ICancellableMethodManager.h"
+#include "util/IDialogMethodManager.h"
+#include "util/IForkedDialogMethodManager.h"
 #include "util/PreferenceHeader.h"
 #include "util/SipConnectionNotifierManager.h"
 #include "util/UserAgentHeader.h"
@@ -781,7 +781,9 @@ PRIVATE GLOBAL void SipConnectionNotifierManagerPrivate::HandleSipRequest(
     // First, check if the message is CANCEL request.
     if (piSsc->GetMethod().Equals(SipMethod::CANCEL))
     {
-        IMS_BOOL bHandled = CancellableMethodManager::GetInstance()->HandleCancelRequest(piSsc);
+        ICancellableMethodManager* piCmm =
+                ImsCoreContext::GetInstance()->GetCancellableMethodManager(piSsc->GetSlotId());
+        IMS_BOOL bHandled = (piCmm != IMS_NULL) ? piCmm->HandleCancelRequest(piSsc) : IMS_FALSE;
 
         if (!bHandled)
         {
@@ -829,13 +831,17 @@ PRIVATE GLOBAL void SipConnectionNotifierManagerPrivate::HandleSipRequest(
 
         if (bIsForked)
         {
-            bHandled = ForkedDialogMethodManager::GetInstance()->HandleRequestWithinDialog(
-                    piSsc, piOrigDialog);
+            IForkedDialogMethodManager* piFdmm =
+                    ImsCoreContext::GetInstance()->GetForkedDialogMethodManager(piSsc->GetSlotId());
+            bHandled = (piFdmm != IMS_NULL) ? piFdmm->HandleRequestWithinDialog(piSsc, piOrigDialog)
+                                            : IMS_FALSE;
             piOrigDialog->Destroy();
         }
         else
         {
-            bHandled = DialogMethodManager::GetInstance()->HandleRequestWithinDialog(piSsc);
+            IDialogMethodManager* piDmm =
+                    ImsCoreContext::GetInstance()->GetDialogMethodManager(piSsc->GetSlotId());
+            bHandled = (piDmm != IMS_NULL) ? piDmm->HandleRequestWithinDialog(piSsc) : IMS_FALSE;
         }
 
         if (!bHandled)

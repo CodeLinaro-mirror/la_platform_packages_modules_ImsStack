@@ -40,7 +40,7 @@
 #include "SipFeatures.h"
 #include "base/Ims.h"
 #include "base/ImsError.h"
-#include "util/DialogMethodManager.h"
+#include "util/IDialogMethodManager.h"
 
 __IMS_TRACE_TAG_IMS_CORE__;
 
@@ -816,7 +816,13 @@ PROTECTED VIRTUAL IMS_BOOL Reference::InitInstance()
         }
     }
 
-    DialogMethodManager::GetInstance()->AddMethod(GetName(), this);
+    IDialogMethodManager* piDmm =
+            ImsCoreContext::GetInstance()->GetDialogMethodManager(GetSlotId());
+    if (piDmm != IMS_NULL)
+    {
+        piDmm->AddMethod(GetName(), this);
+    }
+
     GetService()->RegisterMethod(this);
 
     if (GetDialog() != IMS_NULL)
@@ -1275,7 +1281,12 @@ void Reference::CleanupOnDestroy()
         SetState(STATE_TERMINATED);
     }
 
-    DialogMethodManager::GetInstance()->RemoveMethod(GetName());
+    IDialogMethodManager* piDmm =
+            ImsCoreContext::GetInstance()->GetDialogMethodManager(GetSlotId());
+    if (piDmm != IMS_NULL)
+    {
+        piDmm->RemoveMethod(GetName());
+    }
 }
 
 PRIVATE

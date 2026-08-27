@@ -16,6 +16,10 @@
 #ifndef INTERFACE_DIALOG_METHOD_H_
 #define INTERFACE_DIALOG_METHOD_H_
 
+#include "ImsTypeDef.h"
+
+class ISipServerConnection;
+
 class IDialogMethod
 {
 protected:

@@ -16,6 +16,10 @@
 #ifndef INTERFACE_CANCELLABLE_METHOD_H_
 #define INTERFACE_CANCELLABLE_METHOD_H_
 
+#include "ImsTypeDef.h"
+
+class ISipServerConnection;
+
 class ICancellableMethod
 {
 protected:

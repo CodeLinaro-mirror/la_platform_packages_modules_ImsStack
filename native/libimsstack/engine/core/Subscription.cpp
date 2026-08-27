@@ -36,8 +36,8 @@
 #include "base/Ims.h"
 #include "base/ImsError.h"
 #include "util/CallerPreferenceManager.h"
-#include "util/DialogMethodManager.h"
-#include "util/ForkedDialogMethodManager.h"
+#include "util/IDialogMethodManager.h"
+#include "util/IForkedDialogMethodManager.h"
 
 __IMS_TRACE_TAG_IMS_CORE__;
 
@@ -584,8 +584,20 @@ PROTECTED VIRTUAL IMS_BOOL Subscription::InitInstance()
         }
     }
 
-    DialogMethodManager::GetInstance()->AddMethod(GetName(), this);
-    ForkedDialogMethodManager::GetInstance()->AddMethod(GetName(), this);
+    IDialogMethodManager* piDmm =
+            ImsCoreContext::GetInstance()->GetDialogMethodManager(GetSlotId());
+    if (piDmm != IMS_NULL)
+    {
+        piDmm->AddMethod(GetName(), this);
+    }
+
+    IForkedDialogMethodManager* piFdmm =
+            ImsCoreContext::GetInstance()->GetForkedDialogMethodManager(GetSlotId());
+    if (piFdmm != IMS_NULL)
+    {
+        piFdmm->AddMethod(GetName(), this);
+    }
+
     // CALLER_PREFERENCE_MANAGER
     ImsCoreContext::GetInstance()->GetCallerPreferenceManager()->CreatePreferenceWrapper(
             GetName(), AString::ConstNull());
@@ -1193,9 +1205,19 @@ void Subscription::CleanupOnDestroy()
         }
     }
 
-    DialogMethodManager::GetInstance()->RemoveMethod(GetName());
+    IDialogMethodManager* piDmm =
+            ImsCoreContext::GetInstance()->GetDialogMethodManager(GetSlotId());
+    if (piDmm != IMS_NULL)
+    {
+        piDmm->RemoveMethod(GetName());
+    }
 
-    ForkedDialogMethodManager::GetInstance()->RemoveMethod(GetName());
+    IForkedDialogMethodManager* piFdmm =
+            ImsCoreContext::GetInstance()->GetForkedDialogMethodManager(GetSlotId());
+    if (piFdmm != IMS_NULL)
+    {
+        piFdmm->RemoveMethod(GetName());
+    }
 
     // CALLER_PREFERENCE_MANAGER
     ImsCoreContext::GetInstance()->GetCallerPreferenceManager()->DestroyPreferenceWrapper(

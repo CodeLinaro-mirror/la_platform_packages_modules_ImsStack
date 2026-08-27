@@ -28,6 +28,9 @@
 #include "MockIServiceManager.h"
 #include "TestImsCoreProtocol.h"
 #include "TestMutexService.h"
+#include "util/MockICancellableMethodManager.h"
+#include "util/MockIDialogMethodManager.h"
+#include "util/MockIForkedDialogMethodManager.h"
 #include "util/MockISipConnectionNotifierManager.h"
 
 using ::testing::Return;
@@ -139,6 +142,52 @@ TEST_F(ImsCoreContextTest, AccessorsWithExternalImsCoreContextForCore)
     EXPECT_EQ(m_pImsCoreContext->GetCallControlHelper(), &objCallControlHelper);
     EXPECT_EQ(m_pImsCoreContext->GetCallerPreferenceManager(), &objCallerPreferenceManager);
     EXPECT_EQ(m_pImsCoreContext->GetSipConnectionNotifierManager(), &objScnManager);
+}
+
+TEST_F(ImsCoreContextTest, AccessorsForMethodManagers)
+{
+    // Valid slot 0
+    IDialogMethodManager* piDmm = m_pImsCoreContext->GetDialogMethodManager(IMS_SLOT_0);
+    EXPECT_NE(piDmm, nullptr);
+    EXPECT_EQ(m_pImsCoreContext->GetDialogMethodManager(IMS_SLOT_0), piDmm);
+
+    IForkedDialogMethodManager* piFdmm =
+            m_pImsCoreContext->GetForkedDialogMethodManager(IMS_SLOT_0);
+    EXPECT_NE(piFdmm, nullptr);
+    EXPECT_EQ(m_pImsCoreContext->GetForkedDialogMethodManager(IMS_SLOT_0), piFdmm);
+
+    ICancellableMethodManager* piCmm = m_pImsCoreContext->GetCancellableMethodManager(IMS_SLOT_0);
+    EXPECT_NE(piCmm, nullptr);
+    EXPECT_EQ(m_pImsCoreContext->GetCancellableMethodManager(IMS_SLOT_0), piCmm);
+
+    // Invalid slot id
+    EXPECT_EQ(m_pImsCoreContext->GetDialogMethodManager(-1), nullptr);
+    EXPECT_EQ(m_pImsCoreContext->GetForkedDialogMethodManager(-1), nullptr);
+    EXPECT_EQ(m_pImsCoreContext->GetCancellableMethodManager(-1), nullptr);
+}
+
+TEST_F(ImsCoreContextTest, AccessorsWithExternalImsCoreContextForMethodManagers)
+{
+    MockIImsCoreContext objImsCoreContext;
+    MockIDialogMethodManager objDmm;
+    MockIForkedDialogMethodManager objFdmm;
+    MockICancellableMethodManager objCmm;
+
+    EXPECT_CALL(objImsCoreContext, GetDialogMethodManager(IMS_SLOT_0))
+            .Times(1)
+            .WillOnce(Return(&objDmm));
+    EXPECT_CALL(objImsCoreContext, GetForkedDialogMethodManager(IMS_SLOT_0))
+            .Times(1)
+            .WillOnce(Return(&objFdmm));
+    EXPECT_CALL(objImsCoreContext, GetCancellableMethodManager(IMS_SLOT_0))
+            .Times(1)
+            .WillOnce(Return(&objCmm));
+
+    m_pImsCoreContext->SetImsCoreContext(&objImsCoreContext);
+
+    EXPECT_EQ(m_pImsCoreContext->GetDialogMethodManager(IMS_SLOT_0), &objDmm);
+    EXPECT_EQ(m_pImsCoreContext->GetForkedDialogMethodManager(IMS_SLOT_0), &objFdmm);
+    EXPECT_EQ(m_pImsCoreContext->GetCancellableMethodManager(IMS_SLOT_0), &objCmm);
 }
 
 }  // namespace android

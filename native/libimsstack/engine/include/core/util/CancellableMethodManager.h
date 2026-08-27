@@ -16,36 +16,35 @@
 #ifndef CANCELLABLE_METHOD_MANAGER_H_
 #define CANCELLABLE_METHOD_MANAGER_H_
 
-#include "AString.h"
 #include "ImsMap.h"
 
-class ICancellableMethod;
-class IMutex;
-class ISipServerConnection;
+#include "ICancellableMethodManager.h"
 
-class CancellableMethodManager
+class CancellableMethodManager : public ICancellableMethodManager
 {
-private:
-    CancellableMethodManager();
-    ~CancellableMethodManager();
+public:
+    inline CancellableMethodManager() :
+            m_objCancellableMethods(ImsMap<AString, ICancellableMethod*>())
+    {
+    }
+    inline ~CancellableMethodManager() override { m_objCancellableMethods.Clear(); }
 
 public:
     CancellableMethodManager(IN const CancellableMethodManager&) = delete;
     CancellableMethodManager& operator=(IN const CancellableMethodManager&) = delete;
 
 public:
-    void AddMethod(IN const AString& strName, IN ICancellableMethod* piMethod);
-    void RemoveMethod(IN const AString& strName);
-
-    static CancellableMethodManager* GetInstance();
+    inline void AddMethod(IN const AString& strName, IN ICancellableMethod* piMethod) override
+    {
+        m_objCancellableMethods.SetValue(strName, piMethod);
+    }
+    inline void RemoveMethod(IN const AString& strName) override
+    {
+        m_objCancellableMethods.Remove(strName);
+    }
+    IMS_BOOL HandleCancelRequest(IN ISipServerConnection* piSsc) override;
 
 private:
-    IMS_BOOL HandleCancelRequest(IN ISipServerConnection* piSsc);
-
-private:
-    friend class SipConnectionNotifierManagerPrivate;
-
-    IMutex* m_piLock;
     // Name (identifier), Pointer of ICancellableMethod
     ImsMap<AString, ICancellableMethod*> m_objCancellableMethods;
 };
