@@ -28,13 +28,14 @@ import android.telephony.SubscriptionManager;
 import android.telephony.ims.ImsMmTelManager;
 import android.telephony.ims.ImsService;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.base.ContentProviderProxy;
 import com.android.imsstack.base.MSimUtils;
 import com.android.imsstack.base.SystemServiceProxy.ImsManagerProxy;
 import com.android.imsstack.base.SystemServiceProxy.ImsMmTelManagerProxy;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;

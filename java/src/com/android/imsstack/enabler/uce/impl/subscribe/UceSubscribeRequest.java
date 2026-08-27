@@ -20,12 +20,13 @@ import android.net.Uri;
 import android.os.Parcel;
 import android.util.Pair;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.enabler.uce.impl.define.UceMessage;
 import com.android.imsstack.enabler.uce.impl.jni.UceJNI;
 import com.android.imsstack.enabler.uce.interf.SubscribeResponse;
 import com.android.imsstack.enabler.uce.interf.UceApiConstant;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -39,6 +39,8 @@ import android.telephony.ims.RtpHeaderExtension;
 import android.telephony.ims.stub.ImsCallSessionImplBase;
 import android.text.TextUtils;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.core.agents.Usat;
 import com.android.imsstack.core.agents.UsatInterface;
 import com.android.imsstack.enabler.mtc.Call;
@@ -72,7 +74,6 @@ import com.android.imsstack.imsservice.mmtel.videocall.base.ImsVideoCallProvider
 import com.android.imsstack.metrics.ImsMetricsLogger;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.ImsUtils;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Arrays;
 import java.util.HashMap;

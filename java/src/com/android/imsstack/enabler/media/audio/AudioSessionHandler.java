@@ -37,6 +37,8 @@ import android.telephony.imsmedia.MediaQualityThreshold;
 import android.telephony.imsmedia.RtpReceptionStats;
 import android.util.Pair;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ConfigInterface;
 import com.android.imsstack.core.agents.QosAgent;
@@ -47,7 +49,6 @@ import com.android.imsstack.enabler.mtc.IMtcMediaInterface;
 import com.android.imsstack.internal.imsservice.ImsServiceRegistry;
 import com.android.imsstack.internal.imsservice.MmTelMediaRegistry;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.net.DatagramSocket;
 import java.net.InetAddress;

@@ -16,10 +16,11 @@
 
 package com.android.imsstack.imsservice.mmtel.ut;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.DeviceConfig;
 import com.android.imsstack.enabler.ssc.SscServiceImpl;
 import com.android.imsstack.imsservice.mmtel.ut.base.IUtInterface;
-import com.android.internal.annotations.VisibleForTesting;
 
 public final class UtFactory {
     private static final UtFactory sUtFactory = new UtFactory();

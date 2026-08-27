@@ -20,12 +20,13 @@ import android.os.Parcel;
 import android.telephony.imsmedia.ImsMediaSession;
 import android.telephony.imsmedia.RtpReceptionStats;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.ImsMediaManagerProxy;
 import com.android.imsstack.enabler.IBaseContext;
 import com.android.imsstack.enabler.mtc.IMtcMediaInterface;
 import com.android.imsstack.enabler.mtc.MtcMediaSession;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.concurrent.Executor;
 

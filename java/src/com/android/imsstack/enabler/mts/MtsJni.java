@@ -21,12 +21,13 @@ import android.os.Handler;
 import android.os.Message;
 import android.os.Parcel;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.enabler.mts.MtsController;
 import com.android.imsstack.jni.JniImsListener;
 import com.android.imsstack.jni.JniImsProxy;
 import com.android.imsstack.jni.JniObjectId;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.HashMap;
 

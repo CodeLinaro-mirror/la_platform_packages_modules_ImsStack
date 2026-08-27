@@ -18,6 +18,8 @@ package com.android.imsstack.imsservice.mmtel.internal;
 
 import android.telephony.CallQuality;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.enabler.mtc.CallFeature;
 import com.android.imsstack.enabler.mtc.CallInfo;
 import com.android.imsstack.enabler.mtc.CallReasonInfo;
@@ -28,7 +30,6 @@ import com.android.imsstack.enabler.mtc.MtcConference;
 import com.android.imsstack.enabler.mtc.SuppInfo;
 import com.android.imsstack.enabler.mtc.conf.UsersInfo;
 import com.android.imsstack.imsservice.mmtel.base.ICallContext;
-import com.android.internal.annotations.VisibleForTesting;
 
 public class MergeProxy extends ConferenceProxy {
     private static final int FLAG_RECOVER_FOREGROUND_CALL = 0x01;

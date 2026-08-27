@@ -36,6 +36,8 @@ import android.telephony.TelephonyManager;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.base.ImsPrivateProperties;
 import com.android.imsstack.base.MSimUtils;
@@ -48,7 +50,6 @@ import com.android.imsstack.core.config.CarrierConfig;
 import com.android.imsstack.core.config.ServiceCaps;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.Log;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.time.Instant;
 import java.time.ZoneId;

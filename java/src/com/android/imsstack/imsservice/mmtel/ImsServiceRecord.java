@@ -19,13 +19,13 @@ package com.android.imsstack.imsservice.mmtel;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.imsstack.imsservice.base.ImsContext;
 import com.android.imsstack.internal.imsservice.ImsServiceRegistry;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.IndentingPrintWriter;
 import com.android.imsstack.util.MessageExecutor;
-import com.android.internal.annotations.VisibleForTesting;
 
 public class ImsServiceRecord {
     public static interface Listener {

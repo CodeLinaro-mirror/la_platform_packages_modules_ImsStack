@@ -19,6 +19,8 @@ package com.android.imsstack.imsservice.mmtel;
 import android.content.Context;
 import android.telephony.ims.ImsCallProfile;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ConfigInterface;
 import com.android.imsstack.core.config.CarrierConfig;
@@ -26,7 +28,6 @@ import com.android.imsstack.enabler.IBaseContext;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener;
 import com.android.imsstack.imsservice.mmtel.base.ICallLocationPolicy;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Arrays;
 import java.util.HashSet;

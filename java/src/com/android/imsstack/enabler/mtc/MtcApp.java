@@ -23,6 +23,7 @@ import android.os.Parcel;
 import android.telephony.emergency.EmergencyNumber.EmergencyCallRouting;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.imsstack.core.agents.NativeStateInterface;
 import com.android.imsstack.enabler.IBaseContext;
@@ -34,7 +35,6 @@ import com.android.imsstack.jni.JniImsListener;
 import com.android.imsstack.jni.JniObjectId;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.IndentingPrintWriter;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.Closeable;
 

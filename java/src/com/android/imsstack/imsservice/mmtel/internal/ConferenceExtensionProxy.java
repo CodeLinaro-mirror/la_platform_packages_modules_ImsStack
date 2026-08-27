@@ -16,6 +16,8 @@
 
 package com.android.imsstack.imsservice.mmtel.internal;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.enabler.mtc.CallInfo;
 import com.android.imsstack.enabler.mtc.CallReasonInfo;
 import com.android.imsstack.enabler.mtc.MediaInfo;
@@ -25,7 +27,6 @@ import com.android.imsstack.enabler.mtc.MtcConference;
 import com.android.imsstack.enabler.mtc.SuppInfo;
 import com.android.imsstack.enabler.mtc.conf.UsersInfo;
 import com.android.imsstack.imsservice.mmtel.base.ICallContext;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Arrays;
 
