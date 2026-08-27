@@ -31,6 +31,8 @@ import android.util.SparseArray;
 import android.view.Window;
 import android.view.WindowManager.LayoutParams;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.R;
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.base.ImsPrivateProperties;
@@ -46,7 +48,6 @@ import com.android.imsstack.core.config.ConfigXmlUtils;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.ImsUtils;
 import com.android.imsstack.util.Log;
-import com.android.internal.annotations.VisibleForTesting;
 
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;

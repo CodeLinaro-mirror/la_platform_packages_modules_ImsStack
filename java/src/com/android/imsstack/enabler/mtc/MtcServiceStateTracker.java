@@ -16,9 +16,10 @@
 
 package com.android.imsstack.enabler.mtc;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.enabler.IBaseContext;
 import com.android.imsstack.enabler.mtc.reg.MtcServiceState;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;

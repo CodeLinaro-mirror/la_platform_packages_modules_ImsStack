@@ -21,8 +21,9 @@ import static android.telephony.ims.feature.CapabilityChangeRequest.CapabilityPa
 import android.annotation.NonNull;
 import android.os.Looper;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.HashMap;
 import java.util.List;

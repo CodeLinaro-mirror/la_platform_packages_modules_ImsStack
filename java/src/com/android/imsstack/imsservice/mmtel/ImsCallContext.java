@@ -21,6 +21,8 @@ import android.os.Looper;
 import android.telephony.ims.ImsStreamMediaProfile;
 import android.text.TextUtils;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.base.ImsPrivateProperties;
 import com.android.imsstack.base.MSimUtils;
@@ -48,7 +50,6 @@ import com.android.imsstack.internal.ImsStackRegistry;
 import com.android.imsstack.system.ISystem;
 import com.android.imsstack.system.SystemInterface;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.concurrent.Executor;
 

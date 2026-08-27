@@ -21,6 +21,8 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.Parcel;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.enabler.uce.impl.define.UceMessage;
 import com.android.imsstack.enabler.uce.impl.define.UceResponseData;
 import com.android.imsstack.enabler.uce.impl.define.UceServiceIds;
@@ -30,7 +32,6 @@ import com.android.imsstack.enabler.uce.impl.utils.UceUtils;
 import com.android.imsstack.enabler.uce.interf.PublishResponse;
 import com.android.imsstack.enabler.uce.interf.UceApiConstant;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.lang.ref.WeakReference;
 import java.util.HashMap;

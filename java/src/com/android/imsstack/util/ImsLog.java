@@ -15,7 +15,7 @@
  */
 package com.android.imsstack.util;
 
-import com.android.internal.annotations.VisibleForTesting;
+import androidx.annotation.VisibleForTesting;
 
 import java.util.Arrays;
 

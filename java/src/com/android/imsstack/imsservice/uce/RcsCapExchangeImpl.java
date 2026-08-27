@@ -21,6 +21,8 @@ import android.net.Uri;
 import android.telephony.ims.stub.CapabilityExchangeEventListener;
 import android.telephony.ims.stub.RcsCapabilityExchangeImplBase;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.enabler.uce.impl.RcsCapEventListenerCallback;
 import com.android.imsstack.enabler.uce.impl.RcsCapOptionsResponseCallback;
 import com.android.imsstack.enabler.uce.impl.RcsCapPublishResponseCallback;
@@ -28,7 +30,6 @@ import com.android.imsstack.enabler.uce.impl.RcsCapSubscribeResponseCallback;
 import com.android.imsstack.enabler.uce.interf.IUceApi;
 import com.android.imsstack.enabler.uce.interf.UceManager;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Collection;
 import java.util.Set;

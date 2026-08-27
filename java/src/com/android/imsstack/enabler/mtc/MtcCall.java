@@ -26,6 +26,8 @@ import android.telephony.ims.RtpHeaderExtension;
 import android.telephony.imsmedia.ImsMediaSession;
 import android.text.TextUtils;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.enabler.IBaseContext;
 import com.android.imsstack.enabler.media.MediaConstants;
 import com.android.imsstack.enabler.mtc.conf.UsersInfo;
@@ -33,7 +35,6 @@ import com.android.imsstack.jni.JniImsListener;
 import com.android.imsstack.jni.JniObjectId;
 import com.android.imsstack.util.ImsArgs;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Set;
 

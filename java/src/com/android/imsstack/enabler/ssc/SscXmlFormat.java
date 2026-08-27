@@ -18,8 +18,9 @@ package com.android.imsstack.enabler.ssc;
 
 import android.text.TextUtils;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.HashMap;
 

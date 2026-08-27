@@ -18,10 +18,11 @@ package com.android.imsstack.enabler.mtc;
 
 import android.os.Parcel;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.jni.JniImsListener;
 import com.android.imsstack.jni.JniImsProxy;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * provides APIs for getting, releasing an interface between Java and Native for call.

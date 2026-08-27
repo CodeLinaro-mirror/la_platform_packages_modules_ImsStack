@@ -16,9 +16,10 @@
 
 package com.android.imsstack.enabler.ssc;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.core.agents.dcmif.EApnType;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.IOException;
 import java.net.InetAddress;

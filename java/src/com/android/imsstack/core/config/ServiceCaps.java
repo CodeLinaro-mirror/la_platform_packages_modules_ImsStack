@@ -22,6 +22,8 @@ import android.os.SystemProperties;
 import android.telephony.CarrierConfigManager;
 import android.util.SparseArray;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.R;
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.base.ImsPrivateProperties;
@@ -29,7 +31,6 @@ import com.android.imsstack.base.MSimUtils;
 import com.android.imsstack.base.SystemServiceProxy.CarrierConfigManagerProxy;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.ImsUtils;
-import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * A class for providing the IMS service capabilities.

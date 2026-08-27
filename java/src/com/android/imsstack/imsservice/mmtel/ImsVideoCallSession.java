@@ -25,12 +25,13 @@ import android.telephony.ims.ImsStreamMediaProfile;
 import android.telephony.ims.ImsVideoCallProvider;
 import android.telephony.ims.stub.ImsCallSessionImplBase;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.enabler.mtc.CallFeature;
 import com.android.imsstack.enabler.mtc.MediaInfo;
 import com.android.imsstack.imsservice.mmtel.base.ICallContext;
 import com.android.imsstack.imsservice.mmtel.call.IVideoCallSession;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 public final class ImsVideoCallSession implements IVideoCallSession {
     private static final int UPDATE_STATE_IDLE = 0;

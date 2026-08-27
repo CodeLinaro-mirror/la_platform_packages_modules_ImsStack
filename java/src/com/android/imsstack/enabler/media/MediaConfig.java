@@ -22,8 +22,9 @@ import android.telephony.ims.MediaThreshold;
 import android.telephony.imsmedia.MediaQualityThreshold;
 import android.telephony.imsmedia.RtpConfig;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Arrays;
 import java.util.stream.IntStream;

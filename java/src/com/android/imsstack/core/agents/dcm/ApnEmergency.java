@@ -21,6 +21,8 @@ import android.os.Message;
 import android.telephony.DataFailCause;
 import android.telephony.TelephonyManager;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.core.agents.MsgProcInterface;
 import com.android.imsstack.core.agents.dcmif.EApnReqState;
 import com.android.imsstack.core.agents.dcmif.EApnType;
@@ -29,7 +31,6 @@ import com.android.imsstack.core.agents.dcmif.IDcUtils;
 import com.android.imsstack.enabler.mtc.Call;
 import com.android.imsstack.internal.enabler.MtcCallRegistry;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * this is data connection class for emergency

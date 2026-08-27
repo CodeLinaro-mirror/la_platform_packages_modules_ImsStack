@@ -17,7 +17,8 @@ package com.android.imsstack.imsservice.mmtel.sms;
 
 import android.telephony.SmsManager;
 import android.telephony.ims.stub.ImsSmsImplBase;
-import com.android.internal.annotations.VisibleForTesting;
+
+import androidx.annotation.VisibleForTesting;
 
 /**
  * Handles the SMS Error Cause

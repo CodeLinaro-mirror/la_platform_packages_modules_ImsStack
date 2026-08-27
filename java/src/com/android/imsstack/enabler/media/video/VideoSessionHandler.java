@@ -30,13 +30,14 @@ import android.telephony.imsmedia.VideoConfig;
 import android.telephony.imsmedia.VideoSessionCallback;
 import android.util.Pair;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.core.agents.QosAgent;
 import com.android.imsstack.core.agents.QosAgent.ImsQosCallback;
 import com.android.imsstack.enabler.IBaseContext;
 import com.android.imsstack.enabler.mtc.IMtcMediaInterface;
 import com.android.imsstack.enabler.mtc.IMtcMediaVideoCallProvider;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.net.DatagramSocket;
 import java.net.InetAddress;
