@@ -180,6 +180,7 @@ protected:
     virtual void ProcessRegStop(IN IMSMSG& objMsg);
     virtual void ProcessRegReconfig(IN IMSMSG& objMsg);
     virtual void ProcessRegRecovery(IN IMSMSG& objMsg);
+    virtual void ProcessConnectionRequest(IN IMSMSG& objMsg);
     virtual void ProcessIpcanChanged(IN IMSMSG& objMsg);
     virtual void ProcessDestroy(IN IMSMSG& objMsg);
     virtual void ProcessImsEstablishmentControl(IN IMSMSG& objMsg);
@@ -364,7 +365,8 @@ protected:
         MSG_SCSCF_RESTORATION,
         MSG_PLMN_BLOCK_WITH_TIMEOUT,
         MSG_RETRY_COUNT_INCREASE,
-        MSG_OTHERS
+        MSG_CONNECTION_REQUEST,
+        MSG_OTHERS,
     };
 
     // INTMSG CONNECTION wParam

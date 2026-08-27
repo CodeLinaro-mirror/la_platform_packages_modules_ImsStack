@@ -22,11 +22,11 @@ import android.telephony.ims.ImsVideoCallProvider;
 import android.view.Surface;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.imsstack.enabler.mtc.MtcMediaSession;
 import com.android.imsstack.imsservice.mmtel.call.IVideoCallSession;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.concurrent.Executor;
 

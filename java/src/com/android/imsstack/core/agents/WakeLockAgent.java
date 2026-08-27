@@ -18,9 +18,10 @@ package com.android.imsstack.core.agents;
 import android.content.Context;
 import android.os.PowerManager;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * A class for providing the timed WakeLock while processing SIP signalling.

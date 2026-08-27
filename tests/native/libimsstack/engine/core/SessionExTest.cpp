@@ -19,6 +19,7 @@
 
 #include "CoreService.h"
 #include "ISipMessage.h"
+#include "ImsCoreContext.h"
 #include "ReliableProvResponseHelper.h"
 #include "SessionEx.h"
 #include "SessionRefreshHelper.h"
@@ -27,9 +28,11 @@
 #include "SipMethod.h"
 #include "SipStatusCode.h"
 
+#include "MockIImsCoreContext.h"
 #include "MockISipClientConnection.h"
 #include "MockISipDialog.h"
 #include "TestCoreBase.h"
+#include "util/MockICancellableMethodManager.h"
 
 using ::testing::_;
 using ::testing::Eq;
@@ -71,10 +74,12 @@ public:
     }
 
     // Expose protected members for testing
+    using SessionEx::AddCancellableMethod;
     using SessionEx::GetRprHelper;
     using SessionEx::HandlePendingRpr;
     using SessionEx::NotifySipError;
     using SessionEx::NotifySipResponse;
+    using SessionEx::RemoveCancellableMethod;
     using SessionEx::SendRequestToChallenge;
     using SessionEx::SetRprHelper;
     using SessionEx::SetState;
@@ -111,6 +116,8 @@ protected:
 
     void TearDown() override
     {
+        ImsCoreContext::GetInstance()->SetImsCoreContext(IMS_NULL);
+
         if (m_pSession != IMS_NULL)
         {
             delete m_pSession;
@@ -365,6 +372,49 @@ TEST_F(SessionExTest, RespondToPrack_SuccessWhenEstablishedAndHelperNull)
     EXPECT_EQ(nResult, IMS_SUCCESS);
 
     TearDownServerConnection();
+}
+
+TEST_F(SessionExTest, AddCancellableMethod)
+{
+    MockIImsCoreContext objMockImsCoreContext;
+    MockICancellableMethodManager objMockCmm;
+
+    EXPECT_CALL(objMockImsCoreContext, GetCancellableMethodManager(m_pSession->GetSlotId()))
+            .Times(1)
+            .WillOnce(Return(&objMockCmm));
+    EXPECT_CALL(objMockCmm, AddMethod(m_pSession->GetName(), m_pSession)).Times(1);
+
+    ImsCoreContext::GetInstance()->SetImsCoreContext(&objMockImsCoreContext);
+
+    m_pSession->AddCancellableMethod();
+}
+
+TEST_F(SessionExTest, RemoveCancellableMethod)
+{
+    MockIImsCoreContext objMockImsCoreContext;
+    MockICancellableMethodManager objMockCmm;
+
+    EXPECT_CALL(objMockImsCoreContext, GetCancellableMethodManager(m_pSession->GetSlotId()))
+            .Times(1)
+            .WillOnce(Return(&objMockCmm));
+    EXPECT_CALL(objMockCmm, RemoveMethod(m_pSession->GetName())).Times(1);
+
+    ImsCoreContext::GetInstance()->SetImsCoreContext(&objMockImsCoreContext);
+
+    m_pSession->RemoveCancellableMethod();
+}
+
+TEST_F(SessionExTest, AddAndRemoveCancellableMethod_WithNullManager_DoesNotCrash)
+{
+    MockIImsCoreContext objMockImsCoreContext;
+
+    EXPECT_CALL(objMockImsCoreContext, GetCancellableMethodManager(_))
+            .WillRepeatedly(Return(nullptr));
+
+    ImsCoreContext::GetInstance()->SetImsCoreContext(&objMockImsCoreContext);
+
+    EXPECT_NO_FATAL_FAILURE(m_pSession->AddCancellableMethod());
+    EXPECT_NO_FATAL_FAILURE(m_pSession->RemoveCancellableMethod());
 }
 
 }  // namespace android

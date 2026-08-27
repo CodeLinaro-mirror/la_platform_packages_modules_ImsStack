@@ -24,19 +24,19 @@ class IAosBlockSilentListener;
 /// Block reason of IMS Service
 typedef enum
 {
-    /// Start common Block reason
+    /// Start common Block reason.
     BLOCK_START = 0,
     /// auto configuration hasn't been done yet.
     BLOCK_AC_INCOMPLETED = BLOCK_START,
-    /// authentication is failed
+    /// authentication is failed.
     BLOCK_AUTHENTICATION_FAILED,
-    /// USIM authentication is failed
+    /// USIM authentication is failed.
     BLOCK_USIM_AUTHENTICATION_FAILED,
     /// aos boot-up hasn't been done yet.
     BLOCK_AOS_INCOMPLETED,
     /// cs call is active. ims may need to be de-registered while cs calling.
     BLOCK_CSCALL_STARTED,
-    /// Permanent data failed
+    /// Permanent data failed.
     BLOCK_PERMANENT_DATA_FAILED,
     /// no enablers are attached.
     BLOCK_ENABLER_DETACHED,
@@ -44,7 +44,7 @@ typedef enum
     BLOCK_IMS_DISABLED,
     /// A permanent error (i.e. 403 forbidden) is received.
     BLOCK_PERMANENT_REG_FAILED,
-    /// power off
+    /// power off.
     BLOCK_POWER_OFF,
     /// The service is not yet connected.
     BLOCK_SERVICE_CONNECTING,
@@ -52,18 +52,20 @@ typedef enum
     BLOCK_SUBSCRIBER_INCOMPLETED,
     /// TTY mode is turned on and a TTY device is connected.
     BLOCK_TTY_MODE_ON,
-    /// PDN is block temporarily with timer
+    /// PDN is block temporarily with timer.
     BLOCK_TEMPORARY_DATA_DEACTIVATED,
-    /// IMS service is disabled
+    /// IMS service is disabled.
     BLOCK_IMS_SERVICE_DISABLED,
     /// EPS fallback is started. registration is holding until LTE is attached.
     BLOCK_EPS_FALLBACK_STARTED,
     /// Can not obtain valid P-CSCF address.
     BLOCK_INVALID_CONNECTION,
-    /// End common Block reason
-    BLOCK_END = BLOCK_INVALID_CONNECTION,
+    /// VoLTE setting and Airplane Mode are both OFF.
+    BLOCK_VOLTE_DISABLED,
+    /// End common Block reason.
+    BLOCK_END = BLOCK_VOLTE_DISABLED,
 
-    /// Start cellular Block reason
+    /// Start cellular Block reason.
     BLOCK_CELLULAR_START,
     /// Airplane mode is enabled.
     BLOCK_CELLULAR_AIRPLANE_MODE_ON = BLOCK_CELLULAR_START,
@@ -75,10 +77,10 @@ typedef enum
     BLOCK_CELLULAR_RAT_BLOCK,
     /// a roming network. volte may be not allowed in roaming area.
     BLOCK_CELLULAR_ROAMING,
-    /// End cellular Block reason
+    /// End cellular Block reason.
     BLOCK_CELLULAR_END = BLOCK_CELLULAR_ROAMING,
 
-    /// Start wifi Block reason
+    /// Start wifi Block reason.
     BLOCK_WIFI_START,
     /// data connection of wifi ap is unavailable.
     BLOCK_WIFI_BAD_CONNECTION = BLOCK_WIFI_START,
@@ -90,12 +92,12 @@ typedef enum
     BLOCK_WIFI_NO_WIFI,
     /// The registration is blocked when registration failed repeatedly in wifi.
     BLOCK_WIFI_REG_FORBIDDEN,
-    /// wifi service is blocked temporarily
+    /// wifi service is blocked temporarily.
     BLOCK_WIFI_TEMPORARILY_BLOCKED,
-    /// End wifi Block reason
+    /// End wifi Block reason.
     BLOCK_WIFI_END = BLOCK_WIFI_TEMPORARILY_BLOCKED,
 
-    /// Max of block reason
+    /// Max of block reason.
     BLOCK_MAX
 } BLOCK_REASON;
 

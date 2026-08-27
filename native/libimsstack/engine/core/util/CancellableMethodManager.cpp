@@ -13,68 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "ServiceMemory.h"
-#include "ServiceMutex.h"
 #include "ServiceTrace.h"
 
-#include "ISipDialog.h"
-#include "ISipServerConnection.h"
 #include "util/CancellableMethodManager.h"
 #include "util/ICancellableMethod.h"
 
 __IMS_TRACE_TAG_IMS_CORE__;
 
-PRIVATE
-CancellableMethodManager::CancellableMethodManager() :
-        m_piLock(IMS_NULL),
-        m_objCancellableMethods(ImsMap<AString, ICancellableMethod*>())
+PUBLIC VIRTUAL IMS_BOOL CancellableMethodManager::HandleCancelRequest(
+        IN ISipServerConnection* piSsc)
 {
-    m_piLock = MutexService::GetMutexService()->CreateMutex();
-}
-
-PRIVATE
-CancellableMethodManager::~CancellableMethodManager()
-{
-    {
-        LockGuard objLock(m_piLock);
-        m_objCancellableMethods.Clear();
-    }
-
-    MutexService::GetMutexService()->DestroyMutex(m_piLock);
-}
-
-PUBLIC
-void CancellableMethodManager::AddMethod(IN const AString& strName, IN ICancellableMethod* piMethod)
-{
-    LockGuard objLock(m_piLock);
-    m_objCancellableMethods.SetValue(strName, piMethod);
-}
-
-PUBLIC
-void CancellableMethodManager::RemoveMethod(IN const AString& strName)
-{
-    LockGuard objLock(m_piLock);
-
-    m_objCancellableMethods.Remove(strName);
-}
-
-PUBLIC GLOBAL CancellableMethodManager* CancellableMethodManager::GetInstance()
-{
-    static CancellableMethodManager* s_pCancellableMethodMngr = IMS_NULL;
-
-    if (s_pCancellableMethodMngr == IMS_NULL)
-    {
-        s_pCancellableMethodMngr = new CancellableMethodManager();
-    }
-
-    return s_pCancellableMethodMngr;
-}
-
-PRIVATE
-IMS_BOOL CancellableMethodManager::HandleCancelRequest(IN ISipServerConnection* piSsc)
-{
-    LockGuard objLock(m_piLock);
-
     if (m_objCancellableMethods.IsEmpty())
     {
         IMS_TRACE_D("There is no method to handle SIP CANCEL request", 0, 0, 0);

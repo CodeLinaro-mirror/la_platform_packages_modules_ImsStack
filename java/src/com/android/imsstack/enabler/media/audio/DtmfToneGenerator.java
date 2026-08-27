@@ -19,9 +19,10 @@ package com.android.imsstack.enabler.media;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.enabler.IBaseContext;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * Manages the lifecycle and playback of DTMF tones.

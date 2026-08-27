@@ -21,6 +21,7 @@ import android.telephony.SmsMessage;
 import android.telephony.ims.stub.ImsSmsImplBase;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.base.ImsPrivateProperties;
@@ -29,7 +30,6 @@ import com.android.imsstack.imsservice.mmtel.sms.SmsTransferLayer;
 import com.android.imsstack.imsservice.mmtel.sms.SmsUtils;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.IndentingPrintWriter;
-import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * Implements ImsSmsImplBase to provide Sms over Ims feature.

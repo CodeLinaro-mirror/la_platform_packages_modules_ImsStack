@@ -24,6 +24,8 @@ import android.telephony.ims.ImsCallSession;
 import android.telephony.ims.ImsReasonInfo;
 import android.telephony.ims.SrvccCall;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.PhoneStateInterface;
 import com.android.imsstack.core.config.ServiceCaps;
@@ -40,7 +42,6 @@ import com.android.imsstack.internal.imsservice.ImsServiceRegistry;
 import com.android.imsstack.internal.imsservice.MmTelMediaQualityReporter;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.ImsWakeLock;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.ArrayList;
 import java.util.Comparator;

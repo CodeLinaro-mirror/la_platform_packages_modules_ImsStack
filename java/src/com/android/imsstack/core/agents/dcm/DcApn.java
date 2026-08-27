@@ -27,6 +27,7 @@ import android.telephony.TelephonyManager;
 import android.telephony.data.ApnSetting;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.base.MSimUtils;
@@ -44,7 +45,6 @@ import com.android.imsstack.core.agents.dcmif.IDcApn;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.IndentingPrintWriter;
 import com.android.imsstack.util.LocalLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.FileDescriptor;
 import java.io.IOException;

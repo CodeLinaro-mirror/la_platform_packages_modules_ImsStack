@@ -36,6 +36,7 @@ import android.telephony.data.ApnSetting;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.base.DeviceConfig;
@@ -60,7 +61,6 @@ import com.android.imsstack.system.SystemInterface;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.IndentingPrintWriter;
 import com.android.imsstack.util.LocalLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;

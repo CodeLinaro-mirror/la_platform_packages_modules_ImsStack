@@ -21,6 +21,8 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.Parcel;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.TelephonyInterface;
 import com.android.imsstack.enabler.mtc.PermanentSuppInfo.PermanentSuppType;
@@ -34,7 +36,6 @@ import com.android.imsstack.imsservice.mmtel.ut.base.IUtInterface.SupplementaryS
 import com.android.imsstack.internal.imsservice.ImsServiceRegistry;
 import com.android.imsstack.internal.imsservice.MmTelFeatureRegistry;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import com.google.i18n.phonenumbers.NumberParseException;
 import com.google.i18n.phonenumbers.PhoneNumberUtil;

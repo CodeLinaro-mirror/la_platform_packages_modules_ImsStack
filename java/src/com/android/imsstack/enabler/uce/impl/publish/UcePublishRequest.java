@@ -19,6 +19,8 @@ package com.android.imsstack.enabler.uce.impl.publish;
 import android.os.Parcel;
 import android.text.TextUtils;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.PreferenceInterface;
 import com.android.imsstack.enabler.uce.impl.define.UceConstant;
@@ -27,7 +29,6 @@ import com.android.imsstack.enabler.uce.impl.jni.UceJNI;
 import com.android.imsstack.enabler.uce.interf.PublishResponse;
 import com.android.imsstack.enabler.uce.interf.UceApiConstant;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
  /**
  * The UcePublishRequest will be handled the request related to the PUBLISH.
  * This class will be created per each request related to the PUBLISH.

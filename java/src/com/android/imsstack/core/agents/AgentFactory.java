@@ -19,11 +19,11 @@ import android.content.Context;
 import android.util.SparseArray;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.imsstack.base.DeviceConfig;
 import com.android.imsstack.util.IndentingPrintWriter;
 import com.android.imsstack.util.Log;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.PrintWriter;
 import java.util.Collection;

@@ -44,7 +44,7 @@
 #include "SubscriberState.h"
 #include "base/Ims.h"
 #include "base/ImsError.h"
-#include "util/DialogMethodManager.h"
+#include "util/IDialogMethodManager.h"
 // NOTIFY_REQUEST_HANDLING_AFTER_DE_REG
 #include "util/ISipConnectionNotifierManager.h"
 #include "util/UserAgentHeader.h"
@@ -112,7 +112,12 @@ PUBLIC VIRTUAL RegSubscription::~RegSubscription()
     ImsCoreContext::GetInstance()->GetRegInfoManager()->DestroyRegInfo(m_objRegKey);
     m_objRegKey.Invalidate();
 
-    DialogMethodManager::GetInstance()->RemoveMethod(GetName());
+    IDialogMethodManager* piDmm =
+            ImsCoreContext::GetInstance()->GetDialogMethodManager(GetSlotId());
+    if (piDmm != IMS_NULL)
+    {
+        piDmm->RemoveMethod(GetName());
+    }
 
     if (m_pRefreshHelper != IMS_NULL)
     {
@@ -192,7 +197,12 @@ PUBLIC VIRTUAL void RegSubscription::DestroyEx()
     ImsCoreContext::GetInstance()->GetRegInfoManager()->DestroyRegInfo(m_objRegKey);
     m_objRegKey.Invalidate();
 
-    DialogMethodManager::GetInstance()->RemoveMethod(GetName());
+    IDialogMethodManager* piDmm =
+            ImsCoreContext::GetInstance()->GetDialogMethodManager(GetSlotId());
+    if (piDmm != IMS_NULL)
+    {
+        piDmm->RemoveMethod(GetName());
+    }
 
     // NOTIFY_REQUEST_HANDLING_AFTER_DE_REG
     ImsCoreContext::GetInstance()->GetSipConnectionNotifierManager()->ReleaseConnectionNotifier(
@@ -579,7 +589,12 @@ PRIVATE VIRTUAL IMS_BOOL RegSubscription::InitInstance()
         }
     }
 
-    DialogMethodManager::GetInstance()->AddMethod(GetName(), this);
+    IDialogMethodManager* piDmm =
+            ImsCoreContext::GetInstance()->GetDialogMethodManager(GetSlotId());
+    if (piDmm != IMS_NULL)
+    {
+        piDmm->AddMethod(GetName(), this);
+    }
 
     IRegInfoManager* piRegInfoManager = ImsCoreContext::GetInstance()->GetRegInfoManager();
     piRegInfoManager->CreateRegInfo(m_objRegKey);

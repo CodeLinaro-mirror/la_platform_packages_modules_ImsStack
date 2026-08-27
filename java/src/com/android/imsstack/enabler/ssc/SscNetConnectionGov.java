@@ -19,8 +19,9 @@ package com.android.imsstack.enabler.ssc;
 import android.os.Handler;
 import android.telephony.TelephonyManager;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.core.agents.dcmif.EApnType;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.HashMap;
 

@@ -16,6 +16,11 @@
 #ifndef INTERFACE_FORKED_DIALOG_METHOD_H_
 #define INTERFACE_FORKED_DIALOG_METHOD_H_
 
+#include "ImsTypeDef.h"
+
+class ISipDialog;
+class ISipServerConnection;
+
 class IForkedDialogMethod
 {
 protected:

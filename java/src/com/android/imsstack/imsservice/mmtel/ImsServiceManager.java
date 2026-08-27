@@ -18,6 +18,8 @@ package com.android.imsstack.imsservice.mmtel;
 import android.content.Context;
 import android.text.TextUtils;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.DeviceConfig;
 import com.android.imsstack.base.ImsPrivateProperties;
 import com.android.imsstack.base.MSimUtils;
@@ -33,7 +35,6 @@ import com.android.imsstack.imsservice.mmtel.base.IMmTelFeatureCapabilityListene
 import com.android.imsstack.internal.ImsStackRegistry;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.MessageExecutor;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.List;
 import java.util.Map;

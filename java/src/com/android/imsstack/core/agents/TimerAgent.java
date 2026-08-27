@@ -29,12 +29,13 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.ArrayMap;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.system.SystemInterface;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.ImsWakeLock;
 import com.android.imsstack.util.MapIntLong;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicInteger;

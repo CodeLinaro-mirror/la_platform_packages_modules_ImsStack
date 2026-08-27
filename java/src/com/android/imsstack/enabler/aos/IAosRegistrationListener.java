@@ -23,7 +23,7 @@ import android.net.Uri;
 import android.telephony.ims.ImsReasonInfo;
 import android.util.Pair;
 
-import com.android.internal.annotations.Keep;
+import androidx.annotation.Keep;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;

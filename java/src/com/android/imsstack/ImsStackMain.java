@@ -25,12 +25,19 @@ import android.telephony.CarrierConfigManager;
 import android.telephony.TelephonyManager;
 import android.util.SparseArray;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.base.DeviceConfig;
 import com.android.imsstack.base.ImsPrivateProperties;
 import com.android.imsstack.base.MSimUtils;
 import com.android.imsstack.base.SystemServiceProxy.CarrierConfigManagerProxy;
 import com.android.imsstack.base.TelephonyManagerProxy;
+import com.android.imsstack.core.agents.AgentFactory;
+import com.android.imsstack.core.agents.IPhoneStateNotifier;
+import com.android.imsstack.core.agents.ImsPhoneStateListener;
+import com.android.imsstack.core.agents.PhoneStateInterface;
 import com.android.imsstack.core.agents.Sim;
 import com.android.imsstack.core.carrier.CarrierInfo;
 import com.android.imsstack.core.carrier.ImsCarrierResolver;
@@ -48,12 +55,19 @@ import com.android.imsstack.util.Log;
 public class ImsStackMain {
     private static final int DEFAULT_SIM_COUNT = 2;
 
-    private final ServiceLoader mServiceLoader = new ServiceLoader();
+    private final ServiceLoader mServiceLoader;
     private final SparseArray<SlotState> mSlotState = new SparseArray<>(DEFAULT_SIM_COUNT);
     private int mActiveSimCount = DEFAULT_SIM_COUNT;
     private IntentReceiver mIntentReceiver;
 
-    public ImsStackMain() {}
+    public ImsStackMain() {
+        this(new ServiceLoader());
+    }
+
+    @VisibleForTesting
+    ImsStackMain(ServiceLoader serviceLoader) {
+        mServiceLoader = serviceLoader;
+    }
 
     /**
      * Starts the ImsStack.
@@ -101,6 +115,10 @@ public class ImsStackMain {
     public void stop() {
         if (mIntentReceiver != null) {
             mIntentReceiver.stopListening();
+        }
+
+        for (int i = 0; i < mSlotState.size(); ++i) {
+            unregisterCallStateListener(mSlotState.valueAt(i));
         }
     }
 
@@ -226,6 +244,13 @@ public class ImsStackMain {
                     return;
                 }
 
+                if (isImsCallInProgress(slotId)) {
+                    Log.i(this, "SimState: Postpone service restart until call is ended.");
+                    slotState.setPendingServiceRestart(true);
+                    registerCallStateListener(slotState);
+                    return;
+                }
+
                 stopServices(slotId);
             }
 
@@ -332,6 +357,69 @@ public class ImsStackMain {
         }
     }
 
+    private boolean isImsCallInProgress(int slotId) {
+        PhoneStateInterface phoneState = AgentFactory.getInstance()
+                .getAgent(PhoneStateInterface.class, slotId);
+        if (phoneState != null) {
+            return phoneState.getImsCallState() != TelephonyManager.CALL_STATE_IDLE;
+        }
+        return false;
+    }
+
+    private void handleCallEnded(@NonNull SlotState slotState) {
+        if (!slotState.hasPendingServiceRestart()) {
+            return;
+        }
+
+        int slotId = slotState.getSlotId();
+
+        Log.i(this, "handleCallEnded: executing postponed service restart on slot" + slotId);
+        slotState.setPendingServiceRestart(false);
+        unregisterCallStateListener(slotState);
+
+        int subId = MSimUtils.getSubId(slotId);
+        stopServices(slotId);
+        ServiceCaps.updateServiceCapabilities(AppContext.getInstance(), slotId, subId);
+        loadConfigAndStartServices(slotId);
+        slotState.setServiceStarted(true);
+    }
+
+    private void registerCallStateListener(@NonNull SlotState slotState) {
+        if (slotState.getPhoneStateNotifier() != null) {
+            return;
+        }
+
+        PhoneStateInterface phoneState = AgentFactory.getInstance()
+                .getAgent(PhoneStateInterface.class, slotState.getSlotId());
+        if (phoneState == null) {
+            return;
+        }
+
+        IPhoneStateNotifier notifier = phoneState.createNotifier(new ImsPhoneStateListener() {
+            @Override
+            public void onCallStateChanged(int state) {
+                if (state == TelephonyManager.CALL_STATE_IDLE) {
+                    handleCallEnded(slotState);
+                }
+            }
+        });
+        notifier.setEvents(ImsPhoneStateListener.LISTEN_CALL_STATE);
+        phoneState.addNotifier(notifier);
+        slotState.setPhoneStateNotifier(notifier);
+    }
+
+    private void unregisterCallStateListener(@NonNull SlotState slotState) {
+        IPhoneStateNotifier notifier = slotState.getPhoneStateNotifier();
+        if (notifier != null) {
+            PhoneStateInterface phoneState = AgentFactory.getInstance()
+                    .getAgent(PhoneStateInterface.class, slotState.getSlotId());
+            if (phoneState != null) {
+                phoneState.removeNotifier(notifier);
+            }
+            slotState.setPhoneStateNotifier(null);
+        }
+    }
+
     private void displayCarrierConfigs(int phoneId, int subId) {
         CarrierConfigManagerProxy ccmp =
                 AppContext.getInstance().getSystemServiceProxy(CarrierConfigManagerProxy.class);
@@ -415,16 +503,23 @@ public class ImsStackMain {
         return simState;
     }
 
-    private static final class SlotState {
+    @VisibleForTesting
+    static final class SlotState {
         private final int mSlotId;
         private boolean mServiceStarted;
         // This holds a flag briefly while processing the carrier configuration changed event.
         private boolean mCarrierConfigChanged;
+        private boolean mPendingServiceRestart;
+        private IPhoneStateNotifier mPhoneStateNotifier;
         private @Sim.State int mSimState = Sim.STATE_INVALID;
         private @Sim.State int mOldSimState = Sim.STATE_INVALID;
 
         SlotState(int slotId) {
             mSlotId = slotId;
+        }
+
+        public int getSlotId() {
+            return mSlotId;
         }
 
         public boolean isServiceStarted() {
@@ -443,6 +538,22 @@ public class ImsStackMain {
             mCarrierConfigChanged = changed;
         }
 
+        public boolean hasPendingServiceRestart() {
+            return mPendingServiceRestart;
+        }
+
+        public void setPendingServiceRestart(boolean pending) {
+            mPendingServiceRestart = pending;
+        }
+
+        public IPhoneStateNotifier getPhoneStateNotifier() {
+            return mPhoneStateNotifier;
+        }
+
+        public void setPhoneStateNotifier(IPhoneStateNotifier notifier) {
+            mPhoneStateNotifier = notifier;
+        }
+
         public @Sim.State int getSimState() {
             return mSimState;
         }
@@ -458,12 +569,14 @@ public class ImsStackMain {
         public String toString() {
             StringBuilder sb = new StringBuilder();
 
-            sb.append("[ SlotState :: slotId=");
+            sb.append("[ SlotState: slotId=");
             sb.append(mSlotId);
             sb.append(", serviceStarted=");
             sb.append(mServiceStarted);
             sb.append(", carrierConfigChanged=");
             sb.append(mCarrierConfigChanged);
+            sb.append(", pendingServiceRestart=");
+            sb.append(mPendingServiceRestart);
             sb.append(", simState=");
             sb.append(Sim.stateToString(mSimState));
             sb.append(", oldSimState=");

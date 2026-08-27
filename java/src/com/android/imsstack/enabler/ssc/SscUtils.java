@@ -20,6 +20,8 @@ import android.annotation.SuppressLint;
 import android.telephony.TelephonyManager;
 import android.text.TextUtils;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ImsRadioInterface;
 import com.android.imsstack.core.agents.SimInterface;
@@ -29,7 +31,6 @@ import com.android.imsstack.enabler.ssc.SscConfig.CarrierConfigServiceType;
 import com.android.imsstack.enabler.ssc.SscConstant.AccessNetworkTypes;
 import com.android.imsstack.enabler.ssc.data.SscServiceQueryData;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;

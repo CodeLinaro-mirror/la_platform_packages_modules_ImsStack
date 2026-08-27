@@ -21,11 +21,12 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.Parcel;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.enabler.mtc.conf.IUConf;
 import com.android.imsstack.enabler.mtc.conf.UsersInfo;
 import com.android.imsstack.util.ImsArgs;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 public class MtcConference {
     /**

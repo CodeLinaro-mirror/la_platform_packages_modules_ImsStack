@@ -4067,6 +4067,11 @@ PROTECTED VIRTUAL void AosRegistration::ProcessRegTerminated()
     {
         A_IMS_TRACE_D(REGID, "ProcessRegTerminated :: after call is release, retry reg", 0, 0, 0);
 
+        if (IsIpsecSupported() && (m_pIpsecHelper != IMS_NULL))
+        {
+            m_pIpsecHelper->IgnoreCurrentPolicyExpired();
+        }
+
         ClearTimers();
         SetState(STATE_OFFLINE);
 

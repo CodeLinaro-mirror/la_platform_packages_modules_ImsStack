@@ -29,6 +29,8 @@ import android.telephony.ims.ImsSsInfo;
 import android.text.TextUtils;
 import android.util.SparseIntArray;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.ImsPrivateProperties;
 import com.android.imsstack.core.agents.AgentFactory;
 import com.android.imsstack.core.agents.ConfigInterface;
@@ -57,7 +59,6 @@ import com.android.imsstack.imsservice.mmtel.ut.base.IUtListener;
 import com.android.imsstack.imsservice.mmtel.ut.base.IUtServiceStateListener;
 import com.android.imsstack.util.ImsLog;
 import com.android.imsstack.util.MessageExecutor;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.ArrayList;
 import java.util.Collections;

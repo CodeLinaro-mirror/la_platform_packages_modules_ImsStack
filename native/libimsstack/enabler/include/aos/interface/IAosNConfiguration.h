@@ -879,6 +879,14 @@ public:
     virtual IMS_BOOL ShouldKeepPdnUpOnNetworkInitiatedDeregistration() const = 0;
 
     /**
+     * @brief Determine whether to remove network request when VoLTE is off.
+     *
+     * @return IMS_TRUE if remove network request, IMS_FALSE if keep network request
+     * @see {@code ims.remove_network_request_on_volte_off_bool}
+     */
+    virtual IMS_BOOL ShouldRemoveNetworkRequestOnVolteOff() const = 0;
+
+    /**
      * @brief Get the SIP timer T1
      *
      *        This value is defined as per 3GPP TS 24.229 Table 7.7.1

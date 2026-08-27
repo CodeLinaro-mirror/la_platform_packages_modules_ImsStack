@@ -22,10 +22,11 @@ import android.content.IntentFilter;
 import android.os.BatteryManager;
 import android.os.Handler;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.system.SystemInterface;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

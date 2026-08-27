@@ -17,6 +17,8 @@ package com.android.imsstack.core.carrier;
 
 import android.util.SparseArray;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.base.DeviceConfig;
 import com.android.imsstack.base.ImsPrivateProperties;
@@ -24,7 +26,6 @@ import com.android.imsstack.base.MSimUtils;
 import com.android.imsstack.base.TelephonyManagerProxy;
 import com.android.imsstack.core.agents.Sim;
 import com.android.imsstack.util.Log;
-import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * This class helps to load carrier codes from "config/carrier_code.xml".

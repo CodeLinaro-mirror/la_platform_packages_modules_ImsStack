@@ -15,7 +15,7 @@
  */
 package com.android.imsstack.jni;
 
-import com.android.internal.annotations.VisibleForTesting;
+import androidx.annotation.VisibleForTesting;
 
 /**
  * This class is a proxy class to access and control the native ImsStack's interfaces.

@@ -35,6 +35,8 @@ import android.os.Looper;
 import android.os.Message;
 import android.telephony.TelephonyCallback;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.base.MSimUtils;
 import com.android.imsstack.base.SystemServiceProxy.ConnectivityManagerProxy;
@@ -53,7 +55,6 @@ import com.android.imsstack.enabler.aos.IAosRegistrationListener.RegistrationSta
 import com.android.imsstack.imsservice.mmtel.ut.UtFactory;
 import com.android.imsstack.imsservice.mmtel.ut.base.IUtInterface;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.List;
 import java.util.Set;

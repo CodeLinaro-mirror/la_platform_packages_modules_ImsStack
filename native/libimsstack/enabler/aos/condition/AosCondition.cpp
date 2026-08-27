@@ -60,6 +60,8 @@ AosCondition::AosCondition(IN IAosAppContext* piAppContext) :
         m_bIsTtyOn(IMS_FALSE),
         m_bAirplaneModeOn(IMS_FALSE),
         m_bWifiSettingOn(IMS_FALSE),
+        m_bWfcSettingOn(IMS_TRUE),
+        m_bVolteSettingOn(IMS_TRUE),
         m_nHoldEvents(HOLD_EVENT_NONE),
         m_nListeners(LISTENER_ALL)
 {
@@ -351,12 +353,53 @@ PROTECTED VIRTUAL void AosCondition::AddEventListener()
     }
 
     UpdateEventListener(IMS_EVENT_ROAMING_STATE, !piNConfig->IsVoLteRoamingAvailable());
+
+    if (piNConfig->ShouldRemoveNetworkRequestOnVolteOff())
+    {
+        UpdateEventListener(IMS_EVENT_VOLTE_SETTING, IMS_TRUE);
+        UpdateEventListener(IMS_EVENT_WFC_SETTING_CHANGED, IMS_TRUE);
+    }
 }
 
 PROTECTED VIRTUAL void AosCondition::RemoveEventListener()
 {
     UpdateEventListener(IMS_EVENT_LTE_INFO, IMS_FALSE);
     UpdateEventListener(IMS_EVENT_ROAMING_STATE, IMS_FALSE);
+    UpdateEventListener(IMS_EVENT_VOLTE_SETTING, IMS_FALSE);
+    UpdateEventListener(IMS_EVENT_WFC_SETTING_CHANGED, IMS_FALSE);
+}
+
+PROTECTED VIRTUAL void AosCondition::UpdatePdnConnectionState()
+{
+    const IAosNConfiguration* piNConfig = GET_N_CONFIG(m_nSlotId);
+    if (piNConfig == IMS_NULL || !piNConfig->ShouldRemoveNetworkRequestOnVolteOff())
+    {
+        return;
+    }
+
+    IMS_BOOL bShouldRelease = !m_bVolteSettingOn && !(m_bAirplaneModeOn && m_bWfcSettingOn);
+    IMS_BOOL bIsVolteDisabled =
+            m_piBlock->IsReasonBlocked(BLOCK_VOLTE_DISABLED, IMS_FALSE, SERVICE_WHOLE);
+
+    if (bShouldRelease && !bIsVolteDisabled)
+    {
+        A_IMS_TRACE_D(APPPROFILE,
+                "UpdatePdnConnectionState :: Release PDN. VoLTE(%d) APM(%d) WFC(%d)",
+                m_bVolteSettingOn, m_bAirplaneModeOn, m_bWfcSettingOn);
+        RequestCommand(REQUEST_PDN_DISCONNECT, AosReason::IMS_DISABLED);
+        ProcessBlockReason(IMS_TRUE, BLOCK_VOLTE_DISABLED);
+    }
+    else if (!bShouldRelease && bIsVolteDisabled)
+    {
+        A_IMS_TRACE_D(APPPROFILE,
+                "UpdatePdnConnectionState :: Connect PDN. VoLTE(%d) APM(%d) WFC(%d)",
+                m_bVolteSettingOn, m_bAirplaneModeOn, m_bWfcSettingOn);
+        if (!m_piBlock->IsReasonBlocked(BLOCK_IMS_SERVICE_DISABLED, IMS_FALSE, SERVICE_WHOLE))
+        {
+            RequestCommand(REQUEST_CONNECTION);
+        }
+        ProcessBlockReason(IMS_FALSE, BLOCK_VOLTE_DISABLED);
+    }
 }
 
 PROTECTED VIRTUAL void AosCondition::Event_NotifyEvent(
@@ -373,6 +416,14 @@ PROTECTED VIRTUAL void AosCondition::Event_NotifyEvent(
 
         case IMS_EVENT_LTE_INFO:
             ProcessLteInfoEvent(nWParam, nLParam);
+            break;
+
+        case IMS_EVENT_VOLTE_SETTING:
+            ProcessVolteSettingEvent(static_cast<IMS_BOOL>(nWParam));
+            break;
+
+        case IMS_EVENT_WFC_SETTING_CHANGED:
+            ProcessWfcSettingEvent(static_cast<IMS_BOOL>(nWParam));
             break;
 
         default:
@@ -515,6 +566,9 @@ PROTECTED VIRTUAL void AosCondition::NConfiguration_NotifyConfigChanged()
             m_eServiceType, 0, 0);
 
     UpdateEventListener(IMS_EVENT_ROAMING_STATE, !piNConfig->IsVoLteRoamingAvailable());
+    UpdateEventListener(IMS_EVENT_VOLTE_SETTING, piNConfig->ShouldRemoveNetworkRequestOnVolteOff());
+    UpdateEventListener(
+            IMS_EVENT_WFC_SETTING_CHANGED, piNConfig->ShouldRemoveNetworkRequestOnVolteOff());
 }
 
 // AosServicePhoneListener
@@ -752,6 +806,15 @@ void AosCondition::ProcessAirPlaneEvent(IN IMS_BOOL bIsOn)
         RequestCommand(REQUEST_REASON_UPDATE, AosReason::AIRPLANE_MODE);
         ClearRegistrationAndDataFailureBlocks();
     }
+    UpdatePdnConnectionState();
+}
+
+PROTECTED
+void AosCondition::ProcessVolteSettingEvent(IN IMS_BOOL bIsOn)
+{
+    A_IMS_TRACE_D(APPPROFILE, "ProcessVolteSettingEvent :: %s", _TRACE_B_(bIsOn), 0, 0);
+    m_bVolteSettingOn = bIsOn;
+    UpdatePdnConnectionState();
 }
 
 PROTECTED
@@ -842,6 +905,14 @@ void AosCondition::ProcessWifiSettingEvent(IN IMS_BOOL bIsOn)
     {
         RequestCommand(REQUEST_REASON_UPDATE, AosReason::WIFI_OFF);
     }
+}
+
+PROTECTED
+void AosCondition::ProcessWfcSettingEvent(IN IMS_BOOL bIsOn)
+{
+    A_IMS_TRACE_D(APPPROFILE, "ProcessWfcSettingEvent :: %s", _TRACE_B_(bIsOn), 0, 0);
+    m_bWfcSettingOn = bIsOn;
+    UpdatePdnConnectionState();
 }
 
 PROTECTED

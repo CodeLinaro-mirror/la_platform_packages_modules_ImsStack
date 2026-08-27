@@ -537,6 +537,7 @@
     <boolean name="ims.pdn_reconnect_on_all_pcscfs_unavailable_bool" value="false"/>
     <boolean name="ims.reg_contact_validation_bool" value="false"/>
     <boolean name="ims.reg_retry_with_ip_ver_fallback_bool" value="false"/>
+    <boolean name="ims.remove_network_request_on_volte_off_bool" value="false"/>
     <boolean name="ims.remove_old_sa_on_establishing_sa_bool" value="false"/>
     <boolean name="ims.request_ims_pdn_without_mmtel_bool" value="false"/>
     <boolean name="ims.required_cdmaless_feature_tag_bool" value="false"/>

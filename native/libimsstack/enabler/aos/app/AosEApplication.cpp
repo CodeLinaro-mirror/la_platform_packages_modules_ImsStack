@@ -697,7 +697,8 @@ PROTECTED VIRTUAL IMS_BOOL AosEApplication::IsRegWaitingSkipped()
                     piBlock->IsReasonBlocked(BLOCK_SUBSCRIBER_INCOMPLETED) ||
                     piBlock->IsReasonBlocked(BLOCK_TTY_MODE_ON) ||
                     piBlock->IsReasonBlocked(BLOCK_TEMPORARY_DATA_DEACTIVATED) ||
-                    piBlock->IsReasonBlocked(BLOCK_INVALID_CONNECTION))
+                    piBlock->IsReasonBlocked(BLOCK_INVALID_CONNECTION) ||
+                    piBlock->IsReasonBlocked(BLOCK_VOLTE_DISABLED))
             {
                 A_IMS_TRACE_I(APPID, "IsRegWaitingSkipped :: skipped due to normal block", 0, 0, 0);
                 return IMS_TRUE;

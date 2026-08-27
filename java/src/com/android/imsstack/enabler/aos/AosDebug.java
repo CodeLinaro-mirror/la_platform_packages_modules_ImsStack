@@ -60,6 +60,8 @@ import android.telephony.VopsSupportInfo;
 import android.telephony.data.ApnSetting;
 import android.widget.Toast;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.R;
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.base.ImsPrivateProperties;
@@ -80,7 +82,6 @@ import com.android.imsstack.core.carrier.SimCarrierId;
 import com.android.imsstack.enabler.aos.IAosRegistrationListener.NetworkType;
 import com.android.imsstack.test.DebugScreen;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.List;
 import java.util.Map;

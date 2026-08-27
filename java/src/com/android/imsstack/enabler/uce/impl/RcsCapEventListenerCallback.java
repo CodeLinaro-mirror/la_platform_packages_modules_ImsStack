@@ -20,11 +20,12 @@ import android.net.Uri;
 import android.telephony.ims.ImsException;
 import android.telephony.ims.stub.CapabilityExchangeEventListener;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.enabler.uce.interf.IUceApi;
 import com.android.imsstack.enabler.uce.interf.RemoteOptionsCallback;
 import com.android.imsstack.enabler.uce.interf.UceEventListener;
 import com.android.imsstack.util.Log;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Set;
 import java.util.concurrent.Executor;

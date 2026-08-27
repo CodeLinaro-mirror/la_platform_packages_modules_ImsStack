@@ -34,6 +34,21 @@
 #include "provider/AosProvider.h"
 #include "provider/AosStaticProfile.h"
 
+#include "PlatformContext.h"
+#include "ServiceEvent.h"
+
+class MockEventService : public EventService
+{
+public:
+    ~MockEventService() override = default;
+    MOCK_METHOD(void, AddListener,
+            (IN IMS_SINT32 nEvent, IN IEventListener* piListener, IN IMS_SINT32 nSlotId),
+            (override));
+    MOCK_METHOD(void, RemoveListener,
+            (IN IMS_SINT32 nEvent, IN IEventListener* piListener, IN IMS_SINT32 nSlotId),
+            (override));
+};
+
 #include "../../../platform/interface/MockIPhoneInfoLocation.h"
 #include "../../interface/aos/MockIAosService.h"
 
@@ -47,8 +62,10 @@
 #include "interface/MockIAosSubscriber.h"
 
 using ::testing::_;
+using ::testing::AllOf;
 using ::testing::An;
 using ::testing::AnyNumber;
+using ::testing::Ne;
 using ::testing::NiceMock;
 using ::testing::Return;
 using ::testing::ReturnNull;
@@ -91,7 +108,10 @@ const AString PROFILE_ID = AString("test");
     using Base::UpdateRegistrationMode;                  \
     using Base::IsRttSupported;                          \
     using Base::IsCombinedAttached;                      \
-    using Base::IsDeregRequiredForTty;
+    using Base::IsDeregRequiredForTty;                   \
+    using Base::ProcessVolteSettingEvent;                \
+    using Base::ProcessWfcSettingEvent;                  \
+    using Base::UpdatePdnConnectionState;
 
 class TestAosCondition : public AosCondition
 {
@@ -170,7 +190,9 @@ public:
     AosConditionTest() :
             m_pAosCondition(IMS_NULL),
             m_piAosNConfiguration(IMS_NULL),
-            m_piAosService(IMS_NULL)
+            m_piAosService(IMS_NULL),
+            m_bVolteDisabledBlocked(IMS_FALSE),
+            m_piOriginalEventService(IMS_NULL)
     {
     }
 
@@ -187,6 +209,9 @@ public:
     NiceMock<MockIAosRegistration> m_objMockIAosRegistration;
     NiceMock<MockIAosNConfiguration> m_objMockIAosNConfiguration;
     NiceMock<MockIAosBlock> m_objMockIAosBlock;
+    IMS_BOOL m_bVolteDisabledBlocked;
+    NiceMock<MockEventService> m_objMockEventService;
+    PlatformService* m_piOriginalEventService;
 
 protected:
     void SetUp() override
@@ -212,6 +237,18 @@ protected:
         ASSERT_TRUE(m_pAosCondition != nullptr);
 
         m_pAosCondition->SetAosBlock(&m_objMockIAosBlock);
+
+        m_bVolteDisabledBlocked = IMS_FALSE;
+        ON_CALL(m_objMockIAosBlock, SetBlockReason(BLOCK_VOLTE_DISABLED, _))
+                .WillByDefault(
+                        ::testing::DoAll(::testing::Assign(&m_bVolteDisabledBlocked, IMS_TRUE),
+                                ::testing::Return(IMS_TRUE)));
+        ON_CALL(m_objMockIAosBlock, ResetBlockReason(BLOCK_VOLTE_DISABLED, _))
+                .WillByDefault(
+                        ::testing::DoAll(::testing::Assign(&m_bVolteDisabledBlocked, IMS_FALSE),
+                                ::testing::Return(IMS_TRUE)));
+        ON_CALL(m_objMockIAosBlock, IsReasonBlocked(BLOCK_VOLTE_DISABLED, _, _))
+                .WillByDefault(::testing::ReturnPointee(&m_bVolteDisabledBlocked));
     }
 
     void TearDown() override
@@ -228,12 +265,21 @@ protected:
 
         AosProvider::GetInstance()->SetNConfiguration(&m_objMockIAosNConfiguration);
         AosProvider::GetInstance()->SetService(&m_objMockIAosService);
+
+        m_piOriginalEventService =
+                PlatformContext::GetInstance()->GetService(PlatformContext::SERVICE_EVENT);
+        PlatformContext::GetInstance()->SetService(
+                PlatformContext::SERVICE_EVENT, &m_objMockEventService);
     }
 
-    void RestoreOriginInstance() const
+    void RestoreOriginInstance()
     {
         AosProvider::GetInstance()->SetService(m_piAosService);
         AosProvider::GetInstance()->SetNConfiguration(m_piAosNConfiguration);
+
+        PlatformContext::GetInstance()->SetService(
+                PlatformContext::SERVICE_EVENT, m_piOriginalEventService);
+        m_piOriginalEventService = IMS_NULL;
     }
 };
 
@@ -1011,6 +1057,44 @@ TEST_F(AosConditionTest, NConfiguration_NotifyConfigChanged_NConfigIsNull)
     m_pAosCondition->NConfiguration_NotifyConfigChanged();
 }
 
+TEST_F(AosConditionTest, NConfiguration_NotifyConfigChanged_UpdateListeners)
+{
+    // Case 1: ShouldRemoveNetworkRequestOnVolteOff is true -> Add VOLTE/WFC listeners
+    ON_CALL(m_objMockIAosNConfiguration, ShouldRemoveNetworkRequestOnVolteOff())
+            .WillByDefault(Return(IMS_TRUE));
+
+    // Fallback to allow other AddListener calls (e.g. Roaming)
+    EXPECT_CALL(m_objMockEventService, AddListener(_, _, _)).WillRepeatedly(Return());
+
+    EXPECT_CALL(
+            m_objMockEventService, AddListener(IMS_EVENT_VOLTE_SETTING, m_pAosCondition, SLOT_ID))
+            .Times(1);
+    EXPECT_CALL(m_objMockEventService,
+            AddListener(IMS_EVENT_WFC_SETTING_CHANGED, m_pAosCondition, SLOT_ID))
+            .Times(1);
+
+    m_pAosCondition->NConfiguration_NotifyConfigChanged();
+
+    // Reset mocks for next case
+    testing::Mock::VerifyAndClearExpectations(&m_objMockEventService);
+
+    // Case 2: ShouldRemoveNetworkRequestOnVolteOff is false -> Remove VOLTE/WFC listeners
+    ON_CALL(m_objMockIAosNConfiguration, ShouldRemoveNetworkRequestOnVolteOff())
+            .WillByDefault(Return(IMS_FALSE));
+
+    // Fallback to allow other RemoveListener calls
+    EXPECT_CALL(m_objMockEventService, RemoveListener(_, _, _)).WillRepeatedly(Return());
+
+    EXPECT_CALL(m_objMockEventService,
+            RemoveListener(IMS_EVENT_VOLTE_SETTING, m_pAosCondition, SLOT_ID))
+            .Times(1);
+    EXPECT_CALL(m_objMockEventService,
+            RemoveListener(IMS_EVENT_WFC_SETTING_CHANGED, m_pAosCondition, SLOT_ID))
+            .Times(1);
+
+    m_pAosCondition->NConfiguration_NotifyConfigChanged();
+}
+
 TEST_F(AosConditionTest, ServicePhone_AosStart)
 {
     EXPECT_CALL(m_objMockIAosBlock, SetBlockReason(_, _)).Times(0);
@@ -1228,6 +1312,288 @@ TEST_F(AosConditionTest, ServiceSetting_AirplaneChanged_False)
     EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(_, _)).Times(0);
 
     m_pAosCondition->ServiceSetting_AirplaneChanged(IMS_FALSE);
+}
+
+TEST_F(AosConditionTest, AddVolteDisabledBlockWhenUpdatePdnConnectionState_VolteOff_ApmOff)
+{
+    ON_CALL(m_objMockIAosNConfiguration, ShouldRemoveNetworkRequestOnVolteOff())
+            .WillByDefault(Return(IMS_TRUE));
+    EXPECT_CALL(m_objMockIAosBlock, SetBlockReason(BLOCK_VOLTE_DISABLED, IMS_TRUE)).Times(1);
+
+    m_pAosCondition->ProcessVolteSettingEvent(IMS_FALSE);
+}
+
+TEST_F(AosConditionTest, RemoveVolteDisabledBlockWhenUpdatePdnConnectionState_VolteOn_ApmOff)
+{
+    ON_CALL(m_objMockIAosNConfiguration, ShouldRemoveNetworkRequestOnVolteOff())
+            .WillByDefault(Return(IMS_TRUE));
+    NiceMock<MockIAosConditionListener> objMockIAosConditionListener;
+    m_pAosCondition->SetListener(&objMockIAosConditionListener);
+
+    // Allow and ignore other commands
+    EXPECT_CALL(objMockIAosConditionListener,
+            Condition_RequestCommand(AllOf(Ne(AosCondition::REQUEST_PDN_DISCONNECT),
+                                             Ne(AosCondition::REQUEST_CONNECTION)),
+                    _))
+            .WillRepeatedly(Return());
+
+    // Allow and ignore other block resets
+    EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(Ne(BLOCK_VOLTE_DISABLED), _))
+            .WillRepeatedly(Return(IMS_TRUE));
+
+    {
+        testing::InSequence s;
+        // 1. Volte OFF -> Block
+        EXPECT_CALL(objMockIAosConditionListener,
+                Condition_RequestCommand(
+                        AosCondition::REQUEST_PDN_DISCONNECT, AosReason::IMS_DISABLED))
+                .Times(1);
+        EXPECT_CALL(m_objMockIAosBlock, SetBlockReason(BLOCK_VOLTE_DISABLED, IMS_TRUE)).Times(1);
+
+        // 2. Volte ON -> Unblock
+        EXPECT_CALL(objMockIAosConditionListener,
+                Condition_RequestCommand(AosCondition::REQUEST_CONNECTION, 0))
+                .Times(1);
+        EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(BLOCK_VOLTE_DISABLED, _)).Times(1);
+    }
+
+    m_pAosCondition->ProcessVolteSettingEvent(IMS_FALSE);  // Block
+    m_pAosCondition->ProcessVolteSettingEvent(IMS_TRUE);   // Unblock
+}
+
+TEST_F(AosConditionTest, RemoveVolteDisabledBlockButKeepConnectionReleasedWhenImsServiceDisabled)
+{
+    ON_CALL(m_objMockIAosNConfiguration, ShouldRemoveNetworkRequestOnVolteOff())
+            .WillByDefault(Return(IMS_TRUE));
+    NiceMock<MockIAosConditionListener> objMockIAosConditionListener;
+    m_pAosCondition->SetListener(&objMockIAosConditionListener);
+
+    // Allow and ignore other commands
+    EXPECT_CALL(objMockIAosConditionListener,
+            Condition_RequestCommand(AllOf(Ne(AosCondition::REQUEST_PDN_DISCONNECT),
+                                             Ne(AosCondition::REQUEST_CONNECTION)),
+                    _))
+            .WillRepeatedly(Return());
+
+    // Allow and ignore other block resets
+    EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(Ne(BLOCK_VOLTE_DISABLED), _))
+            .WillRepeatedly(Return(IMS_TRUE));
+
+    // Mock BLOCK_IMS_SERVICE_DISABLED to be blocked
+    ON_CALL(m_objMockIAosBlock, IsReasonBlocked(BLOCK_IMS_SERVICE_DISABLED, _, _))
+            .WillByDefault(Return(IMS_TRUE));
+
+    {
+        testing::InSequence s;
+        // 1. Volte OFF -> Block
+        EXPECT_CALL(objMockIAosConditionListener,
+                Condition_RequestCommand(
+                        AosCondition::REQUEST_PDN_DISCONNECT, AosReason::IMS_DISABLED))
+                .Times(1);
+        EXPECT_CALL(m_objMockIAosBlock, SetBlockReason(BLOCK_VOLTE_DISABLED, IMS_TRUE)).Times(1);
+
+        // 2. Volte ON -> Unblock (but NO connection request because IMS service is disabled)
+        EXPECT_CALL(objMockIAosConditionListener,
+                Condition_RequestCommand(AosCondition::REQUEST_CONNECTION, _))
+                .Times(0);
+        EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(BLOCK_VOLTE_DISABLED, _)).Times(1);
+    }
+
+    m_pAosCondition->ProcessVolteSettingEvent(IMS_FALSE);  // Block
+    m_pAosCondition->ProcessVolteSettingEvent(IMS_TRUE);   // Unblock
+}
+
+TEST_F(AosConditionTest, RemoveVolteDisabledBlockWhenUpdatePdnConnectionState_VolteOff_ApmOn_WfcOn)
+{
+    ON_CALL(m_objMockIAosNConfiguration, ShouldRemoveNetworkRequestOnVolteOff())
+            .WillByDefault(Return(IMS_TRUE));
+    NiceMock<MockIAosConditionListener> objMockIAosConditionListener;
+    m_pAosCondition->SetListener(&objMockIAosConditionListener);
+
+    // Allow and ignore other commands
+    EXPECT_CALL(objMockIAosConditionListener,
+            Condition_RequestCommand(AllOf(Ne(AosCondition::REQUEST_PDN_DISCONNECT),
+                                             Ne(AosCondition::REQUEST_CONNECTION)),
+                    _))
+            .WillRepeatedly(Return());
+
+    // Allow and ignore other block resets
+    EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(Ne(BLOCK_VOLTE_DISABLED), _))
+            .WillRepeatedly(Return(IMS_TRUE));
+
+    // Specific expectations in sequence
+    {
+        testing::InSequence s;
+        EXPECT_CALL(objMockIAosConditionListener,
+                Condition_RequestCommand(
+                        AosCondition::REQUEST_PDN_DISCONNECT, AosReason::IMS_DISABLED))
+                .Times(1);
+        EXPECT_CALL(m_objMockIAosBlock, SetBlockReason(BLOCK_VOLTE_DISABLED, IMS_TRUE)).Times(1);
+
+        EXPECT_CALL(objMockIAosConditionListener,
+                Condition_RequestCommand(AosCondition::REQUEST_CONNECTION, 0))
+                .Times(1);
+        EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(BLOCK_VOLTE_DISABLED, _)).Times(1);
+    }
+
+    m_pAosCondition->ProcessVolteSettingEvent(IMS_FALSE);
+    m_pAosCondition->ServiceSetting_AirplaneChanged(IMS_TRUE);
+}
+
+TEST_F(AosConditionTest, KeepVolteDisabledBlockWhenUpdatePdnConnectionState_VolteOff_ApmOn_WfcOff)
+{
+    ON_CALL(m_objMockIAosNConfiguration, ShouldRemoveNetworkRequestOnVolteOff())
+            .WillByDefault(Return(IMS_TRUE));
+    NiceMock<MockIAosConditionListener> objMockIAosConditionListener;
+    m_pAosCondition->SetListener(&objMockIAosConditionListener);
+
+    // Allow and ignore other commands
+    EXPECT_CALL(objMockIAosConditionListener,
+            Condition_RequestCommand(AllOf(Ne(AosCondition::REQUEST_PDN_DISCONNECT),
+                                             Ne(AosCondition::REQUEST_CONNECTION)),
+                    _))
+            .WillRepeatedly(Return());
+
+    // Allow and ignore other block resets
+    EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(Ne(BLOCK_VOLTE_DISABLED), _))
+            .WillRepeatedly(Return(IMS_TRUE));
+
+    // Specific expectations
+    EXPECT_CALL(m_objMockIAosBlock, SetBlockReason(BLOCK_VOLTE_DISABLED, IMS_TRUE)).Times(1);
+    EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(BLOCK_VOLTE_DISABLED, _)).Times(0);
+    EXPECT_CALL(objMockIAosConditionListener,
+            Condition_RequestCommand(AosCondition::REQUEST_PDN_DISCONNECT, AosReason::IMS_DISABLED))
+            .Times(1);
+    EXPECT_CALL(objMockIAosConditionListener,
+            Condition_RequestCommand(AosCondition::REQUEST_CONNECTION, _))
+            .Times(0);
+
+    m_pAosCondition->Event_NotifyEvent(IMS_EVENT_WFC_SETTING_CHANGED, 0, 0);  // WFC OFF
+    m_pAosCondition->ProcessVolteSettingEvent(IMS_FALSE);       // Volte OFF -> Should Block
+    m_pAosCondition->ServiceSetting_AirplaneChanged(IMS_TRUE);  // APM ON -> Should Keep Blocked
+}
+
+TEST_F(AosConditionTest, RemoveVolteDisabledWhenUpdatePdnConnectionState_WfcOn)
+{
+    ON_CALL(m_objMockIAosNConfiguration, ShouldRemoveNetworkRequestOnVolteOff())
+            .WillByDefault(Return(IMS_TRUE));
+    NiceMock<MockIAosConditionListener> objMockIAosConditionListener;
+    m_pAosCondition->SetListener(&objMockIAosConditionListener);
+
+    // Allow and ignore other commands
+    EXPECT_CALL(objMockIAosConditionListener,
+            Condition_RequestCommand(AllOf(Ne(AosCondition::REQUEST_PDN_DISCONNECT),
+                                             Ne(AosCondition::REQUEST_CONNECTION)),
+                    _))
+            .WillRepeatedly(Return());
+
+    // Allow and ignore other block resets
+    EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(Ne(BLOCK_VOLTE_DISABLED), _))
+            .WillRepeatedly(Return(IMS_TRUE));
+
+    // Initial setup (APM ON, WFC OFF)
+    m_pAosCondition->ServiceSetting_AirplaneChanged(IMS_TRUE);
+    m_pAosCondition->Event_NotifyEvent(IMS_EVENT_WFC_SETTING_CHANGED, 0, 0);
+
+    // Specific expectations in sequence
+    {
+        testing::InSequence s;
+        // Volte OFF -> Should Block
+        EXPECT_CALL(objMockIAosConditionListener,
+                Condition_RequestCommand(
+                        AosCondition::REQUEST_PDN_DISCONNECT, AosReason::IMS_DISABLED))
+                .Times(1);
+        EXPECT_CALL(m_objMockIAosBlock, SetBlockReason(BLOCK_VOLTE_DISABLED, IMS_TRUE)).Times(1);
+
+        // WFC ON -> Should Unblock
+        EXPECT_CALL(objMockIAosConditionListener,
+                Condition_RequestCommand(AosCondition::REQUEST_CONNECTION, 0))
+                .Times(1);
+        EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(BLOCK_VOLTE_DISABLED, _)).Times(1);
+    }
+
+    m_pAosCondition->ProcessVolteSettingEvent(IMS_FALSE);                     // Volte OFF
+    m_pAosCondition->Event_NotifyEvent(IMS_EVENT_WFC_SETTING_CHANGED, 1, 0);  // WFC ON
+}
+
+TEST_F(AosConditionTest, Event_NotifyEvent_ProcessVolteSettingEvent)
+{
+    ON_CALL(m_objMockIAosNConfiguration, ShouldRemoveNetworkRequestOnVolteOff())
+            .WillByDefault(Return(IMS_TRUE));
+    NiceMock<MockIAosConditionListener> objMockIAosConditionListener;
+    m_pAosCondition->SetListener(&objMockIAosConditionListener);
+
+    // Allow and ignore other commands
+    EXPECT_CALL(objMockIAosConditionListener,
+            Condition_RequestCommand(AllOf(Ne(AosCondition::REQUEST_PDN_DISCONNECT),
+                                             Ne(AosCondition::REQUEST_CONNECTION)),
+                    _))
+            .WillRepeatedly(Return());
+
+    // Allow and ignore other block resets
+    EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(Ne(BLOCK_VOLTE_DISABLED), _))
+            .WillRepeatedly(Return(IMS_TRUE));
+
+    {
+        testing::InSequence s;
+        // Volte OFF -> Block
+        EXPECT_CALL(objMockIAosConditionListener,
+                Condition_RequestCommand(
+                        AosCondition::REQUEST_PDN_DISCONNECT, AosReason::IMS_DISABLED))
+                .Times(1);
+        EXPECT_CALL(m_objMockIAosBlock, SetBlockReason(BLOCK_VOLTE_DISABLED, IMS_TRUE)).Times(1);
+
+        // Volte ON via event -> Unblock
+        EXPECT_CALL(objMockIAosConditionListener,
+                Condition_RequestCommand(AosCondition::REQUEST_CONNECTION, 0))
+                .Times(1);
+        EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(BLOCK_VOLTE_DISABLED, _)).Times(1);
+    }
+
+    m_pAosCondition->ProcessVolteSettingEvent(IMS_FALSE);
+    m_pAosCondition->Event_NotifyEvent(IMS_EVENT_VOLTE_SETTING, 1, 0);
+}
+
+TEST_F(AosConditionTest, Event_NotifyEvent_ProcessWfcSettingEvent)
+{
+    ON_CALL(m_objMockIAosNConfiguration, ShouldRemoveNetworkRequestOnVolteOff())
+            .WillByDefault(Return(IMS_TRUE));
+    NiceMock<MockIAosConditionListener> objMockIAosConditionListener;
+    m_pAosCondition->SetListener(&objMockIAosConditionListener);
+
+    // Allow and ignore other commands
+    EXPECT_CALL(objMockIAosConditionListener,
+            Condition_RequestCommand(AllOf(Ne(AosCondition::REQUEST_PDN_DISCONNECT),
+                                             Ne(AosCondition::REQUEST_CONNECTION)),
+                    _))
+            .WillRepeatedly(Return());
+
+    // Allow and ignore other block resets
+    EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(Ne(BLOCK_VOLTE_DISABLED), _))
+            .WillRepeatedly(Return(IMS_TRUE));
+
+    // Initial setup (APM ON, WFC OFF)
+    m_pAosCondition->ServiceSetting_AirplaneChanged(IMS_TRUE);
+    m_pAosCondition->Event_NotifyEvent(IMS_EVENT_WFC_SETTING_CHANGED, 0, 0);  // WFC OFF
+
+    {
+        testing::InSequence s;
+        // Volte OFF -> Block (APM ON, WFC OFF)
+        EXPECT_CALL(objMockIAosConditionListener,
+                Condition_RequestCommand(
+                        AosCondition::REQUEST_PDN_DISCONNECT, AosReason::IMS_DISABLED))
+                .Times(1);
+        EXPECT_CALL(m_objMockIAosBlock, SetBlockReason(BLOCK_VOLTE_DISABLED, IMS_TRUE)).Times(1);
+
+        // WFC ON via event -> Unblock
+        EXPECT_CALL(objMockIAosConditionListener,
+                Condition_RequestCommand(AosCondition::REQUEST_CONNECTION, 0))
+                .Times(1);
+        EXPECT_CALL(m_objMockIAosBlock, ResetBlockReason(BLOCK_VOLTE_DISABLED, _)).Times(1);
+    }
+
+    m_pAosCondition->ProcessVolteSettingEvent(IMS_FALSE);                     // Volte OFF -> Block
+    m_pAosCondition->Event_NotifyEvent(IMS_EVENT_WFC_SETTING_CHANGED, 1, 0);  // WFC ON -> Unblock
 }
 
 TEST_F(AosConditionTest, ServiceSetting_ServiceChanged_HoldEvent)

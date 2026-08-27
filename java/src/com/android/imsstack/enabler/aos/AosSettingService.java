@@ -24,6 +24,8 @@ import android.os.Looper;
 import android.os.Message;
 import android.telephony.TelephonyCallback;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.imsstack.base.AppContext;
 import com.android.imsstack.base.MSimUtils;
 import com.android.imsstack.base.TelephonyManagerProxy;
@@ -33,7 +35,6 @@ import com.android.imsstack.core.agents.Sim;
 import com.android.imsstack.core.agents.SimInterface;
 import com.android.imsstack.core.agents.WifiInterface;
 import com.android.imsstack.util.ImsLog;
-import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * A service that manages AoS settings and handles related events.
