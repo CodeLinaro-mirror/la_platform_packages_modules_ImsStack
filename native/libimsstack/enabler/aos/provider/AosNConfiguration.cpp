@@ -595,6 +595,11 @@ PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::ShouldKeepPdnUpOnNetworkInitiatedDere
     return m_objAsset.bKeepPdnUpOnNetworkInitiatedDeregistration;
 }
 
+PUBLIC VIRTUAL IMS_BOOL AosNConfiguration::ShouldRemoveNetworkRequestOnVolteOff() const
+{
+    return m_objAsset.bRemoveNetworkRequestOnVolteOff;
+}
+
 PUBLIC VIRTUAL IMS_SINT32 AosNConfiguration::GetSipTimerT1()
 {
     return static_cast<IMS_SINT32>(m_objCarrierConfig.nSipTimerT1Millis);
@@ -1818,6 +1823,8 @@ void AosNConfiguration::InitAssetsConfig(IN const ICarrierConfig* piCc)
             CarrierConfig::ImsEmergency::KEY_RELEASE_EPDN_UPON_ECALL_END_IF_EATTACH_BOOL);
     m_objAsset.bReleaseEPdnUponECallEndInFakeMode = piCc->GetBoolean(
             CarrierConfig::ImsEmergency::KEY_RELEASE_EPDN_UPON_ECALL_END_IN_FAKE_MODE_BOOL);
+    m_objAsset.bRemoveNetworkRequestOnVolteOff =
+            piCc->GetBoolean(CarrierConfig::Ims::KEY_REMOVE_NETWORK_REQUEST_ON_VOLTE_OFF_BOOL);
     m_objAsset.bRemoveOldSaOnEstablishingSa =
             piCc->GetBoolean(CarrierConfig::Ims::KEY_REMOVE_OLD_SA_ON_ESTABLISHING_SA_BOOL);
     m_objAsset.bRequiredCdmalessFeatureTag =

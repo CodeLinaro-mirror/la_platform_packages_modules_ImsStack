@@ -629,6 +629,9 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
                     IMS_FALSE))
             .WillOnce(Return(IMS_FALSE));
     EXPECT_CALL(objCarrierConfig,
+            GetBoolean(CarrierConfig::Ims::KEY_REMOVE_NETWORK_REQUEST_ON_VOLTE_OFF_BOOL, IMS_FALSE))
+            .WillOnce(Return(IMS_FALSE));
+    EXPECT_CALL(objCarrierConfig,
             GetBoolean(
                     CarrierConfig::Ims::KEY_KEEP_REG_RETRY_CNT_UPON_PDN_RECONNECT_BOOL, IMS_FALSE))
             .WillOnce(Return(IMS_TRUE));
@@ -1153,6 +1156,7 @@ TEST_F(AosNConfigurationTest, InitAssetsConfig)
     EXPECT_FALSE(m_pAosNConfiguration->ShouldDisableN1ModeOnImsPduEstablishFailure());
     EXPECT_FALSE(m_pAosNConfiguration->ShouldKeepExistingPcscfOnPcscfChangeDuringTheCall());
     EXPECT_FALSE(m_pAosNConfiguration->ShouldKeepPdnUpOnNetworkInitiatedDeregistration());
+    EXPECT_FALSE(m_pAosNConfiguration->ShouldRemoveNetworkRequestOnVolteOff());
 
     EXPECT_EQ(0, m_pAosNConfiguration->GetAuthFailureRetryMaxCnt());
     EXPECT_EQ(1, m_pAosNConfiguration->GetUserInfoPolicyForNonRegisterMessage());
