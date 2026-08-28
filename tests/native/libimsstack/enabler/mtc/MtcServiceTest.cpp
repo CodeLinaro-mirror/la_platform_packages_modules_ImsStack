@@ -508,6 +508,39 @@ TEST_F(MtcServiceTest, IsEpsOnlyAttachChecksLteInfo)
     EXPECT_TRUE(pNormalMtcService->IsEpsOnlyAttach());
 }
 
+TEST_F(MtcServiceTest, IsEpsCombinedAttachWithSmsOnlyChecksCombinedAttachWithSmsOnly)
+{
+    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), GetNetRadioTechType())
+            .WillByDefault(Return(NW_REPORT_RADIO_LTE));
+    ON_CALL(objEventReceiver, GetWParam(IMS_EVENT_LTE_INFO))
+            .WillByDefault(Return(IMS_LTE_INFO_COMBINED_ATTACHED));
+    ON_CALL(objEventReceiver, GetLParam(IMS_EVENT_LTE_INFO))
+            .WillByDefault(Return(IMS_LTE_INFO_EXTRA_SMS_ONLY));
+    EXPECT_TRUE(pNormalMtcService->IsEpsCombinedAttachWithSmsOnly());
+}
+
+TEST_F(MtcServiceTest, IsEpsCombinedAttachWithSmsOnlyReturnsFalseIfCsfbNotPreferredIsSet)
+{
+    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), GetNetRadioTechType())
+            .WillByDefault(Return(NW_REPORT_RADIO_LTE));
+    ON_CALL(objEventReceiver, GetWParam(IMS_EVENT_LTE_INFO))
+            .WillByDefault(Return(IMS_LTE_INFO_COMBINED_ATTACHED));
+    ON_CALL(objEventReceiver, GetLParam(IMS_EVENT_LTE_INFO))
+            .WillByDefault(
+                    Return(IMS_LTE_INFO_EXTRA_SMS_ONLY | IMS_LTE_INFO_EXTRA_CSFB_NOT_PREFERRED));
+    EXPECT_FALSE(pNormalMtcService->IsEpsCombinedAttachWithSmsOnly());
+}
+
+TEST_F(MtcServiceTest, IsEpsCombinedAttachWithSmsOnlyReturnsFalseIfSmsOnlyIsNotSet)
+{
+    ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), GetNetRadioTechType())
+            .WillByDefault(Return(NW_REPORT_RADIO_LTE));
+    ON_CALL(objEventReceiver, GetWParam(IMS_EVENT_LTE_INFO))
+            .WillByDefault(Return(IMS_LTE_INFO_COMBINED_ATTACHED));
+    ON_CALL(objEventReceiver, GetLParam(IMS_EVENT_LTE_INFO)).WillByDefault(Return(0));
+    EXPECT_FALSE(pNormalMtcService->IsEpsCombinedAttachWithSmsOnly());
+}
+
 TEST_F(MtcServiceTest, IsEpsCombinedAttachChecksRatType)
 {
     ON_CALL(objPhoneInfoService.GetMockNetworkWatcher(), GetNetRadioTechType())

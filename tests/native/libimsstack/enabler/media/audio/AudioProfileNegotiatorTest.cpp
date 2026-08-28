@@ -2168,6 +2168,115 @@ TEST_F(AudioProfileNegotiatorTest, NegotiateAcceptSendrecvAsRecvonlyForHoldDisab
     EXPECT_FALSE(bResult);  // Negotiation should fail
 }
 
+TEST_F(AudioProfileNegotiatorTest, NegotiateAllowAnyDirectionInDualHoldAnswer_InactivePeer)
+{
+    // Case 1: Local offer is INACTIVE (dual hold), Peer answer is INACTIVE
+    // -> Maintains INACTIVE
+    m_pLocalProfile->AddPayload(CreateAmrWbPayload(kLocalPayload, 0xFF));
+    m_pLocalProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
+
+    m_pPeerProfile->AddPayload(CreateAmrWbPayload(kPeerPayload, 0xFF));
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
+    m_pPeerProfile->SetDataPort(6004);
+
+    ON_CALL(m_objMockConfig, IsAllowAnyDirectionInDualHoldAnswerEnabled())
+            .WillByDefault(Return(IMS_TRUE));
+
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_FALSE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    EXPECT_TRUE(bResult);
+    EXPECT_EQ(m_pNegotiatedProfile->GetDirection(), MEDIA_DIRECTION_INACTIVE);
+    EXPECT_EQ(m_pPeerProfile->GetDirection(), MEDIA_DIRECTION_INACTIVE);
+}
+
+TEST_F(AudioProfileNegotiatorTest, NegotiateAllowAnyDirectionInDualHoldAnswer_SendonlyPeer)
+{
+    // Case 2: Local offer is INACTIVE (dual hold), Peer answer is SEND (sendonly)
+    // -> Defensively maintains INACTIVE
+    m_pLocalProfile->AddPayload(CreateAmrWbPayload(kLocalPayload, 0xFF));
+    m_pLocalProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
+
+    m_pPeerProfile->AddPayload(CreateAmrWbPayload(kPeerPayload, 0xFF));
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND);
+    m_pPeerProfile->SetDataPort(6004);
+
+    ON_CALL(m_objMockConfig, IsAllowAnyDirectionInDualHoldAnswerEnabled())
+            .WillByDefault(Return(IMS_TRUE));
+
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_FALSE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    EXPECT_TRUE(bResult);
+    EXPECT_EQ(m_pNegotiatedProfile->GetDirection(), MEDIA_DIRECTION_INACTIVE);
+    EXPECT_EQ(m_pPeerProfile->GetDirection(), MEDIA_DIRECTION_INACTIVE);
+}
+
+TEST_F(AudioProfileNegotiatorTest, NegotiateAllowAnyDirectionInDualHoldAnswer_RecvonlyPeer)
+{
+    // Case 3: Local offer is INACTIVE (dual hold), Peer answer is RECEIVE (recvonly)
+    // -> Updates to SEND (sendonly)
+    m_pLocalProfile->AddPayload(CreateAmrWbPayload(kLocalPayload, 0xFF));
+    m_pLocalProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
+
+    m_pPeerProfile->AddPayload(CreateAmrWbPayload(kPeerPayload, 0xFF));
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_RECEIVE);
+    m_pPeerProfile->SetDataPort(6004);
+
+    ON_CALL(m_objMockConfig, IsAllowAnyDirectionInDualHoldAnswerEnabled())
+            .WillByDefault(Return(IMS_TRUE));
+
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_FALSE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    EXPECT_TRUE(bResult);
+    EXPECT_EQ(m_pNegotiatedProfile->GetDirection(), MEDIA_DIRECTION_SEND);
+    EXPECT_EQ(m_pPeerProfile->GetDirection(), MEDIA_DIRECTION_RECEIVE);
+}
+
+TEST_F(AudioProfileNegotiatorTest, NegotiateAllowAnyDirectionInDualHoldAnswer_SendrecvPeer)
+{
+    // Case 4: Local offer is INACTIVE (dual hold), Peer answer is SEND_RECEIVE (sendrecv)
+    // -> Updates to SEND (sendonly)
+    m_pLocalProfile->AddPayload(CreateAmrWbPayload(kLocalPayload, 0xFF));
+    m_pLocalProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
+
+    m_pPeerProfile->AddPayload(CreateAmrWbPayload(kPeerPayload, 0xFF));
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+    m_pPeerProfile->SetDataPort(6004);
+
+    ON_CALL(m_objMockConfig, IsAllowAnyDirectionInDualHoldAnswerEnabled())
+            .WillByDefault(Return(IMS_TRUE));
+
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_FALSE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    EXPECT_TRUE(bResult);
+    EXPECT_EQ(m_pNegotiatedProfile->GetDirection(), MEDIA_DIRECTION_SEND);
+    EXPECT_EQ(m_pPeerProfile->GetDirection(), MEDIA_DIRECTION_RECEIVE);
+}
+
+TEST_F(AudioProfileNegotiatorTest, NegotiateAllowAnyDirectionInDualHoldAnswer_DisabledFails)
+{
+    // Arrange: Local offer is INACTIVE (dual hold)
+    m_pLocalProfile->AddPayload(CreateAmrWbPayload(kLocalPayload, 0xFF));
+    m_pLocalProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
+
+    // Peer answer is SEND (sendonly)
+    m_pPeerProfile->AddPayload(CreateAmrWbPayload(kPeerPayload, 0xFF));
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND);
+    m_pPeerProfile->SetDataPort(6004);
+
+    // Disable the workaround flag
+    ON_CALL(m_objMockConfig, IsAllowAnyDirectionInDualHoldAnswerEnabled())
+            .WillByDefault(Return(IMS_FALSE));
+
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_FALSE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    EXPECT_FALSE(bResult);  // Negotiation should fail as per RFC strict check
+}
+
 TEST_F(AudioProfileNegotiatorTest, NegotiateWithAllZeroRemoteIpWorkaround)
 {
     // Local has AMR-WB and local IP

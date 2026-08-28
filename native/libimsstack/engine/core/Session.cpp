@@ -4022,7 +4022,8 @@ PROTECTED VIRTUAL IMS_RESULT Session::HandleRequestToUpdate(IN ISipServerConnect
             // 140818, CONDITION_ACK_WAITING_STATE
             // It needs to properly handle UPDATE request(session refresh) before receiving ACK.
             if ((piResponse == IMS_NULL) || (piResponse->GetStatusCode() < SipStatusCode::SC_200) ||
-                    (GetState() == STATE_REESTABLISHING))
+                    ((GetState() == STATE_REESTABLISHING) && (piSsc->GetMessage() != IMS_NULL) &&
+                            (piSsc->GetMessage()->GetSdpBodyPart() == IMS_NULL)))
             {
                 // 4 check SDP presentity
                 IMS_TRACE_D("re-INVITE transaction is in progress; do implicitly answer "
@@ -4039,6 +4040,48 @@ PROTECTED VIRTUAL IMS_RESULT Session::HandleRequestToUpdate(IN ISipServerConnect
                 return IMS_SUCCESS;
             }
         }
+    }
+
+    // [b/494796864] SDP-less UPDATE in STATE_ESTABLISHING / STATE_REESTABLISHING is a session
+    // refresh before ACK. Answer with 200 OK without triggering early ACK or changing establishing
+    // state.
+    const ISipMessage* piSipMsg = piSsc->GetMessage();
+    if ((piSipMsg != IMS_NULL) && (piSipMsg->GetSdpBodyPart() == IMS_NULL))
+    {
+        if ((GetState() == STATE_ESTABLISHING) || (GetState() == STATE_REESTABLISHING))
+        {
+            IMS_TRACE_D("SDP-less UPDATE received in ESTABLISHING/REESTABLISHING state; answer as "
+                        "session refresh",
+                    0, 0, 0);
+
+            if (SendResponseToRefreshUpdate(piSsc) != IMS_SUCCESS)
+            {
+                piSsc->Close();
+                return IMS_FAILURE;
+            }
+
+            piSsc->Close();
+            return IMS_SUCCESS;
+        }
+    }
+
+    // [b/494796864] MT Call: UPDATE received before ACK to initial 200 OK or re-INVITE 200 OK.
+    // Act as if real ACK was received: stop 2xx retransmission, notify MTC
+    // with AMSG_SESSION_STARTED or AMSG_SESSION_UPDATED, and close connection.
+    if (GetState() == STATE_ESTABLISHING)
+    {
+        Stop2xxRetransmission();
+        AddSessionToCallControlHelperIfNotPresent();
+        SetState(STATE_ESTABLISHED);
+        PostMessage(AMSG_SESSION_STARTED, 0, 0);
+        CloseConnection(IMessage::SESSION_START);
+    }
+    else if (GetState() == STATE_REESTABLISHING)
+    {
+        Stop2xxRetransmission();
+        SetState(STATE_ESTABLISHED);
+        PostMessage(AMSG_SESSION_UPDATED, 0, 0);
+        CloseConnection(IMessage::SESSION_UPDATE);
     }
 
     // Update the Offer/Answer state
@@ -5261,7 +5304,11 @@ IMS_RESULT Session::HandleRequestToAck(IN ISipServerConnection* piSsc)
     ClearConnection(IMessage::SESSION_ACK);
 
     // Update the Offer/Answer state
-    UpdateOfferAnswerStateOnMessageReceived(piSipMsg);
+    // [b/494796864] Only update OA state if not in RENEGOTIATING with in-flight UPDATE
+    if (nState != STATE_RENEGOTIATING)
+    {
+        UpdateOfferAnswerStateOnMessageReceived(piSipMsg);
+    }
 
     // Check the termination pending & do the termination procedure
     if (CheckNTerminateSession(piSipMsg))
@@ -5269,7 +5316,8 @@ IMS_RESULT Session::HandleRequestToAck(IN ISipServerConnection* piSsc)
         return IMS_SUCCESS;
     }
 
-    IMS_SINT32 nOaResult = HandleSdpOfferAnswer(piSipMsg);
+    IMS_SINT32 nOaResult = (nState == STATE_RENEGOTIATING) ? SdpOfferAnswer::RESULT_NOT_CHANGED
+                                                           : HandleSdpOfferAnswer(piSipMsg);
 
     if ((nOaResult == SdpOfferAnswer::RESULT_NOT_CHANGED) ||
             (nOaResult == SdpOfferAnswer::RESULT_SUCCESS) ||
@@ -5325,33 +5373,15 @@ IMS_RESULT Session::HandleRequestToAck(IN ISipServerConnection* piSsc)
         // Cease the 2xx retransmission
         Stop2xxRetransmission();
 
-        IMS_BOOL bInitialSession = IMS_TRUE;
-        const IMessage* piMessage = GetPreviousRequest(IMessage::SESSION_UPDATE);
-
-        if ((piMessage != IMS_NULL && piMessage->GetMethod().Equals(SipMethod::INVITE) &&
-                    piMessage->GetState() == IMessage::STATE_RECEIVED) ||
-                ((m_nCompletedListenerCalls & LISTENER_CALL_STARTED) != 0))
+        // [b/494796864] If SessionStarted has not been posted yet, post it now.
+        // SESSION_START was already closed upon receiving UPDATE in HandleRequestToUpdate.
+        // Keep SESSION_UPDATE and keep STATE_RENEGOTIATING so that in-flight UPDATE can be
+        // answered with 200 OK.
+        if ((m_nCompletedListenerCalls & LISTENER_CALL_STARTED) == 0)
         {
-            bInitialSession = IMS_FALSE;
-        }
-
-        // Handle the ACK according to the state
-        if (bInitialSession)
-        {
-            // 'Replaces' header handling..
-            // RACE_CONDITION: ACK & re-INVITE in MT
             AddSessionToCallControlHelperIfNotPresent();
-
             PostMessage(AMSG_SESSION_STARTED, 0, 0);
-
             CloseConnection(IMessage::SESSION_START);
-        }
-        else
-        {
-            SetSessionUpdateNotificationInProgress(IMS_TRUE);
-            PostMessage(AMSG_SESSION_UPDATED, 0, 0);
-
-            CloseConnection(IMessage::SESSION_UPDATE);
         }
     }
     else if (nState == STATE_TERMINATING)

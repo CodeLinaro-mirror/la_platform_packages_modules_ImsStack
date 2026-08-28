@@ -1409,6 +1409,8 @@ public class CarrierConfig {
         // Media
         public static final String KEY_ACCEPT_SENDRECV_AS_RECVONLY_FOR_HOLD_BOOL =
                 KEY_PREFIX + "accept_sendrecv_as_recvonly_for_hold_bool";
+        public static final String KEY_ALLOW_ANY_DIRECTION_IN_DUAL_HOLD_ANSWER_BOOL =
+                KEY_PREFIX + "allow_any_direction_in_dual_hold_answer_bool";
         public static final String KEY_AUDIO_RTP_PORT_RANGE_INT_ARRAY =
                 KEY_PREFIX + "audio_rtp_port_range_int_array";
         public static final String KEY_AUDIO_BW_NEGO_OPTION_BOOL =

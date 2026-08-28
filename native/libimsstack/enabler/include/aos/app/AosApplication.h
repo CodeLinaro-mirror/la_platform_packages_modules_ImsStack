@@ -250,6 +250,7 @@ protected:
     virtual void ProcessAppConnectedTimerExpired();
     virtual void ProcessAppTerminatedTimerExpired();
     virtual void ProcessReconfigTimerExpired();
+    virtual void ProcessForceDeregTimerExpired();
     virtual void ProcessRegBlockedTimerExpired();
     virtual void ProcessRegStopTimerExpired();
     virtual void ProcessPdnBlockedTimerExpired();
@@ -329,6 +330,7 @@ public:
     static const IMS_UINT32 RECONFIG_GUARD_TIME_MILLIS = 1000;
     static const IMS_UINT32 REG_STOP_WAITING_TIME_MILLIS = 1000;
     static const IMS_UINT32 APP_START_WAITING_TIME_MILLIS = 4000;
+    static const IMS_UINT32 FORCE_DEREG_WAITING_TIME_MILLIS = 3000;
     static const IMS_UINT32 DELAY_STOPPING_PDN_TO_KEEP_SESSION_TIME_SECONDS = 2;
     static const IMS_UINT32 UNEXPECTED_ERROR_APP_START_WAITING_TIME_MILLIS = 10000;
     static const IMS_UINT32 PLMN_BLOCK_PDN_STOP_WAITING_TIME_SECONDS = 5;
@@ -406,7 +408,8 @@ protected:
         TIMER_APP_TERMINATED,
         TIMER_PDN_BLOCKED,
         TIMER_IMS_ESTABLISHMENT,
-        TIMER_RAT_BLOCK
+        TIMER_RAT_BLOCK,
+        TIMER_FORCE_DEREG
     };
 
     enum
@@ -454,6 +457,7 @@ protected:
     ITimer* m_piPdnBlockedTimer;
     ITimer* m_piImsEstablishmentTimer;
     ITimer* m_piRatBlockTimer;
+    ITimer* m_piForceDeregTimer;
 
     AString m_strAppId;
     IMS_UINT32 m_nAppType;

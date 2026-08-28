@@ -136,9 +136,16 @@ public:
     /**
      * @brief Checks if the UE is currently in LTE and has EPS only attach type.
      *
-     * @return True if it's in LTE and has combined attach type.
+     * @return True if it's in LTE and has EPS only attach type.
      */
     virtual IMS_BOOL IsEpsOnlyAttach() const = 0;
+    /**
+     * @brief Checks if the UE is currently in LTE and has combined attach type with SMS only.
+     *
+     * @return True if it's in LTE and has combined attach type and SMS only bit is set without
+     * CSFB_NOT_PREFERRED.
+     */
+    virtual IMS_BOOL IsEpsCombinedAttachWithSmsOnly() const = 0;
 
     /**
      * @brief Checks if the UE is currently in LTE and has combined attach type.

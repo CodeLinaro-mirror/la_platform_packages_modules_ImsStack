@@ -248,6 +248,9 @@ PUBLIC GLOBAL const IMS_CHAR* AosLog::AppTimerToString(IN IMS_UINT32 nType)
         case ApplicationLog::TIMER_RAT_BLOCK:
             return "TIMER_RAT_BLOCK";
 
+        case ApplicationLog::TIMER_FORCE_DEREG:
+            return "TIMER_FORCE_DEREG";
+
         default:
             return "__INVALID__";
     }

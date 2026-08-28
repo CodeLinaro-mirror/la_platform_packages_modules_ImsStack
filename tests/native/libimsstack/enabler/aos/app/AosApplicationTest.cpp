@@ -93,7 +93,8 @@ enum
     TIMER_APP_TERMINATED,
     TIMER_PDN_BLOCKED,
     TIMER_IMS_ESTABLISHMENT,
-    TIMER_RAT_BLOCK
+    TIMER_RAT_BLOCK,
+    TIMER_FORCE_DEREG
 };
 
 enum
@@ -256,6 +257,7 @@ enum
     using Base::ProcessAppActivatedTimerExpired;                \
     using Base::ProcessAppConnectedTimerExpired;                \
     using Base::ProcessAppTerminatedTimerExpired;               \
+    using Base::ProcessForceDeregTimerExpired;                  \
     using Base::ProcessReconfigTimerExpired;                    \
     using Base::ProcessRoamingState;                            \
     using Base::ProcessRegBlockedTimerExpired;                  \
@@ -348,6 +350,7 @@ public:
     inline ITimer* GetAppTerminatedTimer() const { return m_piAppTerminatedTimer; }
     inline ITimer* GetPdnBlockedTimer() const { return m_piPdnBlockedTimer; }
     inline ITimer* GetImsEstablishmentTimer() const { return m_piImsEstablishmentTimer; }
+    inline ITimer* GetForceDeregTimer() const { return m_piForceDeregTimer; }
 
     inline void SetImsEstablishmentTimer(IN ITimer* piTimer)
     {
@@ -1121,6 +1124,7 @@ TEST_F(AosApplicationTest, GetAndSet)
     m_pAosApplication->StartTimer(TIMER_APP_ACTIVATED, 1000);
     m_pAosApplication->StartTimer(TIMER_APP_CONNECTED, 1000);
     m_pAosApplication->StartTimer(TIMER_APP_TERMINATED, 1000);
+    m_pAosApplication->StartTimer(TIMER_FORCE_DEREG, 1000);
     m_pAosApplication->StartTimer(TIMER_INVALID, 1000);
     m_pAosApplication->ClearTimers();
     EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_REG_STOP));
@@ -1130,6 +1134,7 @@ TEST_F(AosApplicationTest, GetAndSet)
     EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_APP_ACTIVATED));
     EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_APP_CONNECTED));
     EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_APP_TERMINATED));
+    EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_FORCE_DEREG));
     EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_INVALID));
 
     // TEST_F : IsRegTypeNormal, IsRegStateUpdatedByNrLteRatChange
@@ -2466,6 +2471,7 @@ TEST_F(AosApplicationTest, SetDisconnectingStateWhenWifiSettingOffIfAirplaneMode
             AosCondition::REQUEST_REASON_UPDATE, AosReason::WIFI_OFF);
 
     EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_DISCONNECTING);
+    EXPECT_TRUE(m_pAosApplication->IsTimerRunning(TIMER_FORCE_DEREG));
 }
 
 TEST_F(AosApplicationTest, MaintainCurrentStateWhenWifiSettingOnIfAirplaneModeOffInWifi)
@@ -2479,6 +2485,21 @@ TEST_F(AosApplicationTest, MaintainCurrentStateWhenWifiSettingOnIfAirplaneModeOf
             AosCondition::REQUEST_REASON_UPDATE, AosReason::WIFI_OFF);
 
     EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_CONNECTED);
+}
+
+TEST_F(AosApplicationTest, DoNotStartForceDeregTimerWhenNotRegisteredInWifi)
+{
+    m_pAosApplication->SetEpdgEnabled(IMS_TRUE);
+    m_pAosApplication->SetAppState(IAosApplication::STATE_NOTREADY);
+    ON_CALL(m_objMockAosCondition, IsAirplaneModeOn()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockAosCondition, IsWifiSettingOn()).WillByDefault(Return(IMS_FALSE));
+    ON_CALL(m_objMockIAosRegistration, IsRegistered()).WillByDefault(Return(IMS_FALSE));
+
+    m_pAosApplication->Condition_RequestCommand(
+            AosCondition::REQUEST_REASON_UPDATE, AosReason::WIFI_OFF);
+
+    EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_NOTREADY);
+    EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_FORCE_DEREG));
 }
 
 TEST_F(AosApplicationTest, SetIpChangedReasonWhenProcessConnectionDeactivated)
@@ -2644,6 +2665,36 @@ TEST_F(AosApplicationTest, ProcessPdnBlockedTimerExpired_ResetBlock)
     EXPECT_TRUE(m_pAosApplication->IsTimerRunning(TIMER_PDN_BLOCKED));
     m_pAosApplication->ProcessPdnBlockedTimerExpired();
     EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_REG_BLOCKED));
+}
+
+TEST_F(AosApplicationTest, ProcessForceDeregTimerExpired_StopTimer)
+{
+    m_pAosApplication->StartTimer(TIMER_FORCE_DEREG, 1000);
+    EXPECT_TRUE(m_pAosApplication->IsTimerRunning(TIMER_FORCE_DEREG));
+    m_pAosApplication->ProcessForceDeregTimerExpired();
+    EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_FORCE_DEREG));
+}
+
+TEST_F(AosApplicationTest, ProcessForceDeregTimerExpired_TriggerMsgConditionWhenNotReady)
+{
+    m_pAosApplication->SetAppState(IAosApplication::STATE_CONNECTED);
+    m_pAosApplication->StartTimer(TIMER_FORCE_DEREG, 1000);
+
+    m_pAosApplication->ProcessForceDeregTimerExpired();
+
+    EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_FORCE_DEREG));
+    EXPECT_EQ(m_pAosApplication->GetAppState(), IAosApplication::STATE_NOTREADY);
+    EXPECT_TRUE(m_pAosApplication->IsTimerRunning(TIMER_MSG_CONDITION));
+}
+
+TEST_F(AosApplicationTest, TimerExpired_ForceDeregTimer_RoutesToProcessForceDeregTimerExpired)
+{
+    m_pAosApplication->SetAppState(IAosApplication::STATE_NOTREADY);
+    m_pAosApplication->StartTimer(TIMER_FORCE_DEREG, 1000);
+
+    m_pAosApplication->Timer_TimerExpired(m_pAosApplication->GetForceDeregTimer());
+
+    EXPECT_FALSE(m_pAosApplication->IsTimerRunning(TIMER_FORCE_DEREG));
 }
 
 TEST_F(AosApplicationTest, ProcessImsEstTimerExpired_NotifyDeregisteredAndStopTimer)

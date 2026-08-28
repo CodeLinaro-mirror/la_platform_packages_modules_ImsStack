@@ -3735,7 +3735,7 @@ public:
          * the UE will not attempt CSFB even if the IMS call fails.
          *
          * Possible Values:
-         *   {@code CSFB_BLOCK_CONDITION_IF_EPS_ONLY_ATTACH} (0)
+         *   {@code CSFB_BLOCK_CONDITION_IN_LTE_WITHOUT_CS_VOICE} (0)
          *   {@code CSFB_BLOCK_CONDITION_IN_NR} (1)
          *   {@code CSFB_BLOCK_CONDITION_IN_WIFI} (2)
          *   {@code CSFB_BLOCK_CONDITION_IN_ROAMING} (3)
@@ -3744,7 +3744,7 @@ public:
         static const IMS_CHAR KEY_CSFB_BLOCK_CONDITION_INT_ARRAY[];
         enum
         {
-            CSFB_BLOCK_CONDITION_IF_EPS_ONLY_ATTACH = 0,
+            CSFB_BLOCK_CONDITION_IN_LTE_WITHOUT_CS_VOICE = 0,
             CSFB_BLOCK_CONDITION_IN_NR = 1,
             CSFB_BLOCK_CONDITION_IN_WIFI = 2,
             CSFB_BLOCK_CONDITION_IN_ROAMING = 3,
@@ -4807,6 +4807,7 @@ public:
 
         // Media
         static const IMS_CHAR KEY_ACCEPT_SENDRECV_AS_RECVONLY_FOR_HOLD_BOOL[];
+        static const IMS_CHAR KEY_ALLOW_ANY_DIRECTION_IN_DUAL_HOLD_ANSWER_BOOL[];
         static const IMS_CHAR KEY_AUDIO_JITTER_BUFFER_SIZE_INT_ARRAY[];
         static const IMS_CHAR KEY_AUDIO_RTCP_INTERVAL_INT_ARRAY[];
         static const IMS_CHAR KEY_EVS_AMRWB_IO_MODE_SET_INT[];

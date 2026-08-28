@@ -935,9 +935,41 @@ IMS_BOOL AudioProfileNegotiator::NegotiateDirection(IN AudioProfile* pLocalProfi
         }
     }
 
+    if (pAudioConfig != IMS_NULL && pAudioConfig->IsAllowAnyDirectionInDualHoldAnswerEnabled())
+    {
+        if (pLocalProfile->GetDirection() == MEDIA_DIRECTION_INACTIVE)
+        {
+            if (pPeerProfile->GetDirection() == MEDIA_DIRECTION_SEND)
+            {
+                IMS_TRACE_I("NegotiateDirection(): dual hold workaround. Overriding peer "
+                            "direction SENDONLY to INACTIVE",
+                        0, 0, 0);
+                pPeerProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
+            }
+            else if (pPeerProfile->GetDirection() == MEDIA_DIRECTION_SEND_RECEIVE)
+            {
+                IMS_TRACE_I("NegotiateDirection(): dual hold workaround. Overriding peer "
+                            "direction SENDRECV to RECVONLY",
+                        0, 0, 0);
+                pPeerProfile->SetDirection(MEDIA_DIRECTION_RECEIVE);
+            }
+        }
+    }
+
     if (pNegotiatedProfile->GetDataPort() == 0)
     {
         pNegotiatedProfile->SetDirection(MEDIA_DIRECTION_INACTIVE);
+        return IMS_TRUE;
+    }
+
+    if (pAudioConfig != IMS_NULL && pAudioConfig->IsAllowAnyDirectionInDualHoldAnswerEnabled() &&
+            pLocalProfile->GetDirection() == MEDIA_DIRECTION_INACTIVE &&
+            pPeerProfile->GetDirection() == MEDIA_DIRECTION_RECEIVE)
+    {
+        IMS_TRACE_I("NegotiateDirection(): dual hold workaround. Overriding negotiated "
+                    "direction to SENDONLY",
+                0, 0, 0);
+        pNegotiatedProfile->SetDirection(MEDIA_DIRECTION_SEND);
         return IMS_TRUE;
     }
 
