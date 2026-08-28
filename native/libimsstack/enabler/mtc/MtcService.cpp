@@ -203,6 +203,19 @@ PUBLIC VIRTUAL IMS_BOOL MtcService::IsEpsOnlyAttach() const
             IMS_LTE_INFO_EPS_ONLY_ATTACHED;
 }
 
+PUBLIC VIRTUAL IMS_BOOL MtcService::IsEpsCombinedAttachWithSmsOnly() const
+{
+    if (!IsEpsCombinedAttach())
+    {
+        return IMS_FALSE;
+    }
+
+    IMS_UINT32 nLParam = m_objContext.GetImsEventReceiver().GetLParam(IMS_EVENT_LTE_INFO);
+
+    return ((nLParam & IMS_LTE_INFO_EXTRA_SMS_ONLY) != 0 &&
+            (nLParam & IMS_LTE_INFO_EXTRA_CSFB_NOT_PREFERRED) == 0);
+}
+
 PUBLIC VIRTUAL IMS_BOOL MtcService::IsEpsCombinedAttach() const
 {
     return PhoneInfoService::GetPhoneInfoService()

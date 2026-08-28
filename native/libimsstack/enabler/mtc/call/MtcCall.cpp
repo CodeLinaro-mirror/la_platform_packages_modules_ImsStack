@@ -402,8 +402,8 @@ PUBLIC VIRTUAL IMS_BOOL MtcCall::IsCsfbAvailable()
     }
 
     if (GetConfigurationProxy().Contains(ConfigVoice::KEY_CSFB_BLOCK_CONDITION_INT_ARRAY,
-                ConfigVoice::CSFB_BLOCK_CONDITION_IF_EPS_ONLY_ATTACH) &&
-            GetService().IsEpsOnlyAttach())
+                ConfigVoice::CSFB_BLOCK_CONDITION_IN_LTE_WITHOUT_CS_VOICE) &&
+            (GetService().IsEpsOnlyAttach() || GetService().IsEpsCombinedAttachWithSmsOnly()))
     {
         return IMS_FALSE;
     }
