@@ -124,6 +124,11 @@ public:
         return NotifySipRequest(piSsc);
     }
 
+    inline IMS_BOOL Dialog_NotifyRequestForTest(IN ISipServerConnection* piSsc)
+    {
+        return Dialog_NotifyRequest(piSsc);
+    }
+
     inline IMS_SINT32 GetOfferAnswerStateForTest() const
     {
         return GetOfferAnswerState();
@@ -152,6 +157,12 @@ public:
     inline IMS_BOOL CheckNSetSdpBodyPartForTest(IN_OUT ISipMessage*& piSipMsg)
     {
         return CheckNSetSdpBodyPart(piSipMsg);
+    }
+
+    inline void UpdateRequestOnReceivedForTest(
+            IN IMS_SINT32 nServiceMethod, IN ISipServerConnection* piSsc)
+    {
+        UpdateRequestOnReceived(nServiceMethod, piSsc);
     }
 
 public:
@@ -471,6 +482,98 @@ TEST_F(SessionTest, NotifySipRequest_HandleRequestToInvite_SdpFails_DoesNotClose
 
     // Destroy, which should also NOT close the SIP connection because it was cleared
     m_pSession->Destroy();
+}
+
+TEST_F(SessionTest, HandleRequestToUpdate_InEstablishingState_WithSdp_TriggersEarlyAck)
+{
+    SetUpServerConnection();
+    SetUpDialog(ISipDialog::STATE_EARLY);
+    ON_CALL(GetSsc(), GetDialog()).WillByDefault(Return(&GetDialog()));
+
+    // 1. Setup session in MT Establishing state with previous initial INVITE request
+    m_pSession->SetStateForTest(Session::STATE_ESTABLISHING);
+
+    SipMethod objInviteMethod(SipMethod::INVITE);
+    SetMethodForSipConnection(objInviteMethod);
+    ON_CALL(GetSsc(), GetMethod()).WillByDefault(ReturnRef(objInviteMethod));
+    ON_CALL(GetSipMsg(), GetMethod()).WillByDefault(ReturnRef(objInviteMethod));
+    ON_CALL(GetSipMsg(), GetType()).WillByDefault(Return(ISipMessage::TYPE_REQUEST));
+    m_pSession->UpdateRequestOnReceivedForTest(IMessage::SESSION_START, &GetSsc());
+
+    // 2. Incoming UPDATE request with SDP
+    const AString strSdp("v=0\r\n"
+                         "o=SIP-UE 10000 10000 IN IP4 192.168.0.1\r\n"
+                         "s=-\r\n"
+                         "c=IN IP4 192.168.0.1\r\n"
+                         "t=0 0\r\n"
+                         "m=audio 50010 RTP/AVP 110\r\n"
+                         "a=rtpmap:110 AMR-WB/16000/1\r\n"
+                         "a=sendrecv\r\n");
+    const ByteArray objSdp(strSdp);
+    SipMethod objUpdateMethod(SipMethod::UPDATE);
+    SetMethodForSipConnection(objUpdateMethod);
+    ON_CALL(GetSsc(), GetMethod()).WillByDefault(ReturnRef(objUpdateMethod));
+    ON_CALL(GetSipMsg(), GetMethod()).WillByDefault(ReturnRef(objUpdateMethod));
+    ON_CALL(GetSipMsg(), GetType()).WillByDefault(Return(ISipMessage::TYPE_REQUEST));
+    ON_CALL(GetSipMsg(), GetSdpBodyPart()).WillByDefault(Return(&GetSipMsgBodyPart()));
+    ON_CALL(GetSipMsgBodyPart(), GetContent()).WillByDefault(ReturnRef(objSdp));
+
+    // Handle incoming UPDATE via Dialog_NotifyRequest
+    IMS_BOOL bResult = m_pSession->Dialog_NotifyRequestForTest(&GetSsc());
+    EXPECT_TRUE(bResult);
+
+    // State transitioned from ESTABLISHING to ESTABLISHED (Early-ACK) and then to RENEGOTIATING
+    // (for UPDATE)
+    EXPECT_EQ(m_pSession->GetState(), Session::STATE_RENEGOTIATING);
+}
+
+TEST_F(SessionTest, HandleRequestToUpdate_InEstablishingState_SdpLess_HandlesAsSessionRefresh)
+{
+    SetUpServerConnection();
+    SetUpDialog(ISipDialog::STATE_EARLY);
+    ON_CALL(GetSsc(), GetDialog()).WillByDefault(Return(&GetDialog()));
+
+    // 1. Setup session in Establishing state
+    m_pSession->SetStateForTest(Session::STATE_ESTABLISHING);
+
+    // 2. Incoming SDP-less UPDATE request
+    SipMethod objUpdateMethod(SipMethod::UPDATE);
+    SetMethodForSipConnection(objUpdateMethod);
+    ON_CALL(GetSsc(), GetMethod()).WillByDefault(ReturnRef(objUpdateMethod));
+    ON_CALL(GetSipMsg(), GetMethod()).WillByDefault(ReturnRef(objUpdateMethod));
+    ON_CALL(GetSipMsg(), GetType()).WillByDefault(Return(ISipMessage::TYPE_REQUEST));
+    ON_CALL(GetSipMsg(), GetSdpBodyPart()).WillByDefault(Return(IMS_NULL));
+
+    // Handle incoming SDP-less UPDATE via Dialog_NotifyRequest
+    IMS_BOOL bResult = m_pSession->Dialog_NotifyRequestForTest(&GetSsc());
+    EXPECT_TRUE(bResult);
+
+    // State remains in ESTABLISHING without early state transition
+    EXPECT_EQ(m_pSession->GetState(), Session::STATE_ESTABLISHING);
+}
+
+TEST_F(SessionTest, HandleRequestToAck_InRenegotiatingState_ClosesSessionStart)
+{
+    SetUpServerConnection();
+    SetUpDialog(ISipDialog::STATE_CONFIRMED);
+    ON_CALL(GetSsc(), GetDialog()).WillByDefault(Return(&GetDialog()));
+
+    // 1. Session is in STATE_RENEGOTIATING (due to in-flight UPDATE)
+    m_pSession->SetStateForTest(Session::STATE_RENEGOTIATING);
+
+    // 2. Incoming late ACK for initial 200 OK
+    SipMethod objAckMethod(SipMethod::ACK);
+    SetMethodForSipConnection(objAckMethod);
+    ON_CALL(GetSsc(), GetMethod()).WillByDefault(ReturnRef(objAckMethod));
+    ON_CALL(GetSipMsg(), GetMethod()).WillByDefault(ReturnRef(objAckMethod));
+    ON_CALL(GetSipMsg(), GetType()).WillByDefault(Return(ISipMessage::TYPE_REQUEST));
+
+    // Handle incoming ACK via Dialog_NotifyRequest
+    IMS_BOOL bResult = m_pSession->Dialog_NotifyRequestForTest(&GetSsc());
+    EXPECT_TRUE(bResult);
+
+    // State remains in RENEGOTIATING so in-flight UPDATE can complete
+    EXPECT_EQ(m_pSession->GetState(), Session::STATE_RENEGOTIATING);
 }
 
 }  // namespace android
