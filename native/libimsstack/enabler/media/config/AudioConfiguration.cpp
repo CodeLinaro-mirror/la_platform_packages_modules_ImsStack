@@ -46,6 +46,7 @@ AudioConfiguration::AudioConfiguration(MEDIA_CONTENT_TYPE eSessionType) :
         m_bAudioRtcpXrPacketDuplicateRleEnabled(DEFAULT_RTCPXR_PACKET_DUPLICATE_RLE),
         m_bAmrPayloadFormatRelaxedMatching(IMS_FALSE),
         m_bAcceptSendrecvAsRecvonlyForHold(IMS_FALSE),
+        m_bAllowAnyDirectionInDualHoldAnswer(IMS_FALSE),
         m_nDtmfDuration(DEFAULT_DTMF_DURATION),
         m_bCodecBasedDynamicAsEnabled(IMS_FALSE),
         m_bEarlyMediaDirectionInactiveOnPemInactive(IMS_FALSE),
@@ -158,6 +159,9 @@ PUBLIC VIRTUAL IMS_BOOL AudioConfiguration::Create(IN ICarrierConfig* piCc)
 
     m_bAcceptSendrecvAsRecvonlyForHold = piCc->GetBoolean(
             CarrierConfig::ImsVoice::KEY_ACCEPT_SENDRECV_AS_RECVONLY_FOR_HOLD_BOOL, IMS_FALSE);
+
+    m_bAllowAnyDirectionInDualHoldAnswer = piCc->GetBoolean(
+            CarrierConfig::ImsVoice::KEY_ALLOW_ANY_DIRECTION_IN_DUAL_HOLD_ANSWER_BOOL, IMS_FALSE);
 
     // DTMF Duration Parameter
     m_nDtmfDuration =
@@ -398,6 +402,12 @@ IMS_BOOL AudioConfiguration::IsAcceptSendrecvAsRecvonlyForHoldEnabled() const
 {
     return com::android::imsstack::flags::media_allow_sendrecv_direction_in_hold_answer() &&
             m_bAcceptSendrecvAsRecvonlyForHold;
+}
+
+PUBLIC
+IMS_BOOL AudioConfiguration::IsAllowAnyDirectionInDualHoldAnswerEnabled() const
+{
+    return m_bAllowAnyDirectionInDualHoldAnswer;
 }
 
 PUBLIC

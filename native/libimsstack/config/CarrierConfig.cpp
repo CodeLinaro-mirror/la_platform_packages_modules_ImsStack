@@ -1412,6 +1412,8 @@ const IMS_CHAR CarrierConfig::ImsWfc::KEY_POLICY_FOR_OVERRIDE_MEDIA_INACTIVITY_T
 // Media
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_ACCEPT_SENDRECV_AS_RECVONLY_FOR_HOLD_BOOL[] =
         KEY_IMS_VOICE_PREFIX "accept_sendrecv_as_recvonly_for_hold_bool";
+const IMS_CHAR CarrierConfig::ImsVoice::KEY_ALLOW_ANY_DIRECTION_IN_DUAL_HOLD_ANSWER_BOOL[] =
+        KEY_IMS_VOICE_PREFIX "allow_any_direction_in_dual_hold_answer_bool";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_AUDIO_RTP_PORT_RANGE_INT_ARRAY[] =
         KEY_IMS_VOICE_PREFIX "audio_rtp_port_range_int_array";
 const IMS_CHAR CarrierConfig::ImsVoice::KEY_AUDIO_BW_NEGO_OPTION_BOOL[] =
