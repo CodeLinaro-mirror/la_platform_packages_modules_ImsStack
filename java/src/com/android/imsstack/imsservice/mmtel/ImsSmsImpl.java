@@ -47,7 +47,6 @@ public final class ImsSmsImpl extends ImsSmsImplBase {
     public ImsSmsImpl(ImsCallContext callContext) {
         mCallContext = callContext;
         init();
-        onReady();
     }
 
     @VisibleForTesting
@@ -84,6 +83,7 @@ public final class ImsSmsImpl extends ImsSmsImplBase {
             mSmsTL = new SmsTransferLayer(mCallContext);
             mSmsTL.setListener(mSmsTLListener);
         }
+        onReady();
     }
 
     /**
@@ -268,13 +268,8 @@ public final class ImsSmsImpl extends ImsSmsImplBase {
 
     @Override
     public void onReady() {
-        super.onReady();
         synchronized (mLock) {
             mReady = true;
-            if (mSmsTL == null) {
-                init();
-                loge("mSmsTL null re-INIT");
-            }
             log("Sms Ready");
         }
     }
