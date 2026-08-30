@@ -56,6 +56,21 @@ public final class SimAgent implements SimInterface {
     @VisibleForTesting
     static final int NOTIFICATION_USIM_AUTH = 201;
 
+    /**
+     * Broadcast intent action for ISIM refresh events.
+     *
+     * Originally defined as
+     * {@code com.android.internal.telephony.uicc.IsimUiccRecords.INTENT_ISIM_REFRESH}
+     * in {@code frameworks/opt/telephony/.../IsimUiccRecords.java}, and registered
+     * as a protected-broadcast in {@code frameworks/base/core/res/AndroidManifest.xml}.
+     *
+     * However, because {@code IsimUiccRecords} is a hidden internal telephony class and
+     * cannot be directly referenced, this action string is explicitly redefined locally
+     * as a workaround to detect UICC/ISIM OTA refresh triggers.
+     */
+    @VisibleForTesting
+    static final String INTENT_ISIM_REFRESH = "com.android.intent.isim_refresh";
+
     /** Defines event class for asynchronous SIM(USIM/ISIM) authentication */
     static final class AuthEvent {
         public @Sim.AppType int appType;
@@ -439,6 +454,21 @@ public final class SimAgent implements SimInterface {
         }
     }
 
+    private void handleIsimRefresh(int slotId) {
+        if (mSlotId != slotId) {
+            return;
+        }
+
+        logi(this, "handleIsimRefresh");
+        setIsimState(Sim.ISIM_STATE_REFRESH_STARTED);
+
+        // For ISIM-only refresh, the Telephony framework suppresses the generic
+        // ACTION_SIM_APPLICATION_STATE_CHANGED broadcast, so SIM_STATE_LOADED is not received.
+        // Explicitly transition to REFRESH_COMPLETED here to trigger IsimLoadedState and
+        // reload the updated ISIM records.
+        setIsimState(Sim.ISIM_STATE_REFRESH_COMPLETED);
+    }
+
     private void notifySubscriptionChanged() {
         for (Sim.Listener l : mListeners) {
             l.onSubscriptionChanged();
@@ -745,6 +775,7 @@ public final class SimAgent implements SimInterface {
             IntentFilter filter = new IntentFilter(
                     TelephonyManager.ACTION_SIM_APPLICATION_STATE_CHANGED);
             filter.addAction(TelephonyManager.ACTION_SIM_CARD_STATE_CHANGED);
+            filter.addAction(INTENT_ISIM_REFRESH);
 
             AppContext.getInstance().getBroadcastReceiverProxy()
                     .registerReceiver(this, filter, mSimHandler);
@@ -769,6 +800,8 @@ public final class SimAgent implements SimInterface {
                         Sim.getExtraSlotIndex(intent),
                         Sim.getExtraSubscriptionIndex(intent),
                         Sim.getExtraSimState(intent));
+            } else if (INTENT_ISIM_REFRESH.equals(action)) {
+                handleIsimRefresh(Sim.getExtraSlotIndex(intent));
             }
         }
     }
