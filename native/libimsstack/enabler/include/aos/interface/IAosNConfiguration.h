@@ -2261,6 +2261,15 @@ public:
     virtual ImsVector<IMS_SINT32>& GetNetworkAttachRejectCausesForCrossStackRedial() = 0;
 
     /**
+     * @brief Indicate the country ISOs where RTT is supported in simless emergency cases.
+     *        Values should be ISO3166 country codes in lowercase.
+     *
+     * @return vector countries
+     * @see {@code imsemergency.countries_simless_emergency_rtt_supported_string_array}
+     */
+    virtual ImsVector<AString>& GetCountriesSimlessEmergencyRttSupported() = 0;
+
+    /**
      * @brief Indicate the PLMNs that require UE to release an emergency PDN/PDU after an emergency
      *        call ends.
      *

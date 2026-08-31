@@ -238,6 +238,7 @@ public:
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetERegErrCodeNotSupportedCommonPolicy, (), (override));
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetNetworkAttachRejectCausesForCrossStackRedial, (),
             (override));
+    MOCK_METHOD(ImsVector<AString>&, GetCountriesSimlessEmergencyRttSupported, (), (override));
     MOCK_METHOD(ImsVector<AString>&, GetPlmnsReleaseEPdnUponECallEndInFakeMode, (), (override));
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetIpsecUeClientPortRange, (), (override));
     MOCK_METHOD(ImsVector<IMS_SINT32>&, GetIpsecUeServerPortRange, (), (override));

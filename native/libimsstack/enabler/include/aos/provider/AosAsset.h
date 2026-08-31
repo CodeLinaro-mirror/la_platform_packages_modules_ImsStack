@@ -290,6 +290,7 @@ public:
     ImsVector<IMS_SINT32> objERegErrCodeNotSupportedCommonPolicy;
     ImsVector<IMS_SINT32> objNetworkAttachRejectCausesForCrossStackRedial;
     ImsVector<IMS_SINT32> objVowifiSubErrorCodeForInitReg;
+    ImsVector<AString> objCountriesSimlessEmergencyRttSupported;
     ImsVector<AString> objPlmnsReleaseEPdnUponECallEndInFakeMode;
 
     // Ims general
