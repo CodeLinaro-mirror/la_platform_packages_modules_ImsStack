@@ -17,6 +17,8 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 
+#include "PlatformContext.h"
+#include "TestPhoneInfoService.h"
 #include "handle/AosHandleEmergencyMtc.h"
 #include "interface/IAosAppContext.h"
 #include "interface/IAosBlock.h"
@@ -27,7 +29,9 @@
 #include "interface/MockIAosApplication.h"
 #include "interface/MockIAosBlock.h"
 #include "interface/MockIAosNConfiguration.h"
+#include "interface/MockIAosNetTracker.h"
 
+using ::testing::_;
 using ::testing::AnyNumber;
 using ::testing::Return;
 using ::testing::ReturnRef;
@@ -57,6 +61,10 @@ public:
     MockIAosAppContext m_objMockIAosAppContext;
     MockIAosBlock m_objMockIAosBlock;
     MockIAosNConfiguration m_objMockIAosNConfiguration;
+    MockIAosNetTracker m_objMockIAosNetTracker;
+    MockISubscriberInfo m_objMockISubscriberInfo;
+    TestPhoneInfoService m_objPhoneInfoService;
+    ImsVector<AString> m_objDefaultCountries;
 
     const AString m_strAppId = AString("ims.app.mtc.emergency.test");
     const AString m_strServiceId = AString("ims.service.mtc.emergency.test");
@@ -70,6 +78,14 @@ protected:
         const AString strValue = AString("test");
         ON_CALL(m_objMockIAosAppContext, GetProfileId()).WillByDefault(ReturnRef(strValue));
         ON_CALL(m_objMockIAosAppContext, GetBlock()).WillByDefault(Return(&m_objMockIAosBlock));
+        ON_CALL(m_objMockIAosAppContext, GetNetTracker())
+                .WillByDefault(Return(&m_objMockIAosNetTracker));
+        ON_CALL(m_objMockIAosNConfiguration, GetCountriesSimlessEmergencyRttSupported())
+                .WillByDefault(ReturnRef(m_objDefaultCountries));
+
+        m_objPhoneInfoService.SetSubscriberInfo(&m_objMockISubscriberInfo);
+        PlatformContext::GetInstance()->SetService(
+                PlatformContext::SERVICE_PHONE_INFO, &m_objPhoneInfoService);
 
         m_piAosNConfiguration = AosProvider::GetInstance()->GetNConfiguration();
         AosProvider::GetInstance()->SetNConfiguration(&m_objMockIAosNConfiguration);
@@ -89,6 +105,7 @@ protected:
         }
 
         AosProvider::GetInstance()->SetNConfiguration(m_piAosNConfiguration);
+        PlatformContext::GetInstance()->SetService(PlatformContext::SERVICE_PHONE_INFO, IMS_NULL);
     }
 };
 
@@ -180,4 +197,96 @@ TEST_F(AosHandleEmergencyMtcTest, ShouldInitializeServiceFeatureIfEmergencyRegis
     EXPECT_TRUE(m_pAosHandleEmergencyMtc->GetFeatureTagList().HasFeature(ImsAosFeature::MMTEL));
     EXPECT_TRUE(m_pAosHandleEmergencyMtc->GetFeatureTagList().HasFeature(ImsAosFeature::VIDEO));
     EXPECT_TRUE(m_pAosHandleEmergencyMtc->GetFeatureTagList().HasFeature(ImsAosFeature::TEXT));
+}
+
+TEST_F(AosHandleEmergencyMtcTest, UpdateNoSimFeatureTagsWithCountry_Mcc001_AddsTextFeature)
+{
+    // GIVEN
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkPlmn())
+            .WillByDefault(Return(AString("00101")));
+    m_pAosHandleEmergencyMtc->GetFeatureTagList().Clear();
+
+    // WHEN
+    m_pAosHandleEmergencyMtc->UpdateNoSimFeatureTagsWithCountry();
+
+    // THEN
+    EXPECT_TRUE(m_pAosHandleEmergencyMtc->GetFeatureTagList().HasFeature(ImsAosFeature::TEXT));
+}
+
+TEST_F(AosHandleEmergencyMtcTest,
+        UpdateNoSimFeatureTagsWithCountry_MatchingCountryIso_AddsTextFeature)
+{
+    // GIVEN
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkPlmn())
+            .WillByDefault(Return(AString("310260")));
+    ON_CALL(m_objMockISubscriberInfo, GetNetworkCountryIso(_))
+            .WillByDefault(
+                    [](OUT AString& strCountry)
+                    {
+                        strCountry = "US";
+                        return IMS_TRUE;
+                    });
+    ImsVector<AString> countries;
+    countries.Add(AString("us"));
+    ON_CALL(m_objMockIAosNConfiguration, GetCountriesSimlessEmergencyRttSupported())
+            .WillByDefault(ReturnRef(countries));
+    m_pAosHandleEmergencyMtc->GetFeatureTagList().Clear();
+
+    // WHEN
+    m_pAosHandleEmergencyMtc->UpdateNoSimFeatureTagsWithCountry();
+
+    // THEN
+    EXPECT_TRUE(m_pAosHandleEmergencyMtc->GetFeatureTagList().HasFeature(ImsAosFeature::TEXT));
+}
+
+TEST_F(AosHandleEmergencyMtcTest,
+        UpdateNoSimFeatureTagsWithCountry_NonMatchingCountryIso_DoesNotAddTextFeature)
+{
+    // GIVEN
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkPlmn())
+            .WillByDefault(Return(AString("45008")));
+    ON_CALL(m_objMockISubscriberInfo, GetNetworkCountryIso(_))
+            .WillByDefault(
+                    [](OUT AString& strCountry)
+                    {
+                        strCountry = "kr";
+                        return IMS_TRUE;
+                    });
+    ImsVector<AString> countries;
+    countries.Add(AString("us"));
+    ON_CALL(m_objMockIAosNConfiguration, GetCountriesSimlessEmergencyRttSupported())
+            .WillByDefault(ReturnRef(countries));
+    m_pAosHandleEmergencyMtc->GetFeatureTagList().Clear();
+
+    // WHEN
+    m_pAosHandleEmergencyMtc->UpdateNoSimFeatureTagsWithCountry();
+
+    // THEN
+    EXPECT_FALSE(m_pAosHandleEmergencyMtc->GetFeatureTagList().HasFeature(ImsAosFeature::TEXT));
+}
+
+TEST_F(AosHandleEmergencyMtcTest,
+        UpdateNoSimFeatureTagsWithCountry_NonMatchingCountryIsoWithPlmn001_DoesNotAddTextFeature)
+{
+    // GIVEN
+    ON_CALL(m_objMockIAosNetTracker, GetMobileNetworkPlmn())
+            .WillByDefault(Return(AString("00101")));
+    ON_CALL(m_objMockISubscriberInfo, GetNetworkCountryIso(_))
+            .WillByDefault(
+                    [](OUT AString& strCountry)
+                    {
+                        strCountry = "kr";
+                        return IMS_TRUE;
+                    });
+    ImsVector<AString> countries;
+    countries.Add(AString("us"));
+    ON_CALL(m_objMockIAosNConfiguration, GetCountriesSimlessEmergencyRttSupported())
+            .WillByDefault(ReturnRef(countries));
+    m_pAosHandleEmergencyMtc->GetFeatureTagList().Clear();
+
+    // WHEN
+    m_pAosHandleEmergencyMtc->UpdateNoSimFeatureTagsWithCountry();
+
+    // THEN
+    EXPECT_FALSE(m_pAosHandleEmergencyMtc->GetFeatureTagList().HasFeature(ImsAosFeature::TEXT));
 }

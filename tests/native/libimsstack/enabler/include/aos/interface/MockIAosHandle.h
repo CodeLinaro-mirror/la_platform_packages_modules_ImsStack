@@ -43,6 +43,7 @@ public:
     MOCK_METHOD(AosFeatureTagList&, GetFeatureTagList, (), (override));
     MOCK_METHOD(AosFeatureTagList&, GetBindedFeatureTagList, (), (override));
     MOCK_METHOD(void, ProcessFeatureTagChange, (), (override));
+    MOCK_METHOD(void, UpdateNoSimFeatureTagsWithCountry, (), (override));
     MOCK_METHOD(void, Request, (IN IMS_UINT32 nType, IN IMS_UINT32 nState), (override));
     MOCK_METHOD(
             IMS_BOOL, App_StateChanged, (IN IMS_UINT32 nState, IN IMS_UINT32 nReason), (override));

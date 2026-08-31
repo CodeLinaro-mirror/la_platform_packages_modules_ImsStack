@@ -57,6 +57,7 @@ public:
     virtual AosFeatureTagList& GetBindedFeatureTagList() = 0;
 
     virtual void ProcessFeatureTagChange() = 0;
+    virtual void UpdateNoSimFeatureTagsWithCountry() = 0;
 
     // Request : nType
     enum

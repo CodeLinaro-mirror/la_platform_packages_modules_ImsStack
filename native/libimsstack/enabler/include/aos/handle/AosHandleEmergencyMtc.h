@@ -25,6 +25,8 @@ public:
             IN const AString& strServiceId, IN const IMS_SINT32 nServiceType);
     ~AosHandleEmergencyMtc() override;
 
+    void UpdateNoSimFeatureTagsWithCountry() override;
+
 protected:
     void InitializeServiceFeature() override;
 

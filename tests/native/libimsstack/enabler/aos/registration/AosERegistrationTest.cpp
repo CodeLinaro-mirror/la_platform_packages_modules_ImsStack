@@ -536,6 +536,40 @@ TEST_F(AosERegistrationTest, StartWhenInFakeModeCondition_SetFakeMode)
     EXPECT_EQ(m_pAosERegistration->GetTransactionTimer(), nullptr);
 }
 
+TEST_F(AosERegistrationTest,
+        StartWhenInFakeModeCondition_SimAbsent_UpdatesNoSimFeatureTagsWithCountry)
+{
+    ON_CALL(m_objMockIAosNetTracker, IsEmergencyAttach()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosSubscriber, GetSimState()).WillByDefault(Return(SimState::ABSENT));
+    EXPECT_CALL(m_objMockIAosAppContext, GetHandle(ImsAosService::EMERGENCY_MTC))
+            .WillOnce(Return(&m_objMockIAosHandle));
+    EXPECT_CALL(m_objMockIAosHandle, UpdateNoSimFeatureTagsWithCountry()).Times(1);
+
+    m_pAosERegistration->Start();
+}
+
+TEST_F(AosERegistrationTest,
+        StartWhenInFakeModeCondition_SimUnknown_UpdatesNoSimFeatureTagsWithCountry)
+{
+    ON_CALL(m_objMockIAosNetTracker, IsEmergencyAttach()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosSubscriber, GetSimState()).WillByDefault(Return(SimState::UNKNOWN));
+    EXPECT_CALL(m_objMockIAosAppContext, GetHandle(ImsAosService::EMERGENCY_MTC))
+            .WillOnce(Return(&m_objMockIAosHandle));
+    EXPECT_CALL(m_objMockIAosHandle, UpdateNoSimFeatureTagsWithCountry()).Times(1);
+
+    m_pAosERegistration->Start();
+}
+
+TEST_F(AosERegistrationTest,
+        StartWhenInFakeModeCondition_SimNotAbsent_DoesNotUpdateNoSimFeatureTagsWithCountry)
+{
+    ON_CALL(m_objMockIAosNetTracker, IsEmergencyAttach()).WillByDefault(Return(IMS_TRUE));
+    ON_CALL(m_objMockIAosSubscriber, GetSimState()).WillByDefault(Return(SimState::READY));
+    EXPECT_CALL(m_objMockIAosHandle, UpdateNoSimFeatureTagsWithCountry()).Times(0);
+
+    m_pAosERegistration->Start();
+}
+
 TEST_F(AosERegistrationTest, Start_SetNormalModeEmergRetrySupported)
 {
     ON_CALL(m_objMockIAosNetTracker, IsEmergencyAttach()).WillByDefault(Return(IMS_FALSE));

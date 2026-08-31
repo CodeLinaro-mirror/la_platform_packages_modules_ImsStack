@@ -87,6 +87,7 @@ public:
     AosFeatureTagList& GetBindedFeatureTagList() override;
 
     void ProcessFeatureTagChange() override;
+    void UpdateNoSimFeatureTagsWithCountry() override;
 
     void Request(IN IMS_UINT32 nType, IN IMS_UINT32 nState = 0) override;
 

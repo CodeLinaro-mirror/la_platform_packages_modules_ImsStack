@@ -13,11 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#include "ServicePhoneInfo.h"
 #include "ServiceTrace.h"
 
+#include "IPhoneInfoSubscriber.h"
 #include "interface/IAosAppContext.h"
 #include "interface/IAosBlock.h"
 #include "interface/IAosNConfiguration.h"
+#include "interface/IAosNetTracker.h"
 #include "provider/AosProvider.h"
 
 #include "handle/AosHandleEmergencyMtc.h"
@@ -71,4 +74,53 @@ PROTECTED IMS_BOOL AosHandleEmergencyMtc::IsVideoFeatureSupported() const
     }
 
     return IMS_TRUE;
+}
+
+PUBLIC VIRTUAL void AosHandleEmergencyMtc::UpdateNoSimFeatureTagsWithCountry()
+{
+    AString strNetworkCountryIso;
+    PhoneInfoService* pPhoneInfoService = PhoneInfoService::GetPhoneInfoService();
+    if (pPhoneInfoService != IMS_NULL)
+    {
+        ISubscriberInfo* piSubscriberInfo = pPhoneInfoService->GetSubscriberInfo(m_nSlotId);
+        if (piSubscriberInfo != IMS_NULL)
+        {
+            piSubscriberInfo->GetNetworkCountryIso(strNetworkCountryIso);
+        }
+    }
+
+    if (strNetworkCountryIso.GetLength() > 0)
+    {
+        IAosNConfiguration* piNConfig = GET_N_CONFIG(m_nSlotId);
+        if (piNConfig != IMS_NULL)
+        {
+            const ImsVector<AString>& objCountries =
+                    piNConfig->GetCountriesSimlessEmergencyRttSupported();
+            if (objCountries.Contains(strNetworkCountryIso.MakeLower()))
+            {
+                A_IMS_TRACE_I(APPPROFILE,
+                        "UpdateNoSimFeatureTagsWithCountry :: enable TEXT by country ISO (%s)",
+                        strNetworkCountryIso.GetStr(), 0, 0);
+                m_objFeatureTagList.AddFeature(ImsAosFeature::TEXT);
+                return;
+            }
+        }
+    }
+    else
+    {
+        IAosNetTracker* piNetTracker =
+                m_piAppContext != IMS_NULL ? m_piAppContext->GetNetTracker() : IMS_NULL;
+        if (piNetTracker != IMS_NULL)
+        {
+            // GCF/PTCRB Test Network.
+            if (piNetTracker->GetMobileNetworkPlmn().StartsWith("001"))
+            {
+                A_IMS_TRACE_I(APPPROFILE,
+                        "UpdateNoSimFeatureTagsWithCountry :: enable TEXT by PLMN (%s)",
+                        piNetTracker->GetMobileNetworkPlmn().GetStr(), 0, 0);
+                m_objFeatureTagList.AddFeature(ImsAosFeature::TEXT);
+                return;
+            }
+        }
+    }
 }
