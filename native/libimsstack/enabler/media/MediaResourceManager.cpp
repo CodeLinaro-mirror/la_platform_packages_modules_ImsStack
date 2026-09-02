@@ -15,6 +15,7 @@
  */
 
 #include "MediaResourceManager.h"
+#include "MediaNegoUtil.h"
 
 #include <errno.h>
 #include <netinet/in.h>
@@ -98,7 +99,8 @@ LOCAL IMS_BOOL CheckPortAvailability(IMS_UINT32 nPort, int nAf, const IpAddress&
 }
 
 PUBLIC MediaResourceManager::MediaResourceManager() :
-        m_lstUsedRtpPort(ImsList<IMS_UINT32>())
+        m_lstUsedRtpPort(ImsList<IMS_UINT32>()),
+        m_mapLastAllocatedPort(ImsMap<IMS_UINT64, IMS_UINT32>())
 {
 }
 
@@ -113,8 +115,8 @@ PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(
         return 0;
     }
 
-    return MediaResourceManager::AcquireRtpPort(
-            pConfig->GetPortRtp(), pConfig->GetPortRtpEnd(), objIpAddress);
+    return MediaResourceManager::AcquireRtpPort(pConfig->GetPortRtp(), pConfig->GetPortRtpEnd(),
+            objIpAddress, pConfig->GetSessionType());
 }
 
 PRIVATE IMS_BOOL MediaResourceManager::IsPortAvailable(
@@ -144,12 +146,22 @@ PRIVATE IMS_BOOL MediaResourceManager::IsPortAvailable(
     return IMS_TRUE;
 }
 
+PRIVATE IMS_UINT64 MediaResourceManager::GetSessionRangeKey(
+        IN MEDIA_CONTENT_TYPE eType, IN IMS_UINT32 nRangeStart, IN IMS_UINT32 nRangeEnd)
+{
+    return ((IMS_UINT64)(static_cast<IMS_UINT32>(eType) & 0xFFFF) << 32) |
+           ((IMS_UINT64)(nRangeStart & 0xFFFF) << 16) |
+           ((IMS_UINT64)(nRangeEnd & 0xFFFF));
+}
+
 PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(
-        IN IMS_UINT32 nRangeStart, IN IMS_UINT32 nRangeEnd, IN const IpAddress& objIpAddress)
+        IN IMS_UINT32 nRangeStart, IN IMS_UINT32 nRangeEnd, IN const IpAddress& objIpAddress,
+        IN MEDIA_CONTENT_TYPE eSessionType)
 {
     const IMS_UINT32 RTP_PORT_MAX = 0xffff;
 
-    IMS_TRACE_D("AcquireRtpPort() - nRangeStart[%d], nRangeEnd[%d]", nRangeStart, nRangeEnd, 0);
+    IMS_TRACE_D("AcquireRtpPort() - nRangeStart[%d], nRangeEnd[%d], eSessionType[%d]", nRangeStart,
+            nRangeEnd, eSessionType);
 
     // STEP 0. Exception handling : INVALID case
     if (nRangeStart > RTP_PORT_MAX || nRangeEnd > RTP_PORT_MAX)
@@ -176,15 +188,46 @@ PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(
         return 0;
     }
 
-    // STEP 1. Get Number between start and end number according to random rule.
-    IMS_UINT32 nRangeLen = nRangeEnd - nRangeStart;
-    IMS_UINT32 nInitialPort =
-            nRangeStart + (nRangeLen > 0 ? (IMS_SYS_GetRandom0() % nRangeLen) : 0);
+    // STEP 1. Determine starting port for round-robin circular allocation per session type
+    // and range
+    MEDIA_CONTENT_TYPE eNormalizedSessionType = MediaNegoUtil::NormalizeSessionType(eSessionType);
+    IMS_UINT64 nSessionRangeKey =
+            GetSessionRangeKey(eNormalizedSessionType, nRangeStart, nRangeEnd);
+    IMS_UINT32 nLastAllocatedPort = 0;
+    IMS_SLONG nSessionIndex = m_mapLastAllocatedPort.GetIndexOfKey(nSessionRangeKey);
+    if (nSessionIndex >= 0)
+    {
+        nLastAllocatedPort = m_mapLastAllocatedPort.GetValueAt(nSessionIndex);
+    }
+
+    IMS_UINT32 nInitialPort = nRangeStart;
+    if (nLastAllocatedPort >= nRangeStart && nLastAllocatedPort <= nRangeEnd)
+    {
+        nInitialPort = nLastAllocatedPort + 2;
+        if (nInitialPort > nRangeEnd)
+        {
+            nInitialPort = nRangeStart;
+        }
+    }
 
     // STEP 2. Adjust selected RTP port to an even number
     if (nInitialPort % 2 == 1)
     {
         nInitialPort++;
+    }
+
+    // If starting port adjusted past range end, wrap back to start
+    if (nInitialPort > nRangeEnd)
+    {
+        nInitialPort = nRangeStart;
+        if (nInitialPort % 2 == 1)
+        {
+            nInitialPort++;
+        }
+        if (nInitialPort > nRangeEnd)
+        {
+            return 0;
+        }
     }
 
     // STEP 3. Compare this number to activated RTP ports and system sockets
@@ -194,6 +237,7 @@ PUBLIC IMS_UINT32 MediaResourceManager::AcquireRtpPort(
         if (IsPortAvailable(nChosenPort, objIpAddress))
         {
             m_lstUsedRtpPort.Append(nChosenPort);
+            m_mapLastAllocatedPort.SetValue(nSessionRangeKey, nChosenPort);
             IMS_TRACE_D("AcquireRtpPort() - nChosenPort[%d]", nChosenPort, 0, 0);
             return nChosenPort;
         }

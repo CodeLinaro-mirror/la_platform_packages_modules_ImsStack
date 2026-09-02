@@ -27,6 +27,7 @@ public:
     explicit MockMediaConfiguration(MEDIA_CONTENT_TYPE eSessionType) :
             MediaConfiguration(eSessionType)
     {
+        ON_CALL(*this, GetSessionType()).WillByDefault(::testing::Return(eSessionType));
     }
     MOCK_METHOD(IMS_BOOL, Create, (IN ICarrierConfig * piCc), (override));
     MOCK_METHOD(IMS_BOOL, Update, (IN ICarrierConfig * piCc), (override));
