@@ -1771,8 +1771,6 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
             return;
         }
 
-        setTerminationReason(reasonInfo.getCode());
-
         mCallDetails.set(CallDetails.CALL_END_CALLBACK_NOTIFIED);
 
         // the Telephony doesn't require a termination notification for this reason.
