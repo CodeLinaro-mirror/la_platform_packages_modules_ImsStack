@@ -69,7 +69,7 @@ protected:
         objResult.strProtocol = strProtocol;
         objResult.nCause = nCause;
         objResult.strText = strText;
-        ON_CALL(objMessageUtils, GetPrioritizedReasonHeader(&objMessage, _))
+        ON_CALL(objMessageUtils, GetPrioritizedReasonHeader(&objMessage, _, _))
                 .WillByDefault(Return(objResult));
     }
 };
@@ -178,7 +178,7 @@ TEST_F(TerminationHandlerTest, HandleSessionReturnsDefaultReasonAndMessageHasRea
     objResult.nCause = objValue.nCause;
     objResult.strText = objValue.strText;
     objResult.strProtocol = REASON_SIP_PROTOCOL;
-    ON_CALL(objMessageUtils, GetPrioritizedReasonHeader(&objMessage, _))
+    ON_CALL(objMessageUtils, GetPrioritizedReasonHeader(&objMessage, _, _))
             .WillByDefault(Return(objResult));
     EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE, nReason, strReason),
             objHandler.Handle(objSession));
@@ -289,5 +289,23 @@ TEST_F(TerminationHandlerTest, EnrichReasonInfoEnabledByConfig)
 
     AString strExpectedMessage = "q.850;18;No User Responding";
     EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED, nReason, strExpectedMessage),
+            objHandler.Handle(objSession));
+}
+
+TEST_F(TerminationHandlerTest, EnrichReasonInfoFallsBackToSecondaryReasonHeaderWhenPrimaryHasNoText)
+{
+    IMS_SINT32 nReason = ISession::TERMINATION_REASON_REMOTE_ACTION;
+    ON_CALL(objSession, GetTerminationReason).WillByDefault(Return(nReason));
+
+    ReasonHeaderValue objSipReason;
+    objSipReason.strProtocol = REASON_SIP_PROTOCOL;
+    objSipReason.nCause = 480;
+    objSipReason.strText = "\"CC_Q850_031_NORMAL_UNSPECIFIED\"";
+
+    EXPECT_CALL(objMessageUtils, GetPrioritizedReasonHeader(&objMessage, _, IMS_TRUE))
+            .WillOnce(Return(objSipReason));
+
+    AString strExpectedMessage = "CC_Q850_031_NORMAL_UNSPECIFIED";
+    EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE, nReason, strExpectedMessage),
             objHandler.Handle(objSession));
 }

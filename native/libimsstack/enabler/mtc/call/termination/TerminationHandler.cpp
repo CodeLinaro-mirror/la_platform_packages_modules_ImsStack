@@ -50,7 +50,7 @@ CallReasonInfo TerminationHandler::Handle(IN const ISession& objSession) const
     }
     // Step 2: Use the shared utility to get the prioritized reason header.
     ReasonHeaderValue objReasonResult = m_objContext.GetMessageUtils().GetPrioritizedReasonHeader(
-            piMessage, {REASON_SIP_PROTOCOL, REASON_Q850_PROTOCOL, AString::ConstNull()});
+            piMessage, {REASON_SIP_PROTOCOL, REASON_Q850_PROTOCOL, AString::ConstNull()}, IMS_TRUE);
 
     // Step 3: Handle call pull scenario.
     if (IsByCallPull(objReasonResult) && objReasonInfo.nCode == CODE_USER_TERMINATED_BY_REMOTE)

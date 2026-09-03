@@ -234,8 +234,9 @@ PRIVATE GLOBAL CallReasonInfo StartErrorHandler::GetDefaultCallReasonInfoWithExt
 {
     IMS_SINT32 nReasonCode = GetDefaultReasonCode(objContext, objMessage.GetStatusCode());
 
-    ReasonHeaderValue objReasonResult = objContext.GetMessageUtils().GetPrioritizedReasonHeader(
-            &objMessage, {REASON_SIP_PROTOCOL, REASON_Q850_PROTOCOL, AString::ConstNull()});
+    ReasonHeaderValue objReasonResult =
+            objContext.GetMessageUtils().GetPrioritizedReasonHeader(&objMessage,
+                    {REASON_SIP_PROTOCOL, REASON_Q850_PROTOCOL, AString::ConstNull()}, IMS_TRUE);
 
     AString strExtraMessage =
             CallReasonInfo::FormatExtraMessageFromReason(objReasonResult.strProtocol,
