@@ -44,13 +44,15 @@ public class IncomingRejectedMtcCall extends IncomingMtcCall implements Parcelab
         suppInfo = new SuppInfo(source);
         rejectedReason = source.readInt();
 
-        int unusedExtraCode = source.readInt();
-        String unusedExtraMessage = source.readString();
+        extraCode = source.readInt();
+        extraMessage = source.readString();
 
         ImsLog.d("callType  : " + callInfo.callType
                 + " OIPType : " + OIPType
                 + " callerPartyNum : " + callerPartyNum
                 + " rejectedReason : " + rejectedReason
+                + " extraCode : " + extraCode
+                + " extraMessage : " + extraMessage
                  );
     }
 

@@ -1026,6 +1026,31 @@ public class ImsCallSessionImplTest extends ImsStackTest {
     }
 
     @Test
+    public void testOnIncomingcallNotifiedAlertUserAutoRejectedCallWithExtraCodeAndMessage() {
+        mImsCallSession = createImsCallSession(mCallId, false);
+        when(mMockMtcCall.isTerminatedByAutoRejectedCall()).thenReturn(true);
+        when(mMockMtcCall.getAutoRejectReason()).thenReturn(
+                new CallReasonInfo(CallReasonInfo.CODE_SIP_SERVICE_UNAVAILABLE, 503,
+                        "Reason.Protocol=SIP;Cause=503;Text=\"Service Unavailable\""));
+        mImsCallSession.setState(ImsCallSessionImplBase.State.NEGOTIATING);
+
+        mImsCallSession.onIncomingcallNotified(true);
+
+        assertEquals(ImsCallSessionImplBase.State.TERMINATED, mImsCallSession.getState());
+        verify(mMockImsCallSessionCallback, never()).invokeStartFailed(
+                eq(mImsCallSession), any(ImsReasonInfo.class));
+        ArgumentCaptor<ImsReasonInfo> captor = ArgumentCaptor.forClass(ImsReasonInfo.class);
+        verify(mMockImsCallSessionCallback).invokeTerminated(
+                eq(mImsCallSession), captor.capture());
+        ImsReasonInfo reasonInfo = captor.getValue();
+        assertEquals(ImsReasonInfo.CODE_SIP_SERVICE_UNAVAILABLE, reasonInfo.getCode());
+        assertEquals(503, reasonInfo.getExtraCode());
+        assertEquals("Reason.Protocol=SIP;Cause=503;Text=\"Service Unavailable\"",
+                reasonInfo.getExtraMessage());
+        verify(mMockMtcCall, never()).alertUser();
+    }
+
+    @Test
     public void testOnIncomingcallNotifiedReject() {
         mImsCallSession = createImsCallSession(mCallId, false);
         mImsCallSession.setState(ImsCallSessionImplBase.State.NEGOTIATING);

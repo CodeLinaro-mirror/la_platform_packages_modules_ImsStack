@@ -1337,19 +1337,11 @@ public class ImsCallSessionImpl extends ImsCallSessionImplBase {
 
         if (mCall.isTerminatedByAutoRejectedCall()) {
             log("alertUser for Auto Rejected Call");
-            int code = ImsReasonInfo.CODE_UNSPECIFIED;
-            String callDisconnectCause = mCallProfile.getCallExtra(
-                    ImsCallProfile.EXTRA_CALL_DISCONNECT_CAUSE, null);
-            if (callDisconnectCause != null) {
-                try {
-                    code = Integer.parseInt(callDisconnectCause);
-                } catch (NumberFormatException e) {
-                    loge("Call extra is invalid");
-                }
-            }
-
             setState(ImsCallSessionImplBase.State.TERMINATED);
-            notifyCallEnd(ImsCallUtils.createImsReasonInfo(code));
+            CallReasonInfo autoRejectReason = mCall.getAutoRejectReason();
+            notifyCallEnd(autoRejectReason != null
+                    ? ImsCallUtils.createImsReasonInfo(autoRejectReason)
+                    : ImsCallUtils.createImsReasonInfo(ImsReasonInfo.CODE_UNSPECIFIED));
             return;
         }
 
