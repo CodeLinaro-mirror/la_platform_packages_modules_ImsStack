@@ -78,3 +78,20 @@ PUBLIC IMS_SINT32 MediaNegoUtil::ConvertMediaTypeToSdpMediaType(IN const MEDIA_C
             return SdpMedia::TYPE_INVALID;
     }
 }
+
+PUBLIC MEDIA_CONTENT_TYPE MediaNegoUtil::NormalizeSessionType(IN const MEDIA_CONTENT_TYPE eType)
+{
+    if (MEDIA_IS_CONTAINED_THIS_TYPE(eType, MEDIA_TYPE_AUDIO))
+    {
+        return MEDIA_TYPE_AUDIO;
+    }
+    if (MEDIA_IS_CONTAINED_THIS_TYPE(eType, MEDIA_TYPE_VIDEO))
+    {
+        return MEDIA_TYPE_VIDEO;
+    }
+    if (MEDIA_IS_CONTAINED_THIS_TYPE(eType, MEDIA_TYPE_TEXT))
+    {
+        return MEDIA_TYPE_TEXT;
+    }
+    return eType;
+}

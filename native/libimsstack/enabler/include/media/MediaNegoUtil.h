@@ -30,6 +30,7 @@ public:
     static IMS_UINT32 AcquireRtpPort(IN IMS_SINT32 slotId, IN IMS_UINT32 port,
             IN const IpAddress& objIpAddress = IpAddress::NONE);
     static IMS_SINT32 ConvertMediaTypeToSdpMediaType(IN const MEDIA_CONTENT_TYPE eType);
+    static MEDIA_CONTENT_TYPE NormalizeSessionType(IN const MEDIA_CONTENT_TYPE eType);
 };
 
 #endif

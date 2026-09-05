@@ -18,7 +18,9 @@
 #define MEDIA_RESOURCE_MANAGER_H_
 
 #include "ImsList.h"
+#include "ImsMap.h"
 #include "IpAddress.h"
+#include "MediaDef.h"
 
 class MediaConfiguration;
 
@@ -29,7 +31,7 @@ public:
     virtual ~MediaResourceManager();
 
     /**
-     * @brief Get the random port number from the configuration which is not redundant with port
+     * @brief Get the port number from the configuration which is not redundant with port
      * number which already using
      *
      * @param pConfig The configuration instance
@@ -40,15 +42,17 @@ public:
             IN MediaConfiguration* pConfig, IN const IpAddress& objIpAddress = IpAddress::NONE);
 
     /**
-     * @brief Get the random port number from the configuration with the given range set
+     * @brief Get the port number from the configuration with the given range set
      *
      * @param nRangeStart The start number of the range
      * @param nRangeEnd The end number of the range
      * @param objIpAddress The local IP address of the interface to check availability on
+     * @param eSessionType The media content type of the session
      * @return IMS_UINT32 The port number acquired
      */
     virtual IMS_UINT32 AcquireRtpPort(IN IMS_UINT32 nRangeStart, IN IMS_UINT32 nRangeEnd,
-            IN const IpAddress& objIpAddress = IpAddress::NONE);
+            IN const IpAddress& objIpAddress = IpAddress::NONE,
+            IN MEDIA_CONTENT_TYPE eSessionType = MEDIA_TYPE_AUDIO);
 
     /**
      * @brief Release port number
@@ -59,9 +63,12 @@ public:
 
 protected:
     ImsList<IMS_UINT32> m_lstUsedRtpPort;
+    ImsMap<IMS_UINT64, IMS_UINT32> m_mapLastAllocatedPort;
 
 private:
     IMS_BOOL IsPortAvailable(IN IMS_UINT32 nPort, IN const IpAddress& objIpAddress);
+    IMS_UINT64 GetSessionRangeKey(
+            IN MEDIA_CONTENT_TYPE eType, IN IMS_UINT32 nRangeStart, IN IMS_UINT32 nRangeEnd);
 };
 
 #endif
