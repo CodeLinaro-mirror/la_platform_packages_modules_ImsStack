@@ -19,8 +19,10 @@
 #include "ISession.h"
 #include "ServiceTrace.h"
 #include "call/IMtcCallContext.h"
+#include "call/termination/DefaultStatusCodeAndReasonCodeSets.h"
 #include "call/termination/TerminationHandler.h"
 #include "configuration/MtcConfigurationProxy.h"
+#include "configuration/MtcConfigurationResolver.h"
 #include "utility/IMessageUtils.h"
 
 __IMS_TRACE_TAG_COM_MTC__;
@@ -52,16 +54,37 @@ CallReasonInfo TerminationHandler::Handle(IN const ISession& objSession) const
     ReasonHeaderValue objReasonResult = m_objContext.GetMessageUtils().GetPrioritizedReasonHeader(
             piMessage, {REASON_SIP_PROTOCOL, REASON_Q850_PROTOCOL, AString::ConstNull()}, IMS_TRUE);
 
-    // Step 3: Handle call pull scenario.
-    if (IsByCallPull(objReasonResult) && objReasonInfo.nCode == CODE_USER_TERMINATED_BY_REMOTE)
+    const IMS_BOOL bIsRemoteTerminated = (objReasonInfo.nCode == CODE_USER_TERMINATED_BY_REMOTE);
+
+    // Step 3: Handle call pull scenario and SIP reason header mapping.
+    if (IsByCallPull(objReasonResult) && bIsRemoteTerminated)
     {
         objReasonInfo.nCode = CODE_CALL_END_CAUSE_CALL_PULL;
         objReasonInfo.nExtraCode = -1;
-        // add extramessage as the configuration next
+    }
+    else if (bIsRemoteTerminated &&
+            objReasonResult.strProtocol.EqualsIgnoreCase(REASON_SIP_PROTOCOL))
+    {
+        IMS_SINT32 nReasonCode = MtcConfigurationResolver::LookupReasonCodeByStatusCodeForNormal(
+                m_objContext.GetConfigurationProxy(), objReasonResult.nCause);
+        if (nReasonCode != CODE_NONE)
+        {
+            objReasonInfo.nCode = nReasonCode;
+            objReasonInfo.nExtraCode = objReasonResult.nCause;
+        }
+        else
+        {
+            auto it = s_defaultStatusCodeAndReasonCodeMap.find(objReasonResult.nCause);
+            if (it != s_defaultStatusCodeAndReasonCodeMap.end())
+            {
+                objReasonInfo.nCode = it->second;
+                objReasonInfo.nExtraCode = objReasonResult.nCause;
+            }
+        }
     }
 
-    // Step 4: Add extra message if the configuration is enabled.
-    EnrichReasonInfoWithMessage(objReasonResult, objReasonInfo);
+    // Step 4: Add extra message if the configuration is enabled or for remote termination.
+    EnrichReasonInfoWithMessage(objReasonResult, bIsRemoteTerminated, objReasonInfo);
 
     IMS_TRACE_D("Handle : code=[%d], cause=[%d], extraMessage=[%s]", objReasonInfo.nCode,
             objReasonInfo.nExtraCode, objReasonInfo.strExtraMessage.GetStr());
@@ -69,12 +92,12 @@ CallReasonInfo TerminationHandler::Handle(IN const ISession& objSession) const
 }
 
 PRIVATE void TerminationHandler::EnrichReasonInfoWithMessage(
-        IN const ReasonHeaderValue& objReasonResult, IN_OUT CallReasonInfo& objReasonInfo) const
+        IN const ReasonHeaderValue& objReasonResult, IN IMS_BOOL bIsRemoteTerminated,
+        IN_OUT CallReasonInfo& objReasonInfo) const
 {
-    // This helper remains unchanged.
     if (m_objContext.GetConfigurationProxy().GetBoolean(
                 ConfigVoice::KEY_ENRICH_CALLREASONINFO_WITH_REASON_HEADER_BOOL) ||
-            objReasonInfo.nCode == CODE_USER_TERMINATED_BY_REMOTE)
+            (bIsRemoteTerminated && objReasonInfo.nCode != CODE_CALL_END_CAUSE_CALL_PULL))
     {
         objReasonInfo.strExtraMessage =
                 CallReasonInfo::FormatExtraMessageFromReason(objReasonResult.strProtocol,

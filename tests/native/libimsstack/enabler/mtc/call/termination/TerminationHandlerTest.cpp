@@ -204,7 +204,7 @@ TEST_F(TerminationHandlerTest, EnrichReasonInfoWithSipReason)
     SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 480, "\"Temporarily Unavailable\"");
 
     AString strExpectedMessage = "Temporarily Unavailable";
-    EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE, nReason, strExpectedMessage),
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_TEMPRARILY_UNAVAILABLE, 480, strExpectedMessage),
             objHandler.Handle(objSession));
 }
 
@@ -306,6 +306,28 @@ TEST_F(TerminationHandlerTest, EnrichReasonInfoFallsBackToSecondaryReasonHeaderW
             .WillOnce(Return(objSipReason));
 
     AString strExpectedMessage = "CC_Q850_031_NORMAL_UNSPECIFIED";
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_TEMPRARILY_UNAVAILABLE, 480, strExpectedMessage),
+            objHandler.Handle(objSession));
+}
+
+TEST_F(TerminationHandlerTest, EnrichReasonInfoWithSipReason503ReturnsServiceUnavailable)
+{
+    IMS_SINT32 nReason = ISession::TERMINATION_REASON_REMOTE_ACTION;
+    ON_CALL(objSession, GetTerminationReason).WillByDefault(Return(nReason));
+    SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 503, "\"Service Unavailable\"");
+
+    AString strExpectedMessage = "Service Unavailable";
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_SERVICE_UNAVAILABLE, 503, strExpectedMessage),
+            objHandler.Handle(objSession));
+}
+
+TEST_F(TerminationHandlerTest, EnrichReasonInfoWithSipReasonUnmappedReturnsTerminatedByRemote)
+{
+    IMS_SINT32 nReason = ISession::TERMINATION_REASON_REMOTE_ACTION;
+    ON_CALL(objSession, GetTerminationReason).WillByDefault(Return(nReason));
+    SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 999, "\"Unknown Cause\"");
+
+    AString strExpectedMessage = "Unknown Cause";
     EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE, nReason, strExpectedMessage),
             objHandler.Handle(objSession));
 }
