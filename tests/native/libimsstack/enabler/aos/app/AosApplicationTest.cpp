@@ -5366,6 +5366,69 @@ TEST_F(AosApplicationTest, SetNormalRegistrationWhenRegistrationStopDueToAirplan
             AosRegRequestType::STOP, AosPcscfOrder::CURRENT, AosControlCause::DATA);
 }
 
+TEST_F(AosApplicationTest, SetNormalRegistrationWhenRegistrationStopDueToImsService)
+{
+    m_pAosApplication->SetAppType(AosRegistrationType::NORMAL);
+
+    EXPECT_CALL(m_objMockIAosRegistration, SetReasonCode(AosReasonCode::NORMAL_DEREGISTRATION));
+
+    m_pAosApplication->RegistrationControl_ControlRegistration(
+            AosRegRequestType::STOP, AosPcscfOrder::CURRENT, AosControlCause::IMS_SERVICE);
+}
+
+TEST_F(AosApplicationTest, SetNormalRegistrationWhenRegistrationStopDueToAllowedNetworkTypesChanged)
+{
+    m_pAosApplication->SetAppType(AosRegistrationType::NORMAL);
+
+    EXPECT_CALL(m_objMockIAosRegistration, SetReasonCode(AosReasonCode::NORMAL_DEREGISTRATION));
+
+    m_pAosApplication->RegistrationControl_ControlRegistration(
+            AosRegRequestType::STOP, AosPcscfOrder::CURRENT,
+            AosControlCause::RADIO_ALLOWED_NETWORK_TYPES_CHANGED);
+}
+
+TEST_F(AosApplicationTest, SetNormalRegistrationWhenRegistrationStopDueToDataWifiOff)
+{
+    m_pAosApplication->SetAppType(AosRegistrationType::NORMAL);
+    m_pAosApplication->SetOffReason(AosReason::WIFI_OFF);
+
+    EXPECT_CALL(m_objMockIAosRegistration, SetReasonCode(AosReasonCode::NORMAL_DEREGISTRATION));
+
+    m_pAosApplication->RegistrationControl_ControlRegistration(
+            AosRegRequestType::STOP, AosPcscfOrder::CURRENT, AosControlCause::DATA);
+}
+
+TEST_F(AosApplicationTest, SetNormalRegistrationWhenConnectionDeactivatedDueToWifiOff)
+{
+    m_pAosApplication->SetAppType(AosRegistrationType::NORMAL);
+    m_pAosApplication->SetOffReason(AosReason::WIFI_OFF);
+
+    EXPECT_CALL(m_objMockIAosRegistration, SetReasonCode(AosReasonCode::NORMAL_DEREGISTRATION));
+
+    m_pAosApplication->ProcessConnectionDeactivated(AosConnector::REASON_NONE);
+}
+
+TEST_F(AosApplicationTest, SetNormalRegistrationWhenConnectionDeactivatedDueToAirplaneMode)
+{
+    m_pAosApplication->SetAppType(AosRegistrationType::NORMAL);
+    m_pAosApplication->SetOffReason(AosReason::AIRPLANE_MODE);
+
+    EXPECT_CALL(m_objMockIAosRegistration, SetReasonCode(AosReasonCode::NORMAL_DEREGISTRATION));
+
+    m_pAosApplication->ProcessConnectionDeactivated(AosConnector::REASON_NONE);
+}
+
+TEST_F(AosApplicationTest, DoNotSetNormalRegistrationWhenConnectionDeactivatedDueToOtherReason)
+{
+    m_pAosApplication->SetAppType(AosRegistrationType::NORMAL);
+    m_pAosApplication->SetOffReason(AosReason::DATA_DISCONNECTED);
+
+    EXPECT_CALL(m_objMockIAosRegistration, SetReasonCode(AosReasonCode::NORMAL_DEREGISTRATION))
+            .Times(0);
+
+    m_pAosApplication->ProcessConnectionDeactivated(AosConnector::REASON_NONE);
+}
+
 TEST_F(AosApplicationTest, ShouldClearIpsecBlockWhenDisconnectingForAirplaneMode)
 {
     m_pAosApplication->ProcessDisconnectingState(AosReason::AIRPLANE_MODE);

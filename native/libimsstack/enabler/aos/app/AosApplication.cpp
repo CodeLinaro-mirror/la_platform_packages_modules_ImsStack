@@ -2257,6 +2257,7 @@ PROTECTED VIRTUAL void AosApplication::ProcessConnectionDeactivated(IN IMS_UINT3
         IMS_UINT32 nOffReason = GetOffReason();
         if (nOffReason == AosReason::WIFI_OFF || nOffReason == AosReason::AIRPLANE_MODE)
         {
+            m_piRegistration->SetReasonCode(AosReasonCode::NORMAL_DEREGISTRATION);
             CleanAll(nOffReason);
         }
         else
@@ -3925,6 +3926,7 @@ PROTECTED VIRTUAL void AosApplication::RegistrationControl_ControlRegistration(
         {
             if (!bImsServiceBlocked)
             {
+                m_piRegistration->SetReasonCode(AosReasonCode::NORMAL_DEREGISTRATION);
                 ProcessDisconnectingState();
                 PostMessage(MSG_REG_STOP, 0, 0);
                 m_pCondition->SetBlock(BLOCK_IMS_SERVICE_DISABLED, IMS_FALSE);
@@ -3958,6 +3960,10 @@ PROTECTED VIRTUAL void AosApplication::RegistrationControl_ControlRegistration(
                 m_bPdnDeactivationRequired = IMS_TRUE;
             }
         }
+        else if (eCause == AosControlCause::RADIO_ALLOWED_NETWORK_TYPES_CHANGED)
+        {
+            m_piRegistration->SetReasonCode(AosReasonCode::NORMAL_DEREGISTRATION);
+        }
 
         if (eCause == AosControlCause::DATA)
         {
@@ -3967,11 +3973,8 @@ PROTECTED VIRTUAL void AosApplication::RegistrationControl_ControlRegistration(
             switch (nOffReason)
             {
                 case AosReason::AIRPLANE_MODE:
-                    m_piRegistration->SetReasonCode(AosReasonCode::NORMAL_DEREGISTRATION);
-                    nFinalOffReason = nOffReason;
-                    break;
-
                 case AosReason::WIFI_OFF:
+                    m_piRegistration->SetReasonCode(AosReasonCode::NORMAL_DEREGISTRATION);
                     nFinalOffReason = nOffReason;
                     break;
 
