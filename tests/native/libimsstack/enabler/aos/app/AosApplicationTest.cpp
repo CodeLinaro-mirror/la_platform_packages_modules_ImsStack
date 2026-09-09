@@ -1248,7 +1248,7 @@ TEST_F(AosApplicationTest, GetAndSet)
     EXPECT_EQ(m_pAosApplication->GetNetworkTypeForImsRegState(), AosNetworkType::NR);
     EXPECT_EQ(m_pAosApplication->GetNetworkTypeForImsRegState(), AosNetworkType::UTRAN);
     EXPECT_EQ(m_pAosApplication->GetNetworkTypeForImsRegState(), AosNetworkType::UTRAN);
-    EXPECT_EQ(m_pAosApplication->GetNetworkTypeForImsRegState(), AosNetworkType::NONE);
+    EXPECT_EQ(m_pAosApplication->GetNetworkTypeForImsRegState(), AosNetworkType::UTRAN);
 
     // TEST_F : IsRegReconfigAvailable
     EXPECT_TRUE(m_pAosApplication->IsRegReconfigAvailable());

@@ -246,6 +246,47 @@ public class ImsRegistrationTrackerTest {
     }
 
     @Test
+    public void testNotifyRegistering_Utran() {
+        ImsRegistrationImpl regImpl = Mockito.spy(new ImsRegistrationImpl());
+        mRegTracker = new FakeImsRegistrationTracker(mMockBaseContext, regImpl);
+
+        // Bypass DirectInvocationOnMock ErrorProne warning locally:
+        MockIAosRegistration aosReg =
+                (MockIAosRegistration) mRegTracker.getIAosRegistration(0);
+        mAosRegListener = aosReg.getListener();
+
+        mAosRegListener.notifyRegistering(IAosRegistrationListener.RegistrationType.NORMAL,
+                IAosRegistrationListener.NetworkType.UTRAN, 0, new ArraySet<String>(), null);
+
+        verify(regImpl).notifyRegistering(
+                eq(IAosRegistrationListener.RegistrationType.NORMAL),
+                eq(ImsRegistrationImpl.REGISTRATION_TECH_3G),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.isNull());
+    }
+
+    @Test
+    public void testNotifyRegistered_Utran() {
+        ImsRegistrationImpl regImpl = Mockito.spy(new ImsRegistrationImpl());
+        mRegTracker = new FakeImsRegistrationTracker(mMockBaseContext, regImpl);
+
+        // Bypass DirectInvocationOnMock ErrorProne warning locally:
+        MockIAosRegistration aosReg =
+                (MockIAosRegistration) mRegTracker.getIAosRegistration(0);
+        mAosRegListener = aosReg.getListener();
+
+        mAosRegListener.notifyRegistered(IAosRegistrationListener.RegistrationType.NORMAL,
+                IAosRegistrationListener.NetworkType.UTRAN, 0, new ArraySet<String>(), null);
+
+        verify(regImpl).notifyRegistered(
+                eq(IAosRegistrationListener.RegistrationType.NORMAL),
+                eq(ImsRegistrationImpl.REGISTRATION_TECH_3G),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.isNull());
+    }
+
+
+    @Test
     public void testnotifyRegistered_lte() {
         int features = (IAosRegistrationListener.FeatureTagMask.MMTEL
                 | IAosRegistrationListener.FeatureTagMask.VIDEO
@@ -306,7 +347,7 @@ public class ImsRegistrationTrackerTest {
     }
 
     @Test
-    public void testnotifyDeRegistered() {
+    public void testNotifyDeregistered() {
         mAosRegListener.notifyDeregistered(IAosRegistrationListener.RegistrationType.NORMAL,
                 IAosRegistrationListener.NetworkType.LTE,
                 IAosRegistrationListener.ReasonCode.REGISTRATION_ERROR, null,
@@ -331,7 +372,30 @@ public class ImsRegistrationTrackerTest {
     }
 
     @Test
-    public void testnotifyDeRegistered_WithError() {
+    public void testNotifyDeregistered_Utran() {
+        ImsRegistrationImpl regImpl = Mockito.spy(new ImsRegistrationImpl());
+        mRegTracker = new FakeImsRegistrationTracker(mMockBaseContext, regImpl);
+
+        // Bypass DirectInvocationOnMock ErrorProne warning locally:
+        MockIAosRegistration aosReg =
+                (MockIAosRegistration) mRegTracker.getIAosRegistration(0);
+        mAosRegListener = aosReg.getListener();
+
+        mAosRegListener.notifyDeregistered(IAosRegistrationListener.RegistrationType.NORMAL,
+                IAosRegistrationListener.NetworkType.UTRAN,
+                IAosRegistrationListener.ReasonCode.REGISTRATION_ERROR, null,
+                DataFailCause.NONE);
+
+        verify(regImpl).notifyDeregistered(
+                eq(IAosRegistrationListener.RegistrationType.NORMAL),
+                eq(ImsRegistrationImpl.REGISTRATION_TECH_3G),
+                eq(IAosRegistrationListener.ReasonCode.REGISTRATION_ERROR),
+                org.mockito.ArgumentMatchers.isNull(),
+                eq(DataFailCause.NONE));
+    }
+
+    @Test
+    public void testNotifyDeregistered_WithError() {
         mAosRegListener.notifyDeregistered(IAosRegistrationListener.RegistrationType.NORMAL,
                 IAosRegistrationListener.NetworkType.LTE,
                 IAosRegistrationListener.ReasonCode
@@ -356,7 +420,7 @@ public class ImsRegistrationTrackerTest {
     }
 
     @Test
-    public void testnotifyDeRegistered_WithPLMNError() {
+    public void testNotifyDeregistered_WithPLMNError() {
         mAosRegListener.notifyDeregistered(IAosRegistrationListener.RegistrationType.NORMAL,
                 IAosRegistrationListener.NetworkType.LTE,
                 IAosRegistrationListener.ReasonCode.PLMN_BLOCK, null,
@@ -381,7 +445,7 @@ public class ImsRegistrationTrackerTest {
     }
 
     @Test
-    public void testnotifyDeRegistered_WithTimeoutError() {
+    public void testNotifyDeregistered_WithTimeoutError() {
         mAosRegListener.notifyDeregistered(IAosRegistrationListener.RegistrationType.NORMAL,
                 IAosRegistrationListener.NetworkType.LTE,
                 IAosRegistrationListener.ReasonCode.REG_RESP_NETWORK_TIMEOUT, null,
@@ -406,7 +470,7 @@ public class ImsRegistrationTrackerTest {
     }
 
     @Test
-    public void testNotifyDeRegistering_NotifyCapabilityChanges() {
+    public void testNotifyDeregistering_NotifyCapabilityChanges() {
         // update registered features
         int features = (IAosRegistrationListener.FeatureTagMask.MMTEL
                 | IAosRegistrationListener.FeatureTagMask.VIDEO
@@ -426,7 +490,7 @@ public class ImsRegistrationTrackerTest {
     }
 
     @Test
-    public void testNotifyDeRegistering_ShouldNotNotifyCapabilityChangesIfNotRegistered() {
+    public void testNotifyDeregistering_ShouldNotNotifyCapabilityChangesIfNotRegistered() {
         // notify de-registering
         mAosRegListener.notifyDeregistering(IAosRegistrationListener.RegistrationType.NORMAL);
 
