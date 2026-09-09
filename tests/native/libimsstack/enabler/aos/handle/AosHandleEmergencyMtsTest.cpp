@@ -91,18 +91,21 @@ protected:
 
 TEST_F(AosHandleEmergencyMtsTest, InitializeServiceBlock_Test)
 {
-    // Expectation: Blocked if EmergencySmsOverIms is not supported
-
+    // Expectation: Blocked if EmergencySmsOverIms is not supported, unblocked when supported
     EXPECT_CALL(m_objMockIAosNConfiguration, IsEmergencySmsOverImsSupported())
-            .Times(2)
+            .Times(3)
             .WillOnce(Return(IMS_TRUE))
-            .WillOnce(Return(IMS_FALSE));
+            .WillOnce(Return(IMS_FALSE))
+            .WillOnce(Return(IMS_TRUE));
 
     m_pAosHandleEmergencyMts->InitializeServiceBlock();
     EXPECT_FALSE(m_pAosHandleEmergencyMts->IsBlocked());
 
     m_pAosHandleEmergencyMts->InitializeServiceBlock();
     EXPECT_TRUE(m_pAosHandleEmergencyMts->IsBlocked());
+
+    m_pAosHandleEmergencyMts->InitializeServiceBlock();
+    EXPECT_FALSE(m_pAosHandleEmergencyMts->IsBlocked());
 }
 
 TEST_F(AosHandleEmergencyMtsTest, InitializeServiceFeature_Test)

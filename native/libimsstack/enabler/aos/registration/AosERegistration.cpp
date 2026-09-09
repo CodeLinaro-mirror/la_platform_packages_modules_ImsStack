@@ -95,6 +95,16 @@ PUBLIC VIRTUAL void AosERegistration::Start()
         }
         SetMode(MODE_FAKE);
         SetFakeReg(IMS_TRUE);
+
+        SimState eSimState = m_piContext->GetSubscriber()->GetSimState();
+        if (eSimState == SimState::UNKNOWN || eSimState == SimState::ABSENT)
+        {
+            IAosHandle* piHandleEmcMtc = m_piContext->GetHandle(ImsAosService::EMERGENCY_MTC);
+            if (piHandleEmcMtc != IMS_NULL)
+            {
+                piHandleEmcMtc->UpdateNoSimFeatureTagsWithCountry();
+            }
+        }
     }
     else
     {

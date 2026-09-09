@@ -18,6 +18,7 @@
 #include "IReference.h"
 #include "ISipClientConnection.h"
 #include "ISipConnection.h"
+#include "ISipHeader.h"
 #include "ISipServerConnection.h"
 #include "ImsList.h"
 #include "MediaDef.h"
@@ -25,6 +26,8 @@
 #include "MockIReference.h"
 #include "MockISession.h"
 #include "MockISipClientConnection.h"
+#include "MockISipMessage.h"
+#include "MockISipMessageBodyPart.h"
 #include "MockISipServerConnection.h"
 #include "MtcDef.h"
 #include "PlatformContext.h"
@@ -371,9 +374,93 @@ TEST_F(MtcCallStateTest, SessionRprReceivedDoesNothing)
     EXPECT_EQ(INITIAL_CALL_STATE, pState->SessionRprReceived(&objISession, 0));
 }
 
-TEST_F(MtcCallStateTest, SessionTransactionReceivedDoesNothing)
+TEST_F(MtcCallStateTest, SessionTransactionReceivedDoesNothingIfConnectionIsNull)
+{
+    EXPECT_EQ(INITIAL_CALL_STATE, pState->SessionTransactionReceived(&objISession, IMS_NULL));
+}
+
+TEST_F(MtcCallStateTest, SessionTransactionReceivedDoesNothingIfMessageIsNull)
 {
     MockISipServerConnection objSipServerConnection;
+    ON_CALL(objSipServerConnection, GetMessage()).WillByDefault(Return(IMS_NULL));
+
+    EXPECT_EQ(INITIAL_CALL_STATE,
+            pState->SessionTransactionReceived(&objISession, &objSipServerConnection));
+}
+
+TEST_F(MtcCallStateTest, SessionTransactionReceivedDoesNothingIfNotInfo)
+{
+    MockISipServerConnection objSipServerConnection;
+    MockISipMessage objSipMessage;
+    SipMethod objMethod(SipMethod::UNKNOWN);
+
+    ON_CALL(objSipServerConnection, GetMessage()).WillByDefault(Return(&objSipMessage));
+    ON_CALL(objSipMessage, GetMethod()).WillByDefault(ReturnRef(objMethod));
+
+    EXPECT_CALL(objSipServerConnection, InitResponse(_)).Times(0);
+
+    EXPECT_EQ(INITIAL_CALL_STATE,
+            pState->SessionTransactionReceived(&objISession, &objSipServerConnection));
+}
+
+TEST_F(MtcCallStateTest, SessionTransactionReceivedSends200OkForEmptyInfo)
+{
+    MockISipServerConnection objSipServerConnection;
+    MockISipMessage objSipMessage;
+    SipMethod objMethod(SipMethod::INFO);
+
+    ON_CALL(objSipServerConnection, GetMessage()).WillByDefault(Return(&objSipMessage));
+    ON_CALL(objSipMessage, GetMethod()).WillByDefault(ReturnRef(objMethod));
+    ON_CALL(objSipMessage, IsHeaderPresent(ISipHeader::INFO_PACKAGE, _))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objSipMessage, GetBodyParts()).WillByDefault(Return(ImsList<ISipMessageBodyPart*>()));
+
+    EXPECT_CALL(objSipServerConnection, InitResponse(SipStatusCode::SC_200)).Times(1);
+    EXPECT_CALL(objSipServerConnection, Send()).Times(1);
+    EXPECT_CALL(objSipServerConnection, Close()).Times(1);
+
+    EXPECT_EQ(INITIAL_CALL_STATE,
+            pState->SessionTransactionReceived(&objISession, &objSipServerConnection));
+}
+
+TEST_F(MtcCallStateTest, SessionTransactionReceivedSends469ForUnsupportedInfoPackage)
+{
+    MockISipServerConnection objSipServerConnection;
+    MockISipMessage objSipMessage;
+    SipMethod objMethod(SipMethod::INFO);
+
+    ON_CALL(objSipServerConnection, GetMessage()).WillByDefault(Return(&objSipMessage));
+    ON_CALL(objSipMessage, GetMethod()).WillByDefault(ReturnRef(objMethod));
+    ON_CALL(objSipMessage, IsHeaderPresent(ISipHeader::INFO_PACKAGE, _))
+            .WillByDefault(Return(IMS_TRUE));
+
+    EXPECT_CALL(objSipServerConnection, InitResponse(SipStatusCode::SC_469)).Times(1);
+    EXPECT_CALL(objSipServerConnection, Send()).Times(1);
+    EXPECT_CALL(objSipServerConnection, Close()).Times(1);
+
+    EXPECT_EQ(INITIAL_CALL_STATE,
+            pState->SessionTransactionReceived(&objISession, &objSipServerConnection));
+}
+
+TEST_F(MtcCallStateTest, SessionTransactionReceivedSends415ForUnsupportedBody)
+{
+    MockISipServerConnection objSipServerConnection;
+    MockISipMessage objSipMessage;
+    MockISipMessageBodyPart objBodyPart;
+    ImsList<ISipMessageBodyPart*> objBodyParts;
+    objBodyParts.Append(&objBodyPart);
+    SipMethod objMethod(SipMethod::INFO);
+
+    ON_CALL(objSipServerConnection, GetMessage()).WillByDefault(Return(&objSipMessage));
+    ON_CALL(objSipMessage, GetMethod()).WillByDefault(ReturnRef(objMethod));
+    ON_CALL(objSipMessage, IsHeaderPresent(ISipHeader::INFO_PACKAGE, _))
+            .WillByDefault(Return(IMS_FALSE));
+    ON_CALL(objSipMessage, GetBodyParts()).WillByDefault(Return(objBodyParts));
+
+    EXPECT_CALL(objSipServerConnection, InitResponse(SipStatusCode::SC_415)).Times(1);
+    EXPECT_CALL(objSipServerConnection, Send()).Times(1);
+    EXPECT_CALL(objSipServerConnection, Close()).Times(1);
+
     EXPECT_EQ(INITIAL_CALL_STATE,
             pState->SessionTransactionReceived(&objISession, &objSipServerConnection));
 }

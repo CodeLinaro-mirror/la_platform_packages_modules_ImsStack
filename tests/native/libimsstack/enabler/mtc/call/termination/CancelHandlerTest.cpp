@@ -70,7 +70,7 @@ protected:
         objResult.strProtocol = strProtocol;
         objResult.nCause = nCause;
         objResult.strText = strText;
-        ON_CALL(objMessageUtils, GetPrioritizedReasonHeader(&objMessage, _))
+        ON_CALL(objMessageUtils, GetPrioritizedReasonHeader(&objMessage, _, _))
                 .WillByDefault(Return(objResult));
     }
 };
@@ -265,6 +265,31 @@ TEST_F(CancelHandlerTest, GetCodeFromReason_SipProtocolNoMatch_ReturnsTerminated
     EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE), objHandler.Handle(objMessage));
 }
 
+TEST_F(CancelHandlerTest, GetCodeFromReason_SipProtocolCause503_ReturnsServiceUnavailable)
+{
+    SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 503, "any text");
+
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_SERVICE_UNAVAILABLE, 503), objHandler.Handle(objMessage));
+}
+
+TEST_F(CancelHandlerTest, GetCodeFromReason_SipProtocolCause480_ReturnsTemporarilyUnavailable)
+{
+    SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 480, "any text");
+
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_TEMPRARILY_UNAVAILABLE, 480), objHandler.Handle(objMessage));
+}
+
+TEST_F(CancelHandlerTest, HandleMessageWithSip503ReasonHeaderEnrichedWhenConfigEnabled)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_ENRICH_CALLREASONINFO_WITH_REASON_HEADER_BOOL))
+            .WillByDefault(Return(IMS_TRUE));
+    SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 503, "\"Service Unavailable (1:223)\"");
+
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_SERVICE_UNAVAILABLE, 503, "Service Unavailable (1:223)"),
+            objHandler.Handle(objMessage));
+}
+
 TEST_F(CancelHandlerTest, HandleMessageWithBusySubstringReturnsRejectedElsewhere)
 {
     SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 999,
@@ -312,4 +337,23 @@ TEST_F(CancelHandlerTest,
     SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 603, "any text");
 
     EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE), objHandler.Handle(objMessage));
+}
+
+TEST_F(CancelHandlerTest, EnrichReasonInfoFallsBackToSecondaryReasonHeaderWhenPrimaryHasNoText)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_ENRICH_CALLREASONINFO_WITH_REASON_HEADER_BOOL))
+            .WillByDefault(Return(IMS_TRUE));
+
+    ReasonHeaderValue objSipReason;
+    objSipReason.strProtocol = REASON_SIP_PROTOCOL;
+    objSipReason.nCause = 480;
+    objSipReason.strText = "\"CC_Q850_031_NORMAL_UNSPECIFIED\"";
+
+    EXPECT_CALL(objMessageUtils, GetPrioritizedReasonHeader(&objMessage, _, IMS_TRUE))
+            .WillOnce(Return(objSipReason));
+
+    AString strExpectedMessage = "CC_Q850_031_NORMAL_UNSPECIFIED";
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_TEMPRARILY_UNAVAILABLE, 480, strExpectedMessage),
+            objHandler.Handle(objMessage));
 }

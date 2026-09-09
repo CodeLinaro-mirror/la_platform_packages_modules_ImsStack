@@ -94,7 +94,9 @@ public:
     ReasonHeaderValue GetCauseAndTextFromReasonHeader(IN const IMessage* piMessage,
             IN const AString& strProtocol = AString::ConstNull()) override;
     ReasonHeaderValue GetPrioritizedReasonHeader(IN const IMessage* piMessage,
-            IN const std::initializer_list<AString>& lstPrioritizedProtocols) override;
+            IN const std::initializer_list<AString>& lstPrioritizedProtocols,
+            IN IMS_BOOL bFallbackText = IMS_FALSE) override;
+    ImsList<ReasonHeaderValue> GetReasonHeaders(IN const IMessage* piMessage) override;
     Ims3gpp& GetIms3gppFromBody(IN const IMessage* piMessage, OUT Ims3gpp& objIms3gpp) override;
     Ims3gppData GetIms3gppData(IN const IMessage* piMessage) override;
     IMS_SINT32 GetStatusCodeInNotify(IN IMessage* piMessage) override;

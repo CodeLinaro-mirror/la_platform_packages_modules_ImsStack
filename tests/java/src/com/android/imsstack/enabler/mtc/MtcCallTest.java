@@ -26,9 +26,11 @@ import static org.mockito.Mockito.anyLong;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import android.os.Looper;
 import android.os.Parcel;
@@ -1458,5 +1460,26 @@ public class MtcCallTest extends ImsStackTest {
         processAllMessages();
         verify(mListener, times(1)).onNotifyIncomingDtmfReceived(
                 eq(mTestMtcCall), eq(dtmfDigit));
+    }
+
+    @Test
+    public void testUpdateCallExtrasAutoRejectedCallPreservesReasonInfo() {
+        IncomingRejectedMtcCall incomingCall = mock(IncomingRejectedMtcCall.class);
+        incomingCall.callInfo = new CallInfo();
+        incomingCall.mediaInfo = new MediaInfo();
+        incomingCall.suppInfo = new SuppInfo();
+        incomingCall.rejectedReason = CallReasonInfo.CODE_SIP_SERVICE_UNAVAILABLE;
+        incomingCall.extraCode = 503;
+        incomingCall.extraMessage = "Service Unavailable";
+        when(incomingCall.isAutoRejectedCall()).thenReturn(true);
+
+        mTestMtcCall.updateCallExtras(incomingCall);
+
+        assertTrue(mTestMtcCall.isTerminatedByAutoRejectedCall());
+        CallReasonInfo reason = mTestMtcCall.getAutoRejectReason();
+        assertNotNull(reason);
+        assertEquals(CallReasonInfo.CODE_SIP_SERVICE_UNAVAILABLE, reason.mCode);
+        assertEquals(503, reason.mExtraCode);
+        assertEquals("Service Unavailable", reason.mExtraMessage);
     }
 }

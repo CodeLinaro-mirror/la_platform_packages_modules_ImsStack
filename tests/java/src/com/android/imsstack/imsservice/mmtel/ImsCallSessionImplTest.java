@@ -1026,6 +1026,31 @@ public class ImsCallSessionImplTest extends ImsStackTest {
     }
 
     @Test
+    public void testOnIncomingcallNotifiedAlertUserAutoRejectedCallWithExtraCodeAndMessage() {
+        mImsCallSession = createImsCallSession(mCallId, false);
+        when(mMockMtcCall.isTerminatedByAutoRejectedCall()).thenReturn(true);
+        when(mMockMtcCall.getAutoRejectReason()).thenReturn(
+                new CallReasonInfo(CallReasonInfo.CODE_SIP_SERVICE_UNAVAILABLE, 503,
+                        "Reason.Protocol=SIP;Cause=503;Text=\"Service Unavailable\""));
+        mImsCallSession.setState(ImsCallSessionImplBase.State.NEGOTIATING);
+
+        mImsCallSession.onIncomingcallNotified(true);
+
+        assertEquals(ImsCallSessionImplBase.State.TERMINATED, mImsCallSession.getState());
+        verify(mMockImsCallSessionCallback, never()).invokeStartFailed(
+                eq(mImsCallSession), any(ImsReasonInfo.class));
+        ArgumentCaptor<ImsReasonInfo> captor = ArgumentCaptor.forClass(ImsReasonInfo.class);
+        verify(mMockImsCallSessionCallback).invokeTerminated(
+                eq(mImsCallSession), captor.capture());
+        ImsReasonInfo reasonInfo = captor.getValue();
+        assertEquals(ImsReasonInfo.CODE_SIP_SERVICE_UNAVAILABLE, reasonInfo.getCode());
+        assertEquals(503, reasonInfo.getExtraCode());
+        assertEquals("Reason.Protocol=SIP;Cause=503;Text=\"Service Unavailable\"",
+                reasonInfo.getExtraMessage());
+        verify(mMockMtcCall, never()).alertUser();
+    }
+
+    @Test
     public void testOnIncomingcallNotifiedReject() {
         mImsCallSession = createImsCallSession(mCallId, false);
         mImsCallSession.setState(ImsCallSessionImplBase.State.NEGOTIATING);
@@ -1252,6 +1277,33 @@ public class ImsCallSessionImplTest extends ImsStackTest {
         //verify isOutgoingCallsBarred() branch
         verify(mMockImsCallSessionCallback).invokeSuppServiceReceived(
                 any(ImsCallSessionImplBase.class), any(ImsSuppServiceNotification.class));
+
+        // verify notifyCallStartFailed preserves extraCode and extraMessage
+        mImsCallSession = createImsCallSession("2", true);
+        mCallDetails.set(ImsCallSessionImpl.CallDetails.TELEPHONY_LISTENING);
+        mCallDetails.set(ImsCallSessionImpl.CallDetails.MO_STARTED);
+        CallReasonInfo reasonInfoWithExtras = new CallReasonInfo(
+                CallReasonInfo.CODE_SIP_BUSY, 486, "Busy Here");
+        mImsCallSession.getCallListenerProxy().onCallStartFailed(
+                mMockMtcCall, reasonInfoWithExtras);
+        verify(mMockImsCallSessionCallback).invokeStartFailed(
+                eq(mImsCallSession),
+                argThat(r -> r.getCode() == ImsReasonInfo.CODE_SIP_BUSY
+                        && r.getExtraCode() == 486
+                        && "Busy Here".equals(r.getExtraMessage())));
+
+        // verify notifyCallStartFailed overrides reasonInfo when local reason is present
+        mImsCallSession = createImsCallSession("3", true);
+        mCallDetails.set(ImsCallSessionImpl.CallDetails.TELEPHONY_LISTENING);
+        mCallDetails.set(ImsCallSessionImpl.CallDetails.MO_STARTED);
+        mImsCallSession.terminate(ImsReasonInfo.CODE_USER_TERMINATED);
+        CallReasonInfo lateNetworkReason = new CallReasonInfo(
+                CallReasonInfo.CODE_SIP_BUSY, 486, "Busy Here");
+        mImsCallSession.getCallListenerProxy().onCallStartFailed(
+                mMockMtcCall, lateNetworkReason);
+        verify(mMockImsCallSessionCallback).invokeStartFailed(
+                eq(mImsCallSession),
+                argThat(r -> r.getCode() == ImsReasonInfo.CODE_USER_TERMINATED));
     }
 
     @Test
@@ -1327,6 +1379,33 @@ public class ImsCallSessionImplTest extends ImsStackTest {
         verify(mMockImsCallSessionCallback, never()).invokeTerminated(
                 any(ImsCallSessionImplBase.class),
                 argThat(r -> r.getCode() == ImsReasonInfo.CODE_LOCAL_CALL_VCC_ON_PROGRESSING));
+
+        // verify notifyCallTerminated preserves extraCode and extraMessage
+        mImsCallSession = createImsCallSession("5", true);
+        mCallDetails.set(ImsCallSessionImpl.CallDetails.MO_PROGRESSING);
+        mCallDetails.set(ImsCallSessionImpl.CallDetails.MO_STARTED);
+        CallReasonInfo reasonInfoWithExtras = new CallReasonInfo(
+                CallReasonInfo.CODE_SIP_BUSY, 486, "Busy Here");
+        mImsCallSession.getCallListenerProxy().onCallTerminated(
+                mMockMtcCall, reasonInfoWithExtras);
+        verify(mMockImsCallSessionCallback).invokeTerminated(
+                eq(mImsCallSession),
+                argThat(r -> r.getCode() == ImsReasonInfo.CODE_SIP_BUSY
+                        && r.getExtraCode() == 486
+                        && "Busy Here".equals(r.getExtraMessage())));
+
+        // verify notifyCallTerminated overrides reasonInfo when local termination reason is present
+        mImsCallSession = createImsCallSession("6", true);
+        mCallDetails.set(ImsCallSessionImpl.CallDetails.MO_PROGRESSING);
+        mCallDetails.set(ImsCallSessionImpl.CallDetails.MO_STARTED);
+        mImsCallSession.terminate(ImsReasonInfo.CODE_USER_TERMINATED);
+        CallReasonInfo lateNetworkReason = new CallReasonInfo(
+                CallReasonInfo.CODE_SIP_BUSY, 486, "Busy Here");
+        mImsCallSession.getCallListenerProxy().onCallTerminated(
+                mMockMtcCall, lateNetworkReason);
+        verify(mMockImsCallSessionCallback).invokeTerminated(
+                eq(mImsCallSession),
+                argThat(r -> r.getCode() == ImsReasonInfo.CODE_USER_TERMINATED));
     }
 
     @Test

@@ -442,6 +442,7 @@ public class MtcCall extends Call implements ConferenceTracker {
     private MtcCallInfo mCallInfo = null;
     private MediaInfo mMediaInfo = null;
     private CallReasonInfo mTerminationReason = null;
+    private CallReasonInfo mAutoRejectReason = null;
     @VisibleForTesting int mOldCallTypeOnUpdateAccept = IUMtcCall.CALLTYPE_VOIP;
     /** It will be controlled when audio is in sendrecv & video direction is only changed */
     private int mVideoState = ONE_WAY_VIDEO_NONE;
@@ -817,6 +818,14 @@ public class MtcCall extends Call implements ConferenceTracker {
         return mTerminationReason;
     }
 
+    public CallReasonInfo getAutoRejectReason() {
+        return mAutoRejectReason;
+    }
+
+    public void setAutoRejectReason(CallReasonInfo reason) {
+        mAutoRejectReason = reason;
+    }
+
     public boolean is1WayVideo() {
         return (mVideoState & ONE_WAY_VIDEO_BY_LOCAL_END) != 0;
     }
@@ -836,6 +845,12 @@ public class MtcCall extends Call implements ConferenceTracker {
                 incomingCall.mediaInfo, incomingCall.suppInfo);
         updateCallExtraForEmergency(incomingCall.callInfo);
         updateAutoRejectedCall(incomingCall.isAutoRejectedCall());
+        if (incomingCall.isAutoRejectedCall()) {
+            mAutoRejectReason = new CallReasonInfo(
+                    incomingCall.rejectedReason,
+                    incomingCall.extraCode,
+                    incomingCall.extraMessage);
+        }
 
         // Boolean extra information
         setCallExtraBoolean(EXTRA_VMS, false);

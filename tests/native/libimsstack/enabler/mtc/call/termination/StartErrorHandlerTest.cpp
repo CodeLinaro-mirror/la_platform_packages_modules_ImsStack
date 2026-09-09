@@ -1410,7 +1410,7 @@ TEST_F(StartErrorHandlerTest, ExtraMessageIsSetBySipReasonHeader)
     objResult.nCause = -1;
     objResult.strText = "Call Declined";
     objResult.strProtocol = REASON_SIP_PROTOCOL;
-    ON_CALL(objMessageUtils, GetPrioritizedReasonHeader(pMessage, _))
+    ON_CALL(objMessageUtils, GetPrioritizedReasonHeader(pMessage, _, _))
             .WillByDefault(Return(objResult));
     AString strFormattedMessage = "Call Declined";
     SetMessageCode(SipStatusCode::SC_603);
@@ -1426,7 +1426,7 @@ TEST_F(StartErrorHandlerTest, ExtraMessageIsSetByQ850ReasonHeader)
     objResult.strProtocol = REASON_Q850_PROTOCOL;
     objResult.nCause = 18;
     objResult.strText = "No user responding";
-    ON_CALL(objMessageUtils, GetPrioritizedReasonHeader(pMessage, _))
+    ON_CALL(objMessageUtils, GetPrioritizedReasonHeader(pMessage, _, _))
             .WillByDefault(Return(objResult));
 
     AString strFormattedMessage = "q.850;No user responding";
@@ -1442,11 +1442,30 @@ TEST_F(StartErrorHandlerTest, ExtraMessageIsSetByQ850NoTextReasonHeader)
     ReasonHeaderValue objResult;
     objResult.strProtocol = REASON_Q850_PROTOCOL;
     objResult.nCause = 18;
-    ON_CALL(objMessageUtils, GetPrioritizedReasonHeader(pMessage, _))
+    ON_CALL(objMessageUtils, GetPrioritizedReasonHeader(pMessage, _, _))
             .WillByDefault(Return(objResult));
     AString strFormattedMessage = "q.850;null";
     SetMessageCode(SipStatusCode::SC_408);
     EXPECT_TRUE(CheckHandleResult(CODE_SIP_REQUEST_TIMEOUT, 18, strFormattedMessage));
+}
+
+TEST_F(StartErrorHandlerTest, ExtraMessageFallsBackToSecondaryReasonHeaderWhenPrimaryHasNoText)
+{
+    ON_CALL(*pConfigurationProxy,
+            GetBoolean(ConfigVoice::KEY_ENRICH_CALLREASONINFO_WITH_REASON_HEADER_BOOL))
+            .WillByDefault(Return(IMS_TRUE));
+
+    ReasonHeaderValue objSipReason;
+    objSipReason.strProtocol = REASON_SIP_PROTOCOL;
+    objSipReason.nCause = 480;
+    objSipReason.strText = "\"CC_Q850_031_NORMAL_UNSPECIFIED\"";
+
+    EXPECT_CALL(objMessageUtils, GetPrioritizedReasonHeader(pMessage, _, IMS_TRUE))
+            .WillOnce(Return(objSipReason));
+
+    SetMessageCode(SipStatusCode::SC_480);
+    EXPECT_TRUE(CheckHandleResult(
+            CODE_SIP_TEMPRARILY_UNAVAILABLE, 480, "CC_Q850_031_NORMAL_UNSPECIFIED"));
 }
 
 TEST_F(StartErrorHandlerTest, HandleSilentReinviteToAlternatePcscfOnceInitiatesSingleRetry)

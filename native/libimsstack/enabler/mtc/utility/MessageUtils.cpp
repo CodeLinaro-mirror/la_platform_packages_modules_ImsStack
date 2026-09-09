@@ -658,15 +658,18 @@ PUBLIC IMS_SINT32 MessageUtils::GetCauseFromReasonHeader(
     return GetCauseAndTextFromReasonHeader(piMessage, strProtocol).nCause;
 }
 
-PUBLIC ReasonHeaderValue MessageUtils::GetCauseAndTextFromReasonHeader(
-        IN const IMessage* piMessage, IN const AString& strProtocol /*= AString::ConstNull()*/)
+PUBLIC ImsList<ReasonHeaderValue> MessageUtils::GetReasonHeaders(IN const IMessage* piMessage)
 {
-    ReasonHeaderValue objValue;
+    ImsList<ReasonHeaderValue> lstReasonValues;
+    if (!piMessage)
+    {
+        return lstReasonValues;
+    }
 
     ImsList<AString> lstHeaders = GetHeaders(piMessage, ISipHeader::REASON);
     if (lstHeaders.IsEmpty())
     {
-        return objValue;
+        return lstReasonValues;
     }
 
     for (IMS_UINT32 i = 0; i < lstHeaders.GetSize(); i++)
@@ -681,23 +684,40 @@ PUBLIC ReasonHeaderValue MessageUtils::GetCauseAndTextFromReasonHeader(
             continue;
         }
 
-        if ((strProtocol.GetLength() > 0) && (!strProtocol.EqualsIgnoreCase(strReceivedProtocol)))
+        ReasonHeaderValue objValue;
+        objValue.nCause = nCause;
+        objValue.strText = strText;
+        objValue.strProtocol = strReceivedProtocol;
+        lstReasonValues.Append(objValue);
+    }
+
+    return lstReasonValues;
+}
+
+PUBLIC ReasonHeaderValue MessageUtils::GetCauseAndTextFromReasonHeader(
+        IN const IMessage* piMessage, IN const AString& strProtocol /*= AString::ConstNull()*/)
+{
+    ReasonHeaderValue objValue;
+
+    ImsList<ReasonHeaderValue> lstReasons = GetReasonHeaders(piMessage);
+    for (IMS_UINT32 i = 0; i < lstReasons.GetSize(); i++)
+    {
+        const ReasonHeaderValue& objItem = lstReasons.GetAt(i);
+
+        if ((strProtocol.GetLength() > 0) && (!strProtocol.EqualsIgnoreCase(objItem.strProtocol)))
         {
             continue;
         }
 
-        objValue.nCause = nCause;
-        objValue.strText = strText;
-        objValue.strProtocol = strReceivedProtocol;
-
-        return objValue;
+        return objItem;
     }
 
     return objValue;
 }
 
 PUBLIC ReasonHeaderValue MessageUtils::GetPrioritizedReasonHeader(IN const IMessage* piMessage,
-        IN const std::initializer_list<AString>& lstPrioritizedProtocols)
+        IN const std::initializer_list<AString>& lstPrioritizedProtocols,
+        IN IMS_BOOL bFallbackText /*= IMS_FALSE*/)
 {
     ReasonHeaderValue objResultValue;
     if (!piMessage)
@@ -705,22 +725,67 @@ PUBLIC ReasonHeaderValue MessageUtils::GetPrioritizedReasonHeader(IN const IMess
         return objResultValue;
     }
 
+    ImsList<ReasonHeaderValue> lstReasons = GetReasonHeaders(piMessage);
+    if (lstReasons.IsEmpty())
+    {
+        return objResultValue;
+    }
+
     for (const auto& strProtocol : lstPrioritizedProtocols)
     {
-        ReasonHeaderValue objValue = GetCauseAndTextFromReasonHeader(piMessage, strProtocol);
-
-        if (objValue.nCause != -1 || objValue.strText.GetLength() > 0)
+        IMS_BOOL bFoundHeader = IMS_FALSE;
+        for (IMS_UINT32 i = 0; i < lstReasons.GetSize(); i++)
         {
-            objResultValue.nCause = objValue.nCause;
-            objResultValue.strText = objValue.strText;
-            objResultValue.strProtocol = objValue.strProtocol;
+            const ReasonHeaderValue& objItem = lstReasons.GetAt(i);
+            if (strProtocol.GetLength() > 0 && !strProtocol.EqualsIgnoreCase(objItem.strProtocol))
+            {
+                continue;
+            }
 
-            IMS_TRACE_D("GetPrioritizedReasonHeader: Cause[%d] Text[%s] Protocol[%s]",
-                    objValue.nCause, objValue.strText.GetStr(), objValue.strProtocol.GetStr());
+            objResultValue = objItem;
+            bFoundHeader = IMS_TRUE;
+            break;
+        }
 
-            return objResultValue;
+        if (bFoundHeader)
+        {
+            break;
         }
     }
+
+    if (bFallbackText && objResultValue.strProtocol.GetLength() > 0 &&
+            TextParser::TrimDquot(objResultValue.strText).Trim().GetLength() == 0)
+    {
+        IMS_BOOL bFoundText = IMS_FALSE;
+        for (const auto& strProtocol : lstPrioritizedProtocols)
+        {
+            for (IMS_UINT32 i = 0; i < lstReasons.GetSize(); i++)
+            {
+                const ReasonHeaderValue& objItem = lstReasons.GetAt(i);
+                if (strProtocol.GetLength() > 0 &&
+                        !strProtocol.EqualsIgnoreCase(objItem.strProtocol))
+                {
+                    continue;
+                }
+
+                if (TextParser::TrimDquot(objItem.strText).Trim().GetLength() > 0)
+                {
+                    objResultValue.strText = objItem.strText;
+                    bFoundText = IMS_TRUE;
+                    break;
+                }
+            }
+
+            if (bFoundText)
+            {
+                break;
+            }
+        }
+    }
+
+    IMS_TRACE_D("GetPrioritizedReasonHeader: Cause[%d] Text[%s] Protocol[%s]",
+            objResultValue.nCause, objResultValue.strText.GetStr(),
+            objResultValue.strProtocol.GetStr());
 
     return objResultValue;
 }

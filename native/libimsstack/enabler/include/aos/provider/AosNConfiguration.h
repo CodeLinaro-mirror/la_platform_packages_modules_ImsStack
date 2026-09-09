@@ -247,6 +247,7 @@ public:
     ImsVector<IMS_SINT32>& GetUnavailableFeaturesInLimitedReg() override;
     ImsVector<IMS_SINT32>& GetERegErrCodeNotSupportedCommonPolicy() override;
     ImsVector<IMS_SINT32>& GetNetworkAttachRejectCausesForCrossStackRedial() override;
+    ImsVector<AString>& GetCountriesSimlessEmergencyRttSupported() override;
     ImsVector<AString>& GetPlmnsReleaseEPdnUponECallEndInFakeMode() override;
 
     // For Ims General config

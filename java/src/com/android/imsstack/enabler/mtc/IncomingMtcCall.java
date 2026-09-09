@@ -36,6 +36,8 @@ public class IncomingMtcCall implements Parcelable {
     public String callerPartyNum;
 
     public int rejectedReason;
+    public int extraCode;
+    public String extraMessage;
 
     /* OIPTYPE_nOIPType :: Incoming OIP Type */
     public static final int OIPTYPE_NONE         = 0;
@@ -67,7 +69,9 @@ public class IncomingMtcCall implements Parcelable {
         calleePartyNum = incomingCall.calleePartyNum;
         callerPartyNum = incomingCall.callerPartyNum;
 
-        rejectedReason = AUTOREJECTREASON_NONE;
+        rejectedReason = incomingCall.rejectedReason;
+        extraCode = incomingCall.extraCode;
+        extraMessage = incomingCall.extraMessage;
 
         callInfo = new CallInfo(incomingCall.callInfo);
         mediaInfo = new MediaInfo(incomingCall.mediaInfo);

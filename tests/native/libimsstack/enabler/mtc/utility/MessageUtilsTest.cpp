@@ -824,6 +824,158 @@ TEST_F(MessageUtilsTest, GetPrioritizedReasonHeaderFallsBackToLowerPriority)
     EXPECT_STREQ(objResult.strProtocol.GetStr(), "Q.850");
 }
 
+TEST_F(MessageUtilsTest, GetPrioritizedReasonHeaderDoesNotFallBackToTextFromLowerPriority)
+{
+    ReasonHeaderValue objResult;
+    ImsList<AString> objHeaders;
+    objHeaders.Append("SIP;cause=480");
+    objHeaders.Append("Q.850;cause=31;text=\"CC_Q850_031_NORMAL_UNSPECIFIED\"");
+    ON_CALL(*piSipMessage, GetHeaders(ISipHeader::REASON, _)).WillByDefault(Return(objHeaders));
+
+    // Action: Prioritize SIP over Q.850 with default bFallbackText = IMS_FALSE.
+    objResult = objMessageUtils.GetPrioritizedReasonHeader(
+            piMessage, {"SIP", "Q.850", AString::ConstNull()});
+
+    // Verification: Cause and protocol should be from SIP, and text should remain empty.
+    EXPECT_EQ(objResult.nCause, 480);
+    EXPECT_STREQ(objResult.strText.GetStr(), "");
+    EXPECT_STREQ(objResult.strProtocol.GetStr(), "SIP");
+}
+
+TEST_F(MessageUtilsTest, GetPrioritizedReasonHeaderFallsBackToSecondaryTextWhenEnabled)
+{
+    ReasonHeaderValue objResult;
+    ImsList<AString> objHeaders;
+    objHeaders.Append("SIP;cause=480");
+    objHeaders.Append("Q.850;cause=31;text=\"CC_Q850_031_NORMAL_UNSPECIFIED\"");
+    ON_CALL(*piSipMessage, GetHeaders(ISipHeader::REASON, _)).WillByDefault(Return(objHeaders));
+
+    // Action: Prioritize SIP over Q.850 with bFallbackText = IMS_TRUE.
+    objResult = objMessageUtils.GetPrioritizedReasonHeader(
+            piMessage, {"SIP", "Q.850", AString::ConstNull()}, IMS_TRUE);
+
+    // Verification: Cause and protocol should be from SIP, but text should fall back to Q.850.
+    EXPECT_EQ(objResult.nCause, 480);
+    EXPECT_STREQ(objResult.strText.GetStr(), "\"CC_Q850_031_NORMAL_UNSPECIFIED\"");
+    EXPECT_STREQ(objResult.strProtocol.GetStr(), "SIP");
+}
+
+TEST_F(MessageUtilsTest, GetPrioritizedReasonHeaderDoesNotOverwriteExistingTextWhenFallbackEnabled)
+{
+    ReasonHeaderValue objResult;
+    ImsList<AString> objHeaders;
+    objHeaders.Append("SIP;cause=480;text=\"Temporarily Unavailable\"");
+    objHeaders.Append("Q.850;cause=31;text=\"CC_Q850_031_NORMAL_UNSPECIFIED\"");
+    ON_CALL(*piSipMessage, GetHeaders(ISipHeader::REASON, _)).WillByDefault(Return(objHeaders));
+
+    // Action: Prioritize SIP over Q.850 with bFallbackText = IMS_TRUE.
+    objResult = objMessageUtils.GetPrioritizedReasonHeader(
+            piMessage, {"SIP", "Q.850", AString::ConstNull()}, IMS_TRUE);
+
+    // Verification: Cause, protocol, and text should all remain from SIP.
+    EXPECT_EQ(objResult.nCause, 480);
+    EXPECT_STREQ(objResult.strText.GetStr(), "\"Temporarily Unavailable\"");
+    EXPECT_STREQ(objResult.strProtocol.GetStr(), "SIP");
+}
+
+TEST_F(MessageUtilsTest, GetPrioritizedReasonHeaderFallsBackToPrioritizedProtocolText)
+{
+    ReasonHeaderValue objResult;
+    ImsList<AString> objHeaders;
+    objHeaders.Append("SIP;cause=480");
+    objHeaders.Append("X-Vendor;cause=999;text=\"Vendor Custom Drop\"");
+    objHeaders.Append("Q.850;cause=31;text=\"CC_Q850_031_NORMAL_UNSPECIFIED\"");
+    ON_CALL(*piSipMessage, GetHeaders(ISipHeader::REASON, _)).WillByDefault(Return(objHeaders));
+
+    // Action: Prioritize SIP over Q.850 over other protocols with bFallbackText = IMS_TRUE.
+    objResult = objMessageUtils.GetPrioritizedReasonHeader(
+            piMessage, {"SIP", "Q.850", AString::ConstNull()}, IMS_TRUE);
+
+    // Verification: Fallback should follow protocol priority and choose Q.850 over X-Vendor.
+    EXPECT_EQ(objResult.nCause, 480);
+    EXPECT_STREQ(objResult.strText.GetStr(), "\"CC_Q850_031_NORMAL_UNSPECIFIED\"");
+    EXPECT_STREQ(objResult.strProtocol.GetStr(), "SIP");
+}
+
+TEST_F(MessageUtilsTest, GetPrioritizedReasonHeaderFallsBackWhenPrimaryTextHasEmptyQuotes)
+{
+    ReasonHeaderValue objResult;
+    ImsList<AString> objHeaders;
+    objHeaders.Append("SIP;cause=480;text=\"\"");
+    objHeaders.Append("Q.850;cause=31;text=\"CC_Q850_031_NORMAL_UNSPECIFIED\"");
+    ON_CALL(*piSipMessage, GetHeaders(ISipHeader::REASON, _)).WillByDefault(Return(objHeaders));
+
+    // Action: Primary SIP has empty quotes, fallback enabled.
+    objResult = objMessageUtils.GetPrioritizedReasonHeader(
+            piMessage, {"SIP", "Q.850", AString::ConstNull()}, IMS_TRUE);
+
+    // Verification: Cause from SIP, text falls back to Q.850.
+    EXPECT_EQ(objResult.nCause, 480);
+    EXPECT_STREQ(objResult.strText.GetStr(), "\"CC_Q850_031_NORMAL_UNSPECIFIED\"");
+    EXPECT_STREQ(objResult.strProtocol.GetStr(), "SIP");
+}
+
+TEST_F(MessageUtilsTest, GetPrioritizedReasonHeaderFallsBackWhenPrimaryTextHasWhitespaceOnly)
+{
+    ReasonHeaderValue objResult;
+    ImsList<AString> objHeaders;
+    objHeaders.Append("SIP;cause=480;text=\"   \"");
+    objHeaders.Append("Q.850;cause=31;text=\"CC_Q850_031_NORMAL_UNSPECIFIED\"");
+    ON_CALL(*piSipMessage, GetHeaders(ISipHeader::REASON, _)).WillByDefault(Return(objHeaders));
+
+    // Action: Primary SIP has whitespace-only text, fallback enabled.
+    objResult = objMessageUtils.GetPrioritizedReasonHeader(
+            piMessage, {"SIP", "Q.850", AString::ConstNull()}, IMS_TRUE);
+
+    // Verification: Cause from SIP, text falls back to Q.850.
+    EXPECT_EQ(objResult.nCause, 480);
+    EXPECT_STREQ(objResult.strText.GetStr(), "\"CC_Q850_031_NORMAL_UNSPECIFIED\"");
+    EXPECT_STREQ(objResult.strProtocol.GetStr(), "SIP");
+}
+
+TEST_F(MessageUtilsTest, GetPrioritizedReasonHeaderMatchesProtocolWithoutCauseOrText)
+{
+    ReasonHeaderValue objResult;
+    ImsList<AString> objHeaders;
+    objHeaders.Append("SIP");
+    objHeaders.Append("Q.850;cause=31;text=\"normal\"");
+    ON_CALL(*piSipMessage, GetHeaders(ISipHeader::REASON, _)).WillByDefault(Return(objHeaders));
+
+    // Action: Prioritize SIP over Q.850.
+    objResult = objMessageUtils.GetPrioritizedReasonHeader(piMessage, {"SIP", "Q.850"});
+
+    // Verification: The SIP header should be chosen (not falling through to Q.850),
+    // even though cause and text are absent.
+    EXPECT_EQ(objResult.nCause, -1);
+    EXPECT_STREQ(objResult.strText.GetStr(), "");
+    EXPECT_STREQ(objResult.strProtocol.GetStr(), "SIP");
+}
+
+TEST_F(MessageUtilsTest, GetReasonHeadersReturnsEmptyOnNullMessage)
+{
+    ImsList<ReasonHeaderValue> lstResults = objMessageUtils.GetReasonHeaders(nullptr);
+    EXPECT_TRUE(lstResults.IsEmpty());
+}
+
+TEST_F(MessageUtilsTest, GetReasonHeadersReturnsAllHeaders)
+{
+    ImsList<AString> objHeaders;
+    objHeaders.Append("SIP;cause=480");
+    objHeaders.Append("Q.850;cause=31;text=\"CC_Q850_031_NORMAL_UNSPECIFIED\"");
+    ON_CALL(*piSipMessage, GetHeaders(ISipHeader::REASON, _)).WillByDefault(Return(objHeaders));
+
+    ImsList<ReasonHeaderValue> lstResults = objMessageUtils.GetReasonHeaders(piMessage);
+
+    ASSERT_EQ(lstResults.GetSize(), 2);
+    EXPECT_EQ(lstResults.GetAt(0).nCause, 480);
+    EXPECT_STREQ(lstResults.GetAt(0).strText.GetStr(), "");
+    EXPECT_STREQ(lstResults.GetAt(0).strProtocol.GetStr(), "SIP");
+
+    EXPECT_EQ(lstResults.GetAt(1).nCause, 31);
+    EXPECT_STREQ(lstResults.GetAt(1).strText.GetStr(), "\"CC_Q850_031_NORMAL_UNSPECIFIED\"");
+    EXPECT_STREQ(lstResults.GetAt(1).strProtocol.GetStr(), "Q.850");
+}
+
 TEST_F(MessageUtilsTest, GetPrioritizedReasonHeaderReturnsDefaultWhenNoMatch)
 {
     ReasonHeaderValue objResult;

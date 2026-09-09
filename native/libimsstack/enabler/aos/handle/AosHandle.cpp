@@ -246,6 +246,8 @@ PUBLIC VIRTUAL void AosHandle::ProcessFeatureTagChange()
     }
 }
 
+PUBLIC VIRTUAL void AosHandle::UpdateNoSimFeatureTagsWithCountry() {}
+
 PUBLIC VIRTUAL void AosHandle::Request(IN IMS_UINT32 /*nType*/, IN IMS_UINT32 /*nState = 0*/) {}
 
 PUBLIC VIRTUAL IMS_BOOL AosHandle::App_StateChanged(IN IMS_UINT32 nState, IN IMS_UINT32 nParam)

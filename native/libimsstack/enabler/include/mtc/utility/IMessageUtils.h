@@ -335,15 +335,45 @@ public:
      * protocols in the input list determines their priority. An `AString::ConstNull()`
      * in the list will match a Reason header with any protocol.
      *
+     * When `bFallbackText` is enabled (IMS_TRUE), if the prioritized Reason header
+     * matched does not have a reason text (i.e. `strText` is empty), this function
+     * inspects all other Reason headers in the message and borrows the first non-empty
+     * text found.
+     *
+     * Rationale for fallback text:
+     * In cellular carrier networks (e.g. during call termination or rejection), the network
+     * may include multiple Reason headers in a single response, for example:
+     *   Reason: SIP;cause=480
+     *   Reason: Q.850;cause=31;text="CC_Q850_031_NORMAL_UNSPECIFIED"
+     * While telephony and call flow handling prioritize the SIP protocol cause code (480)
+     * over Q.850 (31), the SIP header often lacks human-readable diagnostic text.
+     * The Q.850 header provides critical context that metrics and failure-analysis systems
+     * require to distinguish false alarms and identify root causes. Enabling
+     * `bFallbackText` allows callers to preserve the prioritized protocol and cause
+     * while retaining informative diagnostic text from secondary Reason headers.
+     *
      * @param piMessage The SIP message to inspect for Reason headers.
      * @param lstPrioritizedProtocols A list of protocols to search for, in order
      *                                of priority (e.g., SIP, Q.850).
+     * @param bFallbackText If IMS_TRUE, populates empty text from other Reason headers
+     *                      present in the message. Defaults to IMS_FALSE.
      * @return A ReasonHeaderValue struct containing the cause, text, and protocol
-     *         of the first matching Reason header found. If no matching header is
-     *         found, a default-constructed ReasonHeaderValue is returned.
+     *         of the first matching Reason header found, with optional text fallback.
+     *         If no matching header is found, a default-constructed ReasonHeaderValue
+     *         is returned.
      */
     virtual ReasonHeaderValue GetPrioritizedReasonHeader(IN const IMessage* piMessage,
-            IN const std::initializer_list<AString>& lstPrioritizedProtocols) = 0;
+            IN const std::initializer_list<AString>& lstPrioritizedProtocols,
+            IN IMS_BOOL bFallbackText = IMS_FALSE) = 0;
+
+    /**
+     * @brief Gets all Reason header values from a SIP message.
+     *
+     * @param piMessage The SIP message to inspect for Reason headers.
+     * @return A list of ReasonHeaderValue structs, each containing the cause,
+     *         text, and protocol of each parsed Reason header in the message.
+     */
+    virtual ImsList<ReasonHeaderValue> GetReasonHeaders(IN const IMessage* piMessage) = 0;
 
     /**
      * @brief Parses a 3GPP XML body from a message.

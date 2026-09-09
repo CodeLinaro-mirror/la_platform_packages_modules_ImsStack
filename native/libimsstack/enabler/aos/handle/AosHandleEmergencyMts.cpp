@@ -43,10 +43,7 @@ PUBLIC VIRTUAL AosHandleEmergencyMts::~AosHandleEmergencyMts()
 
 PROTECTED VIRTUAL void AosHandleEmergencyMts::InitializeServiceBlock()
 {
-    if (!GET_N_CONFIG(m_nSlotId)->IsEmergencySmsOverImsSupported())
-    {
-        m_bBlocked = IMS_TRUE;
-    }
+    m_bBlocked = !GET_N_CONFIG(m_nSlotId)->IsEmergencySmsOverImsSupported();
 
     A_IMS_TRACE_I(APPPROFILE, "InitializeServiceBlock :: block(%s)", _TRACE_B_(m_bBlocked), 0, 0);
 }

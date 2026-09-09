@@ -2168,6 +2168,16 @@ public:
         static const IMS_CHAR KEY_NETWORK_ATTACH_REJECT_CAUSES_FOR_CROSS_STACK_REDIAL_INT_ARRAY[];
 
         /**
+         * Specifies the country ISOs where RTT is supported in simless emergency cases.
+         * Values should be ISO3166 country codes in lowercase.
+         *
+         * Possible Values:
+         *   {@code us}
+         *   {@code ca}
+         */
+        static const IMS_CHAR KEY_COUNTRIES_SIMLESS_EMERGENCY_RTT_SUPPORTED_STRING_ARRAY[];
+
+        /**
          * Specifies the PLMNs that require UE to release an emergency PDN/PDU after an
          * emergency call ends.
          *

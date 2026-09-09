@@ -18,7 +18,9 @@
 #include "SipStatusCode.h"
 #include "call/IMtcCallContext.h"
 #include "call/termination/CancelHandler.h"
+#include "call/termination/DefaultStatusCodeAndReasonCodeSets.h"
 #include "configuration/MtcConfigurationProxy.h"
+#include "configuration/MtcConfigurationResolver.h"
 #include "utility/IMessageUtils.h"
 
 __IMS_TRACE_TAG_COM_MTC__;
@@ -48,11 +50,19 @@ PRIVATE
 CallReasonInfo CancelHandler::GetCallReasonInfo(
         IN IMtcCallContext& objContext, IN const IMessage& objMessage)
 {
-    ReasonHeaderValue objReasonResult = objContext.GetMessageUtils().GetPrioritizedReasonHeader(
-            &objMessage, {REASON_SIP_PROTOCOL, REASON_Q850_PROTOCOL, AString::ConstNull()});
+    ReasonHeaderValue objReasonResult =
+            objContext.GetMessageUtils().GetPrioritizedReasonHeader(&objMessage,
+                    {REASON_SIP_PROTOCOL, REASON_Q850_PROTOCOL, AString::ConstNull()}, IMS_TRUE);
 
     const IMS_SINT32 nCode = GetCodeFromReason(objContext, objReasonResult);
     CallReasonInfo objReasonInfo(nCode);
+
+    if (objReasonResult.strProtocol.EqualsIgnoreCase(REASON_SIP_PROTOCOL) &&
+            objReasonResult.nCause != -1 && nCode != CODE_USER_TERMINATED_BY_REMOTE &&
+            nCode != CODE_REJECTED_ELSEWHERE && nCode != CODE_ANSWERED_ELSEWHERE)
+    {
+        objReasonInfo.nExtraCode = objReasonResult.nCause;
+    }
 
     EnrichCallReasonInfo(objContext, objReasonResult, objReasonInfo);
 
@@ -98,6 +108,20 @@ IMS_SINT32 CancelHandler::GetCodeFromReason(
                         return CODE_USER_TERMINATED_BY_REMOTE;
                     }
                     return CODE_REJECTED_ELSEWHERE;
+            }
+
+            IMS_SINT32 nReasonCode =
+                    MtcConfigurationResolver::LookupReasonCodeByStatusCodeForNormal(
+                            objContext.GetConfigurationProxy(), objReasonResult.nCause);
+            if (nReasonCode != CODE_NONE)
+            {
+                return nReasonCode;
+            }
+
+            auto it = s_defaultStatusCodeAndReasonCodeMap.find(objReasonResult.nCause);
+            if (it != s_defaultStatusCodeAndReasonCodeMap.end())
+            {
+                return it->second;
             }
         }
     }
