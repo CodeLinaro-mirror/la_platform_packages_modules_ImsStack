@@ -1624,6 +1624,17 @@ IMS_BOOL MtcPreconditionManager::IsAudioDedicatedBearerWaitTimerRequiredByRatCon
         return IMS_FALSE;
     }
 
+    if (m_objContext.GetConfigurationProxy().Contains(
+                ConfigVoice::
+                        KEY_RAT_CONDITION_FOR_NOT_WAITING_DEDICATED_BEARER_BEFORE_ESTABLISHED_INT_ARRAY,
+                ConfigVoice::NO_WAIT_DEDICATED_BEARER_IN_EPS_COMBINED_ATTACH_WITH_SMS_ONLY) &&
+            m_objContext.GetService().IsEpsCombinedAttachWithSmsOnly())
+    {
+        IMS_TRACE_D("IsAudioDedicatedBearerWaitTimerRequiredByRatCondition - Combined SMS Only", 0,
+                0, 0);
+        return IMS_FALSE;
+    }
+
     return IMS_TRUE;
 }
 
