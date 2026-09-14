@@ -357,3 +357,17 @@ TEST_F(CancelHandlerTest, EnrichReasonInfoFallsBackToSecondaryReasonHeaderWhenPr
     EXPECT_EQ(CallReasonInfo(CODE_SIP_TEMPRARILY_UNAVAILABLE, 480, strExpectedMessage),
             objHandler.Handle(objMessage));
 }
+
+TEST_F(CancelHandlerTest, GetCodeFromReason_SipProtocolCause0_ReturnsTerminatedByRemote)
+{
+    SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 0, "any text");
+
+    EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE), objHandler.Handle(objMessage));
+}
+
+TEST_F(CancelHandlerTest, GetCodeFromReason_SipProtocolCause50_ReturnsTerminatedByRemote)
+{
+    SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 50, "any text");
+
+    EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE), objHandler.Handle(objMessage));
+}

@@ -36,6 +36,7 @@ import com.android.imsstack.its.servercontrol.ScenarioGeneratorUtils;
 import com.android.imsstack.its.servercontrol.ServerMessage;
 import com.android.imsstack.its.tests.call.CallTestBase;
 import com.android.imsstack.its.tests.call.TestCall;
+import com.android.imsstack.its.util.bodyhelper.VoiceCallSdpTemplate;
 
 import org.junit.After;
 import org.junit.Before;
@@ -120,6 +121,69 @@ public class RemoteTerminationTest extends CallTestBase {
                 2,
                 /* expectedExtraMessageSubstring= */ null);
     }
+
+    @Test
+    public void postEstablished_receivedByeWithSipReason200_terminatedWithUserTerminatedByRemote()
+            throws Exception {
+        performCallSequence(
+                "SIP;cause=200;text=\"OK\"",
+                /* removeReasonHeader= */ false,
+                ImsReasonInfo.CODE_USER_TERMINATED_BY_REMOTE,
+                2,
+                "OK");
+    }
+
+    @Test
+    public void postEstablished_receivedByeWithSipReason0_terminatedWithUserTerminatedByRemote()
+            throws Exception {
+        performCallSequence(
+                "SIP;cause=0;text=\"Unmapped\"",
+                /* removeReasonHeader= */ false,
+                ImsReasonInfo.CODE_USER_TERMINATED_BY_REMOTE,
+                2,
+                "Unmapped");
+    }
+
+    @Test
+    public void ringing_receivedCancelWithSipReason0_terminatedWithUserTerminatedByRemote()
+            throws Exception {
+        logi(this, "ringing_receivedCancelWithSipReason0_terminatedWithUserTerminatedByRemote");
+
+        ScenarioGeneratorUtils generator = new ScenarioGeneratorUtils();
+        generator.addMessages(BasicScenarioTemplates.getNormalRegistrationSequence(true));
+
+        generator.addMessage(new ServerMessage.Builder()
+                .setMethodOrCode("INVITE-REGISTER")
+                .addBodyContent(ControlProtocolConstants.BODY_TYPE_SDP,
+                        "audio_evs_without_precondition",
+                        VoiceCallSdpTemplate.SDP_AUDIO_EVS)
+                .setSdp("audio_evs_without_precondition")
+                .addConfig(ControlProtocolConstants.CONFIG_DELAY, String.valueOf(TIMING_MARGIN_MS))
+                .build());
+
+        generator.addMessages("<180-INVITE");
+
+        ServerMessage.Builder cancelBuilder = new ServerMessage.Builder()
+                .setMethodOrCode("CANCEL-180")
+                .addConfig(ControlProtocolConstants.CONFIG_DELAY,
+                        String.valueOf(DEFAULT_TERMINATE_TIME_MS));
+        cancelBuilder.setHeader("Reason", "SIP;cause=0;text=\"Unmapped\"");
+
+        generator.addMessage(cancelBuilder.build());
+        generator.addMessages(">200");
+        generator.addMessages(">487");
+        generator.addMessages("<ACK");
+
+        mServerControlConnection.sendControlCommand(generator.build().toString());
+        performRegistration();
+
+        // 5. Verify that an incoming call is alerted
+        mCall.expectWithin(DEFAULT_TERMINATE_TIME_MS + TIMING_MARGIN_MS).incomingCall();
+
+        // Verify termination
+        verifyDisconnection(ImsReasonInfo.CODE_USER_TERMINATED_BY_REMOTE, 2, "Unmapped");
+    }
+
 
     private void performCallSequence(@Nullable String reasonHeader, boolean removeReasonHeader,
             int expectedReasonCode, int expectedExtraCode,
