@@ -1379,17 +1379,21 @@ IMS_BOOL MtcPreconditionManager::IsNeedToStartWaitAudioDedicatedBearerTimer(
 
     if (m_objContext.GetCallInfo().ePeerType == PeerType::MT)
     {
-        IMtcSession* pSession = m_objContext.GetSession();
-        if (pSession != IMS_NULL &&
-                pSession->GetExtensionSet().IsAvailableOnBoth(MtcExtensionSet::OPTION_TAG_RPR))
+        if (m_objContext.GetConfigurationProxy().GetBoolean(
+                    ConfigVoice::KEY_DELAY_DEDICATED_BEARER_WAIT_TIMER_UNTIL_PRACK_BOOL))
         {
-            if (piSession->GetPreviousRequest(IMessage::SESSION_PRACK) == IMS_NULL)
+            IMtcSession* pSession = m_objContext.GetSession();
+            if (pSession != IMS_NULL &&
+                    pSession->GetExtensionSet().IsAvailableOnBoth(MtcExtensionSet::OPTION_TAG_RPR))
             {
-                IMS_TRACE_D(
-                        "IsNeedToStartWaitAudioDedicatedBearerTimer: PRACK not received yet "
-                        "for MT call with 100rel",
-                        0, 0, 0);
-                return IMS_FALSE;
+                if (piSession->GetPreviousRequest(IMessage::SESSION_PRACK) == IMS_NULL)
+                {
+                    IMS_TRACE_D(
+                            "IsNeedToStartWaitAudioDedicatedBearerTimer: PRACK not received yet "
+                            "for MT call with 100rel",
+                            0, 0, 0);
+                    return IMS_FALSE;
+                }
             }
         }
     }
@@ -1621,6 +1625,17 @@ IMS_BOOL MtcPreconditionManager::IsAudioDedicatedBearerWaitTimerRequiredByRatCon
             m_objContext.GetService().IsEpsOnlyAttach())
     {
         IMS_TRACE_D("IsAudioDedicatedBearerWaitTimerRequiredByRatCondition - EPS Only", 0, 0, 0);
+        return IMS_FALSE;
+    }
+
+    if (m_objContext.GetConfigurationProxy().Contains(
+                ConfigVoice::
+                        KEY_RAT_CONDITION_FOR_NOT_WAITING_DEDICATED_BEARER_BEFORE_ESTABLISHED_INT_ARRAY,
+                ConfigVoice::NO_WAIT_DEDICATED_BEARER_IN_EPS_COMBINED_ATTACH_WITH_SMS_ONLY) &&
+            m_objContext.GetService().IsEpsCombinedAttachWithSmsOnly())
+    {
+        IMS_TRACE_D("IsAudioDedicatedBearerWaitTimerRequiredByRatCondition - Combined SMS Only", 0,
+                0, 0);
         return IMS_FALSE;
     }
 

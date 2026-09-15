@@ -8390,6 +8390,36 @@ TEST_F(AosRegistrationTest, StopSubscriptionReturnsTrueIfSucceedToStop)
     EXPECT_TRUE(bResult);
 }
 
+TEST_F(AosRegistrationTest, ShouldNotifyRegisteringWithResolvedUtranNetworkTypeForLegacyNetworks)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+    m_pAosRegistration->SetState(IAosRegistration::STATE_OFFLINE);
+
+    ON_CALL(m_objMockIAosNetTracker, GetMobileChangingNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_GSM));
+
+    EXPECT_CALL(m_objMockIAosService,
+            NotifyRegistering(IAosRegistration::IMS_REG_TYPE_NORMAL,
+                    AosNetworkType::UTRAN, _, _, _));
+
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERING);
+}
+
+TEST_F(AosRegistrationTest, ShouldNotifyRegisteredWithResolvedUtranNetworkTypeForLegacyNetworks)
+{
+    m_pAosRegistration->SetRegType(AosRegistrationType::NORMAL);
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERING);
+
+    ON_CALL(m_objMockIAosNetTracker, GetMobileChangingNetworkType())
+            .WillByDefault(Return(NW_REPORT_RADIO_EHRPD));
+
+    EXPECT_CALL(m_objMockIAosService,
+            NotifyRegistered(IAosRegistration::IMS_REG_TYPE_NORMAL,
+                    AosNetworkType::UTRAN, _, _, _));
+
+    m_pAosRegistration->SetState(IAosRegistration::STATE_REGISTERED);
+}
+
 TEST_F(AosRegistrationTest, ShouldNotifyRegisteredForEmergencyTypeWhenRegistrationSucceeds)
 {
     // GIVEN

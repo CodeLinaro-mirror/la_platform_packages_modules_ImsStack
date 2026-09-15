@@ -1160,6 +1160,8 @@ public class CarrierConfig {
                 KEY_PREFIX + "require_prack_for_alert_bool";
         public static final String KEY_FORCE_183_BEFORE_ALERTING_ON_NON_100REL_INVITE_BOOL =
                 KEY_PREFIX + "force_183_before_alerting_on_non_100rel_invite_bool";
+        public static final String KEY_DELAY_DEDICATED_BEARER_WAIT_TIMER_UNTIL_PRACK_BOOL =
+                KEY_PREFIX + "delay_dedicated_bearer_wait_timer_until_prack_bool";
         public static final String KEY_SUPPORT_CONFERENCE_REFER_SUBSCRIBE_BOOL =
                 KEY_PREFIX + "support_conference_refer_subscribe_bool";
         public static final String KEY_ENABLE_CONFERENCE_SUBSCRIBE_BY_PARTICIPANT_BOOL =

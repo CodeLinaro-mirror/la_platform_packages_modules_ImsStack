@@ -791,6 +791,9 @@ AosNetworkType AosUtil::GetAosNetworkType(IN IMS_UINT32 nNetworkType) const
             return AosNetworkType::LTE;
         case NW_REPORT_RADIO_NR:
             return AosNetworkType::NR;
+        case NW_REPORT_RADIO_GSM:    // FALL-THROUGH
+        case NW_REPORT_RADIO_EDGE:   // FALL-THROUGH
+        case NW_REPORT_RADIO_EHRPD:  // FALL-THROUGH
         case NW_REPORT_RADIO_WCDMA:  // FALL-THROUGH
         case NW_REPORT_RADIO_HSPA:
             return AosNetworkType::UTRAN;

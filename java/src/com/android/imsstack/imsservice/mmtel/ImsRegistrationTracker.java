@@ -1264,7 +1264,8 @@ public class ImsRegistrationTracker {
                     return ImsRegistrationImpl.REGISTRATION_TECH_CROSS_SIM;
                 case NR:
                     return ImsRegistrationImpl.REGISTRATION_TECH_NR;
-                case UTRAN: // FALL-THROUGH
+                case UTRAN:
+                    return ImsRegistrationImpl.REGISTRATION_TECH_3G;
                 case NONE: // FALL-THROUGH
                 default:
                     return ImsRegistrationImpl.REGISTRATION_TECH_NONE;

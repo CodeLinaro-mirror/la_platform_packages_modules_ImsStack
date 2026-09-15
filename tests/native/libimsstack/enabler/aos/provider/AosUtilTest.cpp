@@ -861,7 +861,10 @@ TEST_F(AosUtilTest, ReturnMappedAosNetworkTypeForGivenNetworkType)
     EXPECT_EQ(m_pAosUtil->GetAosNetworkType(NW_REPORT_RADIO_NR), AosNetworkType::NR);
     EXPECT_EQ(m_pAosUtil->GetAosNetworkType(NW_REPORT_RADIO_WCDMA), AosNetworkType::UTRAN);
     EXPECT_EQ(m_pAosUtil->GetAosNetworkType(NW_REPORT_RADIO_HSPA), AosNetworkType::UTRAN);
-    EXPECT_EQ(m_pAosUtil->GetAosNetworkType(NW_REPORT_RADIO_EHRPD), AosNetworkType::NONE);
+    EXPECT_EQ(m_pAosUtil->GetAosNetworkType(NW_REPORT_RADIO_EHRPD), AosNetworkType::UTRAN);
+    EXPECT_EQ(m_pAosUtil->GetAosNetworkType(NW_REPORT_RADIO_GSM), AosNetworkType::UTRAN);
+    EXPECT_EQ(m_pAosUtil->GetAosNetworkType(NW_REPORT_RADIO_EDGE), AosNetworkType::UTRAN);
+    EXPECT_EQ(m_pAosUtil->GetAosNetworkType(NW_REPORT_RADIO_INVALID), AosNetworkType::NONE);
 }
 
 TEST_F(AosUtilTest, ReturnMappedAccessNetworkTypeForGivenNetworkType)

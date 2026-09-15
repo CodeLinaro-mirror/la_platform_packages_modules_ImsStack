@@ -23,6 +23,7 @@
 #include "txn/SipTxnTimerValues.h"
 
 #include "ISipHeader.h"
+#include "SipParameter.h"
 #include "SipStack.h"
 
 namespace android
@@ -34,6 +35,29 @@ protected:
     virtual void SetUp() override { SipMsgUtil::Init(); }
 
     virtual void TearDown() override {}
+
+    static SipParameter* FindParameter(
+            const ImsList<SipParameter*>& objParams, const AString& strName)
+    {
+        for (IMS_UINT32 i = 0; i < objParams.GetSize(); ++i)
+        {
+            SipParameter* pParam = objParams.GetAt(i);
+            if (pParam != nullptr && pParam->GetName() == strName)
+            {
+                return pParam;
+            }
+        }
+        return nullptr;
+    }
+
+    static void FreeParameters(ImsList<SipParameter*>& objParams)
+    {
+        for (IMS_UINT32 i = 0; i < objParams.GetSize(); ++i)
+        {
+            delete objParams.GetAt(i);
+        }
+        objParams.Clear();
+    }
 };
 
 TEST_F(SipStackTest, DisplayBadHeaders)
@@ -412,6 +436,140 @@ TEST_F(SipStackTest, SipAddressRecursionLimit)
     {
         objDeepHeaders2.GetAt(i)->Destroy();
     }
+}
+
+TEST_F(SipStackTest, ExtractParameters_ReasonHeaderWithCommaInQuotes_PreservesFullQuotedText)
+{
+    // Given a Reason header with quoted text containing a comma
+    const AString strReasonHdr("Q.850;cause=31;text=\"Normal, unspecified\"");
+    SipHeaderBase* pHeader =
+            SipStack::DecodeHeader(SipHeaderBase::REASON, AString::ConstNull(), strReasonHdr);
+    ASSERT_NE(pHeader, nullptr);
+
+    // When ExtractParameters is called
+    ImsList<SipParameter*> objParams = SipStack::ExtractParameters(pHeader);
+
+    // Then the text parameter preserves the full quoted value without splitting by comma
+    EXPECT_EQ(2, objParams.GetSize());
+
+    const SipParameter* pCauseParam = FindParameter(objParams, "cause");
+    ASSERT_NE(pCauseParam, nullptr);
+    EXPECT_STREQ("31", pCauseParam->GetValue().GetStr());
+
+    const SipParameter* pTextParam = FindParameter(objParams, "text");
+    ASSERT_NE(pTextParam, nullptr);
+    EXPECT_EQ(1, pTextParam->GetValues().GetCount());
+    EXPECT_STREQ("\"Normal, unspecified\"", pTextParam->GetValue().GetStr());
+
+    FreeParameters(objParams);
+    SipStack::FreeHeader(pHeader);
+}
+
+TEST_F(SipStackTest, ExtractParameters_MultipleReasonHeadersInMessage_PreservesQuotedTextForEach)
+{
+    // Given a SIP message containing multiple comma-separated Reason values
+    const SIP_CHAR acMsg[] = {"SIP/2.0 603 Declined\r\n"
+                              "Via: SIP/2.0/UDP 192.0.2.53;branch=z9hG4bKkdjuw\r\n"
+                              "To: sip:j.user@example.com\r\n"
+                              "From: sip:caller@example.net;tag=32394234\r\n"
+                              "Call-ID: ncl.0ha0isndaksdj2193423r542w35\r\n"
+                              "CSeq: 1 INVITE\r\n"
+                              "Reason: Q.850;cause=53;text=\"CC_CB_BAR_BAOC_INTL\","
+                              "SIP;cause=603;text=\"Call completed elsewhere, user busy\"\r\n"
+                              "Content-Length: 0\r\n"
+                              "\r\n"};
+
+    ::SipMessage* pMessage = nullptr;
+    IMS_BOOL bResult = SipStack::DecodeMessage(
+            reinterpret_cast<const IMS_BYTE*>(acMsg), IMS_StrLen(acMsg), 0, pMessage);
+    ASSERT_TRUE(bResult);
+    ASSERT_NE(pMessage, nullptr);
+
+    // When retrieving both Reason headers from the message
+    IMS_SINT32 nReasonCount = SipStack::GetHeaderCount(pMessage, SipHeaderBase::REASON);
+    ASSERT_EQ(2, nReasonCount);
+
+    SipHeaderBase* pHdr1 = SipStack::GetHeader(pMessage, SipHeaderBase::REASON, 0);
+    ASSERT_NE(pHdr1, nullptr);
+    ImsList<SipParameter*> objParams1 = SipStack::ExtractParameters(pHdr1);
+
+    SipHeaderBase* pHdr2 = SipStack::GetHeader(pMessage, SipHeaderBase::REASON, 1);
+    ASSERT_NE(pHdr2, nullptr);
+    ImsList<SipParameter*> objParams2 = SipStack::ExtractParameters(pHdr2);
+
+    // Then each Reason header's parameters are preserved accurately
+    const SipParameter* pCause1 = FindParameter(objParams1, "cause");
+    ASSERT_NE(pCause1, nullptr);
+    EXPECT_STREQ("53", pCause1->GetValue().GetStr());
+
+    const SipParameter* pText1 = FindParameter(objParams1, "text");
+    ASSERT_NE(pText1, nullptr);
+    EXPECT_EQ(1, pText1->GetValues().GetCount());
+    EXPECT_STREQ("\"CC_CB_BAR_BAOC_INTL\"", pText1->GetValue().GetStr());
+
+    const SipParameter* pCause2 = FindParameter(objParams2, "cause");
+    ASSERT_NE(pCause2, nullptr);
+    EXPECT_STREQ("603", pCause2->GetValue().GetStr());
+
+    const SipParameter* pText2 = FindParameter(objParams2, "text");
+    ASSERT_NE(pText2, nullptr);
+    EXPECT_EQ(1, pText2->GetValues().GetCount());
+    EXPECT_STREQ("\"Call completed elsewhere, user busy\"", pText2->GetValue().GetStr());
+
+    FreeParameters(objParams1);
+    FreeParameters(objParams2);
+    SipStack::FreeHeader(pHdr1);
+    SipStack::FreeHeader(pHdr2);
+    SipStack::FreeMessage(pMessage);
+}
+
+TEST_F(SipStackTest, ExtractParameters_ReasonHeaderWithoutQuotes_PreservesText)
+{
+    // Given a Reason header with an unquoted text parameter
+    const AString strReasonHdr("Q.850;cause=16;text=Normal_call_clearing");
+    SipHeaderBase* pHeader =
+            SipStack::DecodeHeader(SipHeaderBase::REASON, AString::ConstNull(), strReasonHdr);
+    ASSERT_NE(pHeader, nullptr);
+
+    // When ExtractParameters is called
+    ImsList<SipParameter*> objParams = SipStack::ExtractParameters(pHeader);
+
+    // Then the text parameter value is preserved
+    EXPECT_EQ(2, objParams.GetSize());
+
+    const SipParameter* pCauseParam = FindParameter(objParams, "cause");
+    ASSERT_NE(pCauseParam, nullptr);
+    EXPECT_STREQ("16", pCauseParam->GetValue().GetStr());
+
+    const SipParameter* pTextParam = FindParameter(objParams, "text");
+    ASSERT_NE(pTextParam, nullptr);
+    EXPECT_EQ(1, pTextParam->GetValues().GetCount());
+    EXPECT_STREQ("Normal_call_clearing", pTextParam->GetValue().GetStr());
+
+    FreeParameters(objParams);
+    SipStack::FreeHeader(pHeader);
+}
+
+TEST_F(SipStackTest, ExtractParameters_ContactHeaderWithFeatureTags_SplitsCommaSeparatedValues)
+{
+    // Given a Contact header with multi-valued feature tags containing commas
+    const AString strContactHdr("<sip:user@example.com>;+sip.methods=\"INVITE,BYE\"");
+    SipHeaderBase* pHeader =
+            SipStack::DecodeHeader(SipHeaderBase::CONTACT, AString::ConstNull(), strContactHdr);
+    ASSERT_NE(pHeader, nullptr);
+
+    // When ExtractParameters is called on a non-Reason header
+    ImsList<SipParameter*> objParams = SipStack::ExtractParameters(pHeader);
+
+    // Then the feature tag values are split by comma into multiple values
+    const SipParameter* pMethodsParam = FindParameter(objParams, "+sip.methods");
+    ASSERT_NE(pMethodsParam, nullptr);
+    EXPECT_EQ(2, pMethodsParam->GetValues().GetCount());
+    EXPECT_STREQ("INVITE", pMethodsParam->GetValues().GetElementAt(0).GetStr());
+    EXPECT_STREQ("BYE", pMethodsParam->GetValues().GetElementAt(1).GetStr());
+
+    FreeParameters(objParams);
+    SipStack::FreeHeader(pHeader);
 }
 
 }  // namespace android

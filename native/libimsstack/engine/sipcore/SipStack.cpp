@@ -1138,7 +1138,15 @@ GLOBAL ImsList<SipParameter*> ExtractParameters(IN const SipHeaderBase* pHeader)
             if (pszValue != IMS_NULL)
             {
                 AString strValue(pszValue);
-                pParameter->AddValues(strValue);
+
+                if (pHeader->GetHdrType() == SipHeaderBase::REASON)
+                {
+                    pParameter->AddValue(strValue);
+                }
+                else
+                {
+                    pParameter->AddValues(strValue);
+                }
             }
         }
 
