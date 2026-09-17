@@ -119,7 +119,7 @@ IMS_SINT32 CancelHandler::GetCodeFromReason(
             }
 
             auto it = s_defaultStatusCodeAndReasonCodeMap.find(objReasonResult.nCause);
-            if (it != s_defaultStatusCodeAndReasonCodeMap.end())
+            if (it != s_defaultStatusCodeAndReasonCodeMap.end() && objReasonResult.nCause != 0)
             {
                 return it->second;
             }

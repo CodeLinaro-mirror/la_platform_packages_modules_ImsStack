@@ -75,7 +75,7 @@ CallReasonInfo TerminationHandler::Handle(IN const ISession& objSession) const
         else
         {
             auto it = s_defaultStatusCodeAndReasonCodeMap.find(objReasonResult.nCause);
-            if (it != s_defaultStatusCodeAndReasonCodeMap.end())
+            if (it != s_defaultStatusCodeAndReasonCodeMap.end() && objReasonResult.nCause != 0)
             {
                 objReasonInfo.nCode = it->second;
                 objReasonInfo.nExtraCode = objReasonResult.nCause;

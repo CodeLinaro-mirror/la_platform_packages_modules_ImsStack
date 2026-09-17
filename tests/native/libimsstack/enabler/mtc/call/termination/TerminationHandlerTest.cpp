@@ -331,3 +331,26 @@ TEST_F(TerminationHandlerTest, EnrichReasonInfoWithSipReasonUnmappedReturnsTermi
     EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE, nReason, strExpectedMessage),
             objHandler.Handle(objSession));
 }
+
+TEST_F(TerminationHandlerTest, EnrichReasonInfoWithSipReason0ReturnsTerminatedByRemote)
+{
+    IMS_SINT32 nReason = ISession::TERMINATION_REASON_REMOTE_ACTION;
+    ON_CALL(objSession, GetTerminationReason).WillByDefault(Return(nReason));
+    SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 0, "\"Unmapped Sip Cause 0\"");
+
+    AString strExpectedMessage = "Unmapped Sip Cause 0";
+    EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE, nReason, strExpectedMessage),
+            objHandler.Handle(objSession));
+}
+
+TEST_F(TerminationHandlerTest, EnrichReasonInfoWithSipReason200ReturnsTerminatedByRemote)
+{
+    IMS_SINT32 nReason = ISession::TERMINATION_REASON_REMOTE_ACTION;
+    ON_CALL(objSession, GetTerminationReason).WillByDefault(Return(nReason));
+    // Usually 200 OK has no error cause mapped, so test it maps to CODE_USER_TERMINATED_BY_REMOTE.
+    SetUpPrioritizedReasonHeader(REASON_SIP_PROTOCOL, 200, "\"OK\"");
+
+    AString strExpectedMessage = "OK";
+    EXPECT_EQ(CallReasonInfo(CODE_USER_TERMINATED_BY_REMOTE, nReason, strExpectedMessage),
+            objHandler.Handle(objSession));
+}
