@@ -504,7 +504,12 @@ PUBLIC VIRTUAL void AosHandle::NetTracker_StatusChanged()
         {
             if (IsSupportedNetworkType(GetNetworkType()))
             {
-                if (IsHandleBlocked(BLOCK_3G))
+                // The holding blocks for mobile are also checked so that the stale BLOCK_3G is
+                // cleared and never restored once the cellular network type itself is supported.
+                if (IsHandleBlocked(BLOCK_3G) ||
+                        (IsHandleBlocked(m_nHoldingBlocksForMobile, BLOCK_3G) &&
+                                AosUtil::GetInstance()->IsSupportedNetworkTypeForCellular(
+                                        GetMobileNetworkType())))
                 {
                     ProcessBlock(BLOCK_3G, IMS_FALSE);
                 }
@@ -1175,6 +1180,17 @@ void AosHandle::RestoreBlocks(
         IMS_UINT32 nBlock = objHoldingBlocksPolicy.GetAt(i);
         if (IsHandleBlocked(nHoldingBlocks, nBlock))
         {
+            if (nBlock == BLOCK_3G &&
+                    AosUtil::GetInstance()->IsSupportedNetworkTypeForCellular(
+                            GetMobileNetworkType()))
+            {
+                A_IMS_TRACE_D(APPPROFILE,
+                        "RestoreBlocks :: Drop BLOCK_3G on supported cellular network type", 0, 0,
+                        0);
+                RemoveBlock(nBlock, nHoldingBlocks);
+                continue;
+            }
+
             A_IMS_TRACE_D(APPPROFILE, "RestoreBlocks :: Set block[%x] and reset from HoldingBlocks",
                     nBlock, 0, 0);
             RemoveBlock(nBlock, nHoldingBlocks);
