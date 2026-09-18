@@ -96,7 +96,10 @@ IMS_BOOL MediaProfileNegotiator::ResetNegotiatedProfile(IN IMS_BOOL bPeerPreferr
         return IMS_FALSE;
     }
 
-    if (bPeerPreferred)
+    IMS_BOOL bUsePeerProfile =
+            (bPeerPreferred && pPeerProfile->GetPayloadListSize() > 0) ? IMS_TRUE : IMS_FALSE;
+
+    if (bUsePeerProfile)
     {
         **pNegotiatedProfile = *pPeerProfile;
         (*pNegotiatedProfile)->SetIpAddress(pLocalProfile->GetIpAddress());
@@ -111,6 +114,6 @@ IMS_BOOL MediaProfileNegotiator::ResetNegotiatedProfile(IN IMS_BOOL bPeerPreferr
     (*pNegotiatedProfile)->SetNegotiatedPayloadIndex(-1);
 
     IMS_TRACE_D(
-            "ResetNegotiatedProfile(): type[%d], peerPreferred[%d]", m_eType, bPeerPreferred, 0);
+            "ResetNegotiatedProfile(): type[%d], peerPreferred[%d]", m_eType, bUsePeerProfile, 0);
     return IMS_TRUE;
 }
