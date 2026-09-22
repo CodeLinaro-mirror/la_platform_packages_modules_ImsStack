@@ -402,7 +402,7 @@ TEST_F(TextProfileNegotiatorTest, NegotiateNoMatchingPayloadReturnsFalse)
 {
     // Arrange
     m_pLocalProfile->AddPayload(CreateT140Payload(TextProfileNegotiatorTest::kLocalT140Payload));
-    // Peer profile has no payloads (or incompatible ones)
+    // Peer profile has no payloads
     m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
     m_pPeerProfile->SetDataPort(7006);
 
@@ -411,9 +411,36 @@ TEST_F(TextProfileNegotiatorTest, NegotiateNoMatchingPayloadReturnsFalse)
             IMS_TRUE, m_pNegotiatedProfile.get(), &m_objMockConfig);
 
     // Assert
-    // Negotiation "succeeds" but results in port 0 / invalid direction because no payload match
+    // When peer has no payloads, falls back to local profile with port 0 and inactive direction
     EXPECT_TRUE(bResult);
-    EXPECT_EQ(m_pNegotiatedProfile->GetPayloadList().GetSize(), 0);
+    ASSERT_EQ(m_pNegotiatedProfile->GetPayloadList().GetSize(), 1);
+    EXPECT_EQ(m_pNegotiatedProfile->GetPayloadAt(0)->GetRtpMap().GetPayloadNumber(),
+            TextProfileNegotiatorTest::kLocalT140Payload);
+    EXPECT_EQ(m_pNegotiatedProfile->GetDataPort(), 0);
+    EXPECT_EQ(m_pNegotiatedProfile->GetDirection(), MEDIA_DIRECTION_INACTIVE);
+}
+
+TEST_F(TextProfileNegotiatorTest, NegotiateIncompatiblePeerPayloadPrefersPeerProfile)
+{
+    // Arrange
+    m_pLocalProfile->AddPayload(CreateT140Payload(TextProfileNegotiatorTest::kLocalT140Payload));
+    TextProfile::Payload* pIncompletePeerPayload = new TextProfile::Payload();
+    pIncompletePeerPayload->GetRtpMap().SetPayloadNumber(
+            TextProfileNegotiatorTest::kPeerT140Payload);
+    m_pPeerProfile->AddPayload(pIncompletePeerPayload);
+    m_pPeerProfile->SetDirection(MEDIA_DIRECTION_SEND_RECEIVE);
+    m_pPeerProfile->SetDataPort(7006);
+
+    // Act
+    IMS_BOOL bResult = m_pNegotiator->Negotiate(m_pLocalProfile.get(), m_pPeerProfile.get(),
+            IMS_TRUE, m_pNegotiatedProfile.get(), &m_objMockConfig);
+
+    // Assert
+    // When peer has non-empty payloads that fail negotiation, prefers peer profile with port 0
+    EXPECT_TRUE(bResult);
+    ASSERT_EQ(m_pNegotiatedProfile->GetPayloadList().GetSize(), 1);
+    EXPECT_EQ(m_pNegotiatedProfile->GetPayloadAt(0)->GetRtpMap().GetPayloadNumber(),
+            TextProfileNegotiatorTest::kPeerT140Payload);
     EXPECT_EQ(m_pNegotiatedProfile->GetDataPort(), 0);
     EXPECT_EQ(m_pNegotiatedProfile->GetDirection(), MEDIA_DIRECTION_INACTIVE);
 }

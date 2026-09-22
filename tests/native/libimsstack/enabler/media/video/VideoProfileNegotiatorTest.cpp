@@ -226,7 +226,7 @@ TEST_F(VideoProfileNegotiatorTest, NegotiateNoPeerPayloads)
     // Assert
     EXPECT_TRUE(bResult);
     // When no peer payloads, ResetNegotiatedProfile copies the local profile.
-    EXPECT_EQ(m_pNegotiatedProfile->GetPayloadListSize(), 0);
+    EXPECT_EQ(m_pNegotiatedProfile->GetPayloadListSize(), 1);
     EXPECT_EQ(m_pNegotiatedProfile->GetIpAddress(), m_pLocalProfile->GetIpAddress());
     EXPECT_EQ(m_pNegotiatedProfile->GetDataPort(), 0);
     EXPECT_EQ(m_pNegotiatedProfile->GetDirection(), MEDIA_DIRECTION_INACTIVE);
