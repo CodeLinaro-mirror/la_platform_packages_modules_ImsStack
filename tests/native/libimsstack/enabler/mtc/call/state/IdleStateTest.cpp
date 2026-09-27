@@ -1614,6 +1614,20 @@ TEST_F(IdleStateTest, OnAttachedRejectsIfSendProvisionalResponseFailed)
     EXPECT_EQ(CallStateName::TERMINATING, pIdleState->OnAttached());
 }
 
+TEST_F(IdleStateTest, OnAttachedDoesNothingIfSessionIsAlreadyTerminatingOrTerminated)
+{
+    ON_CALL(objMtcSession, SendProvisionalResponse(_, _)).WillByDefault(Return(IMS_FAILURE));
+    for (IMS_SINT32 nState : {ISession::STATE_TERMINATING, ISession::STATE_TERMINATED})
+    {
+        ON_CALL(objSession, GetState).WillByDefault(Return(nState));
+        EXPECT_CALL(objMtcSession, SendProvisionalResponse(_, _)).Times(0);
+        EXPECT_CALL(objMtcSession, Reject(_)).Times(0);
+        EXPECT_CALL(objUiNotifier, SendIncomingCallRejected(_)).Times(0);
+
+        EXPECT_EQ(CallStateName::IDLE, pIdleState->OnAttached());
+    }
+}
+
 TEST_F(IdleStateTest, OnAttachedTransitsIncomingState)
 {
     ON_CALL(*pConfigurationProxy, GetBoolean(ConfigVoice::KEY_REQUIRE_PRACK_FOR_ALERT_BOOL))

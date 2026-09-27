@@ -320,6 +320,10 @@ PUBLIC VIRTUAL CallStateName IdleState::OnAttached()
 {
     IMtcSession& objSession = *m_objContext.GetSession();
     ISession& objISession = objSession.GetISession();
+    if (IsWaitingForSessionTerminated(objISession))
+    {
+        return GetStateName();
+    }
     IMessage* piMessage = objISession.GetPreviousRequest(IMessage::SESSION_START);
 
     InitMediaSession(MediaInfo(DIRECTION_SEND_RECEIVE, DIRECTION_INVALID, DIRECTION_INVALID,

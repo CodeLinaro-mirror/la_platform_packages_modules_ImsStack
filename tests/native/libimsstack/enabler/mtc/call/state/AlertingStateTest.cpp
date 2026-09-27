@@ -917,3 +917,108 @@ TEST_F(AlertingStateTest, SendUpdateBySrvccByFailed)
 
     EXPECT_EQ(CallStateName::ALERTING, pAlertingState->OnSrvccStateUpdated(SrvccState::FAILED));
 }
+
+TEST_F(AlertingStateTest, HandleUserAlertDoesNothingIfSessionIsTerminatingOrTerminated)
+{
+    ON_CALL(objMtcSession, SendProvisionalResponse(_, _)).WillByDefault(Return(IMS_FAILURE));
+    for (IMS_SINT32 nState : {ISession::STATE_TERMINATING, ISession::STATE_TERMINATED})
+    {
+        ON_CALL(objISession, GetState).WillByDefault(Return(nState));
+        EXPECT_CALL(objMtcSession, SendProvisionalResponse(_, _)).Times(0);
+        EXPECT_CALL(objMtcSession, Reject(_)).Times(0);
+        EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(0);
+
+        EXPECT_EQ(CallStateName::ALERTING, pAlertingState->HandleUserAlert());
+    }
+}
+
+TEST_F(AlertingStateTest, AcceptDoesNothingIfSessionIsTerminatingOrTerminated)
+{
+    ON_CALL(objMtcSession, Accept()).WillByDefault(Return(IMS_FAILURE));
+    for (IMS_SINT32 nState : {ISession::STATE_TERMINATING, ISession::STATE_TERMINATED})
+    {
+        ON_CALL(objISession, GetState).WillByDefault(Return(nState));
+        EXPECT_CALL(objMtcSession, Accept()).Times(0);
+        EXPECT_CALL(objMtcSession, Reject(_)).Times(0);
+        EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(0);
+
+        EXPECT_EQ(CallStateName::ALERTING, pAlertingState->Accept(CallType::VOIP, objMediaInfo));
+    }
+}
+
+TEST_F(AlertingStateTest, AcceptUssiDoesNothingIfSessionIsTerminatingOrTerminated)
+{
+    SetUpForUssi();
+    ON_CALL(objMtcSession, Accept()).WillByDefault(Return(IMS_FAILURE));
+    for (IMS_SINT32 nState : {ISession::STATE_TERMINATING, ISession::STATE_TERMINATED})
+    {
+        ON_CALL(objISession, GetState).WillByDefault(Return(nState));
+        EXPECT_CALL(objMtcSession, Accept()).Times(0);
+        EXPECT_CALL(objMtcSession, Reject(_)).Times(0);
+        EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(0);
+
+        EXPECT_EQ(
+                CallStateName::ALERTING, pAlertingState->AcceptUssi(CallType::VOIP, objMediaInfo));
+    }
+}
+
+TEST_F(AlertingStateTest, SessionEarlyMediaUpdatedDoesNothingIfSessionIsTerminatingOrTerminated)
+{
+    ON_CALL(objISession, GetPreviousResponse(_)).WillByDefault(Return(&objIMessage));
+    ON_CALL(objIMessage, GetState).WillByDefault(Return(IMessage::STATE_SENT));
+    ON_CALL(objMtcSession, GetOngoingUpdateType).WillByDefault(Return(UpdateType::NORMAL));
+    ON_CALL(objMtcSession, Accept()).WillByDefault(Return(IMS_FAILURE));
+    for (IMS_SINT32 nState : {ISession::STATE_TERMINATING, ISession::STATE_TERMINATED})
+    {
+        ON_CALL(objISession, GetState).WillByDefault(Return(nState));
+        EXPECT_CALL(objMtcSession, HandleResponse(_, _)).Times(0);
+        EXPECT_CALL(objMtcSession, Accept()).Times(0);
+        EXPECT_CALL(objMtcSession, Reject(_)).Times(0);
+        EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(0);
+
+        EXPECT_EQ(CallStateName::ALERTING, pAlertingState->SessionEarlyMediaUpdated(&objISession));
+    }
+}
+
+TEST_F(AlertingStateTest,
+        SessionEarlyMediaUpdateFailedDoesNothingIfSessionIsTerminatingOrTerminated)
+{
+    for (IMS_SINT32 nState : {ISession::STATE_TERMINATING, ISession::STATE_TERMINATED})
+    {
+        ON_CALL(objISession, GetState).WillByDefault(Return(nState));
+        EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(0);
+
+        EXPECT_EQ(CallStateName::ALERTING,
+                pAlertingState->SessionEarlyMediaUpdateFailed(&objISession));
+    }
+}
+
+TEST_F(AlertingStateTest,
+        SessionEarlyMediaUpdateReceivedDoesNothingIfSessionIsTerminatingOrTerminated)
+{
+    ON_CALL(objMtcSession, RespondToEarlyUpdate(_)).WillByDefault(Return(IMS_FAILURE));
+    for (IMS_SINT32 nState : {ISession::STATE_TERMINATING, ISession::STATE_TERMINATED})
+    {
+        ON_CALL(objISession, GetState).WillByDefault(Return(nState));
+        EXPECT_CALL(objMtcSession, RespondToEarlyUpdate(_)).Times(0);
+        EXPECT_CALL(objMtcSession, Reject(_)).Times(0);
+        EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(0);
+
+        EXPECT_EQ(CallStateName::ALERTING,
+                pAlertingState->SessionEarlyMediaUpdateReceived(&objISession));
+    }
+}
+
+TEST_F(AlertingStateTest, SessionPrackReceivedDoesNothingIfSessionIsTerminatingOrTerminated)
+{
+    ON_CALL(objMtcSession, RespondToPrack(_)).WillByDefault(Return(IMS_FAILURE));
+    for (IMS_SINT32 nState : {ISession::STATE_TERMINATING, ISession::STATE_TERMINATED})
+    {
+        ON_CALL(objISession, GetState).WillByDefault(Return(nState));
+        EXPECT_CALL(objMtcSession, RespondToPrack(_)).Times(0);
+        EXPECT_CALL(objMtcSession, Reject(_)).Times(0);
+        EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(0);
+
+        EXPECT_EQ(CallStateName::ALERTING, pAlertingState->SessionPrackReceived(&objISession));
+    }
+}
