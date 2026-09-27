@@ -24,6 +24,7 @@
 #include "SipStatusCode.h"
 #include "call/MockEpsFallbackTrigger.h"
 #include "call/MockIMtcCallContext.h"
+#include "call/MockIMtcCallManager.h"
 #include "call/MockIMtcSession.h"
 #include "call/MockIMtcUiNotifier.h"
 #include "call/ParticipantInfo.h"
@@ -57,6 +58,9 @@ class IncomingStateTest : public ::testing::Test
 public:
     IncomingState* pIncomingState;
     MockIMtcCallContext objCallContext;
+    MockIMtcCallManager objCallManager;
+    MockIMtcService objMtcService;
+    ImsList<IMtcCall*> objCalls;
     MockIMtcPreconditionManager objPreconditionManager;
     MockIMtcUiNotifier objUiNotifier;
     MockIMtcSession objMtcSession;
@@ -79,6 +83,13 @@ protected:
         pEpsFbTrigger = new MockEpsFallbackTrigger(objCallContext);
         ON_CALL(objCallContext, GetEpsFallbackTrigger).WillByDefault(ReturnRef(*pEpsFbTrigger));
 
+        ON_CALL(objCallContext, GetCallManager).WillByDefault(ReturnRef(objCallManager));
+        ON_CALL(objCallManager, GetCallsByState(_)).WillByDefault(Return(objCalls));
+        ON_CALL(objCallContext, GetService).WillByDefault(ReturnRef(objMtcService));
+
+        objCallInfo.ePeerType = PeerType::MT;
+        ON_CALL(objCallContext, GetCallInfo).WillByDefault(ReturnRef(objCallInfo));
+
         ON_CALL(objCallContext, GetPreconditionManager)
                 .WillByDefault(ReturnRef(objPreconditionManager));
 
@@ -92,6 +103,7 @@ protected:
                 .WillByDefault(ReturnRef(objMediaInfo));
 
         ON_CALL(objCallContext, GetMessageUtils).WillByDefault(ReturnRef(objMessageUtils));
+        ON_CALL(objMessageUtils, GetCauseFromReasonHeader).WillByDefault(Return(CODE_NONE));
         ON_CALL(objCallContext, GetTimer).WillByDefault(ReturnRef(objTimer));
 
         pConfigurationProxy = new MockMtcConfigurationProxy();
@@ -298,8 +310,63 @@ TEST_F(IncomingStateTest, SessionEarlyMediaUpdatedInvokesIncomingCallReceived)
 
 TEST_F(IncomingStateTest, SessionEarlyMediaUpdateFailedNotifiesStartFailed)
 {
-    EXPECT_CALL(
-            objUiNotifier, SendIncomingCallRejected(CallReasonInfo(CODE_REJECT_INTERNAL_ERROR)));
+    EXPECT_CALL(objUiNotifier,
+            SendIncomingCallRejected(
+                    CallReasonInfo(CODE_NETWORK_RESP_TIMEOUT, SipStatusCode::SC_INVALID)));
+    EXPECT_EQ(CallStateName::TERMINATING,
+            pIncomingState->SessionEarlyMediaUpdateFailed(&objISession));
+}
+
+TEST_F(IncomingStateTest, SessionEarlyMediaUpdateFailedWithStatusCodeNotifiesMappedReason)
+{
+    ON_CALL(objIMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_480));
+    ON_CALL(objMessageUtils, GetPreviousResponse(&objISession, IMessage::SESSION_EARLY_UPDATE, _))
+            .WillByDefault(Return(&objIMessage));
+
+    EXPECT_CALL(objUiNotifier,
+            SendIncomingCallRejected(
+                    CallReasonInfo(CODE_SIP_TEMPRARILY_UNAVAILABLE, SipStatusCode::SC_480)));
+    EXPECT_EQ(CallStateName::TERMINATING,
+            pIncomingState->SessionEarlyMediaUpdateFailed(&objISession));
+
+    ON_CALL(objIMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_488));
+    EXPECT_CALL(objUiNotifier,
+            SendIncomingCallRejected(
+                    CallReasonInfo(CODE_SIP_NOT_ACCEPTABLE, SipStatusCode::SC_488)));
+    EXPECT_EQ(CallStateName::TERMINATING,
+            pIncomingState->SessionEarlyMediaUpdateFailed(&objISession));
+}
+
+TEST_F(IncomingStateTest,
+        SessionEarlyMediaUpdateFailedWith481TerminateDialogActionNotifiesMappedReason)
+{
+    ON_CALL(objIMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_481));
+    ON_CALL(objMessageUtils, GetPreviousResponse(&objISession, IMessage::SESSION_EARLY_UPDATE, _))
+            .WillByDefault(Return(&objIMessage));
+    SetActionConfigs(
+            SipStatusCode::SC_481, {ConfigVoice::EARLY_UPDATE_ERROR_ACTION_TERMINATE_DIALOG});
+
+    EXPECT_CALL(objUiNotifier,
+            SendIncomingCallRejected(
+                    CallReasonInfo(CODE_SIP_TRANSACTION_DOES_NOT_EXIST, SipStatusCode::SC_481)));
+    EXPECT_EQ(CallStateName::TERMINATING,
+            pIncomingState->SessionEarlyMediaUpdateFailed(&objISession));
+}
+
+TEST_F(IncomingStateTest,
+        SessionEarlyMediaUpdateFailedWith503BlockCallByTimerActionNotifiesMappedReason)
+{
+    MockIMtcAosConnector objAosConnector;
+    ON_CALL(objMtcService, GetAosConnector).WillByDefault(Return(&objAosConnector));
+    ON_CALL(objIMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_503));
+    ON_CALL(objMessageUtils, GetPreviousResponse(&objISession, IMessage::SESSION_EARLY_UPDATE, _))
+            .WillByDefault(Return(&objIMessage));
+    SetActionConfigs(
+            SipStatusCode::SC_503, {ConfigVoice::EARLY_UPDATE_ERROR_ACTION_BLOCK_CALL_BY_TIMER});
+
+    EXPECT_CALL(objUiNotifier,
+            SendIncomingCallRejected(
+                    CallReasonInfo(CODE_SIP_SERVICE_UNAVAILABLE, SipStatusCode::SC_503)));
     EXPECT_EQ(CallStateName::TERMINATING,
             pIncomingState->SessionEarlyMediaUpdateFailed(&objISession));
 }

@@ -111,8 +111,7 @@ PUBLIC VIRTUAL CallStateName IncomingState::SessionEarlyMediaUpdateFailed(IN ISe
         m_objContext.GetTimer().Start(TIMER_RETRY_UPDATE, objReason.nExtraCode);
         return GetStateName();
     }
-    m_objContext.GetUiNotifier().SendIncomingCallRejected(
-            CallReasonInfo(CODE_REJECT_INTERNAL_ERROR));
+    m_objContext.GetUiNotifier().SendIncomingCallRejected(objReason.ConvertFromInternal());
     return CallStateName::TERMINATING;
 }
 

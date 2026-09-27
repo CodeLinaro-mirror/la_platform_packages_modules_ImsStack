@@ -303,7 +303,7 @@ PUBLIC VIRTUAL CallStateName AlertingState::SessionEarlyMediaUpdateFailed(IN ISe
         m_objContext.GetTimer().Start(TIMER_RETRY_UPDATE, objReason.nExtraCode);
         return GetStateName();
     }
-    m_objContext.GetUiNotifier().SendStartFailed(CallReasonInfo(CODE_REJECT_INTERNAL_ERROR));
+    m_objContext.GetUiNotifier().SendStartFailed(objReason.ConvertFromInternal());
     return CallStateName::TERMINATING;
 }
 

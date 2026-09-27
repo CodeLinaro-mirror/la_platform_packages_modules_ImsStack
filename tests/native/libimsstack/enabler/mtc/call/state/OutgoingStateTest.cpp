@@ -148,6 +148,7 @@ protected:
         ON_CALL(objCallContext, GetPassiveTimerHolder).WillByDefault(ReturnRef(objPassiveTimer));
         ON_CALL(objCallContext, GetMediaManager).WillByDefault(ReturnRef(objMediaManager));
         ON_CALL(objCallContext, GetMessageUtils).WillByDefault(ReturnRef(objMessageUtils));
+        ON_CALL(objMessageUtils, GetCauseFromReasonHeader).WillByDefault(Return(CODE_NONE));
         ON_CALL(objCallContext, GetCallManager).WillByDefault(ReturnRef(objCallManager));
         ON_CALL(objCallContext, GetRadioChecker).WillByDefault(ReturnRef(objRadioChecker));
 
@@ -1691,9 +1692,9 @@ TEST_F(OutgoingStateTest, SessionEarlyMediaUpdateFailedReturnsTerminating)
             .WillByDefault(Return(IMS_NULL));
 
     EXPECT_CALL(objMtcSession,
-            Terminate(_, CallReasonInfo(CODE_REJECT_INTERNAL_ERROR, SipStatusCode::SC_INVALID)));
+            Terminate(_, CallReasonInfo(CODE_NETWORK_RESP_TIMEOUT, SipStatusCode::SC_INVALID)));
     EXPECT_CALL(objUiNotifier,
-            SendStartFailed(CallReasonInfo(CODE_REJECT_INTERNAL_ERROR, SipStatusCode::SC_INVALID)));
+            SendStartFailed(CallReasonInfo(CODE_NETWORK_RESP_TIMEOUT, SipStatusCode::SC_INVALID)));
 
     EXPECT_EQ(
             CallStateName::TERMINATING, pOutgoingState->SessionEarlyMediaUpdateFailed(&objSession));
@@ -1808,8 +1809,13 @@ TEST_F(OutgoingStateTest, SessionEarlyMediaUpdateFailedTerminatesCallWhenOnlyOne
     SetActionConfigs(ConfigVoice::KEY_EARLY_UPDATE_REJECT_CODE_AND_ACTION_SET_STRING_ARRAY,
             SipStatusCode::SC_481, {ConfigVoice::EARLY_UPDATE_ERROR_ACTION_TERMINATE_DIALOG});
 
-    EXPECT_CALL(objMtcSession, Terminate(IMS_FALSE, CallReasonInfo(CODE_REJECT_INTERNAL_ERROR)));
-    EXPECT_CALL(objUiNotifier, SendStartFailed(_)).Times(1);
+    EXPECT_CALL(objMtcSession,
+            Terminate(IMS_FALSE,
+                    CallReasonInfo(CODE_SIP_TRANSACTION_DOES_NOT_EXIST, SipStatusCode::SC_481)));
+    EXPECT_CALL(objUiNotifier,
+            SendStartFailed(
+                    CallReasonInfo(CODE_SIP_TRANSACTION_DOES_NOT_EXIST, SipStatusCode::SC_481)))
+            .Times(1);
 
     EXPECT_EQ(
             CallStateName::TERMINATING, pOutgoingState->SessionEarlyMediaUpdateFailed(&objSession));
