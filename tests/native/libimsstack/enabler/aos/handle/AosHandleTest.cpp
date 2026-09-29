@@ -227,6 +227,11 @@ public:
 
     void ClearHoldingBlocksPolicyForWifi() { m_objHoldingBlocksPolicyForWifi.Clear(); }
 
+    void AppendHoldingBlocksPolicyForMobile(IMS_UINT32 nBlock)
+    {
+        m_objHoldingBlocksPolicyForMobile.Append(nBlock);
+    }
+
     inline void SetBlocked(IMS_BOOL bBlocked) { m_bBlocked = bBlocked; }
 
     IMS_UINT32 GetUnavailableFeatures() { return m_objFeatureTagList.GetUnavailableFeatures(); }
@@ -1427,6 +1432,10 @@ TEST_F(AosHandleTest, NetTracker_StatusChanged_Test7)
             .Times(AnyNumber())
             .WillRepeatedly(Return(NW_REPORT_RADIO_LTE));
 
+    EXPECT_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .Times(AnyNumber())
+            .WillRepeatedly(Return(NW_REPORT_RADIO_LTE));
+
     EXPECT_FALSE(m_pAosHandle->IsHandleBlocked(AosHandle::BLOCK_3G));
     m_pAosHandle->NetTracker_StatusChanged();
     EXPECT_FALSE(m_pAosHandle->IsHandleBlocked(AosHandle::BLOCK_3G));
@@ -1434,6 +1443,12 @@ TEST_F(AosHandleTest, NetTracker_StatusChanged_Test7)
     m_pAosHandle->AddBlock(AosHandle::BLOCK_3G);
     EXPECT_TRUE(m_pAosHandle->IsHandleBlocked(AosHandle::BLOCK_3G));
     m_pAosHandle->NetTracker_StatusChanged();
+    EXPECT_FALSE(m_pAosHandle->IsHandleBlocked(AosHandle::BLOCK_3G));
+
+    m_pAosHandle->AddHoldingBlockForMobile(AosHandle::BLOCK_3G);
+    EXPECT_TRUE(m_pAosHandle->IsHoldingBlockForMobile(AosHandle::BLOCK_3G));
+    m_pAosHandle->NetTracker_StatusChanged();
+    EXPECT_FALSE(m_pAosHandle->IsHoldingBlockForMobile(AosHandle::BLOCK_3G));
     EXPECT_FALSE(m_pAosHandle->IsHandleBlocked(AosHandle::BLOCK_3G));
 }
 
@@ -1487,6 +1502,38 @@ TEST_F(AosHandleTest, NetTracker_StatusChanged_Test9)
     EXPECT_FALSE(pTestAosHandleEmergencyMtc->IsHandleBlocked(AosHandle::BLOCK_3G));
 
     delete pTestAosHandleEmergencyMtc;
+}
+
+TEST_F(AosHandleTest, NetTracker_StatusChanged_Test10)
+{
+    // Test10: BLOCK_3G test.
+    //         IsDeregOn3gNetwork() returns true.
+    //         Srv is In. Network type is WLAN but mobile network type is 3G.
+    // Expectation: BLOCK_3G is kept in the holding blocks for mobile.
+
+    EXPECT_CALL(m_objMockIAosNConfiguration, IsDeregOn3gNetwork())
+            .Times(AnyNumber())
+            .WillRepeatedly(Return(IMS_TRUE));
+
+    EXPECT_CALL(m_objMockIAosNetTracker, IsSuspended())
+            .Times(AnyNumber())
+            .WillRepeatedly(Return(IMS_FALSE));
+
+    EXPECT_CALL(m_objMockIAosNetTracker, GetNetworkType())
+            .Times(AnyNumber())
+            .WillRepeatedly(Return(NW_REPORT_RADIO_WLAN));
+
+    EXPECT_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .Times(AnyNumber())
+            .WillRepeatedly(Return(NW_REPORT_RADIO_WCDMA));
+
+    m_pAosHandle->AddHoldingBlockForMobile(AosHandle::BLOCK_3G);
+    EXPECT_TRUE(m_pAosHandle->IsHoldingBlockForMobile(AosHandle::BLOCK_3G));
+
+    m_pAosHandle->NetTracker_StatusChanged();
+
+    EXPECT_TRUE(m_pAosHandle->IsHoldingBlockForMobile(AosHandle::BLOCK_3G));
+    EXPECT_FALSE(m_pAosHandle->IsHandleBlocked(AosHandle::BLOCK_3G));
 }
 
 TEST_F(AosHandleTest, ShouldNotifyImsResumedIfInGuardTimerStart)
@@ -2234,6 +2281,73 @@ TEST_F(AosHandleTest, RestoreBlocks_Test)
     EXPECT_TRUE(m_pAosHandle->IsHandleBlocked(AosHandle::BLOCK_VIWIFI_CAPABILITY));
     EXPECT_FALSE(m_pAosHandle->IsHoldingBlockForWifi(AosHandle::BLOCK_VOWIFI_CAPABILITY));
     EXPECT_FALSE(m_pAosHandle->IsHoldingBlockForWifi(AosHandle::BLOCK_VIWIFI_CAPABILITY));
+}
+
+TEST_F(AosHandleTest, RestoreBlocks_DropBlock3GOnSupportedCellularNetwork)
+{
+    // Test: Holding BLOCK_3G is restored while the mobile network type is LTE.
+    // Expectation: BLOCK_3G is dropped from holding blocks without being set again.
+
+    EXPECT_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .Times(AnyNumber())
+            .WillRepeatedly(Return(NW_REPORT_RADIO_LTE));
+
+    m_pAosHandle->ClearHoldingBlocksPolicyForMobile();
+    m_pAosHandle->AppendHoldingBlocksPolicyForMobile(AosHandle::BLOCK_3G);
+
+    m_pAosHandle->AddHoldingBlockForMobile(AosHandle::BLOCK_3G);
+    EXPECT_TRUE(m_pAosHandle->IsHoldingBlockForMobile(AosHandle::BLOCK_3G));
+
+    m_pAosHandle->RestoreBlocksForMobile();
+
+    EXPECT_FALSE(m_pAosHandle->IsHoldingBlockForMobile(AosHandle::BLOCK_3G));
+    EXPECT_FALSE(m_pAosHandle->IsHandleBlocked(AosHandle::BLOCK_3G));
+}
+
+TEST_F(AosHandleTest, RestoreBlocks_RestoreBlock3GOn3gNetwork)
+{
+    // Test: Holding BLOCK_3G is restored while the mobile network type is 3G(WCDMA).
+    // Expectation: BLOCK_3G is restored to the active blocks as before.
+
+    EXPECT_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .Times(AnyNumber())
+            .WillRepeatedly(Return(NW_REPORT_RADIO_WCDMA));
+
+    m_pAosHandle->ClearHoldingBlocksPolicyForMobile();
+    m_pAosHandle->AppendHoldingBlocksPolicyForMobile(AosHandle::BLOCK_3G);
+
+    m_pAosHandle->AddHoldingBlockForMobile(AosHandle::BLOCK_3G);
+    EXPECT_TRUE(m_pAosHandle->IsHoldingBlockForMobile(AosHandle::BLOCK_3G));
+
+    m_pAosHandle->RestoreBlocksForMobile();
+
+    EXPECT_FALSE(m_pAosHandle->IsHoldingBlockForMobile(AosHandle::BLOCK_3G));
+    EXPECT_TRUE(m_pAosHandle->IsHandleBlocked(AosHandle::BLOCK_3G));
+}
+
+TEST_F(AosHandleTest, RestoreBlocks_DropBlock3GOnlyAndKeepRestoringOtherBlocks)
+{
+    // Test: Holding blocks have BLOCK_3G and BLOCK_VOPS while the mobile network type is LTE.
+    // Expectation: Only BLOCK_3G is dropped and the remaining blocks are restored as before.
+
+    EXPECT_CALL(m_objMockIAosNetTracker, GetMobileNetworkType())
+            .Times(AnyNumber())
+            .WillRepeatedly(Return(NW_REPORT_RADIO_LTE));
+
+    m_pAosHandle->ClearHoldingBlocksPolicyForMobile();
+    m_pAosHandle->AppendHoldingBlocksPolicyForMobile(AosHandle::BLOCK_3G);
+    m_pAosHandle->AppendHoldingBlocksPolicyForMobile(AosHandle::BLOCK_VOPS);
+
+    m_pAosHandle->AddHoldingBlockForMobile(AosHandle::BLOCK_3G);
+    m_pAosHandle->AddHoldingBlockForMobile(AosHandle::BLOCK_VOPS);
+
+    m_pAosHandle->RestoreBlocksForMobile();
+
+    EXPECT_FALSE(m_pAosHandle->IsHoldingBlockForMobile(AosHandle::BLOCK_3G));
+    EXPECT_FALSE(m_pAosHandle->IsHandleBlocked(AosHandle::BLOCK_3G));
+
+    EXPECT_FALSE(m_pAosHandle->IsHoldingBlockForMobile(AosHandle::BLOCK_VOPS));
+    EXPECT_TRUE(m_pAosHandle->IsHandleBlocked(AosHandle::BLOCK_VOPS));
 }
 
 TEST_F(AosHandleTest, HoldBlockForInvalidNetwork_Test1)

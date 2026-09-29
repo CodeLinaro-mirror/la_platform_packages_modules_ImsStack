@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -56,6 +57,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -661,6 +663,89 @@ public class SimAgentTest {
         listener.onNativeServiceReady();
 
         verifyNoMoreInteractions(telephonyManagerProxy);
+    }
+
+    @Test
+    @SmallTest
+    public void testIsimRefreshSuccess() {
+        mSimAgent.addIsimListener(mIsimListener);
+
+        BroadcastReceiver receiver = getBroadcastReceiver();
+
+        Intent simLoadedIntent = createSimApplicationStateChangedIntent(
+                TelephonyManager.SIM_STATE_LOADED, TestAppContext.SUB_ID_1);
+        receiver.onReceive(mTestAppContext.getContext(), simLoadedIntent);
+        processAllMessages(0);
+        assertEquals(Sim.ISIM_STATE_LOADED, mSimAgent.getIsimState());
+
+        InOrder inOrderSystem = inOrder(mSystem);
+
+        Intent refreshIntent = new Intent(SimAgent.INTENT_ISIM_REFRESH);
+        refreshIntent.putExtra(SubscriptionManager.EXTRA_SLOT_INDEX, TestAppContext.SLOT0);
+        receiver.onReceive(mTestAppContext.getContext(), refreshIntent);
+        processAllMessages(0);
+        assertEquals(Sim.ISIM_STATE_LOADED, mSimAgent.getIsimState());
+
+        inOrderSystem.verify(mSystem).notifyIsimState(
+                eq(SimAgent.NOTIFICATION_ISIM_STATE_CHANGED), eq("REFRESH_STARTED"));
+        inOrderSystem.verify(mSystem).notifyIsimState(
+                eq(SimAgent.NOTIFICATION_ISIM_STATE_CHANGED), eq("REFRESH_COMPLETED"));
+
+        verify(mIsimListener, times(3)).onIsimStateChanged();
+    }
+
+    @Test
+    @SmallTest
+    public void testIsimRefreshDifferentSlotIgnored() {
+        mSimAgent.addIsimListener(mIsimListener);
+
+        BroadcastReceiver receiver = getBroadcastReceiver();
+
+        Intent intent = new Intent(SimAgent.INTENT_ISIM_REFRESH);
+        intent.putExtra(SubscriptionManager.EXTRA_SLOT_INDEX, TestAppContext.SLOT1);
+        receiver.onReceive(mTestAppContext.getContext(), intent);
+
+        processAllMessages(0);
+
+        verifyNoMoreInteractions(mIsimListener);
+        assertEquals(Sim.ISIM_STATE_NOT_PRESENT, mSimAgent.getIsimState());
+    }
+
+    @Test
+    @SmallTest
+    public void testIsimRefreshInvalidSlotIgnored() {
+        mSimAgent.addIsimListener(mIsimListener);
+
+        BroadcastReceiver receiver = getBroadcastReceiver();
+
+        Intent intent = new Intent(SimAgent.INTENT_ISIM_REFRESH);
+        receiver.onReceive(mTestAppContext.getContext(), intent);
+
+        processAllMessages(0);
+
+        verifyNoMoreInteractions(mIsimListener);
+        assertEquals(Sim.ISIM_STATE_NOT_PRESENT, mSimAgent.getIsimState());
+    }
+
+    @Test
+    @SmallTest
+    public void testIsimRefreshRetryExhaustion() {
+        BroadcastReceiver receiver = getBroadcastReceiver();
+        Intent refreshIntent = new Intent(SimAgent.INTENT_ISIM_REFRESH);
+        refreshIntent.putExtra(SubscriptionManager.EXTRA_SLOT_INDEX, TestAppContext.SLOT0);
+
+        // Mock ISIM record loading failure (domain is null)
+        when(mTelephonyManagerProxy.getIsimDomain()).thenReturn(null);
+
+        receiver.onReceive(mTestAppContext.getContext(), refreshIntent);
+
+        for (int i = 0; i < SimAgent.IsimLoadedState.MAX_RETRY_COUNTER; ++i) {
+            processAllMessages(SimAgent.IsimLoadedState.MAX_DELAY_MS + 100);
+        }
+
+        // After retries expire, final notification is sent
+        verify(mSystem).notifyIsimState(
+                eq(SimAgent.NOTIFICATION_ISIM_STATE_CHANGED), eq("REFRESH_COMPLETED"));
     }
 
     private Intent createSimApplicationStateChangedIntent(int state, int subId) {
