@@ -73,12 +73,17 @@ PUBLIC VIRTUAL void AlertingState::OnExit()
 
 PUBLIC VIRTUAL CallStateName AlertingState::HandleUserAlert()
 {
+    IMtcSession* pSession = m_objContext.GetSession();
+    if (IsWaitingForSessionTerminated(pSession->GetISession()))
+    {
+        return GetStateName();
+    }
+
     // If IsPrackRequiredForAlert() returns true, a 180 provisional response has already been sent
     // by MtcCallState::OnReadyToAlert(), so don't need to send it again.
     if (!IsPrackRequiredForAlert())
     {
-        if (m_objContext.GetSession()->SendProvisionalResponse(IMS_TRUE, IsRprRequired()) ==
-                IMS_FAILURE)
+        if (pSession->SendProvisionalResponse(IMS_TRUE, IsRprRequired()) == IMS_FAILURE)
         {
             return RejectIncomingAndToTerminating(CallReasonInfo(CODE_REJECT_INTERNAL_ERROR));
         }
@@ -99,6 +104,10 @@ PUBLIC VIRTUAL CallStateName AlertingState::Accept(
         IN CallType eCallType, IN MediaInfo& objMediaInfo)
 {
     IMtcSession* pSession = m_objContext.GetSession();
+    if (IsWaitingForSessionTerminated(pSession->GetISession()))
+    {
+        return GetStateName();
+    }
 
     IMS_BOOL bIsAcceptedWithVideoModification = pSession->GetCallType() == CallType::VT &&
             m_objContext.GetMediaManager().GetMediaInfo(pSession->GetISession()).eVideoDirection !=
@@ -151,6 +160,10 @@ PUBLIC VIRTUAL CallStateName AlertingState::AcceptUssi(
         IN CallType eCallType, IN MediaInfo& objMediaInfo)
 {
     IMtcSession* pSession = m_objContext.GetSession();
+    if (IsWaitingForSessionTerminated(pSession->GetISession()))
+    {
+        return GetStateName();
+    }
 
     pSession->SetCallType(eCallType);
     m_objContext.GetMediaManager().SetMediaInfo(pSession->GetISession(), objMediaInfo);
@@ -245,6 +258,11 @@ PUBLIC VIRTUAL CallStateName AlertingState::SessionCanceledOnAccepted(
 
 PUBLIC VIRTUAL CallStateName AlertingState::SessionEarlyMediaUpdated(IN ISession* piSession)
 {
+    if (IsWaitingForSessionTerminated(*piSession))
+    {
+        return GetStateName();
+    }
+
     const IMessage* piMessage = piSession->GetPreviousResponse(IMessage::SESSION_EARLY_UPDATE);
     IMtcSession* pSession = m_objContext.GetSession();
 
@@ -271,6 +289,11 @@ PUBLIC VIRTUAL CallStateName AlertingState::SessionEarlyMediaUpdated(IN ISession
 
 PUBLIC VIRTUAL CallStateName AlertingState::SessionEarlyMediaUpdateFailed(IN ISession* piSession)
 {
+    if (IsWaitingForSessionTerminated(*piSession))
+    {
+        return GetStateName();
+    }
+
     const IMessage* piResponse = m_objContext.GetMessageUtils().GetPreviousResponse(
             piSession, IMessage::SESSION_EARLY_UPDATE);
     CallReasonInfo objReason = EarlyUpdateErrorHandler(m_objContext).Handle(piResponse);
@@ -280,12 +303,17 @@ PUBLIC VIRTUAL CallStateName AlertingState::SessionEarlyMediaUpdateFailed(IN ISe
         m_objContext.GetTimer().Start(TIMER_RETRY_UPDATE, objReason.nExtraCode);
         return GetStateName();
     }
-    m_objContext.GetUiNotifier().SendStartFailed(CallReasonInfo(CODE_REJECT_INTERNAL_ERROR));
+    m_objContext.GetUiNotifier().SendStartFailed(objReason.ConvertFromInternal());
     return CallStateName::TERMINATING;
 }
 
 PUBLIC VIRTUAL CallStateName AlertingState::SessionEarlyMediaUpdateReceived(IN ISession* piSession)
 {
+    if (IsWaitingForSessionTerminated(*piSession))
+    {
+        return GetStateName();
+    }
+
     const IMessage* piMessage = piSession->GetPreviousRequest(IMessage::SESSION_EARLY_UPDATE);
     IMtcSession* pSession = m_objContext.GetSession();
     pSession->HandleRequest(RequestType::EARLY_UPDATE, *piMessage);
@@ -309,6 +337,11 @@ PUBLIC VIRTUAL CallStateName AlertingState::SessionEarlyMediaUpdateReceived(IN I
 
 PUBLIC VIRTUAL CallStateName AlertingState::SessionPrackReceived(IN ISession* piSession)
 {
+    if (IsWaitingForSessionTerminated(*piSession))
+    {
+        return GetStateName();
+    }
+
     const IMessage* piMessage = piSession->GetPreviousRequest(IMessage::SESSION_PRACK);
     IMtcSession* pSession = m_objContext.GetSession(piSession);
     pSession->HandleRequest(RequestType::PRACK, *piMessage);

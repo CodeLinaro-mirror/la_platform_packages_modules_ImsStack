@@ -94,15 +94,25 @@ CallReasonInfo EarlyUpdateErrorHandler::HandleTerminateDialog(
         [[maybe_unused]] IN const IMessage* piMessage) const
 {
     IMS_TRACE_D("HandleTerminateDialog", 0, 0, 0);
+    if (m_objContext.GetCallInfo().ePeerType != PeerType::MO ||
+            m_objContext.GetSessions().GetSize() <= 1)
+    {
+        return CallReasonInfo(CODE_NONE);
+    }
+
     return CallReasonInfo(CODE_INTERNAL_TERMINATE_EARLYDIALOG, m_eStatusCode);
 }
 
 PRIVATE
-CallReasonInfo EarlyUpdateErrorHandler::HandleTerminateCall(
-        [[maybe_unused]] IN const IMessage* piMessage) const
+CallReasonInfo EarlyUpdateErrorHandler::HandleTerminateCall(IN const IMessage* piMessage) const
 {
     IMS_TRACE_D("HandleTerminateCall", 0, 0, 0);
-    return CallReasonInfo(CODE_REJECT_INTERNAL_ERROR, m_eStatusCode);
+    if (piMessage == IMS_NULL)
+    {
+        return CallReasonInfo(CODE_NETWORK_RESP_TIMEOUT, m_eStatusCode);
+    }
+
+    return StartErrorHandler::GetDefaultCallReasonInfo(m_objContext, *piMessage);
 }
 
 PRIVATE
@@ -118,9 +128,14 @@ PRIVATE
 CallReasonInfo EarlyUpdateErrorHandler::HandleBlockCallByTimer(IN const IMessage* piMessage) const
 {
     IMS_TRACE_D("HandleBlockCallByTimer", 0, 0, 0);
+    if (m_objContext.GetCallInfo().ePeerType != PeerType::MO || piMessage == IMS_NULL)
+    {
+        return CallReasonInfo(CODE_NONE);
+    }
+
     if (!m_objContext.GetCallManager().GetCallsByState(IMtcCall::State::ESTABLISHED).IsEmpty())
     {
-        return CallReasonInfo(CODE_REJECT_INTERNAL_ERROR, m_eStatusCode);
+        return CallReasonInfo(CODE_NONE);
     }
 
     IMS_SINT32 nRetryAfter = m_objContext.GetMessageUtils().GetHeaderValueInt(
@@ -133,7 +148,7 @@ CallReasonInfo EarlyUpdateErrorHandler::HandleBlockCallByTimer(IN const IMessage
             return CallReasonInfo(CODE_INTERNAL_REDIAL, EXTRA_CODE_REDIAL_WITH_NEXT_PCSCF);
         }
 
-        return CallReasonInfo(CODE_REJECT_INTERNAL_ERROR);
+        return CallReasonInfo(CODE_NONE);
     }
 
     if (m_objContext.IsCsfbAvailable())

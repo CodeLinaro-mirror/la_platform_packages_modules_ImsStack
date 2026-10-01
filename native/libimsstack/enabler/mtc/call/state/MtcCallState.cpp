@@ -535,13 +535,19 @@ PUBLIC VIRTUAL CallStateName MtcCallState::OnConnectionFailed(IN
 PROTECTED
 CallStateName MtcCallState::OnReadyToAlert()
 {
+    IMtcSession* pSession = m_objContext.GetSession();
+    if (IsWaitingForSessionTerminated(pSession->GetISession()))
+    {
+        return GetStateName();
+    }
+
     if (!IsPrackRequiredForAlert())
     {
         m_objContext.GetUiNotifier().SendIncomingCallReceived();
         return CallStateName::ALERTING;
     }
 
-    if (m_objContext.GetSession()->SendProvisionalResponse(IMS_TRUE, IMS_TRUE) == IMS_FAILURE)
+    if (pSession->SendProvisionalResponse(IMS_TRUE, IMS_TRUE) == IMS_FAILURE)
     {
         return RejectIncomingAndToTerminating(CallReasonInfo(CODE_REJECT_INTERNAL_ERROR));
     }
@@ -1221,4 +1227,17 @@ IMS_BOOL MtcCallState::IsPrackRequiredForAlert() const
     return m_objContext.GetConfigurationProxy().GetBoolean(
                    ConfigVoice::KEY_REQUIRE_PRACK_FOR_ALERT_BOOL) &&
             IsRprRequired();
+}
+
+PROTECTED
+IMS_BOOL MtcCallState::IsWaitingForSessionTerminated(IN const ISession& objISession) const
+{
+    const IMS_SINT32 nState = objISession.GetState();
+    if (nState == ISession::STATE_TERMINATING || nState == ISession::STATE_TERMINATED)
+    {
+        IMS_TRACE_I("IsWaitingForSessionTerminated : Ignore, waiting for SessionTerminated [%d]",
+                nState, 0, 0);
+        return IMS_TRUE;
+    }
+    return IMS_FALSE;
 }

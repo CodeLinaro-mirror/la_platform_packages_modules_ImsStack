@@ -220,6 +220,15 @@ protected:
     IMS_BOOL IsNeedToSendLocalResourceConfirmation(IN ISession* piSession) const;
     IMS_BOOL IsRprRequired() const;
     IMS_BOOL IsPrackRequiredForAlert() const;
+    /**
+     * Checks whether the underlying SIP session is already terminating or terminated while its
+     * asynchronous `SessionTerminated()` callback is still pending in the message queue.
+     *
+     * @param objISession The SIP session to check.
+     * @return `IMS_TRUE` if the session is in `STATE_TERMINATING` or `STATE_TERMINATED`,
+     *         `IMS_FALSE` otherwise.
+     */
+    IMS_BOOL IsWaitingForSessionTerminated(IN const ISession& objISession) const;
 
     IMtcCallContext& m_objContext;
 

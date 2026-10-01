@@ -30,6 +30,8 @@
 #include "call/MockIMtcCall.h"
 #include "call/MockIMtcCallContext.h"
 #include "call/MockIMtcCallManager.h"
+#include "call/MockIMtcSession.h"
+#include "call/termination/DefaultStatusCodeAndReasonCodeSets.h"
 #include "call/termination/EarlyUpdateErrorHandler.h"
 #include "configuration/MockMtcConfigurationProxy.h"
 #include "configuration/MtcConfigurationProxy.h"
@@ -54,6 +56,9 @@ public:
     TestConfigService* pConfigService;
     MockIMessageUtils objMessageUtils;
     ImsList<IMtcCall*> objCalls;
+    MockIMtcSession objSession1;
+    MockIMtcSession objSession2;
+    ImsList<IMtcSession*> objSessions;
     MockIMtcService objMtcService;
     MockIMtcAosConnector objAosConnector;
     MockIPassiveTimerHolder objPassiveTimer;
@@ -69,10 +74,17 @@ protected:
         pConfigurationProxy = new MockMtcConfigurationProxy();
         ON_CALL(objContext, GetConfigurationProxy).WillByDefault(ReturnRef(*pConfigurationProxy));
 
+        objCallInfo.ePeerType = PeerType::MO;
+        ON_CALL(objContext, GetCallInfo).WillByDefault(ReturnRef(objCallInfo));
+        objSessions.Append(&objSession1);
+        objSessions.Append(&objSession2);
+        ON_CALL(objContext, GetSessions).WillByDefault(ReturnRef(objSessions));
+
         ON_CALL(objMessage, GetMessage).WillByDefault(Return(&objSipMessage));
         ON_CALL(objContext, GetCallManager).WillByDefault(ReturnRef(objCallManager));
         ON_CALL(objCallManager, GetCallsByState(_)).WillByDefault(Return(objCalls));
         ON_CALL(objContext, GetMessageUtils).WillByDefault(ReturnRef(objMessageUtils));
+        ON_CALL(objMessageUtils, GetCauseFromReasonHeader).WillByDefault(Return(CODE_NONE));
         ON_CALL(objContext, GetService).WillByDefault(ReturnRef(objMtcService));
         ON_CALL(objMtcService, GetAosConnector).WillByDefault(Return(&objAosConnector));
         ON_CALL(objContext, GetPassiveTimerHolder).WillByDefault(ReturnRef(objPassiveTimer));
@@ -123,6 +135,20 @@ protected:
     }
 };
 
+TEST_F(EarlyUpdateErrorHandlerTest, HandleNullMessageReturnsNetworkRespTimeout)
+{
+    EXPECT_EQ(CallReasonInfo(CODE_NETWORK_RESP_TIMEOUT, SipStatusCode::SC_INVALID),
+            EarlyUpdateErrorHandler(objContext).Handle(IMS_NULL));
+}
+
+TEST_F(EarlyUpdateErrorHandlerTest, HandleMessageWithInvalidStatusCodeReturnsNetworkRespTimeout)
+{
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_INVALID));
+
+    EXPECT_EQ(CallReasonInfo(CODE_NETWORK_RESP_TIMEOUT, SipStatusCode::SC_INVALID),
+            EarlyUpdateErrorHandler(objContext).Handle(&objMessage));
+}
+
 TEST_F(EarlyUpdateErrorHandlerTest, HandleNullMessageReturnsConfiguredAction)
 {
     SetActionConfigs(
@@ -152,7 +178,7 @@ TEST_F(EarlyUpdateErrorHandlerTest, HandleMessageWithRegistrationRestorationRetu
 }
 
 TEST_F(EarlyUpdateErrorHandlerTest,
-        Handle3xx4xx5xx6xxExcept491MessageAnd503MessageReturnsInternalErrorWithCode)
+        Handle3xx4xx5xx6xxExcept408And481And491And503MessageReturnsMappedOrServerErrorWithCode)
 {
     for (IMS_SINT32 nStatusCode = SipStatusCode::SC_300; nStatusCode <= SipStatusCode::SC_699;
             nStatusCode++)
@@ -164,9 +190,54 @@ TEST_F(EarlyUpdateErrorHandlerTest,
         }
         ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(nStatusCode));
 
-        EXPECT_EQ(CallReasonInfo(CODE_REJECT_INTERNAL_ERROR, nStatusCode),
+        auto it = s_defaultStatusCodeAndReasonCodeMap.find(nStatusCode);
+        IMS_SINT32 nExpectedReasonCode = (it != s_defaultStatusCodeAndReasonCodeMap.end())
+                ? it->second
+                : CODE_SIP_SERVER_ERROR;
+        EXPECT_EQ(CallReasonInfo(nExpectedReasonCode, nStatusCode),
                 EarlyUpdateErrorHandler(objContext).Handle(&objMessage));
     }
+}
+
+TEST_F(EarlyUpdateErrorHandlerTest, HandleMessageWithMappedStatusCodeReturnsExpectedReasonCode)
+{
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_480));
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_TEMPRARILY_UNAVAILABLE, SipStatusCode::SC_480),
+            EarlyUpdateErrorHandler(objContext).Handle(&objMessage));
+
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_488));
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_NOT_ACCEPTABLE, SipStatusCode::SC_488),
+            EarlyUpdateErrorHandler(objContext).Handle(&objMessage));
+
+    const IMS_SINT32 UNMAPPED_STATUS_CODE = 599;
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(UNMAPPED_STATUS_CODE));
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_SERVER_ERROR, UNMAPPED_STATUS_CODE),
+            EarlyUpdateErrorHandler(objContext).Handle(&objMessage));
+}
+
+TEST_F(EarlyUpdateErrorHandlerTest,
+        HandleMessageWithConfiguredReasonCodeReturnsConfiguredReasonCode)
+{
+    ImsVector<AString> objReasonCodeSets;
+    objReasonCodeSets.Add("480:361");
+    ON_CALL(*pConfigurationProxy,
+            GetStringArray(ConfigVoice::KEY_REJECT_CODE_AND_REASON_CODE_SET_STRING_ARRAY))
+            .WillByDefault(Return(objReasonCodeSets));
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_480));
+
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_USER_REJECTED, SipStatusCode::SC_480),
+            EarlyUpdateErrorHandler(objContext).Handle(&objMessage));
+}
+
+TEST_F(EarlyUpdateErrorHandlerTest, HandleMessageWithReasonHeaderCauseReturnsCauseAsExtraCode)
+{
+    const IMS_SINT32 CAUSE_NORMAL_CALL_CLEARING = 16;
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_480));
+    ON_CALL(objMessageUtils, GetCauseFromReasonHeader(&objMessage, _))
+            .WillByDefault(Return(CAUSE_NORMAL_CALL_CLEARING));
+
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_TEMPRARILY_UNAVAILABLE, CAUSE_NORMAL_CALL_CLEARING),
+            EarlyUpdateErrorHandler(objContext).Handle(&objMessage));
 }
 
 TEST_F(EarlyUpdateErrorHandlerTest, Handle408MessageReturnsInternalRejectEarlyDialogError)
@@ -176,6 +247,36 @@ TEST_F(EarlyUpdateErrorHandlerTest, Handle408MessageReturnsInternalRejectEarlyDi
 
     EXPECT_EQ(CODE_INTERNAL_TERMINATE_EARLYDIALOG,
             EarlyUpdateErrorHandler(objContext).Handle(&objMessage).nCode);
+}
+
+TEST_F(EarlyUpdateErrorHandlerTest,
+        HandleTerminateDialogWithSingleSessionFallsBackToDefaultReasonCode)
+{
+    objSessions.Clear();
+    objSessions.Append(&objSession1);
+
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_481));
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_TRANSACTION_DOES_NOT_EXIST, SipStatusCode::SC_481),
+            EarlyUpdateErrorHandler(objContext).Handle(&objMessage));
+
+    SetActionConfigs(
+            SipStatusCode::SC_INVALID, {ConfigVoice::EARLY_UPDATE_ERROR_ACTION_TERMINATE_DIALOG});
+    EXPECT_EQ(CallReasonInfo(CODE_NETWORK_RESP_TIMEOUT, SipStatusCode::SC_INVALID),
+            EarlyUpdateErrorHandler(objContext).Handle(IMS_NULL));
+}
+
+TEST_F(EarlyUpdateErrorHandlerTest, HandleTerminateDialogOnMtCallFallsBackToDefaultReasonCode)
+{
+    objCallInfo.ePeerType = PeerType::MT;
+
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_481));
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_TRANSACTION_DOES_NOT_EXIST, SipStatusCode::SC_481),
+            EarlyUpdateErrorHandler(objContext).Handle(&objMessage));
+
+    SetActionConfigs(
+            SipStatusCode::SC_INVALID, {ConfigVoice::EARLY_UPDATE_ERROR_ACTION_TERMINATE_DIALOG});
+    EXPECT_EQ(CallReasonInfo(CODE_NETWORK_RESP_TIMEOUT, SipStatusCode::SC_INVALID),
+            EarlyUpdateErrorHandler(objContext).Handle(IMS_NULL));
 }
 
 TEST_F(EarlyUpdateErrorHandlerTest, Handle491MessageReturnsRequestPendingError)
@@ -194,7 +295,16 @@ TEST_F(EarlyUpdateErrorHandlerTest, Handle503MessageWithExistedCallReturnsIntern
     objCalls.Append(&objCall);
     ON_CALL(objCallManager, GetCallsByState(_)).WillByDefault(Return(objCalls));
 
-    EXPECT_EQ(CallReasonInfo(CODE_REJECT_INTERNAL_ERROR, SipStatusCode::SC_503),
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_SERVICE_UNAVAILABLE, SipStatusCode::SC_503),
+            EarlyUpdateErrorHandler(objContext).Handle(&objMessage));
+}
+
+TEST_F(EarlyUpdateErrorHandlerTest, Handle503MessageOnMtCallReturnsServiceUnavailable)
+{
+    objCallInfo.ePeerType = PeerType::MT;
+    ON_CALL(objMessage, GetStatusCode).WillByDefault(Return(SipStatusCode::SC_503));
+
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_SERVICE_UNAVAILABLE, SipStatusCode::SC_503),
             EarlyUpdateErrorHandler(objContext).Handle(&objMessage));
 }
 
@@ -227,7 +337,7 @@ TEST_F(EarlyUpdateErrorHandlerTest, Handle503MessageWithNoAosConnectorReturnsInt
     ON_CALL(objMtcService, GetAosConnector).WillByDefault(Return(nullptr));
 
     EXPECT_CALL(objAosConnector, RegisterWithNextPcscf(nAnyRetryAfter)).Times(0);
-    EXPECT_EQ(CallReasonInfo(CODE_REJECT_INTERNAL_ERROR),
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_SERVICE_UNAVAILABLE, SipStatusCode::SC_503),
             EarlyUpdateErrorHandler(objContext).Handle(&objMessage));
 }
 
@@ -305,7 +415,7 @@ TEST_F(EarlyUpdateErrorHandlerTest, HandleMessageWithInvalidActionFallsBackToDef
 
     // Expect the default action (HandleTerminateCall) because the configured action is invalid
     // and the loop will finish without returning, triggering the fallback handler.
-    EXPECT_EQ(CallReasonInfo(CODE_REJECT_INTERNAL_ERROR, SipStatusCode::SC_500),
+    EXPECT_EQ(CallReasonInfo(CODE_SIP_SERVER_ERROR, SipStatusCode::SC_500),
             EarlyUpdateErrorHandler(objContext).Handle(&objMessage));
 }
 
